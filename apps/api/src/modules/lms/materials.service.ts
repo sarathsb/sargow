@@ -6,7 +6,6 @@ import {
 import {
   BatchAssignmentStatus,
   ContentStatus,
-  LearningContentType,
   LearningTargetScope,
   OrganizationMemberRole,
   Prisma,
@@ -93,7 +92,8 @@ export class MaterialsService {
       const media = await this.prisma.mediaAsset.findFirst({
         where: { id: dto.mediaAssetId, organizationId },
       });
-      if (!media) throw new BadRequestException('Media asset not in organization');
+      if (!media)
+        throw new BadRequestException('Media asset not in organization');
     }
 
     const staff = await this.prisma.staffProfile.findFirst({
@@ -107,7 +107,7 @@ export class MaterialsService {
         description: dto.description,
         subject: dto.subject,
         topic: dto.topic,
-        contentType: dto.contentType as LearningContentType,
+        contentType: dto.contentType,
         bodyText: dto.bodyText,
         externalUrl: dto.externalUrl,
         thumbnailUrl: dto.thumbnailUrl,
@@ -118,7 +118,7 @@ export class MaterialsService {
         targets: {
           create: dto.targets.map((t) => ({
             organizationId,
-            scope: t.scope as LearningTargetScope,
+            scope: t.scope,
             branchId: t.branchId,
             courseId: t.courseId,
             batchId: t.batchId,
@@ -163,7 +163,7 @@ export class MaterialsService {
           data: dto.targets.map((t) => ({
             organizationId,
             materialId,
-            scope: t.scope as LearningTargetScope,
+            scope: t.scope,
             branchId: t.branchId,
             courseId: t.courseId,
             batchId: t.batchId,
@@ -186,7 +186,7 @@ export class MaterialsService {
           status: nextStatus,
           publishedAt:
             nextStatus === ContentStatus.PUBLISHED
-              ? existing.publishedAt ?? new Date()
+              ? (existing.publishedAt ?? new Date())
               : undefined,
         },
         include: { targets: true, mediaAsset: true },
@@ -222,7 +222,9 @@ export class MaterialsService {
       ['PDF', 'DOCUMENT', 'IMAGE'].includes(contentType) &&
       !dto.mediaAssetId
     ) {
-      throw new BadRequestException('mediaAssetId is required for file content');
+      throw new BadRequestException(
+        'mediaAssetId is required for file content',
+      );
     }
   }
 

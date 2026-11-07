@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../config/app_config.dart';
 import '../network/api_client.dart';
 
 const kAccessTokenKey = 'access_token';
@@ -37,6 +38,10 @@ class SessionNotifier extends StateNotifier<AppSession> {
     final access = await _storage.read(key: kAccessTokenKey);
     final refresh = await _storage.read(key: kRefreshTokenKey);
     final demo = await _storage.read(key: kPresentationModeKey);
+    if (demo == '1' && !AppConfig.allowDemoMode) {
+      await signOut();
+      return;
+    }
     if (demo == '1' && access != null) {
       state = AppSession(
         status: AppSessionStatus.demo,
@@ -71,6 +76,7 @@ class SessionNotifier extends StateNotifier<AppSession> {
   }
 
   Future<void> enterDemoMode() async {
+    if (!AppConfig.allowDemoMode) return;
     await _storage.write(key: kAccessTokenKey, value: 'demo-access');
     await _storage.write(key: kRefreshTokenKey, value: 'demo-refresh');
     await _storage.write(key: kPresentationModeKey, value: '1');

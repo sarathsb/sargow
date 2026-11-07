@@ -318,8 +318,7 @@ export class PaymentsService {
     });
     if (!installment) throw new NotFoundException('Installment not found');
 
-    const remaining =
-      installment.amountInPaise - installment.paidAmountInPaise;
+    const remaining = installment.amountInPaise - installment.paidAmountInPaise;
     if (params.amountInPaise <= 0 || params.amountInPaise > remaining) {
       throw new BadRequestException('Invalid payment amount');
     }
@@ -359,9 +358,7 @@ export class PaymentsService {
     return this.prisma.feeReceipt.findMany({
       where: {
         organizationId,
-        ...(studentProfileId
-          ? { payment: { studentProfileId } }
-          : {}),
+        ...(studentProfileId ? { payment: { studentProfileId } } : {}),
       },
       include: {
         payment: {
@@ -666,8 +663,7 @@ export class PaymentsService {
 
     const now = new Date();
     if (existing) {
-      const base =
-        existing.endsAt > now ? existing.endsAt : now;
+      const base = existing.endsAt > now ? existing.endsAt : now;
       const endsAt = new Date(base);
       endsAt.setDate(endsAt.getDate() + plan.durationDays);
       const sub = await tx.subscription.update({

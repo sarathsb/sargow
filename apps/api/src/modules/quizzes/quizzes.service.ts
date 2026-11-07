@@ -5,12 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  AttemptStatus,
-  AttemptType,
-  ContentStatus,
-  Prisma,
-} from '@prisma/client';
+import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { recordAttemptTracking } from '../progress/learner-tracking';
@@ -376,9 +371,7 @@ export class QuizzesService {
     const submittedAt = new Date();
     const timeTakenSec = Math.max(
       0,
-      Math.floor(
-        (submittedAt.getTime() - attempt.startedAt.getTime()) / 1000,
-      ),
+      Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000),
     );
 
     const locked = await this.prisma.$transaction(async (tx) => {

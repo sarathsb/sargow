@@ -26,7 +26,11 @@ export class TimetableService {
     private readonly audit: AuditService,
   ) {}
 
-  list(organizationId: string, query: TimetableQueryDto, tenant: TenantContext) {
+  list(
+    organizationId: string,
+    query: TimetableQueryDto,
+    tenant: TenantContext,
+  ) {
     if (query.batchId) {
       // Validate requested batch is in scope before filtering.
       // Async validation happens via assertVisibleBatch in create/update;
@@ -38,7 +42,9 @@ export class TimetableService {
         organizationId,
         ...timetableSlotScopeWhere(tenant),
         ...(query.batchId ? { batchId: query.batchId } : {}),
-        ...(query.dayOfWeek !== undefined ? { dayOfWeek: query.dayOfWeek } : {}),
+        ...(query.dayOfWeek !== undefined
+          ? { dayOfWeek: query.dayOfWeek }
+          : {}),
       },
       include: {
         batch: { select: { id: true, name: true, code: true, branchId: true } },

@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 /// **Release / production:** must pass an HTTPS URL, e.g.
 /// `--dart-define=API_BASE_URL=https://api.example.com/api/v1`.
 /// Cleartext HTTP is rejected in release builds.
+bool demoModeAllowed({required bool releaseBuild, required bool allowDefine}) =>
+    !releaseBuild || allowDefine;
+
 class AppConfig {
   static const _definedBase = String.fromEnvironment('API_BASE_URL');
 
@@ -23,6 +26,13 @@ class AppConfig {
   /// Local emulator default (debug only). Not used in release builds.
   static const debugEmulatorDefault =
       'http://10.0.2.2:3000/api/v1';
+
+  /// Demo mode shows sample data, so release builds leave it out unless a
+  /// build is made for presentations with `--dart-define=ALLOW_DEMO=true`.
+  static bool get allowDemoMode => demoModeAllowed(
+        releaseBuild: kReleaseMode,
+        allowDefine: const bool.fromEnvironment('ALLOW_DEMO'),
+      );
 
   static String get apiBaseUrl {
     if (_definedBase.isNotEmpty) {

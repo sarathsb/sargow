@@ -5,11 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  AttemptStatus,
-  AttemptType,
-  ContentStatus,
-} from '@prisma/client';
+import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
 import {
   pageMeta,
   paginate,
@@ -338,9 +334,7 @@ export class MockTestsService {
     const submittedAt = new Date();
     const timeTakenSec = Math.max(
       0,
-      Math.floor(
-        (submittedAt.getTime() - attempt.startedAt.getTime()) / 1000,
-      ),
+      Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000),
     );
 
     const locked = await this.prisma.$transaction(async (tx) => {
@@ -410,7 +404,11 @@ export class MockTestsService {
     return this.buildResultPayload(attempt.id);
   }
 
-  async getAttemptReview(userId: string, mockTestId: string, attemptId: string) {
+  async getAttemptReview(
+    userId: string,
+    mockTestId: string,
+    attemptId: string,
+  ) {
     const attempt = await this.prisma.attempt.findFirst({
       where: {
         id: attemptId,

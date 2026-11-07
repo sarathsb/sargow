@@ -67,10 +67,11 @@ Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `D
 - Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
 
 ## Known gotchas
-- No git commits yet, and the branch is `master` (CI expects `main`). Commit only when the user asks.
-- Android `src/main/AndroidManifest.xml` lacks the INTERNET permission, so release builds can't reach the network.
-- `.gitignore` wrongly ignores `gradlew*` and `gradle-wrapper.jar`.
-- `test/app.e2e-spec.ts` is a dead Nest scaffold (tests `GET /`).
+- The branch is `master` and there is no remote yet. Commit only when the user asks; don't push.
+- `apps/mobile/android/.gitignore` ignores `gradlew*` and `gradle-wrapper.jar` on purpose (Flutter's template; the tool regenerates them).
+- Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
+- If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
+- Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
 - Admin: `@tanstack/react-query` is installed but unused; errors are often swallowed by `.catch(() => [])`.
 - `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.

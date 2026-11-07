@@ -76,13 +76,17 @@ export function assertPublishable(input: {
 
   // Future types: keep architecture open without full implementation yet.
   if (!input.options?.length) {
-    throw new BadRequestException('Options are required for this question type');
+    throw new BadRequestException(
+      'Options are required for this question type',
+    );
   }
 }
 
 export function normalizeDifficulty(value?: string): QuestionDifficulty {
   if (!value) return QuestionDifficulty.MEDIUM;
-  if (!Object.values(QuestionDifficulty).includes(value as QuestionDifficulty)) {
+  if (
+    !Object.values(QuestionDifficulty).includes(value as QuestionDifficulty)
+  ) {
     throw new BadRequestException('Invalid difficulty');
   }
   return value as QuestionDifficulty;

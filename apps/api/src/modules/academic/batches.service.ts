@@ -4,11 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  BatchAssignmentStatus,
-  BatchStatus,
-  Prisma,
-} from '@prisma/client';
+import { BatchAssignmentStatus, BatchStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
@@ -63,11 +59,7 @@ export class BatchesService {
     });
   }
 
-  async get(
-    organizationId: string,
-    batchId: string,
-    tenant?: TenantContext,
-  ) {
+  async get(organizationId: string, batchId: string, tenant?: TenantContext) {
     const batch = await this.prisma.batch.findFirst({
       where: { id: batchId, organizationId, deletedAt: null },
       include: {
@@ -133,11 +125,13 @@ export class BatchesService {
         where: { id: refs.courseId, organizationId, deletedAt: null },
       }),
     ]);
-    if (!branch) throw new BadRequestException('Branch not found in organization');
+    if (!branch)
+      throw new BadRequestException('Branch not found in organization');
     if (!year) {
       throw new BadRequestException('Academic year not found in organization');
     }
-    if (!course) throw new BadRequestException('Course not found in organization');
+    if (!course)
+      throw new BadRequestException('Course not found in organization');
   }
 
   async create(organizationId: string, dto: CreateBatchDto, actorId: string) {
@@ -148,7 +142,11 @@ export class BatchesService {
     });
     if (existing) throw new BadRequestException('Batch code already exists');
 
-    if (dto.startDate && dto.endDate && new Date(dto.endDate) < new Date(dto.startDate)) {
+    if (
+      dto.startDate &&
+      dto.endDate &&
+      new Date(dto.endDate) < new Date(dto.startDate)
+    ) {
       throw new BadRequestException('endDate must be on/after startDate');
     }
 
@@ -192,7 +190,11 @@ export class BatchesService {
     const branchId = dto.branchId ?? existing.branchId;
     const academicYearId = dto.academicYearId ?? existing.academicYearId;
     const courseId = dto.courseId ?? existing.courseId;
-    await this.assertRefs(organizationId, { branchId, academicYearId, courseId });
+    await this.assertRefs(organizationId, {
+      branchId,
+      academicYearId,
+      courseId,
+    });
 
     const startDate = dto.startDate
       ? new Date(dto.startDate)

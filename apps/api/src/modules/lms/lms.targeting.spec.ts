@@ -31,7 +31,7 @@ function materialVisibleToStudent(
     if (t.scope === LearningTargetScope.STUDENT) {
       return Boolean(
         audience.studentProfileId &&
-          t.studentProfileId === audience.studentProfileId,
+        t.studentProfileId === audience.studentProfileId,
       );
     }
     return false;

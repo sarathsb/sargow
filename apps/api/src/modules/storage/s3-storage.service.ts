@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID } from 'crypto';
 import type {
@@ -58,9 +62,7 @@ export class S3StorageService implements ObjectStorage {
 
   private assertConfigured() {
     if (!this.isConfigured()) {
-      throw new ServiceUnavailableException(
-        'Object storage is not configured',
-      );
+      throw new ServiceUnavailableException('Object storage is not configured');
     }
   }
 
@@ -73,9 +75,7 @@ export class S3StorageService implements ObjectStorage {
     const url = new URL(
       `${this.endpoint.replace(/\/$/, '')}/${this.bucket}/${key}`,
     );
-    const amzDate = new Date()
-      .toISOString()
-      .replace(/[:-]|\.\d{3}/g, '');
+    const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
     const dateStamp = amzDate.slice(0, 8);
     const payloadHash = createHash('sha256').update(input.body).digest('hex');
     const canonicalHeaders = `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
@@ -130,6 +130,7 @@ export class S3StorageService implements ObjectStorage {
     };
   }
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so errors stay rejections
   async getSignedUrl(key: string): Promise<string> {
     this.assertConfigured();
     // Stable public URL — prefer CDN/public bucket for Phase 8; signed GET can be added later.

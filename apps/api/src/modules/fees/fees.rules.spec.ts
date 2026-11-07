@@ -3,8 +3,9 @@ describe('fee installment split rules', () => {
     const n = Math.max(1, count);
     const base = Math.floor(netInPaise / n);
     const remainder = netInPaise - base * n;
-    return Array.from({ length: n }, (_, i) =>
-      base + (i === n - 1 ? remainder : 0),
+    return Array.from(
+      { length: n },
+      (_, i) => base + (i === n - 1 ? remainder : 0),
     );
   }
 

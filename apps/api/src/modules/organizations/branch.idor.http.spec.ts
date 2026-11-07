@@ -58,7 +58,9 @@ describe('Branch isolation HTTP (timetable / staff / reports)', () => {
     update: jest.fn().mockResolvedValue({ id: STAFF_B }),
   };
   const reports = {
-    instituteDashboard: jest.fn().mockResolvedValue({ counts: { students: 1 } }),
+    instituteDashboard: jest
+      .fn()
+      .mockResolvedValue({ counts: { students: 1 } }),
     studentAccessContext: jest.fn(),
     studentReport: jest.fn(),
     batchReport: jest.fn().mockResolvedValue(null),
@@ -73,10 +75,12 @@ describe('Branch isolation HTTP (timetable / staff / reports)', () => {
     const harness = await createTenantIdorApp({
       controllers: [TimetableController, StaffController, ReportsController],
       permissions: PERMS,
-      resolveTenant: jest.fn().mockImplementation(
-        async ({ organizationId }: { organizationId: string }) =>
-          branchTenantA(organizationId),
-      ),
+      resolveTenant: jest
+        .fn()
+        .mockImplementation(
+          async ({ organizationId }: { organizationId: string }) =>
+            branchTenantA(organizationId),
+        ),
       providers: [
         { provide: TimetableService, useValue: timetable },
         { provide: StaffService, useValue: staff },

@@ -42,7 +42,10 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
   const refresh = config.getOrThrow<string>('JWT_REFRESH_SECRET');
   const databaseUrl = config.getOrThrow<string>('DATABASE_URL');
 
-  if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
+  if (
+    !databaseUrl.startsWith('postgresql://') &&
+    !databaseUrl.startsWith('postgres://')
+  ) {
     throw new Error('DATABASE_URL must be a PostgreSQL connection string');
   }
 
@@ -77,14 +80,16 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
     ).toLowerCase();
     if (storageDriver === 's3') {
       const bucket =
-        config.get('S3_BUCKET') ?? config.get('STORAGE_BUCKET');
+        config.get<string>('S3_BUCKET') ?? config.get<string>('STORAGE_BUCKET');
       const access =
-        config.get('S3_ACCESS_KEY_ID') ?? config.get('AWS_ACCESS_KEY_ID');
+        config.get<string>('S3_ACCESS_KEY_ID') ??
+        config.get<string>('AWS_ACCESS_KEY_ID');
       const secret =
-        config.get('S3_SECRET_ACCESS_KEY') ??
-        config.get('AWS_SECRET_ACCESS_KEY');
+        config.get<string>('S3_SECRET_ACCESS_KEY') ??
+        config.get<string>('AWS_SECRET_ACCESS_KEY');
       const endpoint =
-        config.get('S3_ENDPOINT') ?? config.get('STORAGE_S3_ENDPOINT');
+        config.get<string>('S3_ENDPOINT') ??
+        config.get<string>('STORAGE_S3_ENDPOINT');
       if (!bucket || !access || !secret || !endpoint) {
         throw new Error(
           'Production STORAGE_DRIVER=s3 requires S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY',
@@ -93,7 +98,9 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
     }
   } else {
     if (looksLikePlaceholder(access) || looksLikePlaceholder(refresh)) {
-      logger.warn('Using placeholder JWT secrets — OK for local development only');
+      logger.warn(
+        'Using placeholder JWT secrets — OK for local development only',
+      );
     }
   }
 }

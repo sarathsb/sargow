@@ -100,7 +100,10 @@ export class ScheduledAssessmentsService {
 
     if (!this.isStaffLike(tenant.role)) {
       where.status = { not: ScheduledAssessmentStatus.DRAFT };
-      const batchIds = await this.enrolledBatchIds(organizationId, tenant.userId);
+      const batchIds = await this.enrolledBatchIds(
+        organizationId,
+        tenant.userId,
+      );
       where.batchId = query.batchId
         ? batchIds.includes(query.batchId)
           ? query.batchId
@@ -166,7 +169,11 @@ export class ScheduledAssessmentsService {
         throw new ForbiddenException('Assessment not available');
       }
       if (
-        !(await this.studentInBatch(organizationId, tenant.userId, item.batchId))
+        !(await this.studentInBatch(
+          organizationId,
+          tenant.userId,
+          item.batchId,
+        ))
       ) {
         throw new ForbiddenException('Not eligible for this assessment');
       }
@@ -220,7 +227,10 @@ export class ScheduledAssessmentsService {
       );
     }
 
-    const totalMarks = dto.questions.reduce((sum, q) => sum + (q.marks ?? 1), 0);
+    const totalMarks = dto.questions.reduce(
+      (sum, q) => sum + (q.marks ?? 1),
+      0,
+    );
     const staff = await this.prisma.staffProfile.findFirst({
       where: { organizationId, userId: actorId },
     });
@@ -231,9 +241,7 @@ export class ScheduledAssessmentsService {
           organizationId,
           slug: `inst-${organizationId.slice(0, 8)}-${randomUUID().slice(0, 8)}`,
           title: { en: dto.title.trim() },
-          description: dto.description
-            ? { en: dto.description }
-            : undefined,
+          description: dto.description ? { en: dto.description } : undefined,
           quizType: 'INSTITUTE',
           status: 'PUBLISHED',
           isPremium: false,
@@ -298,7 +306,8 @@ export class ScheduledAssessmentsService {
     const existing = await this.prisma.scheduledAssessment.findFirst({
       where: { id, organizationId, deletedAt: null },
     });
-    if (!existing) throw new NotFoundException('Scheduled assessment not found');
+    if (!existing)
+      throw new NotFoundException('Scheduled assessment not found');
 
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : existing.startsAt;
     const endsAt = dto.endsAt ? new Date(dto.endsAt) : existing.endsAt;
@@ -320,7 +329,7 @@ export class ScheduledAssessmentsService {
         publishedAt:
           nextStatus === ScheduledAssessmentStatus.SCHEDULED ||
           nextStatus === ScheduledAssessmentStatus.LIVE
-            ? existing.publishedAt ?? new Date()
+            ? (existing.publishedAt ?? new Date())
             : undefined,
       },
     });
@@ -460,11 +469,15 @@ export class ScheduledAssessmentsService {
   ) {
     await this.requirePlayable(organizationId, id, tenant);
     // Delegate scoring to existing quiz engine (includes negative marking).
-    return this.quizzes.submit(tenant.userId, (
-      await this.prisma.scheduledAssessment.findFirstOrThrow({
-        where: { id, organizationId },
-      })
-    ).quizId, dto.answers);
+    return this.quizzes.submit(
+      tenant.userId,
+      (
+        await this.prisma.scheduledAssessment.findFirstOrThrow({
+          where: { id, organizationId },
+        })
+      ).quizId,
+      dto.answers,
+    );
   }
 
   async review(
@@ -476,7 +489,8 @@ export class ScheduledAssessmentsService {
     const assessment = await this.prisma.scheduledAssessment.findFirst({
       where: { id, organizationId, deletedAt: null },
     });
-    if (!assessment) throw new NotFoundException('Scheduled assessment not found');
+    if (!assessment)
+      throw new NotFoundException('Scheduled assessment not found');
 
     const attempt = await this.prisma.attempt.findFirst({
       where: {
@@ -502,7 +516,8 @@ export class ScheduledAssessmentsService {
         batch: { select: { id: true, branchId: true } },
       },
     });
-    if (!assessment) throw new NotFoundException('Scheduled assessment not found');
+    if (!assessment)
+      throw new NotFoundException('Scheduled assessment not found');
 
     if (!isOrgWide(tenant)) {
       assertBatchAccess(tenant, assessment.batchId);
@@ -551,7 +566,11 @@ export class ScheduledAssessmentsService {
     };
   }
 
-  async notifyResults(organizationId: string, id: string, tenant: TenantContext) {
+  async notifyResults(
+    organizationId: string,
+    id: string,
+    tenant: TenantContext,
+  ) {
     const payload = await this.results(organizationId, id, tenant);
     const studentUserIds = payload.results.map((r) => r.user.id);
     const delivery = await this.reminders.notifyAssessmentResults({
@@ -572,13 +591,18 @@ export class ScheduledAssessmentsService {
       where: { id, organizationId, deletedAt: null },
       include: { quiz: true },
     });
-    if (!assessment) throw new NotFoundException('Scheduled assessment not found');
+    if (!assessment)
+      throw new NotFoundException('Scheduled assessment not found');
     if (assessment.status === ScheduledAssessmentStatus.DRAFT) {
       throw new ForbiddenException('Assessment is still draft');
     }
     if (
       !this.isStaffLike(tenant.role) &&
-      !(await this.studentInBatch(organizationId, tenant.userId, assessment.batchId))
+      !(await this.studentInBatch(
+        organizationId,
+        tenant.userId,
+        assessment.batchId,
+      ))
     ) {
       throw new ForbiddenException('Not eligible for this assessment');
     }

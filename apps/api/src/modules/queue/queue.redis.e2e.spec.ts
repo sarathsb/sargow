@@ -114,7 +114,6 @@ describe('BullMQ Redis E2E (real Redis)', () => {
 
     for (const w of workers) {
       w.on('failed', (job, err) => {
-        // eslint-disable-next-line no-console
         console.error('worker failed', job?.id, err.message);
       });
     }
@@ -188,11 +187,15 @@ describe('BullMQ Redis E2E (real Redis)', () => {
     const queue = new Queue(queueName, { connection: connection.duplicate() });
     const jobId = `e2e-drain-${Date.now()}`;
 
-    await queue.add('drain-after-restart', { v: 1 }, {
-      jobId,
-      attempts: 1,
-      removeOnComplete: 50,
-    });
+    await queue.add(
+      'drain-after-restart',
+      { v: 1 },
+      {
+        jobId,
+        attempts: 1,
+        removeOnComplete: 50,
+      },
+    );
 
     let processed = false;
     const worker = new Worker(
@@ -245,41 +248,37 @@ describe('BullMQ Redis E2E (real Redis)', () => {
     connection.disconnect();
   });
 
-  it(
-    'survives Redis container restart then accepts new enqueue',
-    async () => {
-      try {
-        execSync('docker restart vidhyamithru-redis', { stdio: 'pipe' });
-      } catch (err) {
-        throw new Error(
-          `Redis restart verification needs docker restart of vidhyamithru-redis: ${
-            err instanceof Error ? err.message : err
-          }`,
-        );
-      }
-
-      const up = await waitFor(() => canPingRedis(), 30_000);
-      expect(up).toBe(true);
-
-      const config = {
-        get: (key: string, fallback?: string) => {
-          if (key === 'QUEUE_ENABLED') return 'true';
-          if (key === 'REDIS_URL') return REDIS_URL;
-          if (key === 'NODE_ENV') return 'development';
-          return fallback;
-        },
-      } as unknown as ConfigService;
-      const service = new QueueService(config);
-      await service.onModuleInit();
-      expect(service.isEnabled()).toBe(true);
-      const result = await service.enqueue(
-        QUEUE_NAMES.NOTIFICATIONS,
-        'post-restart',
-        { afterRestart: true },
+  it('survives Redis container restart then accepts new enqueue', async () => {
+    try {
+      execSync('docker restart vidhyamithru-redis', { stdio: 'pipe' });
+    } catch (err) {
+      throw new Error(
+        `Redis restart verification needs docker restart of vidhyamithru-redis: ${
+          err instanceof Error ? err.message : err
+        }`,
       );
-      expect(result.queued).toBe(true);
-      await service.onModuleDestroy();
-    },
-    60_000,
-  );
+    }
+
+    const up = await waitFor(() => canPingRedis(), 30_000);
+    expect(up).toBe(true);
+
+    const config = {
+      get: (key: string, fallback?: string) => {
+        if (key === 'QUEUE_ENABLED') return 'true';
+        if (key === 'REDIS_URL') return REDIS_URL;
+        if (key === 'NODE_ENV') return 'development';
+        return fallback;
+      },
+    } as unknown as ConfigService;
+    const service = new QueueService(config);
+    await service.onModuleInit();
+    expect(service.isEnabled()).toBe(true);
+    const result = await service.enqueue(
+      QUEUE_NAMES.NOTIFICATIONS,
+      'post-restart',
+      { afterRestart: true },
+    );
+    expect(result.queued).toBe(true);
+    await service.onModuleDestroy();
+  }, 60_000);
 });

@@ -209,7 +209,9 @@ export class AdminUsersService {
     if (roles.length !== uniqueCodes.length) {
       const found = new Set(roles.map((r) => r.code));
       const missing = uniqueCodes.filter((c) => !found.has(c));
-      throw new BadRequestException(`Unknown role codes: ${missing.join(', ')}`);
+      throw new BadRequestException(
+        `Unknown role codes: ${missing.join(', ')}`,
+      );
     }
 
     await this.prisma.$transaction([
@@ -223,31 +225,33 @@ export class AdminUsersService {
   }
 
   listRoles() {
-    return this.prisma.role.findMany({
-      orderBy: { code: 'asc' },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        description: true,
-        permissions: {
-          select: {
-            permission: { select: { code: true, description: true } },
+    return this.prisma.role
+      .findMany({
+        orderBy: { code: 'asc' },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          description: true,
+          permissions: {
+            select: {
+              permission: { select: { code: true, description: true } },
+            },
           },
         },
-      },
-    }).then((roles) =>
-      roles.map((role) => ({
-        id: role.id,
-        code: role.code,
-        name: role.name,
-        description: role.description,
-        permissions: role.permissions.map((rp) => ({
-          code: rp.permission.code,
-          description: rp.permission.description,
+      })
+      .then((roles) =>
+        roles.map((role) => ({
+          id: role.id,
+          code: role.code,
+          name: role.name,
+          description: role.description,
+          permissions: role.permissions.map((rp) => ({
+            code: rp.permission.code,
+            description: rp.permission.description,
+          })),
         })),
-      })),
-    );
+      );
   }
 
   private async assertUserExists(id: string) {

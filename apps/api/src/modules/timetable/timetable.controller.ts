@@ -60,12 +60,7 @@ export class TimetableController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.timetable.create(
-      tenant.organizationId,
-      dto,
-      user.id,
-      tenant,
-    );
+    return this.timetable.create(tenant.organizationId, dto, user.id, tenant);
   }
 
   @RequireOrgPermissions('timetable.manage')

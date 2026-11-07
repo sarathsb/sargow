@@ -44,10 +44,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (status === HttpStatus.NOT_FOUND) code = 'NOT_FOUND';
       if (status === HttpStatus.TOO_MANY_REQUESTS) code = 'RATE_LIMITED';
     } else {
-      this.logger.error(
-        { requestId, err: exception },
-        'Unhandled exception',
-      );
+      this.logger.error({ requestId, err: exception }, 'Unhandled exception');
     }
 
     response.status(status).json({
@@ -55,7 +52,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error: {
         code,
         message,
-        ...(details !== undefined && status < 500 ? { details } : {}),
+        ...(details !== undefined && Number(status) < 500 ? { details } : {}),
       },
       requestId,
     });

@@ -85,12 +85,7 @@ export class BatchesController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.batches.update(
-      tenant.organizationId,
-      batchId,
-      dto,
-      user.id,
-    );
+    return this.batches.update(tenant.organizationId, batchId, dto, user.id);
   }
 
   @RequireOrgPermissions('batch.assignTeacher')

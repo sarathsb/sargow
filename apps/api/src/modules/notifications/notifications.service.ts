@@ -10,7 +10,6 @@ import {
   NotificationChannel,
   NotificationKind,
   OrganizationMemberRole,
-  Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
@@ -114,9 +113,7 @@ export class NotificationsService {
     return this.prisma.announcement.findMany({
       where: {
         organizationId,
-        ...(includeDrafts
-          ? {}
-          : { status: AnnouncementStatus.PUBLISHED }),
+        ...(includeDrafts ? {} : { status: AnnouncementStatus.PUBLISHED }),
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -140,7 +137,7 @@ export class NotificationsService {
         organizationId,
         title: dto.title.trim(),
         body: dto.body.trim(),
-        audience: dto.audience as AnnouncementAudience,
+        audience: dto.audience,
         batchId: dto.batchId,
         courseId: dto.courseId,
         roleTarget: dto.roleTarget as OrganizationMemberRole | undefined,
@@ -300,9 +297,9 @@ export class NotificationsService {
         announcementId: params.announcementId,
         kind: params.kind,
         channel: params.channel ?? NotificationChannel.IN_APP,
-        title: titleJson as unknown as Prisma.InputJsonValue,
-        body: bodyJson as unknown as Prisma.InputJsonValue,
-        data: (params.data ?? {}) as Prisma.InputJsonValue,
+        title: titleJson,
+        body: bodyJson,
+        data: params.data ?? {},
         relatedEntityType: params.relatedEntityType,
         relatedEntityId: params.relatedEntityId,
         sentAt: now,

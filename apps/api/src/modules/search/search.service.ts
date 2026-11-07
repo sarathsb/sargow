@@ -2,10 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ContentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { SearchQueryDto } from './dto/search-query.dto';
-import {
-  SearchContentType,
-  SearchResultItem,
-} from './search.types';
+import { SearchContentType, SearchResultItem } from './search.types';
 import {
   parseSearchTypes,
   pickLocalizedLabel,
@@ -19,7 +16,7 @@ const PUBLISHED = ContentStatus.PUBLISHED;
 export class SearchService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async search(query: SearchQueryDto, _userId?: string) {
+  async search(query: SearchQueryDto) {
     const q = query.q.trim();
     const types = parseSearchTypes(query.types);
     const limit = query.limit ?? 20;

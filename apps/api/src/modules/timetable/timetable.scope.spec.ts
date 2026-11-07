@@ -11,7 +11,10 @@ const BATCH_A = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const BATCH_B = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 const SLOT_B = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
-function tenant(scope: TenantContext['scope'], role = OrganizationMemberRole.STAFF): TenantContext {
+function tenant(
+  scope: TenantContext['scope'],
+  role = OrganizationMemberRole.STAFF,
+): TenantContext {
   return {
     organizationId: ORG,
     userId: 'user-1',
@@ -29,7 +32,11 @@ describe('TimetableService branch isolation', () => {
       { timetableSlot: { findMany } } as never,
       { log: jest.fn() } as never,
     );
-    await service.list(ORG, { batchId: BATCH_B }, tenant(branchScope(BRANCH_A)));
+    await service.list(
+      ORG,
+      { batchId: BATCH_B },
+      tenant(branchScope(BRANCH_A)),
+    );
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({

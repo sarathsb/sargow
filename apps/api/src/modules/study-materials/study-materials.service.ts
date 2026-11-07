@@ -4,7 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ContentStatus, Prisma } from '@prisma/client';
-import { pageMeta, paginate, PaginationQueryDto } from '../../common/dto/pagination.dto';
+import {
+  pageMeta,
+  paginate,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -90,7 +94,10 @@ export class StudyMaterialsService {
       }
     }
 
-    return { ...item, access: { premiumRequired: item.isPremium, granted: true } };
+    return {
+      ...item,
+      access: { premiumRequired: item.isPremium, granted: true },
+    };
   }
 
   async adminList(query: PaginationQueryDto) {
@@ -130,10 +137,8 @@ export class StudyMaterialsService {
       const created = await tx.studyMaterial.create({
         data: {
           slug: dto.slug.trim(),
-          title: dto.title as Prisma.InputJsonValue,
-          description: (dto.description ?? undefined) as
-            | Prisma.InputJsonValue
-            | undefined,
+          title: dto.title,
+          description: dto.description ?? undefined,
           materialType: dto.materialType ?? 'PDF',
           examId: dto.examId,
           subjectId: dto.subjectId,
@@ -150,7 +155,7 @@ export class StudyMaterialsService {
           materialId: created.id,
           version: 1,
           mediaId: dto.mediaId,
-          body: (dto.body ?? undefined) as Prisma.InputJsonValue | undefined,
+          body: dto.body ?? undefined,
           changeNote: 'Initial version',
         },
       });

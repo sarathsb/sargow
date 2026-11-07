@@ -74,11 +74,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Account is not active');
     }
 
-    const roles = user.roles.map((r: { role: { code: string } }) => r.role.code);
+    const roles = user.roles.map(
+      (r: { role: { code: string } }) => r.role.code,
+    );
     const permissions = [
       ...new Set(
         user.roles.flatMap(
-          (r: { role: { permissions: Array<{ permission: { code: string } }> } }) =>
+          (r: {
+            role: { permissions: Array<{ permission: { code: string } }> };
+          }) =>
             r.role.permissions.map(
               (p: { permission: { code: string } }) => p.permission.code,
             ),

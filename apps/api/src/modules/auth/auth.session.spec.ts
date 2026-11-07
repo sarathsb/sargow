@@ -9,9 +9,11 @@ describe('JwtStrategy session revoke', () => {
   }) {
     const prisma = {
       userSession: {
-        findFirst: jest.fn().mockResolvedValue(
-          opts && 'session' in opts ? opts.session : { id: 'sid-1' },
-        ),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(
+            opts && 'session' in opts ? opts.session : { id: 'sid-1' },
+          ),
         update: jest.fn().mockResolvedValue({}),
       },
       user: {

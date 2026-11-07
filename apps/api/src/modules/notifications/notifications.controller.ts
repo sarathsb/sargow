@@ -62,10 +62,7 @@ export class NotificationsController {
   }
 
   @Get('users/me/notifications')
-  inbox(
-    @CurrentUser() user: AuthUser,
-    @Query() query: NotificationQueryDto,
-  ) {
+  inbox(@CurrentUser() user: AuthUser, @Query() query: NotificationQueryDto) {
     return this.notifications.listInbox(
       user.id,
       undefined,

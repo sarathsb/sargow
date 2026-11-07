@@ -4,11 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  OrganizationMemberRole,
-  Prisma,
-  StaffStatus,
-} from '@prisma/client';
+import { OrganizationMemberRole, Prisma, StaffStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
@@ -104,7 +100,11 @@ export class StaffService {
           'Branch-scoped users must assign staff to a visible branch',
         );
       }
-      await this.assertStaffBranchWritable(organizationId, dto.branchId, tenant);
+      await this.assertStaffBranchWritable(
+        organizationId,
+        dto.branchId,
+        tenant,
+      );
     }
 
     const role =
@@ -125,7 +125,8 @@ export class StaffService {
         const branch = await tx.branch.findFirst({
           where: { id: dto.branchId, organizationId, deletedAt: null },
         });
-        if (!branch) throw new BadRequestException('Branch not in organization');
+        if (!branch)
+          throw new BadRequestException('Branch not in organization');
       }
 
       const membership = await ensureMembership(tx, {

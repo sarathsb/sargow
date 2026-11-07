@@ -20,7 +20,10 @@ export class AdminController {
         where: { status: 'ACTIVE', endsAt: { gt: new Date() } },
       }),
       this.prisma.attempt.count({
-        where: { type: 'QUIZ', status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] } },
+        where: {
+          type: 'QUIZ',
+          status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] },
+        },
       }),
       this.prisma.payment.aggregate({
         where: { status: 'SUCCESS' },

@@ -93,11 +93,6 @@ export class StudentsController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.students.update(
-      tenant.organizationId,
-      studentId,
-      dto,
-      user.id,
-    );
+    return this.students.update(tenant.organizationId, studentId, dto, user.id);
   }
 }

@@ -3,6 +3,9 @@
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "moduleNameMapper": {
+    "^@nestjs/schedule$": "<rootDir>/stubs/nest-schedule.ts"
+  },
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   }

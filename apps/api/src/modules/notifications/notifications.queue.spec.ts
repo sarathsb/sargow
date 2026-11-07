@@ -20,10 +20,9 @@ describe('NotificationsService queue routing', () => {
           }),
         },
         organizationMembership: {
-          findMany: jest.fn().mockResolvedValue([
-            { userId: 'u1' },
-            { userId: 'u2' },
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
         },
       } as never,
       { sendToTokens: jest.fn() } as never,
@@ -63,7 +62,9 @@ describe('NotificationsService queue routing', () => {
           }),
         },
         organizationMembership: {
-          findMany: jest.fn().mockResolvedValue(userIds.map((userId) => ({ userId }))),
+          findMany: jest
+            .fn()
+            .mockResolvedValue(userIds.map((userId) => ({ userId }))),
         },
       } as never,
       { sendToTokens: jest.fn() } as never,

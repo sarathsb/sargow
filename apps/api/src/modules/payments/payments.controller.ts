@@ -93,7 +93,9 @@ export class PaymentsController {
       );
     }
     const raw =
-      typeof rawBody === 'string' ? rawBody : Buffer.from(rawBody).toString('utf8');
+      typeof rawBody === 'string'
+        ? rawBody
+        : Buffer.from(rawBody).toString('utf8');
     return this.payments.handleWebhook(raw, signature);
   }
 }

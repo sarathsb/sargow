@@ -55,12 +55,11 @@ async function bootstrap() {
 
   const port = Number(config.get('PORT', 3000));
   await app.listen(port);
-  // eslint-disable-next-line no-console
+
   console.log(`API listening on http://localhost:${port}/${prefix}`);
   if (swaggerEnabled) {
-    // eslint-disable-next-line no-console
     console.log(`Swagger docs at http://localhost:${port}/docs`);
   }
 }
 
-bootstrap();
+void bootstrap();

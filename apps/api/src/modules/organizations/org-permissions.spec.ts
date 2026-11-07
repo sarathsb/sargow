@@ -1,6 +1,4 @@
-import {
-  defaultPermissionsForRole,
-} from './org-permissions';
+import { defaultPermissionsForRole } from './org-permissions';
 import { OrganizationMemberRole } from '@prisma/client';
 
 describe('defaultPermissionsForRole', () => {

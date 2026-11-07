@@ -1,5 +1,8 @@
 /** Parse durations like `15m`, `30d`, `3600` (seconds) into milliseconds. */
-export function parseTtlToMs(value: string | undefined, fallbackMs: number): number {
+export function parseTtlToMs(
+  value: string | undefined,
+  fallbackMs: number,
+): number {
   if (!value) return fallbackMs;
   const trimmed = value.trim();
   if (/^\d+$/.test(trimmed)) {

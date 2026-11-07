@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ContentStatus } from '@prisma/client';
-import { pageMeta, paginate, PaginationQueryDto } from '../../common/dto/pagination.dto';
+import {
+  pageMeta,
+  paginate,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 
 @Injectable()
@@ -15,8 +19,12 @@ export class ExamsService {
       ...(query.search
         ? {
             OR: [
-              { slug: { contains: query.search, mode: 'insensitive' as const } },
-              { code: { contains: query.search, mode: 'insensitive' as const } },
+              {
+                slug: { contains: query.search, mode: 'insensitive' as const },
+              },
+              {
+                code: { contains: query.search, mode: 'insensitive' as const },
+              },
             ],
           }
         : {}),

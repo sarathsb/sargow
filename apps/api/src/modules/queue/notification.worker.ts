@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NotificationKind } from '@prisma/client';
 import { Worker } from 'bullmq';
@@ -132,7 +137,9 @@ export class NotificationWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    await Promise.all(this.workers.map((w) => w.close().catch(() => undefined)));
+    await Promise.all(
+      this.workers.map((w) => w.close().catch(() => undefined)),
+    );
     await this.connection?.quit().catch(() => undefined);
   }
 }

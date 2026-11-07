@@ -58,7 +58,8 @@ export class GrowthService {
     const coupon = await this.prisma.coupon.update({
       where: { id },
       data: {
-        description: dto.description === undefined ? undefined : dto.description,
+        description:
+          dto.description === undefined ? undefined : dto.description,
         isActive: dto.isActive,
         maxUses: dto.maxUses === undefined ? undefined : dto.maxUses,
         endsAt:
@@ -102,7 +103,11 @@ export class GrowthService {
     planCode?: string;
   }) {
     const coupon = await this.loadValidCoupon(params.code);
-    if (coupon.planCode && params.planCode && coupon.planCode !== params.planCode) {
+    if (
+      coupon.planCode &&
+      params.planCode &&
+      coupon.planCode !== params.planCode
+    ) {
       throw new BadRequestException('Coupon not valid for this plan');
     }
     if (
@@ -170,7 +175,9 @@ export class GrowthService {
     }
     // FLAT amount assumed in paise if value looks large, else rupees*100
     const flat =
-      discountValue >= 1000 ? Math.floor(discountValue) : Math.floor(discountValue * 100);
+      discountValue >= 1000
+        ? Math.floor(discountValue)
+        : Math.floor(discountValue * 100);
     return Math.min(amountInPaise, flat);
   }
 
@@ -222,13 +229,13 @@ export class GrowthService {
           userId: u.id,
           kind: 'GENERAL' as const,
           channel: 'IN_APP' as const,
-          title: { en: campaign.title } as Prisma.InputJsonValue,
-          body: { en: campaign.body } as Prisma.InputJsonValue,
+          title: { en: campaign.title },
+          body: { en: campaign.body },
           data: {
             type: 'MARKETING_CAMPAIGN',
             campaignId: campaign.id,
             channel: campaign.channel,
-          } as Prisma.InputJsonValue,
+          },
           relatedEntityType: 'MarketingCampaign',
           relatedEntityId: campaign.id,
           sentAt: now,
@@ -308,7 +315,7 @@ export class GrowthService {
   async createBanner(dto: CreateBannerDto, actorId: string) {
     const banner = await this.prisma.banner.create({
       data: {
-        title: dto.title as Prisma.InputJsonValue,
+        title: dto.title,
         imageUrl: dto.imageUrl,
         linkUrl: dto.linkUrl,
         examId: dto.examId,
@@ -480,7 +487,9 @@ export class GrowthService {
     since.setDate(since.getDate() - 7);
 
     const [events, byDay, topEvents, activeSubs, attempts] = await Promise.all([
-      this.prisma.analyticsEvent.count({ where: { createdAt: { gte: since } } }),
+      this.prisma.analyticsEvent.count({
+        where: { createdAt: { gte: since } },
+      }),
       this.prisma.$queryRaw<Array<{ day: Date; count: bigint }>>`
         SELECT date_trunc('day', created_at) AS day, COUNT(*)::bigint AS count
         FROM analytics_events

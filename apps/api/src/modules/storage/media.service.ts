@@ -53,9 +53,7 @@ export class MediaService {
         mimeType: stored.mimeType,
         sizeBytes: BigInt(stored.sizeBytes),
         type: this.mapType(stored.mimeType),
-        checksum: createHash('sha256')
-          .update(params.file.buffer)
-          .digest('hex'),
+        checksum: createHash('sha256').update(params.file.buffer).digest('hex'),
         createdByUserId: params.actorId,
       },
     });
@@ -77,9 +75,7 @@ export class MediaService {
     const asset = await this.getForOrg(organizationId, mediaId);
     const url = await this.storage.getSignedUrl(asset.key);
     const localPath = this.local.absolutePath(asset.key);
-    const stream = existsSync(localPath)
-      ? createReadStream(localPath)
-      : null;
+    const stream = existsSync(localPath) ? createReadStream(localPath) : null;
     return {
       asset,
       url,

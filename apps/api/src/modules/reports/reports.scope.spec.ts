@@ -8,7 +8,10 @@ const BRANCH_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const BRANCH_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const BATCH_B = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 
-function tenant(scope: TenantContext['scope'], role = OrganizationMemberRole.STAFF): TenantContext {
+function tenant(
+  scope: TenantContext['scope'],
+  role = OrganizationMemberRole.STAFF,
+): TenantContext {
   return {
     organizationId: ORG,
     userId: 'user-1',

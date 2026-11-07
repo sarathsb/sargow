@@ -18,9 +18,7 @@ import {
 export const ORG_A = '11111111-1111-1111-1111-111111111111';
 export const ORG_B = '22222222-2222-2222-2222-222222222222';
 
-export function ownerTenantA(
-  permissions: string[] = [],
-): TenantContext {
+export function ownerTenantA(permissions: string[] = []): TenantContext {
   return {
     organizationId: ORG_A,
     userId: 'user-a',

@@ -217,10 +217,7 @@ export class AdminGrowthController {
 
   @RequirePermissions('featureFlag.manage')
   @Post('feature-flags')
-  upsertFlag(
-    @Body() dto: UpsertFeatureFlagDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  upsertFlag(@Body() dto: UpsertFeatureFlagDto, @CurrentUser() user: AuthUser) {
     return this.growth.upsertFlag(dto, user.id);
   }
 

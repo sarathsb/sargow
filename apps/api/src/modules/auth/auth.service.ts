@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomInt, randomUUID } from 'crypto';
 import { allowOtpDebug } from '../../config/production-config';
@@ -55,9 +55,7 @@ export class AuthService {
         phone: dto.phone,
         displayName: dto.displayName,
         passwordHash,
-        roles: userRole
-          ? { create: [{ roleId: userRole.id }] }
-          : undefined,
+        roles: userRole ? { create: [{ roleId: userRole.id }] } : undefined,
         streak: { create: {} },
         xp: { create: {} },
       },
@@ -171,7 +169,9 @@ export class AuthService {
       orderBy: { createdAt: 'desc' },
     });
     if (last && Date.now() - last.createdAt.getTime() < 60_000) {
-      throw new BadRequestException('OTP resend cooldown active. Try again shortly.');
+      throw new BadRequestException(
+        'OTP resend cooldown active. Try again shortly.',
+      );
     }
 
     const recent = await this.prisma.otpChallenge.count({
@@ -282,22 +282,22 @@ export class AuthService {
 
   private async issueTokens(userId: string) {
     const sessionId = randomUUID();
-    const accessTtl = this.config.get('JWT_ACCESS_TTL', '15m');
-    const refreshTtl = this.config.get('JWT_REFRESH_TTL', '30d');
+    const accessTtl = this.config.get<string>('JWT_ACCESS_TTL', '15m');
+    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '30d');
     const refreshMs = parseTtlToMs(refreshTtl, 30 * 24 * 60 * 60 * 1000);
 
     const accessToken = await this.jwt.signAsync(
       { sub: userId, sid: sessionId },
       {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: accessTtl,
+        expiresIn: accessTtl as JwtSignOptions['expiresIn'],
       },
     );
     const refreshToken = await this.jwt.signAsync(
       { sub: userId, sid: sessionId },
       {
         secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
-        expiresIn: refreshTtl,
+        expiresIn: refreshTtl as JwtSignOptions['expiresIn'],
       },
     );
 

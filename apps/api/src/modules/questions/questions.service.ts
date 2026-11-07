@@ -9,10 +9,7 @@ import {
   QuestionStatus,
   QuestionType,
 } from '@prisma/client';
-import {
-  pageMeta,
-  paginate,
-} from '../../common/dto/pagination.dto';
+import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -177,7 +174,11 @@ export class QuestionsService {
     const subjectId =
       dto.subjectId === undefined ? existing.subjectId : dto.subjectId;
     const topicId = dto.topicId === undefined ? existing.topicId : dto.topicId;
-    await this.assertTaxonomy(examId, subjectId ?? undefined, topicId ?? undefined);
+    await this.assertTaxonomy(
+      examId,
+      subjectId ?? undefined,
+      topicId ?? undefined,
+    );
 
     const stem = dto.stem
       ? requireLocalizedText(dto.stem, 'stem')

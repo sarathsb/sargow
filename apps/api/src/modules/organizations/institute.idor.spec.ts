@@ -131,7 +131,9 @@ describe('Institute cross-tenant IDOR (HTTP)', () => {
           useValue: {
             isEnabled: () => false,
             enqueue: jest.fn(),
-            pingRedis: jest.fn().mockResolvedValue({ ok: false, enabled: false }),
+            pingRedis: jest
+              .fn()
+              .mockResolvedValue({ ok: false, enabled: false }),
           },
         },
       ],

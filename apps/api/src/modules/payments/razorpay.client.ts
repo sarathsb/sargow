@@ -56,9 +56,7 @@ export class RazorpayClient {
       this.logger.warn(`Payment stub used for ${operation} (non-production)`);
       return;
     }
-    throw new ServiceUnavailableException(
-      'Payment provider is not configured',
-    );
+    throw new ServiceUnavailableException('Payment provider is not configured');
   }
 
   async createOrder(params: {
@@ -97,7 +95,6 @@ export class RazorpayClient {
       }),
     });
     if (!res.ok) {
-      const text = await res.text();
       this.logger.error(`Razorpay order failed: ${res.status}`);
       throw new ServiceUnavailableException('Payment provider order failed');
     }

@@ -9,7 +9,10 @@ const BRANCH_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const BRANCH_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const STAFF_B = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
-function tenant(scope: TenantContext['scope'], role = OrganizationMemberRole.STAFF): TenantContext {
+function tenant(
+  scope: TenantContext['scope'],
+  role = OrganizationMemberRole.STAFF,
+): TenantContext {
   return {
     organizationId: ORG,
     userId: 'user-1',
@@ -87,10 +90,7 @@ describe('StaffService branch isolation', () => {
   });
 
   it('create rejects branch-scoped create without branchId', async () => {
-    const service = new StaffService(
-      {} as never,
-      { log: jest.fn() } as never,
-    );
+    const service = new StaffService({} as never, { log: jest.fn() } as never);
     await expect(
       service.create(
         ORG,

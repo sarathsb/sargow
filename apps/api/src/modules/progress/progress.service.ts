@@ -8,59 +8,60 @@ export class ProgressService {
 
   async getOverview(userId: string) {
     const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [topicProgress, recentAttempts, streak, xp, totals, weekAttempts] = await Promise.all([
-      this.prisma.userTopicProgress.findMany({
-        where: { userId },
-        include: {
-          topic: {
-            select: {
-              id: true,
-              slug: true,
-              name: true,
-              subject: {
-                select: {
-                  id: true,
-                  slug: true,
-                  name: true,
-                  exam: { select: { slug: true } },
+    const [topicProgress, recentAttempts, streak, xp, totals, weekAttempts] =
+      await Promise.all([
+        this.prisma.userTopicProgress.findMany({
+          where: { userId },
+          include: {
+            topic: {
+              select: {
+                id: true,
+                slug: true,
+                name: true,
+                subject: {
+                  select: {
+                    id: true,
+                    slug: true,
+                    name: true,
+                    exam: { select: { slug: true } },
+                  },
                 },
               },
             },
           },
-        },
-        orderBy: { masteryScore: 'asc' },
-        take: 20,
-      }),
-      this.prisma.attempt.findMany({
-        where: { userId, status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] } },
-        orderBy: { submittedAt: 'desc' },
-        take: 10,
-        select: {
-          id: true,
-          type: true,
-          score: true,
-          maxScore: true,
-          accuracy: true,
-          submittedAt: true,
-          quizId: true,
-          mockTestId: true,
-        },
-      }),
-      this.prisma.userStreak.findUnique({ where: { userId } }),
-      this.prisma.userXp.findUnique({ where: { userId } }),
-      this.prisma.userTopicProgress.aggregate({
-        where: { userId },
-        _sum: { correctCount: true, questionsAttempted: true },
-      }),
-      this.prisma.attempt.findMany({
-        where: {
-          userId,
-          status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] },
-          submittedAt: { gte: weekAgo },
-        },
-        select: { startedAt: true, submittedAt: true, durationSec: true },
-      }),
-    ]);
+          orderBy: { masteryScore: 'asc' },
+          take: 20,
+        }),
+        this.prisma.attempt.findMany({
+          where: { userId, status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] } },
+          orderBy: { submittedAt: 'desc' },
+          take: 10,
+          select: {
+            id: true,
+            type: true,
+            score: true,
+            maxScore: true,
+            accuracy: true,
+            submittedAt: true,
+            quizId: true,
+            mockTestId: true,
+          },
+        }),
+        this.prisma.userStreak.findUnique({ where: { userId } }),
+        this.prisma.userXp.findUnique({ where: { userId } }),
+        this.prisma.userTopicProgress.aggregate({
+          where: { userId },
+          _sum: { correctCount: true, questionsAttempted: true },
+        }),
+        this.prisma.attempt.findMany({
+          where: {
+            userId,
+            status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] },
+            submittedAt: { gte: weekAgo },
+          },
+          select: { startedAt: true, submittedAt: true, durationSec: true },
+        }),
+      ]);
 
     const attempted = totals._sum.questionsAttempted ?? 0;
     const correct = totals._sum.correctCount ?? 0;

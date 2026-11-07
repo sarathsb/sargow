@@ -207,10 +207,7 @@ export class ReportsService {
     };
   }
 
-  async studentAccessContext(
-    organizationId: string,
-    studentProfileId: string,
-  ) {
+  async studentAccessContext(organizationId: string, studentProfileId: string) {
     const student = await this.prisma.studentProfile.findFirst({
       where: { id: studentProfileId, organizationId },
       select: {
@@ -597,7 +594,7 @@ export class ReportsService {
       organizationId,
       userId: 'system',
       membershipId: 'system',
-      role: 'OWNER' as never,
+      role: 'OWNER',
       permissions: [],
       scope: { kind: 'ORG', branchIds: [], batchIds: [] },
     });
@@ -608,7 +605,7 @@ export class ReportsService {
       organizationId,
       userId: 'system',
       membershipId: 'system',
-      role: 'OWNER' as never,
+      role: 'OWNER',
       permissions: [],
       scope: { kind: 'ORG', branchIds: [], batchIds: [] },
     });

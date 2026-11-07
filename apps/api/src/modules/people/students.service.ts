@@ -164,7 +164,9 @@ export class StudentsService {
       return this.get(organizationId, links[0].studentProfileId, tenant);
     }
 
-    throw new ForbiddenException('Only students/parents have a student profile');
+    throw new ForbiddenException(
+      'Only students/parents have a student profile',
+    );
   }
 
   async create(
@@ -198,13 +200,15 @@ export class StudentsService {
         const branch = await tx.branch.findFirst({
           where: { id: dto.branchId, organizationId, deletedAt: null },
         });
-        if (!branch) throw new BadRequestException('Branch not in organization');
+        if (!branch)
+          throw new BadRequestException('Branch not in organization');
       }
       if (dto.courseId) {
         const course = await tx.course.findFirst({
           where: { id: dto.courseId, organizationId, deletedAt: null },
         });
-        if (!course) throw new BadRequestException('Course not in organization');
+        if (!course)
+          throw new BadRequestException('Course not in organization');
       }
       if (dto.academicYearId) {
         const year = await tx.academicYear.findFirst({

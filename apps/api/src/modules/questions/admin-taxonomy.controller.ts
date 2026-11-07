@@ -111,10 +111,8 @@ export class AdminTaxonomyController {
       data: {
         slug: dto.slug.trim(),
         code: dto.code.trim().toUpperCase(),
-        name: dto.name as Prisma.InputJsonValue,
-        description: (dto.description ?? undefined) as
-          | Prisma.InputJsonValue
-          | undefined,
+        name: dto.name,
+        description: dto.description ?? undefined,
         sortOrder: dto.sortOrder ?? 0,
         status: ContentStatus.DRAFT,
       },
@@ -175,7 +173,7 @@ export class AdminTaxonomyController {
       data: {
         examId: dto.examId,
         slug: dto.slug.trim(),
-        name: dto.name as Prisma.InputJsonValue,
+        name: dto.name,
         sortOrder: dto.sortOrder ?? 0,
         status: ContentStatus.DRAFT,
       },
@@ -228,7 +226,7 @@ export class AdminTaxonomyController {
       data: {
         subjectId: dto.subjectId,
         slug: dto.slug.trim(),
-        name: dto.name as Prisma.InputJsonValue,
+        name: dto.name,
         sortOrder: dto.sortOrder ?? 0,
         status: ContentStatus.DRAFT,
       },

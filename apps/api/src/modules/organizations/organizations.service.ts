@@ -11,10 +11,7 @@ import {
   OrganizationStatus,
   Prisma,
 } from '@prisma/client';
-import {
-  pageMeta,
-  paginate,
-} from '../../common/dto/pagination.dto';
+import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -90,7 +87,8 @@ export class OrganizationsService {
     const existing = await this.prisma.organization.findUnique({
       where: { code },
     });
-    if (existing) throw new BadRequestException('Organization code already exists');
+    if (existing)
+      throw new BadRequestException('Organization code already exists');
 
     const org = await this.prisma.$transaction(async (tx) => {
       const created = await tx.organization.create({
@@ -116,7 +114,11 @@ export class OrganizationsService {
         },
       });
 
-      await this.attachRolePermissions(tx, membership.id, OrganizationMemberRole.OWNER);
+      await this.attachRolePermissions(
+        tx,
+        membership.id,
+        OrganizationMemberRole.OWNER,
+      );
       return created;
     });
 
@@ -156,7 +158,8 @@ export class OrganizationsService {
       where: { id },
       data: {
         name: dto.name?.trim(),
-        description: dto.description === undefined ? undefined : dto.description,
+        description:
+          dto.description === undefined ? undefined : dto.description,
         contactEmail:
           dto.contactEmail === undefined ? undefined : dto.contactEmail,
         phone: dto.phone === undefined ? undefined : dto.phone,
@@ -219,7 +222,9 @@ export class OrganizationsService {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        throw new BadRequestException('Branch code already exists in organization');
+        throw new BadRequestException(
+          'Branch code already exists in organization',
+        );
       }
       throw err;
     }
@@ -275,8 +280,7 @@ export class OrganizationsService {
           dto.contactEmail === undefined ? undefined : dto.contactEmail,
         phone: dto.phone === undefined ? undefined : dto.phone,
         status: dto.status as BranchStatus | undefined,
-        deletedAt:
-          dto.status === 'ARCHIVED' ? new Date() : existing.deletedAt,
+        deletedAt: dto.status === 'ARCHIVED' ? new Date() : existing.deletedAt,
       },
     });
 
@@ -322,7 +326,8 @@ export class OrganizationsService {
           startDate: new Date(dto.startDate),
           endDate: new Date(dto.endDate),
           isCurrent: dto.isCurrent ?? false,
-          status: (dto.status as AcademicYearStatus) ?? AcademicYearStatus.PLANNED,
+          status:
+            (dto.status as AcademicYearStatus) ?? AcademicYearStatus.PLANNED,
         },
       });
     });
@@ -349,7 +354,9 @@ export class OrganizationsService {
     });
     if (!existing) throw new NotFoundException('Academic year not found');
 
-    const startDate = dto.startDate ? new Date(dto.startDate) : existing.startDate;
+    const startDate = dto.startDate
+      ? new Date(dto.startDate)
+      : existing.startDate;
     const endDate = dto.endDate ? new Date(dto.endDate) : existing.endDate;
     if (endDate < startDate) {
       throw new BadRequestException('endDate must be on/after startDate');

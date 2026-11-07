@@ -13,11 +13,7 @@ import { Reflector } from '@nestjs/core';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
-import {
-  assertPathOrg,
-  TenantContext,
-  TenantService,
-} from './tenant.service';
+import { assertPathOrg, TenantContext, TenantService } from './tenant.service';
 
 const ORG_A = '11111111-1111-1111-1111-111111111111';
 const ORG_B = '22222222-2222-2222-2222-222222222222';
@@ -53,7 +49,9 @@ describe('assertPathOrg', () => {
   });
 
   it('throws ForbiddenException on mismatch', () => {
-    expect(() => assertPathOrg(orgATenant(), ORG_B)).toThrow(ForbiddenException);
+    expect(() => assertPathOrg(orgATenant(), ORG_B)).toThrow(
+      ForbiddenException,
+    );
     expect(() => assertPathOrg(orgATenant(), ORG_B)).toThrow(
       'Organization header/path mismatch',
     );
@@ -109,7 +107,10 @@ describe('Organizations IDOR (HTTP)', () => {
           provide: TenantService,
           useValue: {
             resolveTenantContext,
-            assertPermission: (tenant: TenantContext, ...required: string[]) => {
+            assertPermission: (
+              tenant: TenantContext,
+              ...required: string[]
+            ) => {
               const ok = required.every((p) => tenant.permissions.includes(p));
               if (!ok) {
                 throw new ForbiddenException(
@@ -163,7 +164,11 @@ describe('Organizations IDOR (HTTP)', () => {
       body?: Record<string, unknown>;
       service: keyof typeof organizations;
     }> = [
-      { method: 'get', url: `/organizations/${ORG_B}/branches`, service: 'listBranches' },
+      {
+        method: 'get',
+        url: `/organizations/${ORG_B}/branches`,
+        service: 'listBranches',
+      },
       {
         method: 'post',
         url: `/organizations/${ORG_B}/branches`,
@@ -197,7 +202,11 @@ describe('Organizations IDOR (HTTP)', () => {
         body: { name: '2027b' },
         service: 'updateAcademicYear',
       },
-      { method: 'get', url: `/organizations/${ORG_B}/members`, service: 'listMembers' },
+      {
+        method: 'get',
+        url: `/organizations/${ORG_B}/members`,
+        service: 'listMembers',
+      },
       {
         method: 'post',
         url: `/organizations/${ORG_B}/members`,

@@ -170,9 +170,7 @@ export class FeesService {
     const count = Math.max(1, plan.installmentCount);
     const base = Math.floor(net / count);
     const remainder = net - base * count;
-    const firstDue = dto.firstDueDate
-      ? new Date(dto.firstDueDate)
-      : new Date();
+    const firstDue = dto.firstDueDate ? new Date(dto.firstDueDate) : new Date();
 
     const assignment = await this.prisma.$transaction(async (tx) => {
       const created = await tx.feeAssignment.create({
@@ -264,7 +262,7 @@ export class FeesService {
         data: {
           organizationId,
           feeAssignmentId: assignmentId,
-          type: dto.type as FeeDiscountType,
+          type: dto.type,
           value: dto.value,
           amountInPaise,
           reason: dto.reason,
@@ -276,8 +274,7 @@ export class FeesService {
         await tx.feeInstallment.update({
           where: { id: inst.id },
           data: {
-            amountInPaise:
-              base + (inst.sequence === count ? remainder : 0),
+            amountInPaise: base + (inst.sequence === count ? remainder : 0),
           },
         });
       }
@@ -501,7 +498,9 @@ export class FeesService {
       };
     }
 
-    const payments = await this.prisma.payment.findMany({ where: paymentWhere });
+    const payments = await this.prisma.payment.findMany({
+      where: paymentWhere,
+    });
     const now = new Date();
     const startOfDay = new Date(now);
     startOfDay.setHours(0, 0, 0, 0);

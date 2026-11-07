@@ -32,7 +32,11 @@ export function nextStreak(
   const longest = previous?.longestStreak ?? 0;
   const last = previous?.lastActivityDate ?? null;
   if (last && last.getTime() >= day.getTime()) {
-    return { currentStreak: current, longestStreak: longest, lastActivityDate: last };
+    return {
+      currentStreak: current,
+      longestStreak: longest,
+      lastActivityDate: last,
+    };
   }
   const continues = last !== null && day.getTime() - last.getTime() === DAY_MS;
   const currentStreak = continues ? current + 1 : 1;
@@ -45,7 +49,8 @@ export function nextStreak(
 
 /** The streak to show: a stored streak is broken once a full day has been missed. */
 export function displayStreak(
-  streak: Pick<StreakState, 'currentStreak' | 'lastActivityDate'> | null | undefined,
+  streak:
+    Pick<StreakState, 'currentStreak' | 'lastActivityDate'> | null | undefined,
   now: Date = new Date(),
 ): number {
   if (!streak?.lastActivityDate) return 0;

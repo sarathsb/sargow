@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
 import IORedis from 'ioredis';
@@ -50,7 +55,8 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
         maxRetriesPerRequest: null,
         enableReadyCheck: true,
         connectTimeout: 3_000,
-        retryStrategy: (times) => (times > 2 ? null : Math.min(times * 200, 1_000)),
+        retryStrategy: (times) =>
+          times > 2 ? null : Math.min(times * 200, 1_000),
       });
       await this.connection.ping();
       for (const name of Object.values(QUEUE_NAMES)) {

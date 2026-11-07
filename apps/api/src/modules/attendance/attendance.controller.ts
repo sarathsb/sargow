@@ -76,11 +76,7 @@ export class AttendanceController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.attendance.getSession(
-      tenant.organizationId,
-      sessionId,
-      tenant,
-    );
+    return this.attendance.getSession(tenant.organizationId, sessionId, tenant);
   }
 
   @RequireOrgPermissions('attendance.mark')
@@ -143,10 +139,6 @@ export class AttendanceController {
     @Query() query: AttendanceQueryDto,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.attendance.batchReport(
-      tenant.organizationId,
-      batchId,
-      query,
-    );
+    return this.attendance.batchReport(tenant.organizationId, batchId, query);
   }
 }

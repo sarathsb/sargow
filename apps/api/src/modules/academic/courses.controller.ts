@@ -72,11 +72,6 @@ export class CoursesController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.courses.update(
-      tenant.organizationId,
-      courseId,
-      dto,
-      user.id,
-    );
+    return this.courses.update(tenant.organizationId, courseId, dto, user.id);
   }
 }

@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContentStatus, Prisma } from '@prisma/client';
-import { pageMeta, paginate, PaginationQueryDto } from '../../common/dto/pagination.dto';
+import {
+  pageMeta,
+  paginate,
+  PaginationQueryDto,
+} from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import { CreateBlogDto, UpdateBlogDto } from './dto/blog.dto';
@@ -108,9 +112,9 @@ export class BlogsService {
     const blog = await this.prisma.blog.create({
       data: {
         slug: dto.slug.trim(),
-        title: dto.title as Prisma.InputJsonValue,
-        excerpt: (dto.excerpt ?? undefined) as Prisma.InputJsonValue | undefined,
-        body: dto.body as Prisma.InputJsonValue,
+        title: dto.title,
+        excerpt: dto.excerpt ?? undefined,
+        body: dto.body,
         featuredImage: dto.featuredImage,
         examId: dto.examId,
         categoryId: dto.categoryId,
@@ -154,7 +158,8 @@ export class BlogsService {
           dto.body === undefined
             ? undefined
             : (dto.body as Prisma.InputJsonValue),
-        featuredImage: dto.featuredImage === undefined ? undefined : dto.featuredImage,
+        featuredImage:
+          dto.featuredImage === undefined ? undefined : dto.featuredImage,
         examId: dto.examId === undefined ? undefined : dto.examId,
         categoryId: dto.categoryId === undefined ? undefined : dto.categoryId,
         locale: dto.locale,

@@ -23,8 +23,12 @@ jobs:
         run: npm ci
       - name: Prisma generate
         run: npx prisma generate
+      - name: Lint
+        run: npx eslint "{src,test}/**/*.ts"
       - name: Unit tests
         run: npx jest --passWithNoTests
+      - name: E2E smoke tests
+        run: npx jest --config ./test/jest-e2e.json
       - name: Nest build
         run: npx nest build
 
@@ -59,3 +63,4 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter test

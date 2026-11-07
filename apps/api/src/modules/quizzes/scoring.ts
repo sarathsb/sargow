@@ -41,7 +41,9 @@ export function scoreAttemptAnswers(params: {
 
   for (const a of params.answers) {
     const valid = new Set(a.validOptionKeys);
-    const selectedKeys = [...new Set(a.selectedKeys.filter((k) => valid.has(k)))];
+    const selectedKeys = [
+      ...new Set(a.selectedKeys.filter((k) => valid.has(k))),
+    ];
     const markedForReview = Boolean(a.markedForReview);
 
     if (!selectedKeys.length) {
@@ -96,10 +98,7 @@ export function scoreAttemptAnswers(params: {
   return { score, correctCount, wrongCount, skippedCount, accuracy, rows };
 }
 
-export function isAttemptExpired(
-  startedAt: Date,
-  durationSec?: number | null,
-) {
+export function isAttemptExpired(startedAt: Date, durationSec?: number | null) {
   if (!durationSec || durationSec <= 0) return false;
   return Date.now() >= startedAt.getTime() + durationSec * 1000;
 }

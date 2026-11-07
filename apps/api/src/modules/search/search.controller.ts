@@ -1,9 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import {
-  CurrentUser,
-  Public,
-} from '../../common/decorators/auth.decorators';
+import { Public } from '../../common/decorators/auth.decorators';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { SearchService } from './search.service';
 
@@ -15,10 +12,7 @@ export class SearchController {
 
   @Public()
   @Get()
-  searchContent(
-    @Query() query: SearchQueryDto,
-    @CurrentUser() user?: { id: string },
-  ) {
-    return this.search.search(query, user?.id);
+  searchContent(@Query() query: SearchQueryDto) {
+    return this.search.search(query);
   }
 }

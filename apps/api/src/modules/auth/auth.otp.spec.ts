@@ -106,10 +106,6 @@ describe('AuthService OTP hardening', () => {
   });
 
   it('rejects expired/missing OTP', async () => {
-    const { service } = build({
-      lastChallenge: null,
-      verifyChallenge: null,
-    });
     // Force verify path: requestOtp not called — rebuild with verify-only mock
     const prisma = {
       otpChallenge: {

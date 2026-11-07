@@ -31,11 +31,7 @@ export class SubscriptionsService {
     });
   }
 
-  async createCheckout(
-    userId: string,
-    planCode: string,
-    couponCode?: string,
-  ) {
+  async createCheckout(userId: string, planCode: string, couponCode?: string) {
     const plan = await this.prisma.subscriptionPlan.findFirst({
       where: { code: planCode, isActive: true },
     });
@@ -71,9 +67,7 @@ export class SubscriptionsService {
         purpose: PaymentPurpose.SUBSCRIPTION,
         planCode: plan.code,
         userId,
-        ...(couponMeta.couponCode
-          ? { couponCode: couponMeta.couponCode }
-          : {}),
+        ...(couponMeta.couponCode ? { couponCode: couponMeta.couponCode } : {}),
       },
     });
 

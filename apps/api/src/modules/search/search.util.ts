@@ -1,7 +1,4 @@
-import {
-  SEARCH_CONTENT_TYPES,
-  SearchContentType,
-} from './search.types';
+import { SEARCH_CONTENT_TYPES, SearchContentType } from './search.types';
 
 export function parseSearchTypes(raw?: string): SearchContentType[] {
   if (!raw?.trim()) {

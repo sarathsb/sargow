@@ -18,7 +18,9 @@ export class ResponseInterceptor implements NestInterceptor {
       req.headers['x-request-id'] ?? req.requestId ?? randomUUID();
     req.requestId = requestId;
 
-    const res = context.switchToHttp().getResponse<{ setHeader: (k: string, v: string) => void }>();
+    const res = context
+      .switchToHttp()
+      .getResponse<{ setHeader: (k: string, v: string) => void }>();
     res.setHeader('x-request-id', requestId);
 
     return next.handle().pipe(
@@ -32,7 +34,7 @@ export class ResponseInterceptor implements NestInterceptor {
         }
         return {
           success: true,
-          data: data ?? null,
+          data: (data ?? null) as unknown,
           message: 'Success',
           requestId,
         };

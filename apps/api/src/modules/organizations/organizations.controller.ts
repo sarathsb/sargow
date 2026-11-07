@@ -56,10 +56,7 @@ export class OrganizationsController {
   @UseGuards(PermissionsGuard)
   @RequirePermissions('organization.create')
   @Post()
-  create(
-    @Body() dto: CreateOrganizationDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  create(@Body() dto: CreateOrganizationDto, @CurrentUser() user: AuthUser) {
     return this.organizations.create(dto, user.id);
   }
 
@@ -124,11 +121,7 @@ export class OrganizationsController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, id);
-    return this.organizations.createBranch(
-      tenant.organizationId,
-      dto,
-      user.id,
-    );
+    return this.organizations.createBranch(tenant.organizationId, dto, user.id);
   }
 
   @ApiHeader({ name: 'X-Organization-Id', required: true })
@@ -249,10 +242,6 @@ export class OrganizationsController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, id);
-    return this.organizations.inviteMember(
-      tenant.organizationId,
-      dto,
-      user.id,
-    );
+    return this.organizations.inviteMember(tenant.organizationId, dto, user.id);
   }
 }

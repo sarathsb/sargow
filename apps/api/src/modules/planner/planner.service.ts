@@ -50,7 +50,7 @@ export class PlannerService {
       data: {
         title: dto.title?.trim(),
         notes:
-          dto.notes === undefined ? undefined : dto.notes?.trim() ?? null,
+          dto.notes === undefined ? undefined : (dto.notes?.trim() ?? null),
         scheduledAt:
           dto.scheduledAt === undefined
             ? undefined
@@ -61,9 +61,9 @@ export class PlannerService {
         relatedType:
           dto.relatedType === undefined
             ? undefined
-            : dto.relatedType?.trim() ?? null,
+            : (dto.relatedType?.trim() ?? null),
         relatedId:
-          dto.relatedId === undefined ? undefined : dto.relatedId ?? null,
+          dto.relatedId === undefined ? undefined : (dto.relatedId ?? null),
       },
     });
   }

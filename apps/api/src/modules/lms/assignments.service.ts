@@ -85,7 +85,11 @@ export class AssignmentsService {
     });
   }
 
-  async get(organizationId: string, assignmentId: string, tenant: TenantContext) {
+  async get(
+    organizationId: string,
+    assignmentId: string,
+    tenant: TenantContext,
+  ) {
     const assignment = await this.prisma.assignment.findFirst({
       where: { id: assignmentId, organizationId, deletedAt: null },
       include: {
@@ -141,7 +145,8 @@ export class AssignmentsService {
       const media = await this.prisma.mediaAsset.findFirst({
         where: { id: dto.mediaAssetId, organizationId },
       });
-      if (!media) throw new BadRequestException('Media asset not in organization');
+      if (!media)
+        throw new BadRequestException('Media asset not in organization');
     }
 
     const staff = await this.prisma.staffProfile.findFirst({
@@ -200,7 +205,7 @@ export class AssignmentsService {
         status: nextStatus,
         publishedAt:
           nextStatus === AssignmentStatus.PUBLISHED
-            ? existing.publishedAt ?? new Date()
+            ? (existing.publishedAt ?? new Date())
             : undefined,
       },
     });
@@ -236,7 +241,11 @@ export class AssignmentsService {
     });
     if (!student) throw new ForbiddenException('Student profile required');
     if (
-      !(await this.studentInBatch(organizationId, tenant.userId, assignment.batchId))
+      !(await this.studentInBatch(
+        organizationId,
+        tenant.userId,
+        assignment.batchId,
+      ))
     ) {
       throw new ForbiddenException('Not enrolled in assignment batch');
     }
@@ -248,7 +257,8 @@ export class AssignmentsService {
       const media = await this.prisma.mediaAsset.findFirst({
         where: { id: dto.mediaAssetId, organizationId },
       });
-      if (!media) throw new BadRequestException('Media asset not in organization');
+      if (!media)
+        throw new BadRequestException('Media asset not in organization');
     }
 
     const now = new Date();
@@ -359,7 +369,8 @@ export class AssignmentsService {
         status,
         gradedByUserId: actorId,
         gradedAt: new Date(),
-        returnedAt: status === SubmissionStatus.RETURNED ? new Date() : undefined,
+        returnedAt:
+          status === SubmissionStatus.RETURNED ? new Date() : undefined,
       },
     });
 

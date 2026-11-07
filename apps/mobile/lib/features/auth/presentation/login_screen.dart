@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -48,7 +49,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e) {
       setState(() {
         _error =
-            'Login failed. Check API credentials, or continue in Demo mode.';
+            AppConfig.allowDemoMode
+                ? 'Login failed. Check API credentials, or continue in Demo mode.'
+                : 'Login failed. Check your email and password.';
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -145,7 +148,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Sign in for live data, or open an explicit demo workspace.',
+                          AppConfig.allowDemoMode
+                              ? 'Sign in for live data, or open an explicit demo workspace.'
+                              : 'Sign in to continue learning.',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 18),
@@ -169,14 +174,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: Text(_loading ? 'Signing in…' : 'Sign in'),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: _loading ? null : _demo,
-                            child: const Text('Enter demo mode'),
+                        if (AppConfig.allowDemoMode) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: _loading ? null : _demo,
+                              child: const Text('Enter demo mode'),
+                            ),
                           ),
-                        ),
+                        ],
                         if (_error != null) ...[
                           const SizedBox(height: 12),
                           Text(

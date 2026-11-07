@@ -14,7 +14,9 @@ export class LeaderboardsService {
     if (period === 'all_time') return 'all';
     if (period === 'monthly') return at.toISOString().slice(0, 7);
     if (period === 'weekly') {
-      const d = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+      const d = new Date(
+        Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
+      );
       const day = d.getUTCDay() || 7;
       d.setUTCDate(d.getUTCDate() - day + 1);
       return d.toISOString().slice(0, 10);
@@ -85,15 +87,10 @@ export class LeaderboardsService {
       },
       score: { not: null },
       user: { deletedAt: null, isActive: true, isSuspended: false },
-      ...(range
-        ? { submittedAt: { gte: range.from, lt: range.to } }
-        : {}),
+      ...(range ? { submittedAt: { gte: range.from, lt: range.to } } : {}),
       ...(examId
         ? {
-            OR: [
-              { quiz: { examId } },
-              { mockTest: { examId } },
-            ],
+            OR: [{ quiz: { examId } }, { mockTest: { examId } }],
           }
         : {}),
     };

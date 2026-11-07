@@ -11,13 +11,21 @@ const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
 describe('studyDay', () => {
   it('rolls over at midnight IST, not UTC', () => {
-    expect(studyDay(new Date('2026-11-07T18:29:00.000Z'))).toEqual(day('2026-11-07'));
-    expect(studyDay(new Date('2026-11-07T18:30:00.000Z'))).toEqual(day('2026-11-08'));
+    expect(studyDay(new Date('2026-11-07T18:29:00.000Z'))).toEqual(
+      day('2026-11-07'),
+    );
+    expect(studyDay(new Date('2026-11-07T18:30:00.000Z'))).toEqual(
+      day('2026-11-08'),
+    );
   });
 });
 
 describe('nextStreak', () => {
-  const state = (currentStreak: number, longestStreak: number, last: string) => ({
+  const state = (
+    currentStreak: number,
+    longestStreak: number,
+    last: string,
+  ) => ({
     currentStreak,
     longestStreak,
     lastActivityDate: day(last),
@@ -31,7 +39,9 @@ describe('nextStreak', () => {
   });
 
   it('does not change on a second activity the same day', () => {
-    expect(nextStreak(state(4, 9, '2026-11-07'), day('2026-11-07'))).toMatchObject({
+    expect(
+      nextStreak(state(4, 9, '2026-11-07'), day('2026-11-07')),
+    ).toMatchObject({
       currentStreak: 4,
       longestStreak: 9,
     });
@@ -46,18 +56,24 @@ describe('nextStreak', () => {
   });
 
   it('continues across a month end', () => {
-    expect(nextStreak(state(2, 2, '2026-10-31'), day('2026-11-01')).currentStreak).toBe(3);
+    expect(
+      nextStreak(state(2, 2, '2026-10-31'), day('2026-11-01')).currentStreak,
+    ).toBe(3);
   });
 
   it('resets after a missed day but keeps the longest streak', () => {
-    expect(nextStreak(state(4, 9, '2026-11-05'), day('2026-11-07'))).toMatchObject({
+    expect(
+      nextStreak(state(4, 9, '2026-11-05'), day('2026-11-07')),
+    ).toMatchObject({
       currentStreak: 1,
       longestStreak: 9,
     });
   });
 
   it('ignores an activity older than the last one', () => {
-    expect(nextStreak(state(4, 9, '2026-11-07'), day('2026-11-06'))).toMatchObject({
+    expect(
+      nextStreak(state(4, 9, '2026-11-07'), day('2026-11-06')),
+    ).toMatchObject({
       currentStreak: 4,
       lastActivityDate: day('2026-11-07'),
     });
@@ -79,7 +95,9 @@ describe('displayStreak', () => {
   it('shows 0 after a missed day, or with no activity', () => {
     expect(displayStreak(streak('2026-11-05'), now)).toBe(0);
     expect(displayStreak(null, now)).toBe(0);
-    expect(displayStreak({ currentStreak: 0, lastActivityDate: null }, now)).toBe(0);
+    expect(
+      displayStreak({ currentStreak: 0, lastActivityDate: null }, now),
+    ).toBe(0);
   });
 });
 
@@ -97,9 +115,15 @@ describe('attemptSeconds', () => {
   const submittedAt = new Date('2026-11-07T10:05:00.000Z');
 
   it('measures elapsed time and caps it at the time limit', () => {
-    expect(attemptSeconds({ startedAt, submittedAt, durationSec: null })).toBe(300);
-    expect(attemptSeconds({ startedAt, submittedAt, durationSec: 120 })).toBe(120);
-    expect(attemptSeconds({ startedAt, submittedAt: null, durationSec: 120 })).toBe(0);
+    expect(attemptSeconds({ startedAt, submittedAt, durationSec: null })).toBe(
+      300,
+    );
+    expect(attemptSeconds({ startedAt, submittedAt, durationSec: 120 })).toBe(
+      120,
+    );
+    expect(
+      attemptSeconds({ startedAt, submittedAt: null, durationSec: 120 }),
+    ).toBe(0);
   });
 });
 

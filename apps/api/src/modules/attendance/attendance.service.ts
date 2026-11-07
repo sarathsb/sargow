@@ -165,7 +165,10 @@ export class AttendanceService {
         });
         records = records.filter((r) => r.studentProfileId === student?.id);
       } else if (tenant.role === OrganizationMemberRole.PARENT) {
-        const linked = await this.linkedStudentIds(organizationId, tenant.userId);
+        const linked = await this.linkedStudentIds(
+          organizationId,
+          tenant.userId,
+        );
         records = records.filter((r) => linked.includes(r.studentProfileId));
       }
     }
@@ -225,7 +228,7 @@ export class AttendanceService {
             },
           },
           update: {
-            mark: row.mark as AttendanceMark,
+            mark: row.mark,
             remarks: row.remarks,
             markedByUserId: actorId,
             markedAt: new Date(),
@@ -234,7 +237,7 @@ export class AttendanceService {
             organizationId,
             sessionId,
             studentProfileId: row.studentProfileId,
-            mark: row.mark as AttendanceMark,
+            mark: row.mark,
             remarks: row.remarks,
             markedByUserId: actorId,
           },
@@ -428,10 +431,7 @@ export class AttendanceService {
     };
   }
 
-  private async visibleBatchIds(
-    organizationId: string,
-    tenant: TenantContext,
-  ) {
+  private async visibleBatchIds(organizationId: string, tenant: TenantContext) {
     if (tenant.scope.kind === 'BATCH') {
       return tenant.scope.batchIds;
     }

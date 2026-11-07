@@ -107,10 +107,7 @@ export class UsersController {
   }
 
   @Patch('me')
-  updateMe(
-    @CurrentUser() user: { id: string },
-    @Body() dto: UpdateProfileDto,
-  ) {
+  updateMe(@CurrentUser() user: { id: string }, @Body() dto: UpdateProfileDto) {
     return this.users.updateProfile(user.id, dto);
   }
 
@@ -141,10 +138,7 @@ export class UsersController {
   }
 
   @Delete('me/bookmarks/:id')
-  deleteBookmark(
-    @CurrentUser() user: { id: string },
-    @Param('id') id: string,
-  ) {
+  deleteBookmark(@CurrentUser() user: { id: string }, @Param('id') id: string) {
     return this.users.deleteBookmark(user.id, id);
   }
 }

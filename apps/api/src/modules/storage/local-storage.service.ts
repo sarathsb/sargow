@@ -42,6 +42,7 @@ export class LocalStorageService implements ObjectStorage {
     };
   }
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so errors stay rejections
   async getSignedUrl(key: string): Promise<string> {
     // Local provider returns a stable path; auth is enforced by the media API.
     this.absolutePath(key); // validates containment

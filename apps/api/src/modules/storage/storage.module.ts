@@ -22,7 +22,9 @@ import { OBJECT_STORAGE } from './storage.types';
         local: LocalStorageService,
         s3: S3StorageService,
       ) => {
-        const driver = (config.get<string>('STORAGE_DRIVER') ?? 'local').toLowerCase();
+        const driver = (
+          config.get<string>('STORAGE_DRIVER') ?? 'local'
+        ).toLowerCase();
         if (driver === 's3') {
           if (!s3.isConfigured()) {
             throw new Error(
@@ -37,6 +39,11 @@ import { OBJECT_STORAGE } from './storage.types';
     MediaService,
     TenantGuard,
   ],
-  exports: [MediaService, OBJECT_STORAGE, LocalStorageService, S3StorageService],
+  exports: [
+    MediaService,
+    OBJECT_STORAGE,
+    LocalStorageService,
+    S3StorageService,
+  ],
 })
 export class StorageModule {}

@@ -88,9 +88,7 @@ export function studentProfileScopeWhere(
 }
 
 /** Prisma filter fragment for Batch queries. */
-export function batchScopeWhere(
-  tenant: TenantContext,
-): Prisma.BatchWhereInput {
+export function batchScopeWhere(tenant: TenantContext): Prisma.BatchWhereInput {
   if (isOrgWide(tenant)) return {};
 
   if (tenant.scope.kind === 'BRANCH') {
@@ -200,7 +198,10 @@ export function assertCanAccessStudentProfile(
 ) {
   if (isOrgWide(tenant)) return;
 
-  if (tenant.scope.kind === 'SELF' || tenant.role === OrganizationMemberRole.STUDENT) {
+  if (
+    tenant.scope.kind === 'SELF' ||
+    tenant.role === OrganizationMemberRole.STUDENT
+  ) {
     if (student.userId !== tenant.userId) {
       throw new ForbiddenException('Not your student profile');
     }
@@ -219,7 +220,10 @@ export function assertCanAccessStudentProfile(
   }
 
   if (tenant.scope.kind === 'BRANCH') {
-    if (!student.branchId || !tenant.scope.branchIds.includes(student.branchId)) {
+    if (
+      !student.branchId ||
+      !tenant.scope.branchIds.includes(student.branchId)
+    ) {
       throw new ForbiddenException('Student outside branch scope');
     }
     return;

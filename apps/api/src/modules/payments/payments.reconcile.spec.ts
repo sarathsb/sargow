@@ -18,15 +18,15 @@ describe('PaymentsService.reconcile', () => {
     const prisma = {
       payment: {
         findMany: jest.fn().mockResolvedValue(stuck),
-        count: jest
-          .fn()
-          .mockResolvedValueOnce(3)
-          .mockResolvedValueOnce(1),
+        count: jest.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(1),
       },
     };
-    const service = new PaymentsService(prisma as never, {
-      isConfigured: () => true,
-    } as never);
+    const service = new PaymentsService(
+      prisma as never,
+      {
+        isConfigured: () => true,
+      } as never,
+    );
 
     const result = await service.reconcile({ limit: 50 });
     expect(result.stuckOpen).toHaveLength(1);

@@ -11,10 +11,7 @@ import {
   StaffStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import {
-  defaultPermissionsForRole,
-  TenantPermission,
-} from './org-permissions';
+import { defaultPermissionsForRole, TenantPermission } from './org-permissions';
 import {
   batchScope,
   branchScope,
@@ -198,10 +195,9 @@ export class TenantService {
       const batchIds = assignments.map((a) => a.batchId);
       const branchIds = [
         ...new Set(
-          [
-            staff.branchId,
-            ...assignments.map((a) => a.batch.branchId),
-          ].filter(Boolean) as string[],
+          [staff.branchId, ...assignments.map((a) => a.batch.branchId)].filter(
+            Boolean,
+          ) as string[],
         ),
       ];
       return batchScope({ batchIds, branchIds });
@@ -225,6 +221,7 @@ export class TenantService {
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- callers rely on a rejected promise
   async assertResourceOrganization(
     resourceOrganizationId: string | null | undefined,
     expectedOrganizationId: string,

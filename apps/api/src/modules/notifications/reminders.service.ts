@@ -25,9 +25,14 @@ export class RemindersService {
   async cronDispatch() {
     if (process.env.REMINDERS_CRON_ENABLED === 'false') return;
     if (this.queue.isEnabled()) {
-      await this.queue.enqueue(QUEUE_NAMES.REMINDERS, 'dispatch', {}, {
-        jobId: `reminders-hourly-${new Date().toISOString().slice(0, 13)}`,
-      });
+      await this.queue.enqueue(
+        QUEUE_NAMES.REMINDERS,
+        'dispatch',
+        {},
+        {
+          jobId: `reminders-hourly-${new Date().toISOString().slice(0, 13)}`,
+        },
+      );
       return;
     }
     await this.dispatchDueReminders();
@@ -42,7 +47,8 @@ export class RemindersService {
       const overdue = await this.markOverdueInstallments(organizationId);
       const fee = await this.dispatchFeeReminders(organizationId);
       const exam = await this.dispatchExamReminders(organizationId);
-      const scheduled = await this.publishScheduledAnnouncements(organizationId);
+      const scheduled =
+        await this.publishScheduledAnnouncements(organizationId);
       this.logger.log(
         `Reminders dispatched overdue=${overdue.updated} fee=${fee.sent} exam=${exam.sent} announcements=${scheduled.published}`,
       );
@@ -163,10 +169,7 @@ export class RemindersService {
       const overdue = inst.dueDate < now;
       await this.notifications.notifyUsers({
         organizationId: inst.organizationId,
-        userIds: [
-          studentUserId,
-          ...parentLinks.map((p) => p.parentUserId),
-        ],
+        userIds: [studentUserId, ...parentLinks.map((p) => p.parentUserId)],
         kind: NotificationKind.FEE_REMINDER,
         title: overdue ? 'Fee overdue' : 'Fee due soon',
         body: `${inst.assignment.feePlan.name} installment #${inst.sequence}: ₹${(remaining / 100).toFixed(2)} due ${inst.dueDate.toISOString().slice(0, 10)}`,

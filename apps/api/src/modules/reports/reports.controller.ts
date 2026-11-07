@@ -153,14 +153,8 @@ export class ReportsController {
     if (!isOrgWide(tenant) || !this.queue.isEnabled()) {
       const csv =
         kind === 'dashboard'
-          ? await this.reports.exportDashboardCsv(
-              tenant.organizationId,
-              tenant,
-            )
-          : await this.reports.exportStudentsCsv(
-              tenant.organizationId,
-              tenant,
-            );
+          ? await this.reports.exportDashboardCsv(tenant.organizationId, tenant)
+          : await this.reports.exportStudentsCsv(tenant.organizationId, tenant);
       return {
         queued: false,
         inline: true,
