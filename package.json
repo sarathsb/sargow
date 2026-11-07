@@ -1,0 +1,31 @@
+{
+  "name": "vidhyamithru",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vidhyamithru — scalable EdTech platform for exam preparation",
+  "workspaces": [
+    "apps/api",
+    "apps/admin",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w @vidhyamithru/api",
+    "dev:admin": "npm run dev -w @vidhyamithru/admin",
+    "build:api": "npm run build -w @vidhyamithru/api",
+    "build:admin": "npm run build -w @vidhyamithru/admin",
+    "prisma:generate": "npm run prisma:generate -w @vidhyamithru/api",
+    "prisma:migrate": "npm run prisma:migrate -w @vidhyamithru/api",
+    "prisma:studio": "npm run prisma:studio -w @vidhyamithru/api",
+    "lint": "npm run lint -w @vidhyamithru/api && npm run lint -w @vidhyamithru/admin",
+    "test:api": "npm run test -w @vidhyamithru/api",
+    "docker:up": "docker compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "docker:up:stack": "docker compose -f infra/docker-compose.yml up -d postgres redis mailpit api worker",
+    "start:worker": "npm run start:worker -w @vidhyamithru/api",
+    "db:setup": "npm run prisma:generate -w @vidhyamithru/api && npm exec -w @vidhyamithru/api -- prisma migrate deploy && npm exec -w @vidhyamithru/api -- prisma db seed",
+    "verify": "npm run test:api && npm run build:api && npm run build:admin"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

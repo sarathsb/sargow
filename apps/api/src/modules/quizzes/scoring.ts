@@ -1,0 +1,113 @@
+import { Prisma } from '@prisma/client';
+
+export type ScoredAnswerInput = {
+  questionId: string;
+  selectedKeys: string[];
+  markedForReview?: boolean;
+  marks: number;
+  correctKeys: string[];
+  validOptionKeys: string[];
+};
+
+export type ScoredAnswerRow = {
+  questionId: string;
+  selectedKeys: string[];
+  isCorrect: boolean | null;
+  marksAwarded: Prisma.Decimal;
+  markedForReview: boolean;
+  answeredAt: Date | null;
+};
+
+export type ScoreResult = {
+  score: Prisma.Decimal;
+  correctCount: number;
+  wrongCount: number;
+  skippedCount: number;
+  accuracy: Prisma.Decimal;
+  rows: ScoredAnswerRow[];
+};
+
+/** Authoritative MCQ scoring used by quiz + mock engines. */
+export function scoreAttemptAnswers(params: {
+  answers: ScoredAnswerInput[];
+  negativeMark: number | Prisma.Decimal | null | undefined;
+}): ScoreResult {
+  let score = new Prisma.Decimal(0);
+  let correctCount = 0;
+  let wrongCount = 0;
+  let skippedCount = 0;
+  const negative = new Prisma.Decimal(params.negativeMark ?? 0);
+  const rows: ScoredAnswerRow[] = [];
+
+  for (const a of params.answers) {
+    const valid = new Set(a.validOptionKeys);
+    const selectedKeys = [...new Set(a.selectedKeys.filter((k) => valid.has(k)))];
+    const markedForReview = Boolean(a.markedForReview);
+
+    if (!selectedKeys.length) {
+      skippedCount += 1;
+      rows.push({
+        questionId: a.questionId,
+        selectedKeys: [],
+        isCorrect: null,
+        marksAwarded: new Prisma.Decimal(0),
+        markedForReview,
+        answeredAt: null,
+      });
+      continue;
+    }
+
+    const correctSorted = [...a.correctKeys].sort();
+    const selectedSorted = [...selectedKeys].sort();
+    const isCorrect =
+      correctSorted.length === selectedSorted.length &&
+      correctSorted.every((k, i) => k === selectedSorted[i]);
+
+    let marksAwarded = new Prisma.Decimal(0);
+    if (isCorrect) {
+      correctCount += 1;
+      marksAwarded = new Prisma.Decimal(a.marks);
+      score = score.add(marksAwarded);
+    } else {
+      wrongCount += 1;
+      if (negative.greaterThan(0)) {
+        marksAwarded = negative.negated();
+        score = score.sub(negative);
+      }
+    }
+
+    rows.push({
+      questionId: a.questionId,
+      selectedKeys,
+      isCorrect,
+      marksAwarded,
+      markedForReview,
+      answeredAt: new Date(),
+    });
+  }
+
+  if (score.lessThan(0)) score = new Prisma.Decimal(0);
+  const attempted = correctCount + wrongCount;
+  const accuracy =
+    attempted === 0
+      ? new Prisma.Decimal(0)
+      : new Prisma.Decimal((correctCount / attempted) * 100).toDecimalPlaces(2);
+
+  return { score, correctCount, wrongCount, skippedCount, accuracy, rows };
+}
+
+export function isAttemptExpired(
+  startedAt: Date,
+  durationSec?: number | null,
+) {
+  if (!durationSec || durationSec <= 0) return false;
+  return Date.now() >= startedAt.getTime() + durationSec * 1000;
+}
+
+export function attemptEndsAt(
+  startedAt: Date,
+  durationSec?: number | null,
+): string | null {
+  if (!durationSec || durationSec <= 0) return null;
+  return new Date(startedAt.getTime() + durationSec * 1000).toISOString();
+}

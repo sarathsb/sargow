@@ -1,0 +1,644 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/catalog/education_catalog.dart';
+import '../../../core/demo/demo_repository.dart';
+import '../../../core/i18n/app_strings.dart';
+import '../../../core/mock/presentation_data.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/vm_widgets.dart';
+import '../../learn/data/learn_repository.dart';
+import '../../notifications/data/notifications_repository.dart';
+
+class HomeDashboardScreen extends ConsumerStatefulWidget {
+  const HomeDashboardScreen({super.key});
+
+  @override
+  ConsumerState<HomeDashboardScreen> createState() =>
+      _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
+  Map<String, dynamic>? _data;
+  bool _loading = true;
+  String? _error;
+  int _unread = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() {
+        _data = demoRepository.homeDashboard();
+        _unread = PresentationData.notifications
+            .where((n) => n['unread'] == true)
+            .length;
+        _loading = false;
+      });
+      return;
+    }
+    try {
+      final res = await ref.read(apiClientProvider).get('/home');
+      final repo = ref.read(notificationsRepositoryProvider);
+      await repo.ensureDeviceRegistered();
+      final unread = await repo.unreadCount();
+      if (!mounted) return;
+      setState(() {
+        _data = Map<String, dynamic>.from(res['data'] as Map? ?? {});
+        _unread = unread;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ref.read(appStringsProvider).t(
+              'Unable to load your home page. Pull to retry.',
+              'ഹോം പേജ് ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+            );
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    final s = ref.watch(appStringsProvider);
+    final last = ref.watch(lastChapterProvider);
+    final learner = _data?['learner'] as Map?;
+    final daily = _data?['dailyQuiz'];
+    final weak = (_data?['weakTopics'] as List?) ?? const [];
+    final name = learner?['displayName']?.toString() ?? s.t('Learner', 'പഠിതാവ്');
+
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: AsyncStateView(
+            loading: _loading,
+            error: _error,
+            onRetry: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
+              children: [
+                if (session.isDemo) const DemoBanner(),
+                _Header(name: name, unread: _unread, onReturn: _load),
+                const SizedBox(height: 14),
+                _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…')),
+                if (last != null) ...[
+                  const SizedBox(height: 14),
+                  _ContinueCard(last: last),
+                ],
+                const SizedBox(height: 18),
+                _SectionTitle(
+                  s.t('Explore', 'പര്യവേക്ഷണം'),
+                  action: s.t('See all', 'എല്ലാം'),
+                  onAction: () => context.go('/learn'),
+                ),
+                const SizedBox(height: 10),
+                const _LevelGrid(),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 13, child: _DailyQuizCard(daily: daily)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 10,
+                      child: _StreakCard(streak: learner?['streak'] ?? 0),
+                    ),
+                  ],
+                ),
+                if (weak.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _SectionTitle(s.t('Focus areas', 'ശ്രദ്ധിക്കേണ്ടവ')),
+                  const SizedBox(height: 10),
+                  for (final raw in weak.take(3))
+                    _FocusTopicCard(topic: Map<String, dynamic>.from(raw as Map)),
+                ],
+                const SizedBox(height: 18),
+                _SectionTitle(
+                  s.t('Today', 'ഇന്ന്'),
+                  action: s.t('News & more', 'വാർത്തകൾ'),
+                  onAction: () => context.push('/feed'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ShortcutCard(
+                        icon: Icons.newspaper_outlined,
+                        title: s.t('News', 'വാർത്ത'),
+                        subtitle: s.t('World, Kerala, education', 'ലോകം, കേരളം, വിദ്യാഭ്യാസം'),
+                        onTap: () => context.push('/feed'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ShortcutCard(
+                        icon: Icons.event_note_outlined,
+                        title: s.t('Study plan', 'പഠന പദ്ധതി'),
+                        subtitle: s.t('Your tasks for today', 'ഇന്നത്തെ ജോലികൾ'),
+                        onTap: () => context.push('/planner'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: s.t('Ask Mithru AI', 'മിത്രു എ.ഐ'),
+        backgroundColor: VmColors.navy,
+        foregroundColor: VmColors.marigold,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        onPressed: () => context.push('/ai'),
+        child: const Icon(Icons.auto_awesome),
+      ),
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({
+    required this.name,
+    required this.unread,
+    required this.onReturn,
+  });
+
+  final String name;
+  final int unread;
+  final Future<void> Function() onReturn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'നമസ്കാരം,',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(fontSize: 24),
+              ),
+            ],
+          ),
+        ),
+        VmCard(
+          padding: const EdgeInsets.all(11),
+          radius: 14,
+          onTap: () async {
+            await context.push('/notifications');
+            await onReturn();
+          },
+          child: Semantics(
+            label: s.t('Notifications', 'അറിയിപ്പുകൾ'),
+            child: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              backgroundColor: VmColors.danger,
+              child: const Icon(Icons.notifications_outlined, color: VmColors.navy),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        VmCard(
+          padding: const EdgeInsets.all(11),
+          radius: 14,
+          color: VmColors.navy,
+          borderColor: null,
+          onTap: () => context.go('/me'),
+          child: Semantics(
+            label: s.t('Profile', 'പ്രൊഫൈൽ'),
+            child: const Icon(Icons.person, color: VmColors.marigold),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({required this.hint});
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return VmCard(
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      onTap: () => context.push('/search'),
+      child: Row(
+        children: [
+          const Icon(Icons.search, color: VmColors.muted, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(hint, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ContinueCard extends ConsumerWidget {
+  const _ContinueCard({required this.last});
+  final LastChapter last;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return VmCard(
+      color: VmColors.navy,
+      borderColor: null,
+      radius: 22,
+      padding: const EdgeInsets.all(18),
+      onTap: () => context.push('/chapter/${last.trackSlug}/${last.topicId}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.t('CONTINUE LEARNING', 'പഠനം തുടരുക'),
+                  style: const TextStyle(
+                    color: VmColors.marigold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+              Text(
+                last.subject,
+                style: const TextStyle(color: VmColors.onNavyMuted, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            last.title,
+            style: const TextStyle(
+              color: VmColors.paper,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: VmColors.navy,
+            ),
+          ),
+        ),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: VmColors.teal,
+              minimumSize: const Size(48, 40),
+            ),
+            child: Text(action!),
+          ),
+      ],
+    );
+  }
+}
+
+class _LevelGrid extends ConsumerWidget {
+  const _LevelGrid();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return Column(
+      children: [
+        for (var row = 0; row < 2; row++) ...[
+          if (row > 0) const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var col = 0; col < 5; col++)
+                Expanded(child: _tile(context, s, row * 5 + col)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context, AppStrings s, int index) {
+    if (index >= educationLevels.length) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.go('/classes'),
+        child: _LevelTile(
+          color: VmColors.alertTint,
+          foreground: VmColors.danger,
+          icon: Icons.videocam_outlined,
+          caption: s.t('Live', 'ലൈവ്'),
+        ),
+      );
+    }
+    final level = educationLevels[index];
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => context.go('/learn/level/${level.code}'),
+      child: _LevelTile(
+        color: level.color,
+        foreground: level.foreground,
+        icon: level.icon,
+        label: level.icon == null ? level.code : null,
+        caption: level.caption,
+      ),
+    );
+  }
+}
+
+class _LevelTile extends StatelessWidget {
+  const _LevelTile({
+    required this.color,
+    required this.foreground,
+    required this.caption,
+    this.icon,
+    this.label,
+  });
+
+  final Color color;
+  final Color foreground;
+  final String caption;
+  final IconData? icon;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        VmIconTile(
+          icon: icon,
+          label: label,
+          color: color,
+          foreground: foreground,
+          size: 56,
+          radius: 18,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          caption,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: VmColors.navy,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DailyQuizCard extends ConsumerWidget {
+  const _DailyQuizCard({required this.daily});
+  final dynamic daily;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    final id = daily is Map ? daily['id']?.toString() : null;
+    final title = daily is Map ? vmLocalized(daily['title'], ml: s.ml) : '';
+    return VmCard(
+      color: VmColors.marigold,
+      borderColor: null,
+      radius: 20,
+      onTap: () => id != null && !ref.read(sessionProvider).isDemo
+          ? context.push('/quiz/$id')
+          : context.go('/quiz'),
+      child: SizedBox(
+        height: 88,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('DAILY QUIZ', 'ഇന്നത്തെ ക്വിസ്'),
+              style: const TextStyle(
+                color: VmColors.navy,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              title.isEmpty ? s.t('Practice now', 'പരിശീലിക്കുക') : title,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: VmColors.navy,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StreakCard extends ConsumerWidget {
+  const _StreakCard({required this.streak});
+  final dynamic streak;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return VmCard(
+      radius: 20,
+      onTap: () => context.push('/leaderboard'),
+      child: SizedBox(
+        height: 88,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.local_fire_department_outlined,
+              color: VmColors.danger,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              s.t(streak == 1 ? '1 day' : '$streak days', '$streak ദിവസം'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: VmColors.navy,
+              ),
+            ),
+            Text(
+              s.t('Streak · Rankings', 'സ്ട്രീക്ക് · റാങ്ക്'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: VmColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusTopicCard extends ConsumerWidget {
+  const _FocusTopicCard({required this.topic});
+  final Map<String, dynamic> topic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    final slug = topic['examSlug'];
+    final topicId = topic['topicId'];
+    final accuracy = (topic['accuracy'] as num?)?.round() ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: VmCard(
+        radius: 16,
+        padding: const EdgeInsets.all(12),
+        onTap: slug == null || topicId == null
+            ? null
+            : () => context.push('/chapter/$slug/$topicId'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    vmLocalized(topic['name'], ml: s.ml),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: VmColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  VmProgressBar(value: accuracy / 100, height: 6),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              s.t('$accuracy% correct', '$accuracy% ശരി'),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: VmColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShortcutCard extends StatelessWidget {
+  const _ShortcutCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return VmCard(
+      radius: 16,
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: VmColors.teal),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: VmColors.navy,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: VmColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}

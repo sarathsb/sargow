@@ -1,0 +1,579 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  AttemptStatus,
+  AttemptType,
+  ContentStatus,
+  Prisma,
+} from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.module';
+import { EntitlementsService } from '../subscriptions/entitlements.service';
+import { recordAttemptTracking } from '../progress/learner-tracking';
+import { LeaderboardsService } from '../leaderboards/leaderboards.service';
+import {
+  attemptEndsAt,
+  isAttemptExpired,
+  scoreAttemptAnswers,
+} from './scoring';
+
+export type SubmitAnswer = {
+  questionId: string;
+  selectedKeys: string[];
+  markedForReview?: boolean;
+};
+
+@Injectable()
+export class QuizzesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: EntitlementsService,
+    private readonly leaderboards: LeaderboardsService,
+  ) {}
+
+  async getDaily(examId?: string) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return this.prisma.quiz.findFirst({
+      where: {
+        isDaily: true,
+        dailyDate: today,
+        status: ContentStatus.PUBLISHED,
+        deletedAt: null,
+        ...(examId ? { examId } : {}),
+      },
+      include: {
+        _count: { select: { questions: true } },
+        exam: { select: { id: true, slug: true, name: true } },
+      },
+    });
+  }
+
+  /** Platform quizzes only: institute quizzes are served through scheduled assessments. */
+  async listPublished(filter: {
+    examId?: string;
+    subjectId?: string;
+    topicId?: string;
+  }) {
+    return this.prisma.quiz.findMany({
+      where: {
+        organizationId: null,
+        isDaily: false,
+        status: ContentStatus.PUBLISHED,
+        deletedAt: null,
+        ...(filter.examId ? { examId: filter.examId } : {}),
+        ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
+        ...(filter.topicId ? { topicId: filter.topicId } : {}),
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        quizType: true,
+        durationSec: true,
+        totalMarks: true,
+        isPremium: true,
+        _count: { select: { questions: true } },
+      },
+    });
+  }
+
+  async getById(id: string) {
+    return this.prisma.quiz.findFirst({
+      where: { id, deletedAt: null, status: ContentStatus.PUBLISHED },
+      include: {
+        _count: { select: { questions: true } },
+        exam: { select: { id: true, slug: true, name: true } },
+      },
+    });
+  }
+
+  async start(userId: string, quizId: string) {
+    const quiz = await this.getById(quizId);
+    if (!quiz) throw new NotFoundException('Quiz not found');
+    if (quiz.isPremium) {
+      const premium = await this.entitlements.hasPremiumAccess(userId);
+      if (!premium) {
+        throw new ForbiddenException('Premium subscription required');
+      }
+    }
+
+    const questions = await this.loadPlayableQuestions(quizId);
+
+    const existing = await this.prisma.attempt.findFirst({
+      where: {
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+        scheduledAssessmentId: null,
+      },
+    });
+
+    if (existing) {
+      if (isAttemptExpired(existing.startedAt, existing.durationSec)) {
+        return this.submitAttempt(userId, existing.id, [], { forceAuto: true });
+      }
+      const saved = await this.prisma.attemptAnswer.findMany({
+        where: { attemptId: existing.id },
+        select: {
+          questionId: true,
+          selectedKeys: true,
+          markedForReview: true,
+        },
+      });
+      return {
+        attempt: existing,
+        questions,
+        savedAnswers: saved,
+        resumed: true,
+        endsAt: attemptEndsAt(existing.startedAt, existing.durationSec),
+        serverNow: new Date().toISOString(),
+      };
+    }
+
+    if (quiz.maxAttempts != null && quiz.maxAttempts > 0) {
+      const completed = await this.prisma.attempt.count({
+        where: {
+          userId,
+          quizId,
+          scheduledAssessmentId: null,
+          status: {
+            in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+          },
+        },
+      });
+      if (completed >= quiz.maxAttempts) {
+        throw new ForbiddenException('Attempt limit reached');
+      }
+    }
+
+    if (quiz.isDaily) {
+      const dayStart = new Date();
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart);
+      dayEnd.setDate(dayEnd.getDate() + 1);
+      const todayDone = await this.prisma.attempt.count({
+        where: {
+          userId,
+          quizId,
+          status: {
+            in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+          },
+          submittedAt: { gte: dayStart, lt: dayEnd },
+        },
+      });
+      if (todayDone >= 1) {
+        throw new ForbiddenException('Daily quiz already completed today');
+      }
+    }
+
+    const attempt = await this.prisma.attempt.create({
+      data: {
+        userId,
+        quizId,
+        type: AttemptType.QUIZ,
+        status: AttemptStatus.IN_PROGRESS,
+        maxScore: quiz.totalMarks,
+        durationSec: quiz.durationSec ?? undefined,
+      },
+    });
+
+    return {
+      attempt,
+      questions,
+      savedAnswers: [],
+      resumed: false,
+      endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
+      serverNow: new Date().toISOString(),
+    };
+  }
+
+  async saveProgress(
+    userId: string,
+    quizId: string,
+    attemptId: string,
+    answers: SubmitAnswer[],
+  ) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        id: attemptId,
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+      },
+    });
+    if (!attempt) throw new NotFoundException('Active attempt not found');
+    if (isAttemptExpired(attempt.startedAt, attempt.durationSec)) {
+      throw new ConflictException('Attempt expired; submit instead');
+    }
+
+    const questionIds = new Set(
+      (
+        await this.prisma.quizQuestion.findMany({
+          where: { quizId },
+          select: { questionId: true },
+        })
+      ).map((q) => q.questionId),
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const a of answers) {
+        if (!questionIds.has(a.questionId)) continue;
+        await tx.attemptAnswer.upsert({
+          where: {
+            attemptId_questionId: {
+              attemptId,
+              questionId: a.questionId,
+            },
+          },
+          create: {
+            attemptId,
+            questionId: a.questionId,
+            selectedKeys: a.selectedKeys ?? [],
+            markedForReview: Boolean(a.markedForReview),
+            answeredAt: a.selectedKeys?.length ? new Date() : null,
+          },
+          update: {
+            selectedKeys: a.selectedKeys ?? [],
+            markedForReview: Boolean(a.markedForReview),
+            answeredAt: a.selectedKeys?.length ? new Date() : null,
+          },
+        });
+      }
+    });
+
+    return { saved: true, attemptId, serverNow: new Date().toISOString() };
+  }
+
+  /** Backward-compatible submit by quizId (uses active attempt). */
+  async submit(
+    userId: string,
+    quizId: string,
+    answers: SubmitAnswer[],
+    opts?: { forceAuto?: boolean; attemptId?: string },
+  ) {
+    if (opts?.attemptId) {
+      return this.submitAttempt(userId, opts.attemptId, answers, {
+        forceAuto: opts.forceAuto,
+        expectedQuizId: quizId,
+      });
+    }
+    const inProgress = await this.prisma.attempt.findFirst({
+      where: {
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+        scheduledAssessmentId: null,
+      },
+    });
+    if (!inProgress) {
+      const latest = await this.prisma.attempt.findFirst({
+        where: {
+          userId,
+          quizId,
+          status: {
+            in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+          },
+        },
+        orderBy: { submittedAt: 'desc' },
+      });
+      if (latest) return this.buildResultPayload(latest.id);
+      throw new NotFoundException('Active attempt not found');
+    }
+    return this.submitAttempt(userId, inProgress.id, answers, {
+      forceAuto: opts?.forceAuto,
+      expectedQuizId: quizId,
+    });
+  }
+
+  async submitAttempt(
+    userId: string,
+    attemptId: string,
+    answers: SubmitAnswer[],
+    opts?: { forceAuto?: boolean; expectedQuizId?: string },
+  ) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: { id: attemptId, userId },
+    });
+    if (!attempt) throw new NotFoundException('Attempt not found');
+    if (
+      opts?.expectedQuizId &&
+      attempt.quizId &&
+      attempt.quizId !== opts.expectedQuizId
+    ) {
+      throw new ForbiddenException('Attempt does not belong to this quiz');
+    }
+    if (
+      attempt.status === AttemptStatus.SUBMITTED ||
+      attempt.status === AttemptStatus.AUTO_SUBMITTED
+    ) {
+      return this.buildResultPayload(attempt.id);
+    }
+    if (attempt.status !== AttemptStatus.IN_PROGRESS) {
+      throw new ConflictException('Attempt is not in progress');
+    }
+    if (!attempt.quizId) {
+      throw new BadRequestException('Attempt is not a quiz attempt');
+    }
+
+    const quizId = attempt.quizId;
+    const expired = isAttemptExpired(attempt.startedAt, attempt.durationSec);
+    const status =
+      expired || opts?.forceAuto
+        ? AttemptStatus.AUTO_SUBMITTED
+        : AttemptStatus.SUBMITTED;
+
+    // Merge saved progress when client sends empty/partial after crash/expiry.
+    const saved = await this.prisma.attemptAnswer.findMany({
+      where: { attemptId: attempt.id },
+    });
+    const answerMap = new Map<string, SubmitAnswer>();
+    for (const s of saved) {
+      answerMap.set(s.questionId, {
+        questionId: s.questionId,
+        selectedKeys: s.selectedKeys,
+        markedForReview: s.markedForReview,
+      });
+    }
+    // On expiry, prefer saved answers over late client payload.
+    if (!expired) {
+      for (const a of answers) answerMap.set(a.questionId, a);
+    } else if (answers.length && !saved.length) {
+      // No saved progress — accept last payload once for auto-submit fairness.
+      for (const a of answers) answerMap.set(a.questionId, a);
+    }
+
+    const quiz = await this.prisma.quiz.findUnique({ where: { id: quizId } });
+    const quizQuestions = await this.prisma.quizQuestion.findMany({
+      where: { quizId },
+      include: { question: { include: { options: true } } },
+      orderBy: { sortOrder: 'asc' },
+    });
+
+    const scored = scoreAttemptAnswers({
+      negativeMark: quiz?.negativeMark,
+      answers: quizQuestions.map((qq) => {
+        const submitted = answerMap.get(qq.questionId);
+        return {
+          questionId: qq.questionId,
+          selectedKeys: submitted?.selectedKeys ?? [],
+          markedForReview: submitted?.markedForReview,
+          marks: qq.marks,
+          correctKeys: qq.question.options
+            .filter((o) => o.isCorrect)
+            .map((o) => o.key),
+          validOptionKeys: qq.question.options.map((o) => o.key),
+        };
+      }),
+    });
+
+    const submittedAt = new Date();
+    const timeTakenSec = Math.max(
+      0,
+      Math.floor(
+        (submittedAt.getTime() - attempt.startedAt.getTime()) / 1000,
+      ),
+    );
+
+    const locked = await this.prisma.$transaction(async (tx) => {
+      const claim = await tx.attempt.updateMany({
+        where: { id: attempt.id, status: AttemptStatus.IN_PROGRESS },
+        data: {
+          status,
+          submittedAt,
+          score: scored.score,
+          correctCount: scored.correctCount,
+          wrongCount: scored.wrongCount,
+          skippedCount: scored.skippedCount,
+          accuracy: scored.accuracy,
+          metadata: {
+            timeTakenSec,
+            autoSubmitted: status === AttemptStatus.AUTO_SUBMITTED,
+            negativeMark: Number(quiz?.negativeMark ?? 0),
+          },
+        },
+      });
+      if (claim.count === 0) return false;
+
+      await tx.attemptAnswer.deleteMany({ where: { attemptId: attempt.id } });
+      await tx.attemptAnswer.createMany({
+        data: scored.rows.map((r) => ({
+          attemptId: attempt.id,
+          questionId: r.questionId,
+          selectedKeys: r.selectedKeys,
+          isCorrect: r.isCorrect,
+          marksAwarded: r.marksAwarded,
+          markedForReview: r.markedForReview,
+          answeredAt: r.answeredAt,
+        })),
+      });
+
+      // Award XP for completed attempts.
+      const xpGain = Math.max(1, Math.round(Number(scored.score)));
+      await tx.userXp.upsert({
+        where: { userId },
+        create: { userId, totalXp: xpGain, level: 1 },
+        update: { totalXp: { increment: xpGain } },
+      });
+
+      const topicByQuestion = new Map(
+        quizQuestions.map((q) => [q.questionId, q.question.topicId]),
+      );
+      await recordAttemptTracking(tx, {
+        userId,
+        submittedAt,
+        timeTakenSec,
+        answers: scored.rows.map((r) => ({
+          topicId: topicByQuestion.get(r.questionId) ?? null,
+          isCorrect: r.isCorrect,
+        })),
+      });
+
+      return true;
+    });
+
+    if (!locked) {
+      return this.buildResultPayload(attempt.id);
+    }
+
+    void this.leaderboards
+      .recomputeForUser(userId, quiz?.examId ?? null)
+      .catch(() => undefined);
+
+    return this.buildResultPayload(attempt.id);
+  }
+
+  async getAttemptReview(userId: string, quizId: string, attemptId: string) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        id: attemptId,
+        userId,
+        quizId,
+        status: {
+          in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+        },
+      },
+    });
+    if (!attempt) {
+      throw new NotFoundException('Submitted attempt not found');
+    }
+    return this.buildResultPayload(attempt.id);
+  }
+
+  private async buildResultPayload(attemptId: string) {
+    const attempt = await this.prisma.attempt.findUniqueOrThrow({
+      where: { id: attemptId },
+      include: {
+        answers: true,
+        quiz: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            totalMarks: true,
+            durationSec: true,
+          },
+        },
+      },
+    });
+
+    const quizQuestions = await this.prisma.quizQuestion.findMany({
+      where: { quizId: attempt.quizId ?? undefined },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        question: {
+          include: {
+            options: { orderBy: { sortOrder: 'asc' } },
+          },
+        },
+      },
+    });
+
+    const answerByQuestion = new Map(
+      attempt.answers.map((a) => [a.questionId, a]),
+    );
+
+    const review = quizQuestions.map((qq) => {
+      const answer = answerByQuestion.get(qq.questionId);
+      const correctKeys = qq.question.options
+        .filter((o) => o.isCorrect)
+        .map((o) => o.key);
+      return {
+        questionId: qq.question.id,
+        stem: qq.question.stem,
+        explanation: qq.question.explanation,
+        type: qq.question.type,
+        marks: qq.marks,
+        options: qq.question.options.map((o) => ({
+          id: o.id,
+          key: o.key,
+          text: o.text,
+          sortOrder: o.sortOrder,
+          isCorrect: o.isCorrect,
+        })),
+        selectedKeys: answer?.selectedKeys ?? [],
+        correctKeys,
+        isCorrect: answer?.isCorrect ?? null,
+        marksAwarded: answer?.marksAwarded ?? 0,
+        markedForReview: answer?.markedForReview ?? false,
+      };
+    });
+
+    const metadata = (attempt.metadata ?? {}) as { timeTakenSec?: number };
+    return {
+      attempt: {
+        id: attempt.id,
+        quizId: attempt.quizId,
+        status: attempt.status,
+        startedAt: attempt.startedAt,
+        submittedAt: attempt.submittedAt,
+        durationSec: attempt.durationSec,
+        score: attempt.score,
+        maxScore: attempt.maxScore,
+        correctCount: attempt.correctCount,
+        wrongCount: attempt.wrongCount,
+        skippedCount: attempt.skippedCount,
+        accuracy: attempt.accuracy,
+        timeTakenSec: metadata.timeTakenSec ?? null,
+      },
+      quiz: attempt.quiz,
+      review,
+    };
+  }
+
+  private async loadPlayableQuestions(quizId: string) {
+    const questions = await this.prisma.quizQuestion.findMany({
+      where: { quizId },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        question: {
+          include: {
+            options: {
+              select: {
+                id: true,
+                key: true,
+                text: true,
+                sortOrder: true,
+              },
+              orderBy: { sortOrder: 'asc' },
+            },
+          },
+        },
+      },
+    });
+
+    return questions.map((q) => ({
+      id: q.question.id,
+      stem: q.question.stem,
+      type: q.question.type,
+      marks: q.marks,
+      options: q.question.options,
+    }));
+  }
+}

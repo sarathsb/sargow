@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>News, current affairs, GK and blogs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF7F0; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif">
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="App-Home.dc.html" aria-label="Back to home" style="width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13233A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-family: 'Domine', Georgia, serif; font-size: 24px; font-weight: 700">Today</h1>
+</div>
+<div style="display: flex; padding: 4px; border-radius: 14px; background: #F1ECE0">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+<button type="button" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ isNews }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 6px"><span style="padding: 6px 12px; border-radius: 999px; background: #13233A; color: #FAF7F0; font-size: 12px; font-weight: 800">Education</span><span style="padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE6D9; font-size: 12px; font-weight: 700">Kerala</span><span style="padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE6D9; font-size: 12px; font-weight: 700">India</span><span style="padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #ECE6D9; font-size: 12px; font-weight: 700">World</span></div>
+<div style="padding: 16px; border-radius: 20px; background: #13233A; color: #FAF7F0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #F2A541">EDUCATION HIGHLIGHT</span>
+<span style="font-size: 17px; font-weight: 800; line-height: 1.3">[Headline from licensed news feed]</span>
+<span style="font-size: 13px; line-height: 1.45; color: #C9D3DF">[60-word summary written by our editors, with a link to the original source.]</span>
+<span style="font-size: 12px; font-weight: 700; color: #C9D3DF">[Source] · 2 h ago</span>
+</div>
+<sc-for list="{{ news }}" as="n" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; padding: 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9">
+<span style="width: 64px; height: 64px; border-radius: 12px; background: #E3E8F4; flex: none"></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 800; color: #1F7A70">{{ n.tag }}</span><span style="font-size: 14px; font-weight: 700; line-height: 1.35">{{ n.title }}</span><span style="font-size: 12px; color: #5B6472">{{ n.meta }}</span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCa }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: #F2A541"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 800">Daily CA quiz</span><span style="font-size: 12px; font-weight: 700">10 questions from today’s news</span></span><a href="App-Quiz.dc.html" style="height: 38px; padding: 0 14px; border-radius: 12px; background: #13233A; color: #FAF7F0; font-size: 13px; font-weight: 800; display: flex; align-items: center">Start</a></div>
+<sc-for list="{{ ca }}" as="c" hint-placeholder-count="3">
+<div style="padding: 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; gap: 6px"><span style="padding: 3px 9px; border-radius: 999px; background: #F1ECE0; font-size: 11px; font-weight: 800">{{ c.cat }}</span><span style="padding: 3px 9px; border-radius: 999px; background: #DCEFEC; color: #145C54; font-size: 11px; font-weight: 800">{{ c.exam }}</span></span><span style="font-size: 14px; font-weight: 700; line-height: 1.35">{{ c.title }}</span></div>
+</sc-for>
+<span style="font-size: 13px; font-weight: 800; color: #1F7A70">Download monthly CA PDF →</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ isGk }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="padding: 18px; border-radius: 20px; background: #DCEFEC; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #145C54">FACT OF THE DAY</span><span style="font-family: 'Domine', Georgia, serif; font-size: 19px; line-height: 1.4">The Periyar is the longest river in Kerala.</span><span style="font-size: 12px; font-weight: 700; color: #145C54">Kerala · Geography</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ gk }}" as="g" hint-placeholder-count="4">
+<div style="padding: 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 800">{{ g.name }}</span><span style="font-size: 12px; color: #5B6472">{{ g.count }}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isBlog }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ blogs }}" as="b" hint-placeholder-count="2">
+<div style="padding: 14px; border-radius: 18px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; flex-direction: column; gap: 8px">
+<span style="height: 110px; border-radius: 12px; background: #E3E8F4"></span>
+<span style="font-size: 15px; font-weight: 800; line-height: 1.3">{{ b.title }}</span>
+<span style="font-size: 12px; color: #5B6472">{{ b.meta }}</span>
+<span style="display: flex; gap: 16px; font-size: 13px; font-weight: 700"><button type="button" onClick="{{ b.like }}" style="border: none; background: transparent; padding: 0; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A; display: flex; align-items: center; gap: 6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="{{ b.heart }}" stroke="#B42318" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>{{ b.likes }} likes</button><span style="display: flex; align-items: center; gap: 6px">{{ b.comments }} comments</span><span>Share</span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 'News', liked: {} };
+}
+renderVals() {
+const tab = this.state.tab;
+const on = 'flex: 1; height: 38px; border: none; border-radius: 11px; background: #13233A; color: #FAF7F0; font: 800 13px "Nunito Sans", sans-serif';
+const off = 'flex: 1; height: 38px; border: none; border-radius: 11px; background: transparent; color: #5B6472; font: 700 13px "Nunito Sans", sans-serif';
+const tabs = ['News', 'CA', 'GK', 'Blogs'].map((label) => ({ label, style: tab === label ? on : off, pick: () => this.setState({ tab: label }) }));
+const blogBase = [
+{ id: 1, title: 'How I scored A+ in SSLC Maths: a 60-day plan', meta: 'By [Verified teacher] · 5 min read', likes: 128, comments: 24 },
+{ id: 2, title: 'Spoken English: 10 phrases for your first interview', meta: 'By Vidhyamithru team · 4 min read', likes: 86, comments: 11 }
+];
+const blogs = blogBase.map((b) => {
+const liked = !!this.state.liked[b.id];
+return { ...b, likes: b.likes + (liked ? 1 : 0), heart: liked ? '#B42318' : 'none', like: () => this.setState({ liked: { ...this.state.liked, [b.id]: !liked } }) };
+});
+return {
+tabs, blogs,
+isNews: tab === 'News', isCa: tab === 'CA', isGk: tab === 'GK', isBlog: tab === 'Blogs',
+news: [
+{ tag: 'KERALA', title: '[District news headline]', meta: '[Source] · 3 h ago' },
+{ tag: 'INDIA', title: '[National news headline]', meta: '[Source] · 4 h ago' },
+{ tag: 'WORLD', title: '[World news headline]', meta: '[Source] · 5 h ago' }
+],
+ca: [
+{ cat: 'Economy', exam: 'PSC · SSC', title: '[Current affairs item, written by our editors]' },
+{ cat: 'Science', exam: 'PSC', title: '[Current affairs item]' },
+{ cat: 'Sports', exam: 'All exams', title: '[Current affairs item]' }
+],
+gk: [
+{ name: 'Kerala', count: '[__] facts' },
+{ name: 'India', count: '[__] facts' },
+{ name: 'World', count: '[__] facts' },
+{ name: 'Science', count: '[__] facts' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

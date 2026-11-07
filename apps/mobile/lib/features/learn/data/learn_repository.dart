@@ -1,0 +1,118 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/mock/learning_demo_data.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+
+class LearnRepository {
+  LearnRepository(this._api, this._isDemo);
+
+  final ApiClient Function() _api;
+  final bool _isDemo;
+
+  /// Published exams for the Competitive level.
+  Future<List<Map<String, dynamic>>> competitiveExams() async {
+    if (_isDemo) return LearningDemoData.competitiveExams;
+    final res = await _api().get('/exams');
+    final data = res['data'] as Map?;
+    return ((data?['items'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// Track with subjects and chapters, or null when nothing is published yet.
+  Future<Map<String, dynamic>?> track(String slug) async {
+    if (_isDemo) return LearningDemoData.track;
+    try {
+      final res = await _api().get('/exams/$slug');
+      final data = res['data'];
+      return data is Map ? Map<String, dynamic>.from(data) : null;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> chapterMaterials(String topicId) async {
+    if (_isDemo) return LearningDemoData.materials;
+    final res = await _api().get('/study-materials', query: {'topicId': topicId});
+    final data = res['data'] as Map?;
+    return ((data?['items'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> chapterQuizzes(String topicId) async {
+    if (_isDemo) return const [];
+    final rows = await _api().getList('/quizzes', query: {'topicId': topicId});
+    return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+}
+
+final learnRepositoryProvider = Provider<LearnRepository>((ref) {
+  return LearnRepository(
+    () => ref.read(apiClientProvider),
+    ref.watch(sessionProvider).isDemo,
+  );
+});
+
+class LastChapter {
+  const LastChapter({
+    required this.trackSlug,
+    required this.topicId,
+    required this.title,
+    required this.subject,
+  });
+
+  final String trackSlug;
+  final String topicId;
+  final String title;
+  final String subject;
+
+  Map<String, dynamic> toJson() => {
+        'trackSlug': trackSlug,
+        'topicId': topicId,
+        'title': title,
+        'subject': subject,
+      };
+
+  factory LastChapter.fromJson(Map<String, dynamic> json) => LastChapter(
+        trackSlug: json['trackSlug'] as String,
+        topicId: json['topicId'] as String,
+        title: json['title'] as String,
+        subject: json['subject'] as String,
+      );
+}
+
+const _lastChapterKey = 'vm_last_chapter';
+
+/// Last opened chapter, kept on this device, for "Continue learning".
+class LastChapterNotifier extends StateNotifier<LastChapter?> {
+  LastChapterNotifier() : super(null) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_lastChapterKey);
+    if (raw == null || !mounted) return;
+    try {
+      state = LastChapter.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } on FormatException {
+      await prefs.remove(_lastChapterKey);
+    }
+  }
+
+  Future<void> remember(LastChapter chapter) async {
+    state = chapter;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastChapterKey, jsonEncode(chapter.toJson()));
+  }
+}
+
+final lastChapterProvider =
+    StateNotifierProvider<LastChapterNotifier, LastChapter?>((ref) {
+  return LastChapterNotifier();
+});

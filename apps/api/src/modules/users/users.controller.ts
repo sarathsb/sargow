@@ -1,0 +1,150 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
+import { CurrentUser } from '../../common/decorators/auth.decorators';
+import { UsersService } from './users.service';
+
+class UpdateProfileDto {
+  @IsOptional()
+  @IsString()
+  displayName?: string;
+
+  @IsOptional()
+  @IsString()
+  locale?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+}
+
+class UpdatePreferencesDto {
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  preferredExamIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  preparationLevel?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(480)
+  dailyStudyTargetMin?: number;
+
+  @IsOptional()
+  @IsObject()
+  studyGoals?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsBoolean()
+  onboardingCompleted?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  preferMalayalam?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  streakReminders?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  parentShareEnabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  instituteBatchHint?: string;
+}
+
+class CreateBookmarkDto {
+  @IsString()
+  entityType!: string;
+
+  @IsUUID()
+  entityId!: string;
+
+  @IsOptional()
+  @IsObject()
+  title?: Record<string, string>;
+
+  @IsOptional()
+  @IsObject()
+  meta?: Record<string, unknown>;
+}
+
+@ApiTags('users')
+@ApiBearerAuth()
+@Controller('users')
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
+
+  @Get('me')
+  me(@CurrentUser() user: { id: string }) {
+    return this.users.me(user.id);
+  }
+
+  @Patch('me')
+  updateMe(
+    @CurrentUser() user: { id: string },
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.users.updateProfile(user.id, dto);
+  }
+
+  @Get('me/preferences')
+  preferences(@CurrentUser() user: { id: string }) {
+    return this.users.getOrCreatePreferences(user.id);
+  }
+
+  @Patch('me/preferences')
+  updatePreferences(
+    @CurrentUser() user: { id: string },
+    @Body() dto: UpdatePreferencesDto,
+  ) {
+    return this.users.updatePreferences(user.id, dto);
+  }
+
+  @Get('me/bookmarks')
+  bookmarks(@CurrentUser() user: { id: string }) {
+    return this.users.listBookmarks(user.id);
+  }
+
+  @Post('me/bookmarks')
+  createBookmark(
+    @CurrentUser() user: { id: string },
+    @Body() dto: CreateBookmarkDto,
+  ) {
+    return this.users.createBookmark(user.id, dto);
+  }
+
+  @Delete('me/bookmarks/:id')
+  deleteBookmark(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+  ) {
+    return this.users.deleteBookmark(user.id, id);
+  }
+}

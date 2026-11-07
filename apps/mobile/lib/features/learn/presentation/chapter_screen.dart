@@ -1,0 +1,442 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/i18n/app_strings.dart';
+import '../../../core/mock/learning_demo_data.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/vm_widgets.dart';
+import '../data/learn_repository.dart';
+
+class ChapterScreen extends ConsumerStatefulWidget {
+  const ChapterScreen({
+    super.key,
+    required this.trackSlug,
+    required this.topicId,
+  });
+
+  final String trackSlug;
+  final String topicId;
+
+  @override
+  ConsumerState<ChapterScreen> createState() => _ChapterScreenState();
+}
+
+class _ChapterScreenState extends ConsumerState<ChapterScreen> {
+  String _title = '';
+  String _subject = '';
+  List<Map<String, dynamic>> _materials = const [];
+  List<Map<String, dynamic>> _quizzes = const [];
+  bool _loading = true;
+  String? _error;
+  int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final ml = ref.read(appStringsProvider).ml;
+    final repo = ref.read(learnRepositoryProvider);
+    try {
+      final track = await repo.track(widget.trackSlug);
+      var found = false;
+      for (final subject in (track?['subjects'] as List?) ?? const []) {
+        for (final topic in ((subject as Map)['topics'] as List?) ?? const []) {
+          if ((topic as Map)['id'].toString() == widget.topicId) {
+            _title = vmLocalized(topic['name'], ml: ml);
+            _subject = vmLocalized(subject['name'], ml: ml);
+            found = true;
+          }
+        }
+      }
+      final results = await Future.wait([
+        repo.chapterMaterials(widget.topicId),
+        repo.chapterQuizzes(widget.topicId),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _materials = results[0];
+        _quizzes = results[1];
+        _loading = false;
+      });
+      if (found) {
+        await ref.read(lastChapterProvider.notifier).remember(
+              LastChapter(
+                trackSlug: widget.trackSlug,
+                topicId: widget.topicId,
+                title: _title,
+                subject: _subject,
+              ),
+            );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = ref
+            .read(appStringsProvider)
+            .t('Could not load this chapter.', 'ഈ അധ്യായം ലോഡ് ചെയ്യാനായില്ല.');
+        _loading = false;
+      });
+    }
+  }
+
+  bool _isNote(Map<String, dynamic> m) {
+    final type = (m['materialType'] ?? '').toString().toUpperCase();
+    return type.startsWith('NOTE') || type == 'TEXT';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
+    final isDemo = ref.watch(sessionProvider).isDemo;
+    final tabs = [
+      s.t('Notes', 'നോട്ടുകൾ'),
+      s.t('Materials', 'പഠനസാമഗ്രികൾ'),
+      s.t('PYQ', 'മുൻ ചോദ്യങ്ങൾ'),
+      s.t('Quiz', 'ക്വിസ്'),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_subject.isNotEmpty)
+              Text(
+                _subject,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: VmColors.muted,
+                ),
+              ),
+            Text(
+              _title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: VmColors.navy,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: AsyncStateView(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: VmPillTabs(
+                labels: tabs,
+                selected: _tab,
+                onSelected: (i) => setState(() => _tab = i),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                children: [
+                  if (isDemo) const DemoBanner(),
+                  ...switch (_tab) {
+                    0 => _notes(s, isDemo),
+                    1 => _materialList(
+                        s,
+                        _materials.where((m) => !_isNote(m)).toList(),
+                        isDemo,
+                      ),
+                    2 => _pyq(s, isDemo),
+                    _ => _quizList(s, isDemo),
+                  },
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+          decoration: const BoxDecoration(
+            color: VmColors.paper,
+            border: Border(top: BorderSide(color: VmColors.line)),
+          ),
+          child: Row(
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: VmColors.navy,
+                  foregroundColor: VmColors.paper,
+                ),
+                onPressed: () => context.push('/ai'),
+                icon: const Icon(Icons.auto_awesome, color: VmColors.marigold),
+                label: Text(s.t('Ask Mithru', 'മിത്രുവിനോട്')),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _quizzes.isEmpty
+                      ? null
+                      : () => context.push('/quiz/${_quizzes.first['id']}'),
+                  child: Text(s.t('Take chapter quiz', 'അധ്യായ ക്വിസ്')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _notes(AppStrings s, bool isDemo) {
+    final notes = _materials.where(_isNote).toList();
+    if (isDemo) return [_DemoNote(strings: s)];
+    if (notes.isEmpty) {
+      return [
+        VmComingSoon(
+          icon: Icons.edit_note,
+          title: s.t('Notes are on their way', 'നോട്ടുകൾ ഉടൻ വരും'),
+          message: s.t(
+            'Teachers are still writing notes for this chapter.',
+            'അധ്യാപകർ ഈ അധ്യായത്തിന്റെ നോട്ടുകൾ തയ്യാറാക്കുകയാണ്.',
+          ),
+        ),
+      ];
+    }
+    return _materialList(s, notes, isDemo);
+  }
+
+  List<Widget> _materialList(
+    AppStrings s,
+    List<Map<String, dynamic>> items,
+    bool isDemo,
+  ) {
+    if (items.isEmpty) {
+      return [
+        VmComingSoon(
+          icon: Icons.folder_open_outlined,
+          title: s.t('Nothing here yet', 'ഇതുവരെ ഒന്നുമില്ല'),
+          message: s.t(
+            'PDFs, mind maps and worksheets will appear here.',
+            'പി.ഡി.എഫ്, മൈൻഡ് മാപ്പ്, വർക്ക്ഷീറ്റ് എന്നിവ ഇവിടെ കാണാം.',
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final m in items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: VmCard(
+            radius: 16,
+            padding: const EdgeInsets.all(12),
+            onTap: isDemo ? null : () => context.push('/materials/${m['id']}'),
+            child: Row(
+              children: [
+                const VmIconTile(
+                  icon: Icons.description_outlined,
+                  color: VmColors.blueTint,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        vmLocalized(m['title'], ml: s.ml),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: VmColors.navy,
+                        ),
+                      ),
+                      Text(
+                        (m['materialType'] ?? '').toString(),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: VmColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                VmChip(
+                  m['isPremium'] == true
+                      ? s.t('Premium', 'പ്രീമിയം')
+                      : s.t('Free', 'സൗജന്യം'),
+                  accent: m['isPremium'] == true,
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _pyq(AppStrings s, bool isDemo) {
+    if (!isDemo) {
+      return [
+        VmComingSoon(
+          icon: Icons.history_edu_outlined,
+          title: s.t('Previous-year questions', 'മുൻവർഷ ചോദ്യങ്ങൾ'),
+          message: s.t(
+            'Coming soon: past exam questions from this chapter, with model answers.',
+            'ഉടൻ വരുന്നു: ഈ അധ്യായത്തിലെ മുൻവർഷ ചോദ്യങ്ങളും ഉത്തരങ്ങളും.',
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final q in LearningDemoData.pyqs)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: VmCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                VmChip(q['marks']!),
+                const SizedBox(height: 8),
+                Text(
+                  q['text']!,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                    color: VmColors.navy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _quizList(AppStrings s, bool isDemo) {
+    if (_quizzes.isEmpty) {
+      return [
+        VmComingSoon(
+          icon: Icons.quiz_outlined,
+          title: s.t('No quiz yet', 'ക്വിസ് ഇല്ല'),
+          message: s.t(
+            isDemo
+                ? 'Sign in to attempt live quizzes.'
+                : 'A quiz for this chapter has not been published yet.',
+            isDemo
+                ? 'ലൈവ് ക്വിസിന് സൈൻ ഇൻ ചെയ്യുക.'
+                : 'ഈ അധ്യായത്തിന്റെ ക്വിസ് പ്രസിദ്ധീകരിച്ചിട്ടില്ല.',
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final q in _quizzes)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: VmActionTile(
+            icon: Icons.quiz_outlined,
+            title: vmLocalized(q['title'], ml: s.ml),
+            subtitle: s.t(
+              '${(q['_count'] as Map?)?['questions'] ?? '—'} questions',
+              '${(q['_count'] as Map?)?['questions'] ?? '—'} ചോദ്യങ്ങൾ',
+            ),
+            onTap: () => context.push('/quiz/${q['id']}'),
+          ),
+        ),
+    ];
+  }
+}
+
+/// Sample rich note showing the design's blocks in demo mode.
+class _DemoNote extends StatelessWidget {
+  const _DemoNote({required this.strings});
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return VmCard(
+      radius: 20,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '3.1 What is electromagnetic induction?',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: VmColors.navy,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'When the magnetic flux linked with a coil changes, an emf is induced in it. If the circuit is closed, this emf drives an induced current.',
+            style: TextStyle(fontSize: 15, height: 1.55, color: VmColors.inkSoft),
+          ),
+          const SizedBox(height: 12),
+          VmCard(
+            color: VmColors.navy,
+            borderColor: null,
+            radius: 14,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'FARADAY’S LAW',
+                  style: TextStyle(
+                    color: VmColors.marigold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'ε = − N · dΦ / dt',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(color: VmColors.paper, fontSize: 22),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          VmCard(
+            color: VmColors.accentSoft,
+            borderColor: null,
+            radius: 14,
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              strings.t(
+                'Exam tip: practise labelling the AC generator diagram.',
+                'പരീക്ഷാ ടിപ്പ്: എ.സി ജനറേറ്റർ ഡയഗ്രം ലേബൽ ചെയ്ത് പരിശീലിക്കുക.',
+              ),
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                fontWeight: FontWeight.w700,
+                color: VmColors.navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

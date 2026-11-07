@@ -1,0 +1,181 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { AttemptStatus, Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.module';
+
+export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
+
+@Injectable()
+export class LeaderboardsService {
+  private readonly logger = new Logger(LeaderboardsService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  periodKey(period: LeaderboardPeriod, at = new Date()) {
+    if (period === 'all_time') return 'all';
+    if (period === 'monthly') return at.toISOString().slice(0, 7);
+    if (period === 'weekly') {
+      const d = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+      const day = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() - day + 1);
+      return d.toISOString().slice(0, 10);
+    }
+    return at.toISOString().slice(0, 10);
+  }
+
+  async list(params: {
+    period: LeaderboardPeriod;
+    periodKey?: string;
+    examId?: string;
+  }) {
+    const periodKey = params.periodKey ?? this.periodKey(params.period);
+    return this.prisma.leaderboardEntry.findMany({
+      where: {
+        period: params.period,
+        periodKey,
+        examId: params.examId ?? null,
+      },
+      orderBy: { rank: 'asc' },
+      take: 100,
+    });
+  }
+
+  async listWithUsers(params: {
+    period: LeaderboardPeriod;
+    periodKey?: string;
+    examId?: string;
+  }) {
+    const rows = await this.list(params);
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: rows.map((r) => r.userId) } },
+      select: { id: true, displayName: true },
+    });
+    const byId = new Map(users.map((u) => [u.id, u]));
+    return rows.map((r) => ({
+      ...r,
+      user: byId.get(r.userId) ?? null,
+    }));
+  }
+
+  /** Recompute daily + weekly + monthly + all_time for a user's exam scope. */
+  async recomputeForUser(userId: string, examId: string | null) {
+    const periods: LeaderboardPeriod[] = [
+      'daily',
+      'weekly',
+      'monthly',
+      'all_time',
+    ];
+    for (const period of periods) {
+      await this.recomputePeriod(period, this.periodKey(period), examId);
+      if (examId) {
+        await this.recomputePeriod(period, this.periodKey(period), null);
+      }
+    }
+    void userId;
+  }
+
+  async recomputePeriod(
+    period: LeaderboardPeriod,
+    periodKey: string,
+    examId: string | null,
+  ) {
+    const range = this.rangeFor(period, periodKey);
+    const where: Prisma.AttemptWhereInput = {
+      status: {
+        in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+      },
+      score: { not: null },
+      user: { deletedAt: null, isActive: true, isSuspended: false },
+      ...(range
+        ? { submittedAt: { gte: range.from, lt: range.to } }
+        : {}),
+      ...(examId
+        ? {
+            OR: [
+              { quiz: { examId } },
+              { mockTest: { examId } },
+            ],
+          }
+        : {}),
+    };
+
+    const grouped = await this.prisma.attempt.groupBy({
+      by: ['userId'],
+      where,
+      _sum: { score: true },
+      _count: { _all: true },
+    });
+
+    const ranked = grouped
+      .map((g) => ({
+        userId: g.userId,
+        score: new Prisma.Decimal(g._sum.score ?? 0),
+        attempts: g._count._all,
+      }))
+      .sort((a, b) => {
+        const cmp = Number(b.score) - Number(a.score);
+        if (cmp !== 0) return cmp;
+        return a.userId.localeCompare(b.userId);
+      });
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.leaderboardEntry.deleteMany({
+        where: {
+          period,
+          periodKey,
+          examId,
+        },
+      });
+      if (!ranked.length) return;
+      await tx.leaderboardEntry.createMany({
+        data: ranked.map((r, idx) => ({
+          period,
+          periodKey,
+          examId,
+          userId: r.userId,
+          score: r.score,
+          rank: idx + 1,
+          metadata: { attempts: r.attempts },
+          computedAt: new Date(),
+        })),
+      });
+    });
+
+    return { period, periodKey, examId, count: ranked.length };
+  }
+
+  async scheduledRecompute() {
+    try {
+      const periods: LeaderboardPeriod[] = [
+        'daily',
+        'weekly',
+        'monthly',
+        'all_time',
+      ];
+      for (const period of periods) {
+        await this.recomputePeriod(period, this.periodKey(period), null);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Leaderboard recompute failed: ${err instanceof Error ? err.message : err}`,
+      );
+    }
+  }
+
+  private rangeFor(
+    period: LeaderboardPeriod,
+    periodKey: string,
+  ): { from: Date; to: Date } | null {
+    if (period === 'all_time') return null;
+    if (period === 'monthly') {
+      const [y, m] = periodKey.split('-').map(Number);
+      const from = new Date(Date.UTC(y, m - 1, 1));
+      const to = new Date(Date.UTC(y, m, 1));
+      return { from, to };
+    }
+    // daily / weekly keyed by start date YYYY-MM-DD
+    const from = new Date(`${periodKey}T00:00:00.000Z`);
+    const to = new Date(from);
+    to.setUTCDate(to.getUTCDate() + (period === 'weekly' ? 7 : 1));
+    return { from, to };
+  }
+}

@@ -1,0 +1,99 @@
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+const PLACEHOLDER_SECRET_FRAGMENTS = [
+  'change-me',
+  'changeme',
+  'secret-min-32',
+  'your-secret',
+];
+
+export function isProductionNode(config: ConfigService) {
+  return (config.get<string>('NODE_ENV') ?? 'development') === 'production';
+}
+
+export function allowPaymentStub(config: ConfigService) {
+  if (isProductionNode(config)) return false;
+  return config.get<string>('ALLOW_PAYMENT_STUB', 'true') !== 'false';
+}
+
+export function allowFcmStub(config: ConfigService) {
+  if (isProductionNode(config)) return false;
+  return config.get<string>('ALLOW_FCM_STUB', 'true') !== 'false';
+}
+
+export function allowOtpDebug(config: ConfigService) {
+  if (isProductionNode(config)) return false;
+  return config.get<string>('ALLOW_OTP_DEBUG', 'true') === 'true';
+}
+
+function looksLikePlaceholder(value: string) {
+  const lower = value.toLowerCase();
+  return PLACEHOLDER_SECRET_FRAGMENTS.some((f) => lower.includes(f));
+}
+
+/**
+ * Fail-closed production startup checks.
+ * Development remains usable without payment/FCM credentials.
+ */
+export function assertSafeRuntimeConfig(config: ConfigService) {
+  const logger = new Logger('RuntimeConfig');
+  const access = config.getOrThrow<string>('JWT_ACCESS_SECRET');
+  const refresh = config.getOrThrow<string>('JWT_REFRESH_SECRET');
+  const databaseUrl = config.getOrThrow<string>('DATABASE_URL');
+
+  if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
+    throw new Error('DATABASE_URL must be a PostgreSQL connection string');
+  }
+
+  if (isProductionNode(config)) {
+    if (access.length < 32 || refresh.length < 32) {
+      throw new Error('Production JWT secrets must be at least 32 characters');
+    }
+    if (looksLikePlaceholder(access) || looksLikePlaceholder(refresh)) {
+      throw new Error('Production JWT secrets must not use placeholder values');
+    }
+    if (!config.get('RAZORPAY_KEY_ID') || !config.get('RAZORPAY_KEY_SECRET')) {
+      throw new Error(
+        'Production requires RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET',
+      );
+    }
+    if (!config.get('RAZORPAY_WEBHOOK_SECRET')) {
+      throw new Error('Production requires RAZORPAY_WEBHOOK_SECRET');
+    }
+    const queueFlag = config.get<string>('QUEUE_ENABLED', 'auto');
+    if (queueFlag !== 'false' && !config.get('REDIS_URL')) {
+      throw new Error(
+        'Production requires REDIS_URL (or set QUEUE_ENABLED=false)',
+      );
+    }
+    if (!config.get('FCM_SERVER_KEY')) {
+      logger.warn(
+        'FCM_SERVER_KEY missing — push delivery will report failure (in-app notifications still work)',
+      );
+    }
+    const storageDriver = (
+      config.get<string>('STORAGE_DRIVER') ?? 'local'
+    ).toLowerCase();
+    if (storageDriver === 's3') {
+      const bucket =
+        config.get('S3_BUCKET') ?? config.get('STORAGE_BUCKET');
+      const access =
+        config.get('S3_ACCESS_KEY_ID') ?? config.get('AWS_ACCESS_KEY_ID');
+      const secret =
+        config.get('S3_SECRET_ACCESS_KEY') ??
+        config.get('AWS_SECRET_ACCESS_KEY');
+      const endpoint =
+        config.get('S3_ENDPOINT') ?? config.get('STORAGE_S3_ENDPOINT');
+      if (!bucket || !access || !secret || !endpoint) {
+        throw new Error(
+          'Production STORAGE_DRIVER=s3 requires S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY',
+        );
+      }
+    }
+  } else {
+    if (looksLikePlaceholder(access) || looksLikePlaceholder(refresh)) {
+      logger.warn('Using placeholder JWT secrets — OK for local development only');
+    }
+  }
+}

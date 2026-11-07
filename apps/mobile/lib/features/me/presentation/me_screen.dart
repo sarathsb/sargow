@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/demo/demo_repository.dart';
+import '../../../core/i18n/app_strings.dart';
+import '../../../core/mock/presentation_data.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/vm_widgets.dart';
+
+class MeScreen extends ConsumerStatefulWidget {
+  const MeScreen({super.key});
+
+  @override
+  ConsumerState<MeScreen> createState() => _MeScreenState();
+}
+
+class _MeScreenState extends ConsumerState<MeScreen> {
+  Map<String, dynamic> _me = const {};
+  Map<String, dynamic> _progress = const {};
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    if (ref.read(sessionProvider).isDemo) {
+      setState(() {
+        _me = {
+          'displayName': PresentationData.profile['name'],
+          'subscriptions': [
+            {
+              'plan': {
+                'name': {'en': PresentationData.profile['plan']},
+              },
+            },
+          ],
+        };
+        _progress = demoRepository.progress();
+        _loading = false;
+      });
+      return;
+    }
+    try {
+      final api = ref.read(apiClientProvider);
+      final results = await Future.wait([
+        api.get('/users/me'),
+        api.get('/progress'),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _me = Map<String, dynamic>.from(results[0]['data'] as Map? ?? {});
+        _progress = Map<String, dynamic>.from(results[1]['data'] as Map? ?? {});
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = ref
+            .read(appStringsProvider)
+            .t('Could not load your profile.', 'പ്രൊഫൈൽ ലോഡ് ചെയ്യാനായില്ല.');
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
+    final isDemo = ref.watch(sessionProvider).isDemo;
+    final name = _me['displayName']?.toString() ?? s.t('Learner', 'പഠിതാവ്');
+    final subs = (_me['subscriptions'] as List?) ?? const [];
+    final plan = subs.isEmpty ? null : (subs.first as Map)['plan'] as Map?;
+    final streak = (_progress['streak'] as Map?)?['currentStreak'] ?? 0;
+    final xp = (_progress['xp'] as Map?)?['totalXp'] ?? 0;
+    final accuracy = _progress['accuracy'] as num?;
+
+    return Scaffold(
+      body: SafeArea(
+        child: AsyncStateView(
+          loading: _loading,
+          error: _error,
+          onRetry: _load,
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              children: [
+                if (isDemo) const DemoBanner(),
+                Row(
+                  children: [
+                    VmIconTile(
+                      label: name.isEmpty ? '' : name.characters.first.toUpperCase(),
+                      size: 60,
+                      radius: 20,
+                      color: VmColors.navy,
+                      foreground: VmColors.marigold,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontSize: 21),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                VmCard(
+                  color: VmColors.navy,
+                  borderColor: null,
+                  onTap: () => context.push('/premium'),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.t('YOUR PLAN', 'നിങ്ങളുടെ പ്ലാൻ'),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w800,
+                                color: VmColors.marigold,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              plan == null
+                                  ? s.t('Free', 'സൗജന്യം')
+                                  : vmLocalized(plan['name'], ml: s.ml),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: VmColors.paper,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        s.t('Manage', 'മാനേജ്'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: VmColors.paper,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                VmCard(
+                  radius: 20,
+                  onTap: () => context.push('/progress'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.t('Your progress', 'നിങ്ങളുടെ പുരോഗതി'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: VmColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _Stat('$streak', s.t('Day streak', 'സ്ട്രീക്ക്')),
+                          _Stat('$xp', 'XP'),
+                          _Stat(
+                            accuracy == null ? '—' : '${accuracy.round()}%',
+                            s.t('Quiz accuracy', 'കൃത്യത'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _Link(
+                  Icons.event_note_outlined,
+                  s.t('Study plan', 'പഠന പദ്ധതി'),
+                  () => context.push('/planner'),
+                ),
+                _Link(
+                  Icons.favorite_border,
+                  s.t('Favourites', 'പ്രിയപ്പെട്ടവ'),
+                  () => context.push('/bookmarks'),
+                ),
+                _Link(
+                  Icons.emoji_events_outlined,
+                  s.t('Leaderboard', 'ലീഡർബോർഡ്'),
+                  () => context.push('/leaderboard'),
+                ),
+                _Link(
+                  Icons.assignment_outlined,
+                  s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
+                  () => context.push('/mock'),
+                ),
+                _Link(
+                  Icons.settings_outlined,
+                  s.t('Settings', 'ക്രമീകരണങ്ങൾ'),
+                  () => context.push('/settings'),
+                ),
+                _Link(
+                  Icons.logout,
+                  s.t('Sign out', 'സൈൻ ഔട്ട്'),
+                  () async {
+                    await ref.read(sessionProvider.notifier).signOut();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: VmColors.navy,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: VmColors.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Link extends StatelessWidget {
+  const _Link(this.icon, this.title, this.onTap);
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: VmCard(
+        radius: 16,
+        padding: const EdgeInsets.all(14),
+        onTap: onTap,
+        child: Row(
+          children: [
+            Icon(icon, color: VmColors.teal),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: VmColors.navy,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: VmColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}

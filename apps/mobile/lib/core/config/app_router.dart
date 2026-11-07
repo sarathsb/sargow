@@ -1,0 +1,284 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/ai/presentation/ai_screen.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/blogs/presentation/blogs_screen.dart';
+import '../../features/classes/presentation/classes_screen.dart';
+import '../../features/feed/presentation/feed_screen.dart';
+import '../../features/home/presentation/home_dashboard_screen.dart';
+import '../../features/home/presentation/home_shell.dart';
+import '../../features/institute/presentation/institute_attendance_screen.dart';
+import '../../features/institute/presentation/institute_exams_screen.dart';
+import '../../features/institute/presentation/institute_fees_screen.dart';
+import '../../features/institute/presentation/institute_hub_screen.dart';
+import '../../features/institute/presentation/institute_inbox_screen.dart';
+import '../../features/institute/presentation/institute_timetable_screen.dart';
+import '../../features/institute/presentation/parent_portal_screen.dart';
+import '../../features/leaderboard/presentation/leaderboard_screen.dart';
+import '../../features/learn/presentation/chapter_screen.dart';
+import '../../features/learn/presentation/learn_screens.dart';
+import '../../features/me/presentation/me_screen.dart';
+import '../../features/mock_tests/presentation/mock_tests_screen.dart';
+import '../../features/more/presentation/more_screens.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/premium/presentation/premium_screen.dart';
+import '../../features/progress/presentation/progress_screen.dart';
+import '../../features/quizzes/presentation/quiz_intro_screen.dart';
+import '../../features/quizzes/presentation/quiz_player_screen.dart';
+import '../../features/quizzes/presentation/quiz_result_screen.dart';
+import '../../features/quizzes/presentation/quiz_review_screen.dart';
+import '../../features/quizzes/presentation/quizzes_screen.dart';
+import '../../features/study_material/presentation/material_detail_screen.dart';
+import '../../features/study_material/presentation/study_material_screen.dart';
+import '../session/session_provider.dart';
+
+final _rootKey = GlobalKey<NavigatorState>();
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final session = ref.watch(sessionProvider);
+
+  return GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/home',
+    refreshListenable: _SessionListenable(ref),
+    redirect: (context, state) {
+      final status = session.status;
+      final loc = state.matchedLocation;
+      final loggingIn = loc == '/login';
+      final onboarding = loc == '/onboarding';
+
+      if (status == AppSessionStatus.unknown) return null;
+
+      if (status == AppSessionStatus.unauthenticated) {
+        return loggingIn ? null : '/login';
+      }
+
+      if (loggingIn) return '/home';
+      if (onboarding) return null;
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(path: '/blogs', builder: (context, state) => const BlogsScreen()),
+      GoRoute(
+        path: '/bookmarks',
+        builder: (context, state) => const BookmarksScreen(),
+      ),
+      GoRoute(
+        path: '/planner',
+        builder: (context, state) => const PlannerScreen(),
+      ),
+      GoRoute(
+        path: '/leaderboard',
+        builder: (context, state) => const LeaderboardScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(path: '/profile', redirect: (context, state) => '/me'),
+      GoRoute(path: '/feed', builder: (context, state) => const FeedScreen()),
+      GoRoute(path: '/ai', builder: (context, state) => const AiScreen()),
+      GoRoute(
+        path: '/mock',
+        builder: (context, state) => const MockTestsScreen(),
+      ),
+      GoRoute(
+        path: '/progress',
+        builder: (context, state) => const ProgressScreen(),
+      ),
+      GoRoute(
+        path: '/chapter/:trackSlug/:topicId',
+        builder: (context, state) => ChapterScreen(
+          trackSlug: state.pathParameters['trackSlug']!,
+          topicId: state.pathParameters['topicId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
+      GoRoute(
+        path: '/premium',
+        builder: (context, state) => const PremiumScreen(),
+      ),
+      GoRoute(
+        path: '/study',
+        builder: (context, state) => const StudyMaterialScreen(isHome: false),
+      ),
+      GoRoute(
+        path: '/materials/:id',
+        builder: (context, state) => MaterialDetailScreen(
+          materialId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/mock-test/:mockId',
+        builder: (context, state) => QuizIntroScreen(
+          quizId: state.pathParameters['mockId']!,
+          isMock: true,
+        ),
+        routes: [
+          GoRoute(
+            path: 'play',
+            builder: (context, state) => QuizPlayerScreen(
+              quizId: state.pathParameters['mockId']!,
+            ),
+          ),
+          GoRoute(
+            path: 'result',
+            builder: (context, state) => QuizResultScreen(
+              quizId: state.pathParameters['mockId']!,
+            ),
+          ),
+          GoRoute(
+            path: 'review',
+            builder: (context, state) => QuizReviewScreen(
+              quizId: state.pathParameters['mockId']!,
+            ),
+          ),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return HomeShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeDashboardScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/learn',
+                builder: (context, state) => const LearnScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'level/:code',
+                    builder: (context, state) =>
+                        LevelScreen(code: state.pathParameters['code']!),
+                  ),
+                  GoRoute(
+                    path: 'track/:slug',
+                    builder: (context, state) => TrackScreen(
+                      slug: state.pathParameters['slug']!,
+                      title: state.uri.queryParameters['title'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/quiz',
+                builder: (context, state) => const QuizzesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':quizId',
+                    builder: (context, state) => QuizIntroScreen(
+                      quizId: state.pathParameters['quizId']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'play',
+                        builder: (context, state) => QuizPlayerScreen(
+                          quizId: state.pathParameters['quizId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'result',
+                        builder: (context, state) => QuizResultScreen(
+                          quizId: state.pathParameters['quizId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'review',
+                        builder: (context, state) => QuizReviewScreen(
+                          quizId: state.pathParameters['quizId']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/classes',
+                builder: (context, state) => const ClassesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/me',
+                builder: (context, state) => const MeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/institute',
+                builder: (context, state) => const InstituteHubScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'fees',
+                    builder: (context, state) => const InstituteFeesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'attendance',
+                    builder: (context, state) =>
+                        const InstituteAttendanceScreen(),
+                  ),
+                  GoRoute(
+                    path: 'exams',
+                    builder: (context, state) => const InstituteExamsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'inbox',
+                    builder: (context, state) => const InstituteInboxScreen(),
+                  ),
+                  GoRoute(
+                    path: 'timetable',
+                    builder: (context, state) =>
+                        const InstituteTimetableScreen(),
+                  ),
+                  GoRoute(
+                    path: 'parent',
+                    builder: (context, state) => const ParentPortalScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+class _SessionListenable extends ChangeNotifier {
+  _SessionListenable(this.ref) {
+    ref.listen<AppSession>(sessionProvider, (_, next) {
+      notifyListeners();
+    });
+  }
+  final Ref ref;
+}

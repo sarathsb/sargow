@@ -1,0 +1,193 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
+
+export class LocalizedTextDto {
+  @IsString()
+  @MaxLength(5000)
+  en!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  ml?: string;
+}
+
+export class QuestionOptionDto {
+  @IsString()
+  @MaxLength(8)
+  key!: string;
+
+  @IsObject()
+  text!: LocalizedTextDto;
+
+  @IsBoolean()
+  isCorrect!: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class CreateQuestionDto {
+  @IsUUID()
+  examId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  topicId?: string;
+
+  @IsOptional()
+  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  type?: string;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  locale?: string;
+
+  @IsObject()
+  stem!: LocalizedTextDto;
+
+  @IsOptional()
+  @IsObject()
+  explanation?: LocalizedTextDto;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  year?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  source?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isPremium?: boolean;
+
+  @IsArray()
+  @ArrayMinSize(2)
+  @ValidateNested({ each: true })
+  @Type(() => QuestionOptionDto)
+  options!: QuestionOptionDto[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
+}
+
+export class UpdateQuestionDto {
+  @IsOptional()
+  @IsUUID()
+  examId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  topicId?: string | null;
+
+  @IsOptional()
+  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  type?: string;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  locale?: string;
+
+  @IsOptional()
+  @IsObject()
+  stem?: LocalizedTextDto;
+
+  @IsOptional()
+  @IsObject()
+  explanation?: LocalizedTextDto | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  year?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  source?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isPremium?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => QuestionOptionDto)
+  options?: QuestionOptionDto[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
+}
+
+export class QuestionQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsUUID()
+  examId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  subjectId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  topicId?: string;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: string;
+
+  @IsOptional()
+  @IsIn(['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED', 'RETIRED'])
+  status?: string;
+
+  @IsOptional()
+  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  type?: string;
+
+  @IsOptional()
+  @IsString()
+  locale?: string;
+}

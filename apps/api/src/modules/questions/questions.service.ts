@@ -1,0 +1,551 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  Prisma,
+  QuestionDifficulty,
+  QuestionStatus,
+  QuestionType,
+} from '@prisma/client';
+import {
+  pageMeta,
+  paginate,
+} from '../../common/dto/pagination.dto';
+import { PrismaService } from '../../prisma/prisma.module';
+import { AuditService } from '../audit/audit.service';
+import {
+  CreateQuestionDto,
+  QuestionQueryDto,
+  UpdateQuestionDto,
+} from './dto/question.dto';
+import {
+  assertPublishable,
+  normalizeDifficulty,
+  normalizeType,
+  QuestionOptionInput,
+  requireLocalizedText,
+  validateMcqOptions,
+} from './questions.validation';
+
+const questionInclude = {
+  options: { orderBy: { sortOrder: 'asc' as const } },
+  tags: { include: { tag: true } },
+  exam: { select: { id: true, slug: true, code: true, name: true } },
+  subject: { select: { id: true, slug: true, name: true } },
+  topic: { select: { id: true, slug: true, name: true } },
+  createdBy: { select: { id: true, displayName: true, email: true } },
+  reviewedBy: { select: { id: true, displayName: true, email: true } },
+};
+
+@Injectable()
+export class QuestionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async list(query: QuestionQueryDto) {
+    const { skip, take, page, limit } = paginate(query.page, query.limit);
+    const where: Prisma.QuestionWhereInput = {
+      deletedAt: null,
+      ...(query.examId ? { examId: query.examId } : {}),
+      ...(query.subjectId ? { subjectId: query.subjectId } : {}),
+      ...(query.topicId ? { topicId: query.topicId } : {}),
+      ...(query.difficulty
+        ? { difficulty: query.difficulty as QuestionDifficulty }
+        : {}),
+      ...(query.status ? { status: query.status as QuestionStatus } : {}),
+      ...(query.type ? { type: query.type as QuestionType } : {}),
+      ...(query.locale ? { locale: query.locale } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { source: { contains: query.search, mode: 'insensitive' } },
+              {
+                stem: {
+                  path: ['en'],
+                  string_contains: query.search,
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const orderBy = this.resolveSort(query.sort);
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.question.findMany({
+        where,
+        skip,
+        take,
+        orderBy,
+        include: questionInclude,
+      }),
+      this.prisma.question.count({ where }),
+    ]);
+
+    return { items, meta: pageMeta(total, page, limit) };
+  }
+
+  async getById(id: string) {
+    const question = await this.prisma.question.findFirst({
+      where: { id, deletedAt: null },
+      include: questionInclude,
+    });
+    if (!question) throw new NotFoundException('Question not found');
+    return question;
+  }
+
+  async create(dto: CreateQuestionDto, actorId: string) {
+    const type = normalizeType(dto.type);
+    const difficulty = normalizeDifficulty(dto.difficulty);
+    const stem = requireLocalizedText(dto.stem, 'stem');
+    const options = this.normalizeOptions(dto.options);
+
+    if (type === QuestionType.MCQ) validateMcqOptions(options);
+    await this.assertTaxonomy(dto.examId, dto.subjectId, dto.topicId);
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const question = await tx.question.create({
+        data: {
+          examId: dto.examId,
+          subjectId: dto.subjectId,
+          topicId: dto.topicId,
+          type,
+          difficulty,
+          locale: dto.locale ?? 'en',
+          stem,
+          explanation: dto.explanation
+            ? requireLocalizedText(dto.explanation, 'explanation')
+            : undefined,
+          year: dto.year,
+          source: dto.source,
+          isPremium: dto.isPremium ?? false,
+          status: QuestionStatus.DRAFT,
+          createdById: actorId,
+          options: {
+            create: options.map((o, i) => ({
+              key: o.key,
+              text: o.text,
+              isCorrect: o.isCorrect,
+              sortOrder: o.sortOrder ?? i + 1,
+            })),
+          },
+        },
+      });
+
+      if (dto.tags?.length) {
+        await this.syncTags(tx, question.id, dto.tags);
+      }
+
+      return tx.question.findUniqueOrThrow({
+        where: { id: question.id },
+        include: questionInclude,
+      });
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'QUESTION_CREATED',
+      entityType: 'Question',
+      entityId: created.id,
+      after: this.snapshot(created),
+    });
+
+    return created;
+  }
+
+  async update(id: string, dto: UpdateQuestionDto, actorId: string) {
+    const existing = await this.getById(id);
+    if (
+      existing.status === QuestionStatus.PUBLISHED ||
+      existing.status === QuestionStatus.RETIRED
+    ) {
+      throw new BadRequestException(
+        'Unpublish or restore to draft/review before editing published/retired questions',
+      );
+    }
+
+    const type = dto.type ? normalizeType(dto.type) : existing.type;
+    const difficulty = dto.difficulty
+      ? normalizeDifficulty(dto.difficulty)
+      : existing.difficulty;
+    const examId = dto.examId ?? existing.examId;
+    const subjectId =
+      dto.subjectId === undefined ? existing.subjectId : dto.subjectId;
+    const topicId = dto.topicId === undefined ? existing.topicId : dto.topicId;
+    await this.assertTaxonomy(examId, subjectId ?? undefined, topicId ?? undefined);
+
+    const stem = dto.stem
+      ? requireLocalizedText(dto.stem, 'stem')
+      : (existing.stem as Record<string, string>);
+    const options = dto.options
+      ? this.normalizeOptions(dto.options)
+      : existing.options.map((o) => ({
+          key: o.key,
+          text: o.text as Record<string, string>,
+          isCorrect: o.isCorrect,
+          sortOrder: o.sortOrder,
+        }));
+
+    if (type === QuestionType.MCQ) validateMcqOptions(options);
+
+    const nextStatus =
+      existing.status === QuestionStatus.APPROVED
+        ? QuestionStatus.REVIEW
+        : existing.status;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      if (dto.options) {
+        await tx.questionOption.deleteMany({ where: { questionId: id } });
+      }
+
+      await tx.question.update({
+        where: { id },
+        data: {
+          examId,
+          subjectId,
+          topicId,
+          type,
+          difficulty,
+          locale: dto.locale ?? existing.locale,
+          stem,
+          explanation:
+            dto.explanation === undefined
+              ? undefined
+              : dto.explanation
+                ? requireLocalizedText(dto.explanation, 'explanation')
+                : Prisma.DbNull,
+          year: dto.year === undefined ? undefined : dto.year,
+          source: dto.source === undefined ? undefined : dto.source,
+          isPremium: dto.isPremium ?? existing.isPremium,
+          status: nextStatus,
+          ...(dto.options
+            ? {
+                options: {
+                  create: options.map((o, i) => ({
+                    key: o.key,
+                    text: o.text,
+                    isCorrect: o.isCorrect,
+                    sortOrder: o.sortOrder ?? i + 1,
+                  })),
+                },
+              }
+            : {}),
+        },
+      });
+
+      if (dto.tags) {
+        await this.syncTags(tx, id, dto.tags);
+      }
+
+      return tx.question.findUniqueOrThrow({
+        where: { id },
+        include: questionInclude,
+      });
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'QUESTION_UPDATED',
+      entityType: 'Question',
+      entityId: id,
+      before: this.snapshot(existing),
+      after: this.snapshot(updated),
+    });
+
+    return updated;
+  }
+
+  async softDelete(id: string, actorId: string) {
+    const existing = await this.getById(id);
+    const deleted = await this.prisma.question.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedBy: actorId,
+        status:
+          existing.status === QuestionStatus.PUBLISHED
+            ? QuestionStatus.RETIRED
+            : existing.status,
+      },
+      include: questionInclude,
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'QUESTION_DELETED',
+      entityType: 'Question',
+      entityId: id,
+      before: this.snapshot(existing),
+      after: this.snapshot(deleted),
+    });
+
+    return { deleted: true, id };
+  }
+
+  async submitForReview(id: string, actorId: string) {
+    return this.transition(id, actorId, {
+      from: [QuestionStatus.DRAFT],
+      to: QuestionStatus.REVIEW,
+      action: 'QUESTION_SUBMITTED_FOR_REVIEW',
+      validateDraft: true,
+    });
+  }
+
+  async approve(id: string, actorId: string) {
+    return this.transition(id, actorId, {
+      from: [QuestionStatus.REVIEW],
+      to: QuestionStatus.APPROVED,
+      action: 'QUESTION_APPROVED',
+      validateDraft: true,
+      setReviewedBy: true,
+    });
+  }
+
+  async publish(id: string, actorId: string) {
+    const existing = await this.getById(id);
+    if (existing.status !== QuestionStatus.APPROVED) {
+      throw new BadRequestException('Only approved questions can be published');
+    }
+
+    const options = existing.options.map((o) => ({
+      key: o.key,
+      text: o.text as Record<string, string>,
+      isCorrect: o.isCorrect,
+      sortOrder: o.sortOrder,
+    }));
+    assertPublishable({
+      type: existing.type,
+      stem: existing.stem,
+      examId: existing.examId,
+      options,
+    });
+
+    const published = await this.prisma.question.update({
+      where: { id },
+      data: {
+        status: QuestionStatus.PUBLISHED,
+        publishedAt: existing.publishedAt ?? new Date(),
+        reviewedById: existing.reviewedById ?? actorId,
+      },
+      include: questionInclude,
+    });
+
+    await this.audit.log({
+      actorId,
+      action: 'QUESTION_PUBLISHED',
+      entityType: 'Question',
+      entityId: id,
+      before: this.snapshot(existing),
+      after: this.snapshot(published),
+    });
+
+    return published;
+  }
+
+  async unpublish(id: string, actorId: string) {
+    return this.transition(id, actorId, {
+      from: [QuestionStatus.PUBLISHED],
+      to: QuestionStatus.APPROVED,
+      action: 'QUESTION_UNPUBLISHED',
+      clearPublishedAt: false,
+    });
+  }
+
+  async archive(id: string, actorId: string) {
+    return this.transition(id, actorId, {
+      from: [
+        QuestionStatus.DRAFT,
+        QuestionStatus.REVIEW,
+        QuestionStatus.APPROVED,
+        QuestionStatus.PUBLISHED,
+      ],
+      to: QuestionStatus.RETIRED,
+      action: 'QUESTION_ARCHIVED',
+    });
+  }
+
+  private async transition(
+    id: string,
+    actorId: string,
+    opts: {
+      from: QuestionStatus[];
+      to: QuestionStatus;
+      action: string;
+      validateDraft?: boolean;
+      setReviewedBy?: boolean;
+      clearPublishedAt?: boolean;
+    },
+  ) {
+    const existing = await this.getById(id);
+    if (!opts.from.includes(existing.status)) {
+      throw new BadRequestException(
+        `Cannot move question from ${existing.status} to ${opts.to}`,
+      );
+    }
+
+    if (opts.validateDraft) {
+      const options = existing.options.map((o) => ({
+        key: o.key,
+        text: o.text as Record<string, string>,
+        isCorrect: o.isCorrect,
+        sortOrder: o.sortOrder,
+      }));
+      if (existing.type === QuestionType.MCQ) validateMcqOptions(options);
+      requireLocalizedText(existing.stem, 'stem');
+    }
+
+    const updated = await this.prisma.question.update({
+      where: { id },
+      data: {
+        status: opts.to,
+        ...(opts.setReviewedBy ? { reviewedById: actorId } : {}),
+        ...(opts.clearPublishedAt ? { publishedAt: null } : {}),
+      },
+      include: questionInclude,
+    });
+
+    await this.audit.log({
+      actorId,
+      action: opts.action,
+      entityType: 'Question',
+      entityId: id,
+      before: this.snapshot(existing),
+      after: this.snapshot(updated),
+    });
+
+    return updated;
+  }
+
+  private normalizeOptions(
+    options: Array<{
+      key: string;
+      text: unknown;
+      isCorrect: boolean;
+      sortOrder?: number;
+    }>,
+  ): QuestionOptionInput[] {
+    return options.map((o, i) => ({
+      key: o.key.trim().toUpperCase(),
+      text: requireLocalizedText(o.text, `options[${i}].text`),
+      isCorrect: Boolean(o.isCorrect),
+      sortOrder: o.sortOrder ?? i + 1,
+    }));
+  }
+
+  private async assertTaxonomy(
+    examId: string,
+    subjectId?: string,
+    topicId?: string,
+  ) {
+    const exam = await this.prisma.exam.findFirst({
+      where: { id: examId, deletedAt: null },
+    });
+    if (!exam) throw new BadRequestException('Invalid examId');
+
+    if (subjectId) {
+      const subject = await this.prisma.subject.findFirst({
+        where: { id: subjectId, examId, deletedAt: null },
+      });
+      if (!subject) {
+        throw new BadRequestException('Invalid subjectId for exam');
+      }
+    }
+
+    if (topicId) {
+      if (!subjectId) {
+        throw new BadRequestException('topicId requires subjectId');
+      }
+      const topic = await this.prisma.topic.findFirst({
+        where: { id: topicId, subjectId, deletedAt: null },
+      });
+      if (!topic) {
+        throw new BadRequestException('Invalid topicId for subject');
+      }
+    }
+  }
+
+  private async syncTags(
+    tx: Prisma.TransactionClient,
+    questionId: string,
+    tags: string[],
+  ) {
+    const slugs = [
+      ...new Set(
+        tags
+          .map((t) =>
+            t
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9-]+/g, '-')
+              .replace(/^-|-$/g, ''),
+          )
+          .filter(Boolean),
+      ),
+    ];
+
+    await tx.questionTag.deleteMany({ where: { questionId } });
+    for (const slug of slugs) {
+      const tag = await tx.tag.upsert({
+        where: { slug },
+        update: {},
+        create: {
+          slug,
+          name: { en: slug },
+        },
+      });
+      await tx.questionTag.create({
+        data: { questionId, tagId: tag.id },
+      });
+    }
+  }
+
+  private resolveSort(sort?: string): Prisma.QuestionOrderByWithRelationInput {
+    switch (sort) {
+      case 'createdAt_asc':
+        return { createdAt: 'asc' };
+      case 'difficulty_asc':
+        return { difficulty: 'asc' };
+      case 'difficulty_desc':
+        return { difficulty: 'desc' };
+      case 'status_asc':
+        return { status: 'asc' };
+      case 'updatedAt_asc':
+        return { updatedAt: 'asc' };
+      case 'updatedAt_desc':
+        return { updatedAt: 'desc' };
+      default:
+        return { updatedAt: 'desc' };
+    }
+  }
+
+  private snapshot(question: {
+    id: string;
+    status: QuestionStatus;
+    type: QuestionType;
+    difficulty: QuestionDifficulty;
+    examId: string;
+    subjectId: string | null;
+    topicId: string | null;
+    stem: unknown;
+    options?: Array<{ key: string; isCorrect: boolean }>;
+  }) {
+    return {
+      id: question.id,
+      status: question.status,
+      type: question.type,
+      difficulty: question.difficulty,
+      examId: question.examId,
+      subjectId: question.subjectId,
+      topicId: question.topicId,
+      stem: question.stem,
+      correctKeys: (question.options ?? [])
+        .filter((o) => o.isCorrect)
+        .map((o) => o.key),
+    };
+  }
+}

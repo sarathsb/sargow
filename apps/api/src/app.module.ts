@@ -1,0 +1,92 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BlogsModule } from './modules/blogs/blogs.module';
+import { ExamsModule } from './modules/exams/exams.module';
+import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
+import { GrowthModule } from './modules/growth/growth.module';
+import { HealthController } from './modules/health/health.controller';
+import { HomeModule } from './modules/home/home.module';
+import { LeaderboardsModule } from './modules/leaderboards/leaderboards.module';
+import { MockTestsModule } from './modules/mock-tests/mock-tests.module';
+import { ProgressModule } from './modules/progress/progress.module';
+import { QuestionsModule } from './modules/questions/questions.module';
+import { QuizzesModule } from './modules/quizzes/quizzes.module';
+import { AcademicModule } from './modules/academic/academic.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
+import { FeesModule } from './modules/fees/fees.module';
+import { InstituteExamsModule } from './modules/institute-exams/institute-exams.module';
+import { LmsModule } from './modules/lms/lms.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { PeopleModule } from './modules/people/people.module';
+import { PlannerModule } from './modules/planner/planner.module';
+import { QueueModule } from './modules/queue/queue.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { SearchModule } from './modules/search/search.module';
+import { StorageModule } from './modules/storage/storage.module';
+import { StudyMaterialsModule } from './modules/study-materials/study-materials.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { TimetableModule } from './modules/timetable/timetable.module';
+import { UsersModule } from './modules/users/users.module';
+import { PrismaModule } from './prisma/prisma.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: Number(process.env.THROTTLE_TTL_MS ?? 60000),
+        limit: Number(process.env.THROTTLE_LIMIT ?? 120),
+      },
+    ]),
+    PrismaModule,
+    QueueModule,
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    HomeModule,
+    ExamsModule,
+    QuestionsModule,
+    OrganizationsModule,
+    AcademicModule,
+    PeopleModule,
+    StorageModule,
+    LmsModule,
+    InstituteExamsModule,
+    AttendanceModule,
+    PaymentsModule,
+    FeesModule,
+    NotificationsModule,
+    ReportsModule,
+    TimetableModule,
+    QuizzesModule,
+    MockTestsModule,
+    BlogsModule,
+    StudyMaterialsModule,
+    SearchModule,
+    PlannerModule,
+    ProgressModule,
+    SubscriptionsModule,
+    LeaderboardsModule,
+    FeatureFlagsModule,
+    GrowthModule,
+    AdminModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
+})
+export class AppModule {}

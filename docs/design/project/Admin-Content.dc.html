@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<style>
+body{margin:0;background:#F6F3EC}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #F6F3EC; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Admin" style="flex: 1 0 240px; max-width: 100%; box-sizing: border-box; background: #13233A; color: #FAF7F0; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+<span style="width: 38px; height: 38px; border-radius: 12px; background: #F2A541; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13233A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 12 4l10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></span>
+<span style="display: flex; flex-direction: column"><span style="font-family: 'Domine', Georgia, serif; font-size: 17px; font-weight: 700">Vidhyamithru</span><span style="font-size: 12px; color: #C9D3DF">Platform admin</span></span>
+</div>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Dashboard</a>
+<a href="Admin-Content.dc.html" aria-current="page" style="padding: 10px 12px; border-radius: 12px; background: #1D3557; color: #FAF7F0; font-size: 14px; font-weight: 800">Content studio</a>
+<a href="Admin-Content.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Question bank &amp; PYQ</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Courses &amp; coaching</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Live classes</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Teacher verification</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">News · CA · GK desk</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Moderation</a>
+<a href="Admin-Dashboard.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Users &amp; roles</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #C9D3DF; font-size: 14px; font-weight: 700">Institutions</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; color: #5B6472">Kerala SCERT › Class 10 · EN › Physics › Ch 3</p>
+<h1 style="margin: 0; font-family: 'Domine', Georgia, serif; font-size: 26px; font-weight: 700">Notes: Electromagnetic Induction</h1>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<span style="padding: 6px 12px; border-radius: 999px; background: #F1ECE0; font-size: 13px; font-weight: 800">Draft · v3 · autosaved</span>
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #13233A; background: transparent; font: 700 14px 'Nunito Sans', sans-serif; color: #13233A">Preview on phone</button>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 12px; border: none; background: #F2A541; font: 800 14px 'Nunito Sans', sans-serif; color: #13233A">Send for review</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<aside aria-label="Curriculum" style="flex: 1 1 220px; min-width: 0; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<p style="margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #5B6472">Curriculum</p>
+<span style="font-weight: 800">Class 10 · EN</span>
+<span style="padding-left: 12px; font-weight: 800">Physics</span>
+<span style="padding: 6px 8px 6px 24px; color: #5B6472">1 · Effects of current</span>
+<span style="padding: 6px 8px 6px 24px; color: #5B6472">2 · Magnetic effect</span>
+<span style="padding: 6px 8px 6px 24px; border-radius: 10px; background: #FDEBCF; font-weight: 800">3 · Electromagnetic induction</span>
+<span style="padding: 6px 8px 6px 24px; color: #5B6472">4 · Power transmission</span>
+<span style="padding: 6px 8px 6px 24px; color: #5B6472">5 · Heat</span>
+<span style="padding-left: 12px; font-weight: 700; color: #5B6472">Chemistry</span>
+<span style="padding-left: 12px; font-weight: 700; color: #5B6472">Biology</span>
+<button type="button" style="margin-top: 8px; height: 40px; border-radius: 12px; border: 1px dashed #D9D2C3; background: transparent; font: 700 13px 'Nunito Sans', sans-serif; color: #1F7A70">Import chapters from CSV</button>
+</aside>
+
+<section aria-label="Editor" style="flex: 3 1 480px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; padding: 4px; border-radius: 12px; background: #F1ECE0; align-self: flex-start">
+<button type="button" onClick="{{ toEn }}" style="{{ enTab }}">English</button>
+<button type="button" onClick="{{ toMl }}" style="{{ mlTab }}">മലയാളം</button>
+</div>
+<div role="toolbar" aria-label="Formatting" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid #ECE6D9">
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 800 13px 'Nunito Sans', sans-serif">H2</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 800 13px 'Nunito Sans', sans-serif">B</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: italic 700 13px 'Nunito Sans', sans-serif">I</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 700 13px 'Nunito Sans', sans-serif">List</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 700 13px 'Nunito Sans', sans-serif">Image</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 700 13px 'Nunito Sans', sans-serif">Formula</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 700 13px 'Nunito Sans', sans-serif">Table</button>
+<button type="button" style="height: 36px; padding: 0 10px; border-radius: 8px; border: none; background: #F6F3EC; font: 700 13px 'Nunito Sans', sans-serif">Exam tip</button>
+<button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: none; background: #13233A; color: #F2A541; font: 800 13px 'Nunito Sans', sans-serif">AI draft</button>
+</div>
+<sc-if value="{{ isEn }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 800">3.1 What is electromagnetic induction?</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #2B3A4F">When the magnetic flux linked with a coil changes, an emf is induced in it. If the circuit is closed, this emf drives an induced current.</p>
+<div style="padding: 16px; border-radius: 14px; background: #13233A; color: #FAF7F0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 800; color: #F2A541">FORMULA BLOCK · LaTeX</span><span style="font-family: 'Domine', Georgia, serif; font-size: 22px">ε = − N · dΦ / dt</span></div>
+<div style="height: 120px; border-radius: 14px; border: 2px dashed #D9D2C3; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #5B6472">Drop a diagram here (PNG, SVG) · alt text required</div>
+</div>
+</sc-if>
+<sc-if value="{{ isMl }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; font-family: 'Noto Sans Malayalam', sans-serif">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600">3.1 വൈദ്യുതകാന്തിക പ്രേരണം</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.7; color: #2B3A4F">[Malayalam translation, written or reviewed by a teacher]</p>
+<p style="margin: 0; font-size: 13px; color: #5B6472; font-family: 'Nunito Sans', sans-serif">Translation status: 60% · reviewer must approve both languages</p>
+</div>
+</sc-if>
+</section>
+
+<aside aria-label="Details" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #5B6472">Workflow</p>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<span style="display: flex; align-items: center; gap: 10px; font-weight: 800"><span style="width: 22px; height: 22px; border-radius: 50%; background: #13233A; color: #F2A541; font-size: 12px; display: flex; align-items: center; justify-content: center">1</span>Draft (you)</span>
+<span style="display: flex; align-items: center; gap: 10px; color: #5B6472; font-weight: 700"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #D9D2C3; box-sizing: border-box"></span>Review · [Reviewer]</span>
+<span style="display: flex; align-items: center; gap: 10px; color: #5B6472; font-weight: 700"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #D9D2C3; box-sizing: border-box"></span>Approve</span>
+<span style="display: flex; align-items: center; gap: 10px; color: #5B6472; font-weight: 700"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #D9D2C3; box-sizing: border-box"></span>Publish</span>
+</div>
+</div>
+<div style="padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<p style="margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #5B6472">Settings</p>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">Premium only</span><button type="button" onClick="{{ togglePremium }}" aria-pressed="{{ premiumPressed }}" aria-label="Premium only" style="{{ switchStyle }}"><span style="width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF"></span></button></div>
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 700">Read time</span><span style="color: #5B6472">6 min</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="padding: 4px 10px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 700">Faraday</span><span style="padding: 4px 10px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 700">Lenz</span><span style="padding: 4px 10px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 700">+ tag</span></div>
+</div>
+<div style="padding: 16px; border-radius: 18px; background: #FDEBCF; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<p style="margin: 0; font-weight: 800">Before review</p>
+<span>Original wording, not copied from guides</span>
+<span>Both languages complete</span>
+<span>Diagrams have alt text</span>
+<span>5+ linked quiz questions</span>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { lang: 'en', premium: false };
+}
+renderVals() {
+const on = 'height: 36px; padding: 0 14px; border-radius: 9px; border: none; background: #FFFFFF; font: 800 13px "Nunito Sans", "Noto Sans Malayalam", sans-serif; color: #13233A';
+const off = 'height: 36px; padding: 0 14px; border-radius: 9px; border: none; background: transparent; font: 700 13px "Nunito Sans", "Noto Sans Malayalam", sans-serif; color: #5B6472';
+const p = this.state.premium;
+return {
+isEn: this.state.lang === 'en',
+isMl: this.state.lang === 'ml',
+enTab: this.state.lang === 'en' ? on : off,
+mlTab: this.state.lang === 'ml' ? on : off,
+toEn: () => this.setState({ lang: 'en' }),
+toMl: () => this.setState({ lang: 'ml' }),
+premiumPressed: p ? 'true' : 'false',
+togglePremium: () => this.setState({ premium: !p }),
+switchStyle: 'width: 48px; height: 28px; border-radius: 14px; border: none; padding: 3px; display: flex; ' + (p ? 'background: #1F7A70; justify-content: flex-end' : 'background: #D9D2C3; justify-content: flex-start')
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+# CLAUDE.md — Vidhyamithru
+
+**One** mobile-first learning super-app (KG → PG, competitive exams, skill/language courses, live classes + tutor
+marketplace, news/CA/GK/blogs, quizzes + leaderboards, planner/reports, AI tutor) for students, parents and teachers,
+plus an **institution CRM that is web-only** (institution admins never log in on mobile).
+**Specs (read the relevant section, not the whole file):** `docs/product/BRD.md` (scope, BR-xx), `docs/product/SRS.md`
+(FR-<MODULE>-NN requirement IDs, NFRs), `docs/architecture/SYSTEM_ARCHITECTURE.md` (modules, flows, ADRs),
+`docs/architecture/DATABASE_ARCHITECTURE.md` (target ER model + migration plan §8). Phasing: BRD §13.
+Known code issues: `docs/PROJECT_REVIEW_AND_ROADMAP.md` §3. Pitch deck source: `docs/pitch-deck/` (Slides artifact).
+**UI design source of truth:** `docs/design/project/` (Design canvas artifact): `Main.dc.html` = tokens (navy #13233A,
+marigold #F2A541 fill-only with navy text, teal #1F7A70 for text/links, ground #FAF7F0; Domine titles + Nunito Sans UI +
+Noto Sans Malayalam; radius 14 inputs / 18–24 cards; 48px touch targets), `App-*.dc.html` = mobile screens,
+`Admin-*`/`CRM-*` = web, `WF-*` = wireframes. Match these when building Flutter/React UI.
+Content tree is shared: `ExamCategory`=Board → `Exam`=Track (class/semester/exam/course) → `Subject` → `Topic`=Chapter,
+with `EducationLevel` (KG/LP/UP/HS/HSS/VHSE/UG/PG/COMPETITIVE/SKILL) above it. Don't build a parallel taxonomy. Users under 18 are children under DPDP: parental consent, nickname-only leaderboards, no ad tracking.
+
+## Layout
+```
+apps/api      NestJS 11 modular monolith, Prisma 6, PostgreSQL, BullMQ/Redis (optional in dev)
+  src/modules/<domain>/   controller → service → prisma (no business logic in controllers)
+  src/common/             guards (jwt, permissions, tenant), decorators, response interceptor, exception filter
+  src/config/production-config.ts   fail-closed prod boot checks: keep them strict
+  prisma/schema.prisma    ~100 models; migrations in prisma/migrations; seed.ts
+  src/worker.ts           BullMQ worker entry (queues: notifications, reminders, campaigns, reports)
+apps/admin    React 19 + Vite + react-router 7. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id)
+  src/features/<domain>/{api.ts,pages/}   preferred structure; pages/FeaturePages.tsx is legacy (split when touching)
+apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
+  lib/features/<feature>/{data,application,presentation}
+packages/shared  TS constants (currently unused)
+infra/        docker-compose.yml (postgres, redis, mailpit, api, worker), Dockerfile.api
+docs/         domain docs (multi-tenancy, fees, notifications, question-bank, quiz-player, ...)
+```
+
+## Commands (run from repo root unless noted)
+```
+npm install
+npm run docker:up            # postgres + redis + mailpit (Docker Desktop must run)
+npm run db:setup             # prisma generate + migrate deploy + seed
+npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
+npm run dev:admin            # http://localhost:5173
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 44 suites / 203 tests green
+npm run verify               # test:api + build:api + build:admin (run before claiming done)
+cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
+cd apps/mobile && flutter analyze && flutter test
+cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
+```
+Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `DEMO-INST`.
+
+## API conventions
+- Global prefix `api/v1`. Global guards: Throttler + JwtAuthGuard (everything needs auth unless `@Public()`).
+- Responses are wrapped by `ResponseInterceptor`: `{ success, data, requestId }`; errors go through `AllExceptionsFilter`.
+- Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
+- Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
+  `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
+  Client sends header `X-Organization-Id`. Branch/batch scope comes from server-side `TenantContext.scope`; filter in the Prisma `where` (helpers in `modules/organizations/tenant-scope.ts`), never in memory.
+- Out-of-scope resources return **404** (anti-enumeration), wrong org returns 403, unauthenticated returns 401.
+- DTOs use class-validator; ValidationPipe is `whitelist + forbidNonWhitelisted`, so every accepted field must be in the DTO.
+- Localized text is JSON `{ "en": "...", "ml": "..." }`.
+- Content lifecycle: `DRAFT → REVIEW → APPROVED → PUBLISHED → ARCHIVED`; learners only ever see PUBLISHED.
+- Scoring (`modules/quizzes/scoring.ts`), payment verification, entitlements: **server-side only**.
+- External integrations (Razorpay, FCM, S3, OTP) have dev stubs but must **fail closed in production**. Don't add silent fallbacks.
+- Any new tenant endpoint needs an IDOR/isolation spec (see `organizations/*.idor*.spec.ts`, `common/testing/tenant-idor.harness.ts`).
+
+## Admin / Mobile conventions
+- Presentation/demo mode is explicit opt-in only (`admin/src/lib/presentationMode.ts`, mobile `core/demo`). Never fall back to mock data when an API call fails; show an error state.
+- Mobile release builds require an HTTPS `API_BASE_URL` (enforced in `app_config.dart`).
+- Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
+
+## Known gotchas
+- No git commits yet, and the branch is `master` (CI expects `main`). Commit only when the user asks.
+- Android `src/main/AndroidManifest.xml` lacks the INTERNET permission, so release builds can't reach the network.
+- `.gitignore` wrongly ignores `gradlew*` and `gradle-wrapper.jar`.
+- `test/app.e2e-spec.ts` is a dead Nest scaffold (tests `GET /`).
+- Admin: `@tanstack/react-query` is installed but unused; errors are often swallowed by `.catch(() => [])`.
+- `nestjs-pino` is installed but not wired.
+- Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
+- After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.
+
+## Working rules for Claude
+- Keep changes small and module-local. Don't introduce microservices, Elasticsearch or new infra without a measured need.
+- Before finishing API work: `npm run test:api` and `npm run build:api`. For mobile: `flutter analyze`.
+- Update the matching `docs/<domain>.md` when behaviour changes. Don't extend `PRODUCTION_READINESS_AUDIT.md` (it's historical).
+- Don't read the whole `schema.prisma` or the audit doc. Grep for the model or section you need.

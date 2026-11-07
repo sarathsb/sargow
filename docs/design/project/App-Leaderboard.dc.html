@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF7F0; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif">
+<div style="background: #13233A; color: #FAF7F0; padding: 20px 20px 22px; border-radius: 0 0 28px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-family: 'Domine', Georgia, serif; font-size: 24px; font-weight: 700">Leaderboard</h1>
+<span style="padding: 6px 12px; border-radius: 999px; background: #1D3557; font-size: 12px; font-weight: 800; color: #F2A541">Class 10 · Kerala</span>
+</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{ scopes }}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding-top: 6px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px"><span style="width: 56px; height: 56px; border-radius: 50%; background: #DCEFEC; color: #13233A; display: flex; align-items: center; justify-content: center; font-weight: 800">NS</span><span style="font-size: 13px; font-weight: 800">NovaStar</span><span style="width: 96px; height: 64px; border-radius: 14px 14px 0 0; background: #1D3557; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800">2</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 104px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#F2A541" aria-hidden="true"><path d="M3 8l4.5 3L12 4l4.5 7L21 8l-2 11H5z"/></svg><span style="width: 66px; height: 66px; border-radius: 50%; background: #F2A541; color: #13233A; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px">PK</span><span style="font-size: 13px; font-weight: 800">PhysicsKing</span><span style="width: 104px; height: 90px; border-radius: 14px 14px 0 0; background: #F2A541; color: #13233A; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800">1</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px"><span style="width: 56px; height: 56px; border-radius: 50%; background: #E3E8F4; color: #13233A; display: flex; align-items: center; justify-content: center; font-weight: 800">MM</span><span style="font-size: 13px; font-weight: 800">MathMango</span><span style="width: 96px; height: 50px; border-radius: 14px 14px 0 0; background: #1D3557; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800">3</span></div>
+</div>
+</div>
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; padding: 3px; border-radius: 12px; background: #F1ECE0"><span style="padding: 6px 12px; border-radius: 10px; background: #FFFFFF; font-size: 13px; font-weight: 800">This week</span><span style="padding: 6px 12px; font-size: 13px; font-weight: 700; color: #5B6472">Month</span><span style="padding: 6px 12px; font-size: 13px; font-weight: 700; color: #5B6472">All time</span></div>
+<span style="font-size: 12px; color: #5B6472; font-weight: 700">Resets Sun</span>
+</div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9">
+<span style="width: 26px; font-size: 15px; font-weight: 800; color: #5B6472">{{ r.rank }}</span>
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #F1ECE0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">{{ r.init }}</span>
+<span style="flex: 1; font-size: 15px; font-weight: 700">{{ r.name }}</span>
+<span style="font-size: 15px; font-weight: 800">{{ r.xp }} XP</span>
+</div>
+</sc-for>
+<p style="margin: 0; font-size: 12px; color: #5B6472; text-align: center">Students under 18 appear by nickname only</p>
+</div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 88px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #F2A541; color: #13233A; box-shadow: 0 8px 20px rgba(19,35,58,0.18)">
+<span style="width: 34px; font-size: 16px; font-weight: 800">#12</span>
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #13233A; color: #F2A541; display: flex; align-items: center; justify-content: center; font-weight: 800">A</span>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 800">You · Arjun</span><span style="font-size: 12px; font-weight: 700">120 XP to reach #10</span></span>
+<span style="font-size: 16px; font-weight: 800">1,840 XP</span>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #FFFFFF; border-top: 1px solid #ECE6D9; display: flex; justify-content: space-around; align-items: center">
+<a href="App-Home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6472; font-size: 11px; font-weight: 700; min-width: 56px"><span style="width: 52px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg></span>Home</a>
+<a href="App-Class.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6472; font-size: 11px; font-weight: 700; min-width: 56px"><span style="width: 52px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span>Learn</a>
+<a href="App-Quiz.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #13233A; font-size: 11px; font-weight: 800; min-width: 56px"><span style="width: 52px; height: 30px; border-radius: 15px; background: #FDEBCF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13233A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>Practice</a>
+<a href="App-Teachers.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6472; font-size: 11px; font-weight: 700; min-width: 56px"><span style="width: 52px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></span>Classes</a>
+<a href="App-Me.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #5B6472; font-size: 11px; font-weight: 700; min-width: 56px"><span style="width: 52px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B6472" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Me</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { scope: 'Kerala' };
+}
+renderVals() {
+const on = 'height: 36px; padding: 0 14px; border-radius: 999px; border: none; background: #F2A541; color: #13233A; font: 800 13px "Nunito Sans", sans-serif';
+const off = 'height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #3A4F70; background: transparent; color: #FAF7F0; font: 700 13px "Nunito Sans", sans-serif';
+const scopes = ['Kerala', 'District', 'Institute', 'Batch'].map((label) => ({
+label,
+style: this.state.scope === label ? on : off,
+pick: () => this.setState({ scope: label })
+}));
+return {
+scopes,
+rows: [
+{ rank: 4, init: 'QB', name: 'QuizBee', xp: '2,410' },
+{ rank: 5, init: 'LR', name: 'LeafRunner', xp: '2,290' },
+{ rank: 6, init: 'CK', name: 'ChemKid', xp: '2,180' },
+{ rank: 7, init: 'TB', name: 'TigerBook', xp: '2,050' },
+{ rank: 8, init: 'SM', name: 'StarMoon', xp: '1,990' },
+{ rank: 9, init: 'RV', name: 'RiverVibe', xp: '1,960' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

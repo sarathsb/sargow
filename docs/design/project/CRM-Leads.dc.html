@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Institution CRM: enquiries</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+body{margin:0;background:#F6F3EC}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #F6F3EC; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Institution" style="flex: 1 0 240px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #E6E1D6; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 8px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: #2A9D8F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800">BA</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 800">Brilliant Academy</span><span style="font-size: 12px; color: #5B6472">Institution CRM</span></span>
+</div>
+<button type="button" style="margin: 0 0 14px; height: 40px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FAF7F0; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A; text-align: left; padding: 0 12px">Branch: Thrissur ▾</button>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Dashboard</a>
+<a href="CRM-Leads.dc.html" aria-current="page" style="display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #13233A; color: #FAF7F0; font-size: 14px; font-weight: 800">Enquiries <span style="padding: 0 8px; border-radius: 999px; background: #F2A541; color: #13233A; font-size: 12px">8 due</span></a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Admissions</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Students &amp; parents</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Batches &amp; timetable</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Attendance</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Exams &amp; results</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Fees &amp; receipts</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Announcements</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Content library</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Staff &amp; roles</a>
+<a href="CRM-Leads.dc.html" style="padding: 10px 12px; border-radius: 12px; color: #5B6472; font-size: 14px; font-weight: 700">Reports</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Domine', Georgia, serif; font-size: 28px; font-weight: 700">Enquiries</h1>
+<p style="margin: 0; font-size: 14px; color: #5B6472">Academic year 2026–27 · <span style="padding: 2px 8px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 800">Sample data</span></p>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FFFFFF; font: 700 14px 'Nunito Sans', sans-serif; color: #13233A">Filters</button>
+<button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FFFFFF; font: 700 14px 'Nunito Sans', sans-serif; color: #13233A">Enquiry form &amp; QR</button>
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 12px; border: none; background: #F2A541; font: 800 14px 'Nunito Sans', sans-serif; color: #13233A">+ New enquiry</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<div style="flex: 1 1 180px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5B6472; font-weight: 700">New this month</span><span style="font-size: 26px; font-weight: 800">86</span></div>
+<div style="flex: 1 1 180px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5B6472; font-weight: 700">Follow-ups due today</span><span style="font-size: 26px; font-weight: 800; color: #B42318">8</span></div>
+<div style="flex: 1 1 180px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5B6472; font-weight: 700">Conversion rate</span><span style="font-size: 26px; font-weight: 800">31%</span></div>
+<div style="flex: 1 1 180px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #5B6472; font-weight: 700">Top source</span><span style="font-size: 26px; font-weight: 800">WhatsApp</span></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 640px; min-width: 0; overflow-x: auto">
+<div style="display: flex; gap: 12px; min-width: 900px">
+<sc-for list="{{ columns }}" as="col" hint-placeholder-count="5">
+<section aria-label="{{ col.name }}" style="flex: 1 1 0; min-width: 170px; padding: 12px; border-radius: 16px; background: #EFEBE2; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 14px; font-weight: 800">{{ col.name }}</h2><span style="padding: 1px 8px; border-radius: 999px; background: #FFFFFF; font-size: 12px; font-weight: 800">{{ col.count }}</span></div>
+<sc-for list="{{ col.leads }}" as="l" hint-placeholder-count="2">
+<button type="button" onClick="{{ l.open }}" style="{{ l.style }}">
+<span style="font-size: 14px; font-weight: 800">{{ l.name }}</span>
+<span style="font-size: 12px; color: #5B6472; font-weight: 700">{{ l.course }}</span>
+<span style="display: flex; justify-content: space-between; align-items: center; font-size: 12px"><span style="padding: 2px 8px; border-radius: 999px; background: #F1ECE0; font-weight: 800">{{ l.source }}</span><span style="font-weight: 800; color: {{ l.dueColor }}">{{ l.due }}</span></span>
+</button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</div>
+
+<aside aria-label="Enquiry details" style="flex: 1 1 300px; min-width: 0; padding: 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #E6E1D6; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 12px; align-items: center">
+<span style="width: 48px; height: 48px; border-radius: 16px; background: #FDEBCF; display: flex; align-items: center; justify-content: center; font-weight: 800">{{ sel.init }}</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 18px; font-weight: 800">{{ sel.name }}</span><span style="font-size: 13px; color: #5B6472; font-weight: 700">Parent: {{ sel.parent }}</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="padding: 4px 10px; border-radius: 999px; background: #13233A; color: #FAF7F0; font-size: 12px; font-weight: 800">{{ sel.stage }}</span><span style="padding: 4px 10px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 800">{{ sel.course }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<span style="display: flex; justify-content: space-between"><span style="color: #5B6472; font-weight: 700">Phone</span><span style="font-weight: 800">{{ sel.phone }}</span></span>
+<span style="display: flex; justify-content: space-between"><span style="color: #5B6472; font-weight: 700">Counsellor</span><span style="font-weight: 800">[Staff name]</span></span>
+<span style="display: flex; justify-content: space-between"><span style="color: #5B6472; font-weight: 700">Next follow-up</span><span style="font-weight: 800">{{ sel.due }}</span></span>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; height: 42px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FAF7F0; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">Call</button>
+<button type="button" style="flex: 1; height: 42px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FAF7F0; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">WhatsApp</button>
+<button type="button" style="flex: 1; height: 42px; border-radius: 12px; border: 1px solid #E6E1D6; background: #FAF7F0; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">Add note</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px; border-top: 1px solid #F1ECE0">
+<p style="margin: 8px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #5B6472">Activity</p>
+<span style="font-size: 13px; line-height: 1.4"><b>Today</b> · Called parent, asked about weekend batch timing.</span>
+<span style="font-size: 13px; line-height: 1.4"><b>2 days ago</b> · Enquiry from WhatsApp click-to-chat.</span>
+</div>
+<button type="button" style="height: 50px; border-radius: 14px; border: none; background: #F2A541; font: 800 15px 'Nunito Sans', sans-serif; color: #13233A">Admit: create student, batch &amp; fees</button>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { selected: 'l5' };
+}
+renderVals() {
+const data = [
+{ name: 'New', leads: [
+{ id: 'l1', name: 'Devika S.', parent: 'Suresh K.', course: 'Class 10 · Maths + Science', source: 'WhatsApp', due: 'Today', phone: '98•• •• 4521' },
+{ id: 'l2', name: 'Rahul M.', parent: 'Mini R.', course: 'Plus Two · Science', source: 'Walk-in', due: 'Tomorrow', phone: '94•• •• 1188' }
+]},
+{ name: 'Contacted', leads: [
+{ id: 'l3', name: 'Ameen P.', parent: 'Shabna P.', course: 'PSC LDC coaching', source: 'Web form', due: 'Fri', phone: '90•• •• 7740' }
+]},
+{ name: 'Follow-up', leads: [
+{ id: 'l4', name: 'Nandana V.', parent: 'Vinod V.', course: 'Class 9 · All subjects', source: 'Referral', due: 'Overdue', phone: '97•• •• 3305' },
+{ id: 'l5', name: 'Sreehari K.', parent: 'Latha K.', course: 'Plus One · Commerce', source: 'QR poster', due: 'Today', phone: '95•• •• 6612' }
+]},
+{ name: 'Demo class', leads: [
+{ id: 'l6', name: 'Fathima N.', parent: 'Nazar N.', course: 'Spoken English', source: 'Instagram', due: 'Sat 10 AM', phone: '96•• •• 2290' }
+]},
+{ name: 'Admitted', leads: [
+{ id: 'l7', name: 'Abhinav R.', parent: 'Rekha R.', course: 'Class 10 · Maths', source: 'Walk-in', due: 'Done', phone: '99•• •• 0412' }
+]}
+];
+let sel = null;
+const columns = data.map((col) => ({
+name: col.name,
+count: col.leads.length,
+leads: col.leads.map((l) => {
+const active = this.state.selected === l.id;
+if (active) sel = { ...l, stage: col.name, init: l.name.split(' ').map((p) => p[0]).join('') };
+return {
+...l,
+dueColor: l.due === 'Overdue' ? '#B42318' : (l.due === 'Today' ? '#7A4A00' : '#5B6472'),
+style: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: #FFFFFF; text-align: left; cursor: pointer; font-family: "Nunito Sans", sans-serif; color: #13233A; ' + (active ? 'border: 2px solid #13233A' : 'border: 1px solid #E6E1D6'),
+open: () => this.setState({ selected: l.id })
+};
+})
+}));
+return { columns, sel: sel || { name: '', parent: '', course: '', stage: '', phone: '', due: '', init: '' } };
+}
+}
+</script>
+</body>
+</html>

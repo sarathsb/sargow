@@ -1,0 +1,53 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-04T11:00:00Z" },
+  "title": "Vidhyamithru App & Admin Design",
+  "launch": { "view": "canvas", "page": "overview" },
+  "pages": [
+    { "id": "overview", "name": "Design language" },
+    { "id": "wireframes", "name": "Wireframes" },
+    { "id": "app", "name": "Mobile app" },
+    { "id": "admin", "name": "Admin & CRM (web)" }
+  ],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1180, "title": "Design language", "page": "overview" },
+    "WF-Mobile.dc.html": { "x": 0, "y": 0, "w": 2420, "h": 1060, "title": "Mobile wireframes: core learner flow", "page": "wireframes" },
+    "WF-Web.dc.html": { "x": 0, "y": 1180, "w": 2720, "h": 940, "title": "Web wireframes: admin + institution CRM", "page": "wireframes" },
+    "App-Home.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Home", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Class.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Class 10: subjects", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Chapter.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Chapter: notes & PYQ", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Quiz.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Quiz player", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Leaderboard.dc.html": { "x": 1880, "y": 0, "w": 390, "h": 844, "title": "Leaderboard", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Teachers.dc.html": { "x": 0, "y": 1144, "w": 390, "h": 844, "title": "Online teachers & booking", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Feed.dc.html": { "x": 470, "y": 1144, "w": 390, "h": 844, "title": "News · Current affairs · GK", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-AI.dc.html": { "x": 940, "y": 1144, "w": 390, "h": 844, "title": "Mithru AI", "page": "app", "is_interactive": true, "radius": 36 },
+    "App-Me.dc.html": { "x": 1410, "y": 1144, "w": 390, "h": 844, "title": "Me: plan, reports, settings", "page": "app", "is_interactive": true, "radius": 36 },
+    "Admin-Dashboard.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1000, "title": "Platform admin: dashboard", "page": "admin", "expand": "fill", "is_interactive": true },
+    "Admin-Content.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1000, "title": "Platform admin: content studio", "page": "admin", "expand": "fill", "is_interactive": true },
+    "CRM-Leads.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1000, "title": "Institution CRM: enquiries pipeline", "page": "admin", "expand": "fill", "is_interactive": true }
+  },
+  "order": [
+    "Main.dc.html",
+    "WF-Mobile.dc.html",
+    "WF-Web.dc.html",
+    "App-Home.dc.html",
+    "App-Class.dc.html",
+    "App-Chapter.dc.html",
+    "App-Quiz.dc.html",
+    "App-Leaderboard.dc.html",
+    "App-Teachers.dc.html",
+    "App-Feed.dc.html",
+    "App-AI.dc.html",
+    "App-Me.dc.html",
+    "Admin-Dashboard.dc.html",
+    "Admin-Content.dc.html",
+    "CRM-Leads.dc.html"
+  ],
+  "notes": {
+    "t-app": { "x": 0, "y": -300, "text": "Mobile app: students, parents, teachers", "kind": "title1", "maxW": 2270, "page": "app" },
+    "t-app2": { "x": 0, "y": 900, "text": "Live, feed, AI and personal space", "kind": "title1", "maxW": 1800, "page": "app" },
+    "t-admin": { "x": 0, "y": -300, "text": "Web: platform admin and institution CRM (web-only)", "kind": "title1", "maxW": 4480, "page": "admin" },
+    "t-wf": { "x": 0, "y": -300, "text": "Low-fidelity wireframes", "kind": "title1", "maxW": 2720, "page": "wireframes" }
+  },
+  "designSystems": []
+}

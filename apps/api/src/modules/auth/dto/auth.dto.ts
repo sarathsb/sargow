@@ -1,0 +1,53 @@
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+
+export class RegisterDto {
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsString()
+  @MinLength(8)
+  password!: string;
+
+  @IsOptional()
+  @IsString()
+  displayName?: string;
+}
+
+export class LoginDto {
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsString()
+  password!: string;
+}
+
+export class RefreshTokenDto {
+  @IsString()
+  refreshToken!: string;
+}
+
+export class RequestOtpDto {
+  @IsString()
+  target!: string;
+
+  @IsString()
+  channel!: 'email' | 'phone';
+}
+
+export class VerifyOtpDto {
+  @IsString()
+  target!: string;
+
+  @IsString()
+  code!: string;
+}

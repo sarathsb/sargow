@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/vm_widgets.dart';
+
+class OnboardingScreen extends ConsumerStatefulWidget {
+  const OnboardingScreen({super.key});
+
+  @override
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  final _name = TextEditingController();
+  String _exam = 'PSC';
+  String _level = 'Beginner';
+  int _dailyMinutes = 45;
+  bool _malayalam = false;
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _finish() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final session = ref.read(sessionProvider);
+    try {
+      if (!session.isDemo) {
+        final api = ref.read(apiClientProvider);
+        if (_name.text.trim().isNotEmpty) {
+          await api.patch('/users/me', data: {
+            'displayName': _name.text.trim(),
+            'locale': _malayalam ? 'ml' : 'en',
+          });
+        }
+        await api.patch('/users/me/preferences', data: {
+          'preparationLevel': _level,
+          'dailyStudyTargetMin': _dailyMinutes,
+          'preferMalayalam': _malayalam,
+          'studyGoals': {'primaryExamLabel': _exam},
+          'onboardingCompleted': true,
+        });
+      }
+      await ref.read(sessionProvider.notifier).markOnboardingDoneLocally();
+      if (mounted) context.go('/home');
+    } catch (e) {
+      setState(() => _error = 'Could not save preferences. Try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(title: const Text('Get started')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            'What should you study?',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'We’ll personalize your home feed. You can change this later in Settings.',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Your name'),
+          ),
+          const SizedBox(height: 16),
+          Text('Exam focus', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: ['PSC', 'SSC', 'Banking', 'Placement']
+                .map(
+                  (e) => ChoiceChip(
+                    label: Text(e),
+                    selected: _exam == e,
+                    onSelected: (_) => setState(() => _exam = e),
+                    selectedColor: VmColors.brandSoft,
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 16),
+          Text('Preparation level',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: ['Beginner', 'Intermediate', 'Advanced']
+                .map(
+                  (e) => ChoiceChip(
+                    label: Text(e),
+                    selected: _level == e,
+                    onSelected: (_) => setState(() => _level = e),
+                    selectedColor: VmColors.brandSoft,
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 16),
+          Text('Daily study target: $_dailyMinutes min',
+              style: Theme.of(context).textTheme.titleMedium),
+          Slider(
+            value: _dailyMinutes.toDouble(),
+            min: 15,
+            max: 180,
+            divisions: 11,
+            activeColor: VmColors.brand,
+            onChanged: (v) => setState(() => _dailyMinutes = v.round()),
+          ),
+          SwitchListTile(
+            value: _malayalam,
+            onChanged: (v) => setState(() => _malayalam = v),
+            title: const Text('Prefer Malayalam where available'),
+            activeThumbColor: VmColors.brand,
+            contentPadding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 12),
+          if (_error != null)
+            Text(_error!, style: const TextStyle(color: VmColors.danger)),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _loading ? null : _finish,
+            child: Text(_loading ? 'Saving…' : 'Start learning'),
+          ),
+          const SizedBox(height: 8),
+          const VmChip('You can update preferences anytime'),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "v": 4,
+  "createdOnFiles": { "v": 1, "at": "2026-11-04T10:00:00Z" },
+  "lists": "css",
+  "title": "Vidhyamithru Pitch Deck",
+  "order": ["cover", "problem", "solution", "categories", "pillars", "flywheel", "market", "model", "compete", "gtm", "built", "roadmap", "team", "ask", "close"],
+  "sections": {
+    "s1": { "description": "Why now: the learner’s problem and our one-app answer", "start": "cover" },
+    "s2": { "description": "The product: categories, pillars and the three-sided platform", "start": "categories" },
+    "s3": { "description": "The business: market, revenue, competition and go-to-market", "start": "market" },
+    "s4": { "description": "Execution: what is built, roadmap, team and the ask", "start": "built" }
+  },
+  "faces": {
+    "domine": { "family": "Domine", "href": "https://fonts.googleapis.com/css2?family=Domine:wght@400..700&display=swap" },
+    "nunito-sans": { "family": "Nunito Sans", "href": "https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap" }
+  },
+  "designSystems": []
+}

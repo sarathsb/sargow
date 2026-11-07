@@ -1,0 +1,96 @@
+import { api } from '../../lib/api';
+import type {
+  PageMeta,
+  Question,
+  TaxonomyItem,
+} from './types';
+
+export type QuestionListParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  examId?: string;
+  subjectId?: string;
+  topicId?: string;
+  difficulty?: string;
+  status?: string;
+  sort?: string;
+};
+
+export type QuestionPayload = {
+  examId: string;
+  subjectId?: string;
+  topicId?: string;
+  type?: string;
+  difficulty?: string;
+  locale?: string;
+  stem: { en: string; ml?: string };
+  explanation?: { en: string; ml?: string };
+  year?: number;
+  source?: string;
+  isPremium?: boolean;
+  options: Array<{
+    key: string;
+    text: { en: string; ml?: string };
+    isCorrect: boolean;
+    sortOrder?: number;
+  }>;
+  tags?: string[];
+};
+
+export function listQuestions(params: QuestionListParams) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') qs.set(key, String(value));
+  });
+  const suffix = qs.toString() ? `?${qs}` : '';
+  return api<{ items: Question[]; meta: PageMeta }>(`/admin/questions${suffix}`);
+}
+
+export function getQuestion(id: string) {
+  return api<Question>(`/admin/questions/${id}`);
+}
+
+export function createQuestion(payload: QuestionPayload) {
+  return api<Question>('/admin/questions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateQuestion(id: string, payload: Partial<QuestionPayload>) {
+  return api<Question>(`/admin/questions/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteQuestion(id: string) {
+  return api<{ deleted: boolean; id: string }>(`/admin/questions/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function transitionQuestion(
+  id: string,
+  action:
+    | 'submit-for-review'
+    | 'approve'
+    | 'publish'
+    | 'unpublish'
+    | 'archive',
+) {
+  return api<Question>(`/admin/questions/${id}/${action}`, { method: 'POST' });
+}
+
+export function listExams() {
+  return api<TaxonomyItem[]>('/admin/taxonomy/exams');
+}
+
+export function listSubjects(examId: string) {
+  return api<TaxonomyItem[]>(`/admin/taxonomy/subjects?examId=${examId}`);
+}
+
+export function listTopics(subjectId: string) {
+  return api<TaxonomyItem[]>(`/admin/taxonomy/topics?subjectId=${subjectId}`);
+}

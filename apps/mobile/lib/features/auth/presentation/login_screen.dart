@@ -1,0 +1,198 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  String? _error;
+  bool _loading = false;
+
+  Future<void> _login() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final api = ref.read(apiClientProvider);
+      // Temporarily clear demo flag so login can hit the network.
+      final storage = ref.read(secureStorageProvider);
+      await storage.delete(key: kPresentationModeKey);
+
+      final res = await api.post('/auth/login', data: {
+        'email': _email.text.trim(),
+        'password': _password.text,
+      });
+      final data = Map<String, dynamic>.from(res['data'] as Map);
+      await ref.read(sessionProvider.notifier).setAuthenticated(
+            accessToken: data['accessToken'] as String,
+            refreshToken: data['refreshToken'] as String,
+          );
+      if (!mounted) return;
+      final me = await api.get('/users/me');
+      final pref = (me['data'] as Map?)?['preference'] as Map?;
+      final onboarded = pref?['onboardingCompleted'] == true ||
+          await ref.read(sessionProvider.notifier).isOnboardingDoneLocally();
+      if (!mounted) return;
+      context.go(onboarded ? '/home' : '/onboarding');
+    } catch (e) {
+      setState(() {
+        _error =
+            'Login failed. Check API credentials, or continue in Demo mode.';
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _demo() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    await ref.read(sessionProvider.notifier).enterDemoMode();
+    await ref.read(sessionProvider.notifier).markOnboardingDoneLocally();
+    if (mounted) {
+      setState(() => _loading = false);
+      context.go('/home');
+    }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    VmColors.brandDeep,
+                    VmColors.brand,
+                    VmColors.navy,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -60,
+            right: -40,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: VmColors.accent.withValues(alpha: 0.22),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Vidhyamithru',
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                          color: Colors.white,
+                          fontSize: 42,
+                          height: 0.95,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Study smarter for PSC, SSC, Banking and placements.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.82),
+                        ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Welcome back',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Sign in for live data, or open an explicit demo workspace.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 18),
+                        TextField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(labelText: 'Email'),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _password,
+                          obscureText: true,
+                          decoration:
+                              const InputDecoration(labelText: 'Password'),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _loading ? null : _login,
+                            child: Text(_loading ? 'Signing in…' : 'Sign in'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: _loading ? null : _demo,
+                            child: const Text('Enter demo mode'),
+                          ),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            style: const TextStyle(color: VmColors.danger),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

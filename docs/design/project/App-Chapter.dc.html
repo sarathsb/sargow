@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter: Electromagnetic Induction</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<style>
+body{margin:0}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF7F0; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif">
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="App-Class.dc.html" aria-label="Back to subjects" style="width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13233A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<div style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+<p style="margin: 0; font-size: 12px; font-weight: 700; color: #5B6472">Class 10 › Physics › Chapter 3</p>
+<h1 style="margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25">Electromagnetic Induction</h1>
+</div>
+<button type="button" aria-label="Add to favourites" style="width: 44px; height: 44px; border-radius: 14px; background: #FDEBCF; border: none; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="#13233A" stroke="#13233A" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>
+</div>
+
+<div style="display: flex; gap: 6px; overflow: hidden">
+<button type="button" onClick="{{ showNotes }}" style="{{ notesTab }}">Notes</button>
+<button type="button" onClick="{{ showPyq }}" style="{{ pyqTab }}">PYQ</button>
+<button type="button" onClick="{{ showMat }}" style="{{ matTab }}">Materials</button>
+<a href="App-Quiz.dc.html" style="height: 38px; padding: 0 14px; border-radius: 999px; background: #F1ECE0; color: #13233A; font-size: 14px; font-weight: 700; display: flex; align-items: center">Quiz</a>
+<a href="App-Teachers.dc.html" style="height: 38px; padding: 0 14px; border-radius: 999px; background: #F1ECE0; color: #13233A; font-size: 14px; font-weight: 700; display: flex; align-items: center">Classes</a>
+</div>
+
+<sc-if value="{{ isNotes }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 12px; font-weight: 700; color: #5B6472">6 min read · Updated by [Teacher name]</span>
+<div style="display: flex; padding: 3px; border-radius: 10px; background: #F1ECE0"><span style="padding: 4px 10px; border-radius: 8px; background: #FFFFFF; font-size: 12px; font-weight: 800">EN</span><span style="padding: 4px 10px; font-family: 'Noto Sans Malayalam', sans-serif; font-size: 12px; color: #5B6472">മല</span></div>
+</div>
+<div style="padding: 18px; border-radius: 20px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">3.1 What is electromagnetic induction?</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #2B3A4F">When the magnetic flux linked with a coil changes, an emf is induced in it. If the circuit is closed, this emf drives an induced current.</p>
+<div style="padding: 14px; border-radius: 14px; background: #13233A; color: #FAF7F0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #F2A541">FARADAY’S LAW</span>
+<span style="font-family: 'Domine', Georgia, serif; font-size: 22px">ε = − N · dΦ / dt</span>
+<span style="font-size: 12px; color: #C9D3DF">N = turns · Φ = magnetic flux · minus sign = Lenz’s law</span>
+</div>
+<div style="padding: 12px 14px; border-radius: 14px; background: #FDEBCF; display: flex; gap: 10px">
+<span style="font-size: 13px; font-weight: 800; color: #7A4A00; flex: none">Exam tip</span>
+<span style="font-size: 13px; line-height: 1.45; color: #13233A">Questions on the AC generator often ask you to label the parts. Practise the diagram.</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #ECE6D9; background: #FFFFFF; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">Listen</button>
+<button type="button" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #ECE6D9; background: #FFFFFF; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">Download</button>
+<button type="button" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #ECE6D9; background: #FFFFFF; font: 700 13px 'Nunito Sans', sans-serif; color: #13233A">Report error</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPyq }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; color: #5B6472; font-weight: 700">Questions from past SSLC papers in this chapter (sample entries)</p>
+<sc-for list="{{ pyqs }}" as="q" hint-placeholder-count="4">
+<div style="padding: 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px"><span style="padding: 3px 10px; border-radius: 999px; background: #13233A; color: #FAF7F0; font-size: 12px; font-weight: 800">{{ q.year }}</span><span style="padding: 3px 10px; border-radius: 999px; background: #F1ECE0; font-size: 12px; font-weight: 700">{{ q.marks }}</span></div>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; font-weight: 600">{{ q.text }}</p>
+<span style="font-size: 13px; font-weight: 800; color: #1F7A70">Show model answer →</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isMat }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ materials }}" as="m" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #ECE6D9">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: #E3E8F4; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800">{{ m.kind }}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 800">{{ m.title }}</span><span style="font-size: 12px; color: #5B6472">{{ m.meta }}</span></span>
+<span style="padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: {{ m.badgeBg }}; color: {{ m.badgeFg }}">{{ m.badge }}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 22px; background: #FAF7F0; border-top: 1px solid #ECE6D9; display: flex; gap: 10px">
+<a href="App-AI.dc.html" style="height: 52px; padding: 0 16px; border-radius: 16px; background: #13233A; color: #FAF7F0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2A541" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Ask Mithru</a>
+<a href="App-Quiz.dc.html" style="flex: 1; height: 52px; border-radius: 16px; background: #F2A541; color: #13233A; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center">Take chapter quiz</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 'notes' };
+}
+renderVals() {
+const tab = this.state.tab;
+const on = 'height: 38px; padding: 0 16px; border-radius: 999px; border: none; background: #13233A; color: #FAF7F0; font: 800 14px "Nunito Sans", sans-serif';
+const off = 'height: 38px; padding: 0 16px; border-radius: 999px; border: none; background: #F1ECE0; color: #13233A; font: 700 14px "Nunito Sans", sans-serif';
+return {
+isNotes: tab === 'notes',
+isPyq: tab === 'pyq',
+isMat: tab === 'mat',
+notesTab: tab === 'notes' ? on : off,
+pyqTab: tab === 'pyq' ? on : off,
+matTab: tab === 'mat' ? on : off,
+showNotes: () => this.setState({ tab: 'notes' }),
+showPyq: () => this.setState({ tab: 'pyq' }),
+showMat: () => this.setState({ tab: 'mat' }),
+pyqs: [
+{ year: '[Year]', marks: '4 marks', text: 'Draw the diagram of an AC generator and explain its working.' },
+{ year: '[Year]', marks: '2 marks', text: 'State Faraday’s law of electromagnetic induction.' },
+{ year: '[Year]', marks: '3 marks', text: 'Distinguish between a step-up and a step-down transformer.' },
+{ year: '[Year]', marks: '1 mark', text: 'Which device converts mechanical energy into electrical energy?' }
+],
+materials: [
+{ kind: 'PDF', title: 'Chapter summary notes', meta: '12 pages · 1.4 MB', badge: 'Free', badgeBg: '#DCEFEC', badgeFg: '#145C54' },
+{ kind: 'MAP', title: 'Mind map', meta: 'Image · offline ready', badge: 'Free', badgeBg: '#DCEFEC', badgeFg: '#145C54' },
+{ kind: 'f(x)', title: 'Formula sheet', meta: '2 pages', badge: 'Premium', badgeBg: '#FDEBCF', badgeFg: '#7A4A00' },
+{ kind: 'BOOK', title: 'SCERT textbook chapter', meta: 'Opens official source', badge: 'Link', badgeBg: '#E3E8F4', badgeFg: '#13233A' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

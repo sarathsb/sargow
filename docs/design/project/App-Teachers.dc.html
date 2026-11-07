@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Online teachers and booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F7A70;text-decoration:none}a:hover{color:#13233A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FAF7F0; color: #13233A; font-family: 'Nunito Sans', Arial, sans-serif">
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Domine', Georgia, serif; font-size: 24px; font-weight: 700">Online classes</h1>
+<a href="App-Home.dc.html" style="font-size: 13px; font-weight: 800">My bookings</a>
+</div>
+<div style="display: flex; gap: 6px">
+<span style="height: 34px; padding: 0 12px; border-radius: 999px; background: #13233A; color: #FAF7F0; font-size: 13px; font-weight: 800; display: flex; align-items: center">Physics</span>
+<span style="height: 34px; padding: 0 12px; border-radius: 999px; background: #F1ECE0; font-size: 13px; font-weight: 700; display: flex; align-items: center">Class 10</span>
+<span style="height: 34px; padding: 0 12px; border-radius: 999px; background: #F1ECE0; font-size: 13px; font-weight: 700; display: flex; align-items: center">Malayalam</span>
+<span style="height: 34px; padding: 0 12px; border-radius: 999px; background: #F1ECE0; font-size: 13px; font-weight: 700; display: flex; align-items: center">Filters</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: #FFFFFF; border: 1px solid #ECE6D9">
+<span style="padding: 4px 8px; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 11px; font-weight: 800">LIVE</span>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 800">SSLC Physics revision webinar</span><span style="font-size: 12px; color: #5B6472">312 watching · free</span></span>
+<span style="height: 36px; padding: 0 14px; border-radius: 12px; background: #13233A; color: #FAF7F0; font-size: 13px; font-weight: 800; display: flex; align-items: center">Join</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: #FFFFFF; border: 1px solid #ECE6D9; opacity: 0.55">
+<span style="width: 52px; height: 52px; border-radius: 16px; background: #E3E8F4; display: flex; align-items: center; justify-content: center; font-weight: 800">RK</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 800">[Teacher name]</span><span style="font-size: 12px; color: #5B6472">M.Sc Physics · 12 yrs · ★ 4.9</span></span>
+<span style="font-size: 14px; font-weight: 800">₹[__]</span>
+</div>
+</div>
+
+<div style="position: absolute; inset: 0; background: rgba(19,35,58,0.35)"></div>
+
+<div role="dialog" aria-label="Book a class" style="position: absolute; left: 0; right: 0; bottom: 0; height: 610px; box-sizing: border-box; padding: 12px 20px 22px; border-radius: 28px 28px 0 0; background: #FAF7F0; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #D9D2C3"></span>
+<div style="display: flex; gap: 14px; align-items: center">
+<span style="width: 64px; height: 64px; border-radius: 20px; background: #F2A541; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800">AN</span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 800">Anitha [Surname] <svg width="18" height="18" viewBox="0 0 24 24" fill="#1F7A70" aria-label="Verified teacher" role="img"><path d="M12 2l2.4 2.1 3.1-.4.9 3 2.8 1.5-1 3 1 3-2.8 1.5-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3L2.8 15.8l1-3-1-3 2.8-1.5.9-3 3.1.4z"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#FFFFFF" stroke-width="2" fill="none"/></svg></span>
+<span style="font-size: 13px; color: #5B6472; font-weight: 700">M.Sc Physics · B.Ed · 8 yrs</span>
+<span style="font-size: 13px; font-weight: 800">★ 4.8 <span style="color: #5B6472; font-weight: 700">(214 reviews) · മലയാളം, English</span></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 800">Pick a day</span>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="5">
+<button type="button" onClick="{{ d.pick }}" style="{{ d.style }}"><span style="font-size: 11px; font-weight: 700">{{ d.dow }}</span><span style="font-size: 17px; font-weight: 800">{{ d.date }}</span></button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 800">Available slots · 45 min</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="6">
+<button type="button" onClick="{{ s.pick }}" disabled="{{ s.taken }}" style="{{ s.style }}">{{ s.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: #FFFFFF; border: 2px solid #13233A; font-size: 13px; font-weight: 800"><input type="radio" name="pack" checked="checked"> Single · ₹[__]</label>
+<label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: #FFFFFF; border: 1px solid #ECE6D9; font-size: 13px; font-weight: 700"><input type="radio" name="pack"> 8 classes · ₹[__]</label>
+</div>
+<p style="margin: 0; font-size: 12px; color: #5B6472; line-height: 1.4">Free cancellation up to 24 h before. Classes with students under 18 are recorded for safety.</p>
+<button type="button" disabled="{{ noSlot }}" style="{{ bookStyle }}">{{ bookLabel }}</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { day: 1, slot: null };
+}
+renderVals() {
+const { day, slot } = this.state;
+const days = [['Mon', '10'], ['Tue', '11'], ['Wed', '12'], ['Thu', '13'], ['Fri', '14']].map((d, i) => ({
+dow: d[0], date: d[1],
+style: 'flex: 1; height: 60px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: "Nunito Sans", sans-serif; ' + (day === i ? 'background: #13233A; color: #FAF7F0; border: none' : 'background: #FFFFFF; color: #13233A; border: 1px solid #ECE6D9'),
+pick: () => this.setState({ day: i, slot: null })
+}));
+const labels = ['4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'];
+const takenIdx = day === 1 ? [3] : [0, 4];
+const slots = labels.map((label, i) => {
+const taken = takenIdx.includes(i);
+let style = 'height: 44px; border-radius: 12px; font: 700 14px "Nunito Sans", sans-serif; cursor: pointer; background: #FFFFFF; color: #13233A; border: 1px solid #D9D2C3';
+if (taken) style = 'height: 44px; border-radius: 12px; font: 600 13px "Nunito Sans", sans-serif; background: #F1ECE0; color: #5B6472; border: 1px dashed #D9D2C3; text-decoration: line-through';
+if (slot === i) style = 'height: 44px; border-radius: 12px; font: 800 14px "Nunito Sans", sans-serif; cursor: pointer; background: #F2A541; color: #13233A; border: 2px solid #13233A';
+return { label: taken ? label + ' · booked' : label, taken, style, pick: () => { if (!taken) this.setState({ slot: i }); } };
+});
+const ready = slot !== null;
+return {
+days, slots,
+noSlot: !ready,
+bookLabel: ready ? 'Book ' + labels[slot] + ' & pay' : 'Choose a slot',
+bookStyle: 'height: 54px; border-radius: 16px; border: none; font: 800 16px "Nunito Sans", sans-serif; ' + (ready ? 'background: #F2A541; color: #13233A; cursor: pointer' : 'background: #E6E1D6; color: #5B6472')
+};
+}
+}
+</script>
+</body>
+</html>

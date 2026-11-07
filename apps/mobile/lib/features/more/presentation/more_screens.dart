@@ -1,0 +1,730 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/demo/demo_repository.dart';
+import '../../../core/i18n/app_strings.dart';
+import '../../../core/mock/presentation_data.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/vm_widgets.dart';
+import '../../notifications/data/notifications_repository.dart';
+
+class BookmarksScreen extends ConsumerStatefulWidget {
+  const BookmarksScreen({super.key});
+
+  @override
+  ConsumerState<BookmarksScreen> createState() => _BookmarksScreenState();
+}
+
+class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  String _titleOf(dynamic value) {
+    if (value is Map) {
+      return (value['en'] ?? value.values.first ?? '').toString();
+    }
+    return value?.toString() ?? 'Bookmark';
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() {
+        _items = demoRepository.bookmarks();
+        _loading = false;
+      });
+      return;
+    }
+    try {
+      final rows = await ref.read(apiClientProvider).getList('/users/me/bookmarks');
+      setState(() {
+        _items = rows
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _loading = false;
+      });
+    } catch (_) {
+      setState(() {
+        _error = 'Unable to load bookmarks.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _remove(String id) async {
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() => _items = _items.where((e) => e['id'] != id).toList());
+      return;
+    }
+    try {
+      await ref.read(apiClientProvider).delete('/users/me/bookmarks/$id');
+      await _load();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(title: const Text('Bookmarks')),
+      body: AsyncStateView(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        isEmpty: !_loading && _error == null && _items.isEmpty,
+        emptyTitle: 'No bookmarks yet',
+        emptyMessage: 'Save materials from the Study tab.',
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            if (session.isDemo) const DemoBanner(),
+            Text('Your library',
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 12),
+            ..._items.map((b) {
+              final meta = b['meta'] as Map?;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  tileColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: VmColors.line),
+                  ),
+                  title: Text(
+                    _titleOf(b['title']),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    '${b['entityType'] ?? meta?['type'] ?? 'Item'} · ${meta?['tag'] ?? ''}',
+                  ),
+                  trailing: IconButton(
+                    onPressed: () => _remove(b['id'] as String),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                  onTap: () {
+                    if (b['entityType'] == 'MATERIAL') {
+                      context.push('/materials/${b['entityId']}');
+                    }
+                  },
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PlannerScreen extends ConsumerStatefulWidget {
+  const PlannerScreen({super.key});
+
+  @override
+  ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
+}
+
+class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  Future<void> _load() async {
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() {
+        _items = PresentationData.planner
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await ref.read(apiClientProvider).getList('/planner');
+      if (!mounted) return;
+      setState(() {
+        _items = rows
+            .whereType<Map>()
+            .map((m) {
+              final map = Map<String, dynamic>.from(m);
+              final status = (map['status'] ?? '').toString().toUpperCase();
+              final scheduled = map['scheduledAt']?.toString();
+              return {
+                'id': map['id']?.toString(),
+                'title': map['title']?.toString() ?? 'Task',
+                'when': scheduled != null && scheduled.length >= 10
+                    ? scheduled.substring(0, 10)
+                    : (map['notes']?.toString() ?? 'Anytime'),
+                'done': status == 'DONE',
+              };
+            })
+            .toList();
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _items = const [];
+        _loading = false;
+        _error = 'Could not load planner.';
+      });
+    }
+  }
+
+  Future<void> _toggleDone(Map<String, dynamic> item, bool done) async {
+    final session = ref.read(sessionProvider);
+    setState(() => item['done'] = done);
+    if (session.isDemo) return;
+    final id = item['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    try {
+      if (done) {
+        await ref.read(apiClientProvider).patch('/planner/$id/done');
+      } else {
+        await ref.read(apiClientProvider).patch(
+          '/planner/$id',
+          data: {'status': 'PENDING'},
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => item['done'] = !done);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    final done = _items.where((e) => e['done'] == true).length;
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(title: const Text('Study planner')),
+      body: AsyncStateView(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        isEmpty: !_loading && _error == null && _items.isEmpty,
+        emptyTitle: 'No planner tasks yet',
+        emptyMessage: 'Your study plan will sync here when available.',
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            if (session.isDemo) const DemoBanner(),
+            VmChip('$done / ${_items.length} done today'),
+            const SizedBox(height: 12),
+            Text('Plan the week calmly',
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 6),
+            Text(
+              'Tick tasks as you finish — built for daily Kerala exam prep rhythm.',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
+            ..._items.map((item) {
+            final checked = item['done'] == true;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                child: CheckboxListTile(
+                  value: checked,
+                  onChanged: (v) => _toggleDone(item, v ?? false),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: VmColors.line),
+                  ),
+                  title: Text(
+                    item['title'] as String,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      decoration: checked ? TextDecoration.lineThrough : null,
+                      color: VmColors.ink,
+                    ),
+                  ),
+                  subtitle: Text(item['when'] as String),
+                  activeColor: VmColors.brand,
+                ),
+              ),
+            );
+          }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class NotificationsScreen extends ConsumerStatefulWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+  bool _presentation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  String _text(dynamic value) {
+    if (value is String) return value;
+    if (value is Map) {
+      if (value['en'] != null) return value['en'].toString();
+      if (value.isNotEmpty) return value.values.first.toString();
+    }
+    return value?.toString() ?? '';
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() {
+        _presentation = true;
+        _items = PresentationData.notifications
+            .map(
+              (n) => {
+                'id': n['id'] ?? n['title'],
+                'title': n['title'],
+                'body': n['body'],
+                'kind': n['kind'] ?? 'GENERAL',
+                'readAt': n['unread'] == true ? null : 'demo',
+                'createdAt': n['time'],
+              },
+            )
+            .toList();
+        _loading = false;
+      });
+      return;
+    }
+    try {
+      final repo = ref.read(notificationsRepositoryProvider);
+      await repo.ensureDeviceRegistered();
+      final rows = await repo.listInbox();
+      if (!mounted) return;
+      setState(() {
+        _presentation = false;
+        _items = rows;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Unable to load notifications.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _markRead(String id) async {
+    if (_presentation) {
+      setState(() {
+        _items = _items
+            .map((n) => n['id'] == id ? {...n, 'readAt': 'now'} : n)
+            .toList();
+      });
+      return;
+    }
+    try {
+      await ref.read(notificationsRepositoryProvider).markRead(id);
+      await _load();
+    } catch (_) {
+      // keep list; user can retry
+    }
+  }
+
+  Future<void> _markAll() async {
+    if (_presentation) {
+      setState(() {
+        _items = _items.map((n) => {...n, 'readAt': 'now'}).toList();
+      });
+      return;
+    }
+    await ref.read(notificationsRepositoryProvider).markAllRead();
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          TextButton(onPressed: _markAll, child: const Text('Mark all')),
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: AsyncStateView(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        isEmpty: !_loading && _error == null && _items.isEmpty,
+        emptyTitle: 'Inbox is clear',
+        emptyMessage: 'Announcements and reminders will show up here.',
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            if (_presentation) const DemoBanner(),
+            ..._items.map((n) {
+              final unread = n['readAt'] == null;
+              final id = n['id']?.toString() ?? '';
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  onTap: id.isEmpty ? null : () => _markRead(id),
+                  tileColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: VmColors.line),
+                  ),
+                  leading: CircleAvatar(
+                    backgroundColor: VmColors.brandSoft,
+                    child: Icon(
+                      unread
+                          ? Icons.mark_email_unread_outlined
+                          : Icons.notifications_outlined,
+                      color: VmColors.brand,
+                    ),
+                  ),
+                  title: Text(
+                    '[${n['kind'] ?? 'GENERAL'}] ${_text(n['title'])}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    '${_text(n['body'])}\n${n['createdAt'] ?? ''}',
+                  ),
+                  isThreeLine: true,
+                  trailing: unread ? const VmChip('New', accent: true) : null,
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool reminders = true;
+  bool malayalam = false;
+  bool parentShare = false;
+  bool _loading = true;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_load);
+  }
+
+  Future<void> _load() async {
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() => _loading = false);
+      return;
+    }
+    try {
+      final res =
+          await ref.read(apiClientProvider).get('/users/me/preferences');
+      final data = Map<String, dynamic>.from(res['data'] as Map? ?? {});
+      setState(() {
+        reminders = data['streakReminders'] != false;
+        malayalam = data['preferMalayalam'] == true;
+        parentShare = data['parentShareEnabled'] == true;
+        _loading = false;
+      });
+      await ref
+          .read(localeControllerProvider.notifier)
+          .setMalayalam(malayalam);
+    } catch (_) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _save({
+    bool? streakReminders,
+    bool? preferMalayalam,
+    bool? parentShareEnabled,
+  }) async {
+    final session = ref.read(sessionProvider);
+    setState(() {
+      if (streakReminders != null) reminders = streakReminders;
+      if (preferMalayalam != null) malayalam = preferMalayalam;
+      if (parentShareEnabled != null) parentShare = parentShareEnabled;
+    });
+    if (preferMalayalam != null) {
+      await ref
+          .read(localeControllerProvider.notifier)
+          .setMalayalam(preferMalayalam);
+    }
+    if (session.isDemo) {
+      setState(() => _message = 'Demo mode — settings are local only.');
+      return;
+    }
+    try {
+      await ref.read(apiClientProvider).patch(
+        '/users/me/preferences',
+        data: {
+          'streakReminders': reminders,
+          'preferMalayalam': malayalam,
+          'parentShareEnabled': parentShare,
+        },
+      );
+      setState(() => _message = 'Saved');
+    } catch (_) {
+      setState(() => _message = 'Could not save settings');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (session.isDemo) const DemoBanner(),
+          if (_message != null) ...[
+            VmChip(_message!, accent: true),
+            const SizedBox(height: 10),
+          ],
+          SwitchListTile(
+            value: reminders,
+            onChanged: (v) => _save(streakReminders: v),
+            title: const Text('Daily streak reminders'),
+            subtitle: const Text('Push a gentle nudge each evening'),
+            activeThumbColor: VmColors.brand,
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: VmColors.line),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SwitchListTile(
+            value: malayalam,
+            onChanged: (v) => _save(preferMalayalam: v),
+            title: const Text('Prefer Malayalam where available'),
+            subtitle: const Text('Bilingual content when published'),
+            activeThumbColor: VmColors.brand,
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: VmColors.line),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SwitchListTile(
+            value: parentShare,
+            onChanged: (v) => _save(parentShareEnabled: v),
+            title: const Text('Share progress with parent'),
+            subtitle: const Text('Attendance, fees, weekly score'),
+            activeThumbColor: VmColors.brand,
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: VmColors.line),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SearchScreen extends ConsumerStatefulWidget {
+  const SearchScreen({super.key});
+
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  String q = '';
+  List<String> _results = const [];
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _search(String query) async {
+    final session = ref.read(sessionProvider);
+    if (session.isDemo) {
+      setState(() {
+        _loading = false;
+        _error = null;
+        _results = PresentationData.searchSuggestions
+            .where((s) => s.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      });
+      return;
+    }
+    if (query.trim().isEmpty) {
+      setState(() {
+        _results = const [];
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await ref.read(apiClientProvider).get(
+        '/search',
+        query: {'q': query.trim(), 'limit': '12'},
+      );
+      if (!mounted) return;
+      final data = res['data'];
+      final items = data is Map && data['items'] is List
+          ? data['items'] as List
+          : const [];
+      final titles = items
+          .whereType<Map>()
+          .map((m) {
+            final title = m['title'];
+            if (title is Map && title['en'] != null) {
+              return title['en'].toString();
+            }
+            final label = m['label'] ?? m['title'] ?? m['type'];
+            return label?.toString() ?? '';
+          })
+          .where((s) => s.isNotEmpty)
+          .toList();
+      setState(() {
+        _results = titles;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _results = const [];
+        _loading = false;
+        _error = 'Search is unavailable right now.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    return Scaffold(
+      backgroundColor: VmColors.surface,
+      appBar: AppBar(title: const Text('Search')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (session.isDemo) const DemoBanner(),
+          TextField(
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Topics, mocks, fees, materials…',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (v) {
+              setState(() => q = v);
+              _search(v);
+            },
+          ),
+          const SizedBox(height: 16),
+          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: VmColors.danger),
+              ),
+            ),
+          if (!_loading &&
+              _error == null &&
+              _results.isEmpty &&
+              q.trim().isNotEmpty)
+            Text(
+              'No results for “$q”.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          if (!_loading && _error == null && _results.isEmpty && q.isEmpty)
+            Text(
+              session.isDemo
+                  ? 'Try PSC, banking, or mock tests.'
+                  : 'Search quizzes, mocks, materials, blogs, and exams.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ..._results.map(
+            (s) => ListTile(
+              leading: const Icon(Icons.north_west, color: VmColors.muted),
+              title: Text(s),
+              tileColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: VmColors.line),
+              ),
+              onTap: () {
+                setState(() => q = s);
+                _search(s);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
