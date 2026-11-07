@@ -135,6 +135,16 @@ export async function publishMaterial(id: string) {
   return api(`/admin/study-materials/${id}/publish`, { method: 'POST' });
 }
 
+export async function listLeaderboard(period: string) {
+  return api<
+    Array<{
+      rank: number;
+      score: string | number;
+      user?: { displayName?: string | null } | null;
+    }>
+  >(`/leaderboard?period=${period}`);
+}
+
 export async function listTaxonomyExams() {
   return api<
     Array<{

@@ -13,9 +13,20 @@ type Dashboard = {
   premiumUsers: number;
   quizAttempts: number;
   revenueInPaise: number;
+  questionPipeline?: Array<{ status: string; count: number }>;
 };
 
+const PIPELINE_ORDER: Array<[string, string]> = [
+  ['DRAFT', 'Draft'],
+  ['REVIEW', 'In review'],
+  ['APPROVED', 'Approved'],
+  ['PUBLISHED', 'Published'],
+];
+
 const modules = [
+  { to: '/leads', title: 'Enquiries', blurb: 'From first contact to admission' },
+  { to: '/content/classes', title: 'Classes & exams', blurb: 'Levels, subjects, chapters' },
+  { to: '/content/feed', title: 'News & GK', blurb: 'News, current affairs, facts' },
   { to: '/content/questions', title: 'Question Bank', blurb: 'Author, review, publish' },
   { to: '/institute-dashboard', title: 'Institute Ops', blurb: 'Attendance, fees, exams' },
   { to: '/analytics', title: 'Analytics', blurb: 'Attempts & quality signals' },
@@ -61,7 +72,13 @@ export function DashboardPage() {
 
   const view = data ?? (usingMock ? MOCK_DASHBOARD : null);
   const activity = usingMock ? MOCK_ACTIVITY : [];
-  const pipeline = usingMock ? MOCK_PIPELINE : [];
+  const pipeline = usingMock
+    ? MOCK_PIPELINE
+    : PIPELINE_ORDER.map(([status, label]) => ({
+        label,
+        value:
+          data?.questionPipeline?.find((row) => row.status === status)?.count ?? 0,
+      }));
   const maxPipeline = pipeline.length
     ? Math.max(...pipeline.map((p) => p.value))
     : 1;
@@ -94,10 +111,7 @@ export function DashboardPage() {
             {usingMock ? 'Presentation mode · mock metrics' : 'Live workspace'}
           </div>
           <h1>Operations overview</h1>
-          <p>
-            A clear pulse of learners, content throughput, and institute health —
-            ready for demos even when APIs are quiet.
-          </p>
+          <p>Learners, content and revenue at a glance.</p>
         </div>
         <Link className="btn btn-inline" to="/institute-dashboard">
           Open institute ops
@@ -162,9 +176,6 @@ export function DashboardPage() {
         <section className="panel">
           <h2>Content pipeline</h2>
           <p className="muted">Question bank lifecycle at a glance.</p>
-          {pipeline.length === 0 ? (
-            <p className="muted">Pipeline metrics appear in presentation mode or when exposed by the API.</p>
-          ) : (
           <div className="pipeline">
             {pipeline.map((row) => (
               <div key={row.label} className="pipeline-row">
@@ -179,7 +190,6 @@ export function DashboardPage() {
               </div>
             ))}
           </div>
-          )}
         </section>
       </div>
 

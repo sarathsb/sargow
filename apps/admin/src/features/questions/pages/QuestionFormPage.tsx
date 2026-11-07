@@ -251,8 +251,12 @@ export function QuestionFormPage() {
         </label>
 
         <label className="field">
-          <span>Year</span>
-          <input value={year} onChange={(e) => setYear(e.target.value)} />
+          <span>Exam year (makes it a previous-year question)</span>
+          <input
+            inputMode="numeric"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+          />
         </label>
 
         <label className="field">

@@ -8,7 +8,6 @@ import {
   MOCK_MATERIALS,
   MOCK_PLANS,
   MOCK_SUPPORT_TICKETS,
-  MOCK_TAXONOMY,
   MOCK_TIMETABLE,
   MOCK_USERS,
 } from '../lib/mockData';
@@ -23,7 +22,6 @@ import {
   createCampaign,
   createCoupon,
   createMaterial,
-  createTaxonomySubject,
   createTimetableSlot,
   deleteTimetableSlot,
   exportReport,
@@ -37,10 +35,9 @@ import {
   listCampaigns,
   listCoupons,
   listFeatureFlags,
+  listLeaderboard,
   listParentLinks,
   listSupportTickets,
-  listTaxonomyExams,
-  listTaxonomySubjects,
   listTimetable,
   localized,
   parentPortalSummary,
@@ -85,178 +82,6 @@ function LiveBadge({ live }: { live: boolean }) {
     <span className={`badge ${live ? 'badge-ok' : 'badge-warn'}`}>
       {live ? 'Live API' : 'Presentation / empty'}
     </span>
-  );
-}
-
-export function ExamTaxonomyPage() {
-  const [exams, setExams] = useState<
-    Array<{
-      id: string;
-      code: string;
-      name: Record<string, string> | string;
-      status: string;
-      _count?: { subjects: number; questions: number };
-    }>
-  >([]);
-  const [subjects, setSubjects] = useState<
-    Array<{
-      id: string;
-      name: Record<string, string> | string;
-      _count?: { topics: number; questions: number };
-    }>
-  >([]);
-  const [active, setActive] = useState('');
-  const [live, setLive] = useState(false);
-  const [subjectName, setSubjectName] = useState('');
-  const [error, setError] = useState('');
-
-  async function load() {
-    if (isPresentationMode()) {
-      setExams(
-        MOCK_TAXONOMY.map((e) => ({
-          id: e.id,
-          code: e.code,
-          name: e.name,
-          status: 'PUBLISHED',
-          _count: {
-            subjects: e.subjects.length,
-            questions: e.subjects.reduce((n, s) => n + s.questions, 0),
-          },
-        })),
-      );
-      setActive(MOCK_TAXONOMY[0].id);
-      setLive(false);
-      return;
-    }
-    try {
-      const rows = await listTaxonomyExams();
-      setExams(rows);
-      setActive((id) => id || rows[0]?.id || '');
-      setLive(true);
-    } catch (err) {
-      setExams([]);
-      setActive('');
-      setLive(false);
-      setError(err instanceof Error ? err.message : 'Failed to load taxonomy');
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  useEffect(() => {
-    if (!active) {
-      setSubjects([]);
-      return;
-    }
-    if (isPresentationMode()) {
-      const mock = MOCK_TAXONOMY.find((e) => e.id === active);
-      setSubjects(
-        (mock?.subjects ?? []).map((s) => ({
-          id: s.id,
-          name: s.name,
-          _count: { topics: s.topics, questions: s.questions },
-        })),
-      );
-      return;
-    }
-    if (!live) {
-      setSubjects([]);
-      return;
-    }
-    listTaxonomySubjects(active)
-      .then(setSubjects)
-      .catch(() => setSubjects([]));
-  }, [active, live]);
-
-  async function onAddSubject(e: FormEvent) {
-    e.preventDefault();
-    if (!live || !active || !subjectName.trim()) return;
-    setError('');
-    try {
-      const slug = subjectName.trim().toLowerCase().replace(/\s+/g, '-');
-      await createTaxonomySubject({
-        examId: active,
-        slug,
-        name: { en: subjectName.trim() },
-      });
-      setSubjectName('');
-      setSubjects(await listTaxonomySubjects(active));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
-    }
-  }
-
-  const exam = exams.find((e) => e.id === active) ?? exams[0];
-
-  return (
-    <>
-      <PageHero
-        chip="Content · taxonomy"
-        title="Exam taxonomy"
-        blurb="Map exams → subjects → topics that power filters, quizzes, and study tracks."
-        action={<LiveBadge live={live} />}
-      />
-      {error ? <p className="error">{error}</p> : null}
-      <div className="layout-2">
-        <section className="panel">
-          <h2>Exams</h2>
-          <div className="pill-tabs">
-            {exams.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                className={`pill-tab${e.id === active ? ' active' : ''}`}
-                onClick={() => setActive(e.id)}
-              >
-                {e.code}
-              </button>
-            ))}
-          </div>
-          <ul className="activity-list" style={{ marginTop: '1rem' }}>
-            {subjects.map((s) => (
-              <li key={s.id} className="activity-item">
-                <span className="tone-dot tone-ok" />
-                <div>
-                  <strong>{localized(s.name)}</strong>
-                  <div className="muted" style={{ fontSize: '0.85rem' }}>
-                    {s._count?.topics ?? 0} topics ·{' '}
-                    {(s._count?.questions ?? 0).toLocaleString('en-IN')} questions
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {live ? (
-            <form onSubmit={onAddSubject} className="form-grid" style={{ marginTop: 16 }}>
-              <input
-                placeholder="New subject name"
-                value={subjectName}
-                onChange={(ev) => setSubjectName(ev.target.value)}
-              />
-              <button className="btn btn-inline" type="submit">
-                Add subject
-              </button>
-            </form>
-          ) : null}
-        </section>
-        <section className="panel">
-          <h2>{exam ? localized(exam.name) : '—'}</h2>
-          <p className="muted">Used by question bank filters and mobile study tracks.</p>
-          <div className="card-grid" style={{ marginTop: '1rem' }}>
-            <div className="stat-card">
-              <h3>Subjects</h3>
-              <p>{exam?._count?.subjects ?? subjects.length}</p>
-            </div>
-            <div className="stat-card">
-              <h3>Questions</h3>
-              <p>{(exam?._count?.questions ?? 0).toLocaleString('en-IN')}</p>
-            </div>
-          </div>
-        </section>
-      </div>
-    </>
   );
 }
 
@@ -1327,48 +1152,93 @@ export function TimetablePage() {
 
 export function LeaderboardPage() {
   const presentation = isPresentationMode();
-  const rows = presentation ? MOCK_LEADERBOARD : [];
+  const [period, setPeriod] = useState('weekly');
+  const [rows, setRows] = useState<
+    Array<{ rank: number; name: string; score: string }>
+  >([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (presentation) {
+      setRows(
+        MOCK_LEADERBOARD.map((r) => ({
+          rank: r.rank,
+          name: r.name,
+          score: String(r.score),
+        })),
+      );
+      return;
+    }
+    listLeaderboard(period)
+      .then((live) => {
+        setError('');
+        setRows(
+          live.map((r) => ({
+            rank: r.rank,
+            name: r.user?.displayName ?? 'Learner',
+            score: String(Number(r.score)),
+          })),
+        );
+      })
+      .catch((err: Error) => {
+        setRows([]);
+        setError(err.message || 'Failed to load leaderboard');
+      });
+  }, [period, presentation]);
+
   return (
     <>
       <PageHero
         chip="Motivation"
         title="Leaderboard"
-        blurb="Celebrate top scorers by batch — streaks and weekly ranks."
+        blurb="Top scorers across quizzes and mock tests."
         action={<LiveBadge live={!presentation} />}
       />
-      {!presentation ? (
-        <p className="muted" style={{ marginBottom: '1rem' }}>
-          Leaderboard ranks require a live API — enable presentation mode for sample
-          standings.
-        </p>
-      ) : null}
+      {error ? <p className="error">{error}</p> : null}
+      <div className="pill-tabs" style={{ marginBottom: '1rem' }}>
+        {[
+          ['weekly', 'This week'],
+          ['monthly', 'This month'],
+          ['all_time', 'All time'],
+        ].map(([code, label]) => (
+          <button
+            key={code}
+            type="button"
+            className={`pill-tab${period === code ? ' active' : ''}`}
+            onClick={() => setPeriod(code)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <section className="panel table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Learner</th>
-              <th>Batch</th>
-              <th>Score</th>
-              <th>Streak</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.rank}>
-                <td>
-                  <span className={`rank-badge rank-${r.rank <= 3 ? r.rank : 'n'}`}>
-                    #{r.rank}
-                  </span>
-                </td>
-                <td className="cell-title">{r.name}</td>
-                <td>{r.batch}</td>
-                <td>{r.score}</td>
-                <td>{r.streak}d</td>
+        {rows.length === 0 && !error ? (
+          <p className="muted">No rankings yet for this period.</p>
+        ) : null}
+        {rows.length > 0 ? (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Learner</th>
+                <th>Score</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.rank}>
+                  <td>
+                    <span className={`rank-badge rank-${r.rank <= 3 ? r.rank : 'n'}`}>
+                      #{r.rank}
+                    </span>
+                  </td>
+                  <td className="cell-title">{r.name}</td>
+                  <td>{r.score}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
       </section>
     </>
   );

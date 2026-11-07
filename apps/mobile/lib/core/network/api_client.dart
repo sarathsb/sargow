@@ -131,6 +131,11 @@ class ApiClient {
     return Map<String, dynamic>.from(res.data as Map);
   }
 
+  Future<Map<String, dynamic>> put(String path, {Object? data}) async {
+    final res = await _dio.put(path, data: data);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
   Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
     final res = await _dio.patch(path, data: data);
     return Map<String, dynamic>.from(res.data as Map);

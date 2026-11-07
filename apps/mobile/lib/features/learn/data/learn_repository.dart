@@ -15,7 +15,7 @@ class LearnRepository {
   /// Published exams for the Competitive level.
   Future<List<Map<String, dynamic>>> competitiveExams() async {
     if (_isDemo) return LearningDemoData.competitiveExams;
-    final res = await _api().get('/exams');
+    final res = await _api().get('/exams', query: {'level': 'COMPETITIVE'});
     final data = res['data'] as Map?;
     return ((data?['items'] as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -42,6 +42,13 @@ class LearnRepository {
     return ((data?['items'] as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
+  }
+
+  /// Previous-year questions tagged to this chapter.
+  Future<List<Map<String, dynamic>>> chapterPyqs(String topicId) async {
+    if (_isDemo) return LearningDemoData.pyqItems;
+    final rows = await _api().getList('/questions/pyq', query: {'topicId': topicId});
+    return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   Future<List<Map<String, dynamic>>> chapterQuizzes(String topicId) async {

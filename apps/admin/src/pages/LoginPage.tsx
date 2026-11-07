@@ -52,9 +52,11 @@ export function LoginPage() {
             <span className="pill">Live exam ops</span>
           </div>
         </div>
+        {import.meta.env.DEV ? (
         <div className="muted" style={{ color: 'rgba(245,251,248,0.65)' }}>
           Demo: admin@vidhyamithru.local / Admin@12345
         </div>
+        ) : null}
       </section>
 
       <div className="login-form-wrap">

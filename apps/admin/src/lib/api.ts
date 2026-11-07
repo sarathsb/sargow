@@ -38,6 +38,36 @@ export function clearTokens() {
   localStorage.removeItem('vm_refresh_token');
 }
 
+let renewing: Promise<string | null> | null = null;
+
+/** Swaps the refresh token for a new access token; parallel calls share one request. */
+function renewSession() {
+  renewing ??= (async () => {
+    const refreshToken = localStorage.getItem('vm_refresh_token');
+    if (!refreshToken) return null;
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as ApiResponse<{
+        accessToken: string;
+        refreshToken?: string;
+      }>;
+      if (!json.data?.accessToken) return null;
+      setTokens(json.data.accessToken, json.data.refreshToken);
+      return json.data.accessToken;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    renewing = null;
+  });
+  return renewing;
+}
+
 export async function api<T>(
   path: string,
   options: RequestInit = {},
@@ -56,10 +86,20 @@ export async function api<T>(
     if (orgId) headers.set('X-Organization-Id', orgId);
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const json = (await res.json()) as ApiResponse<T>;
-  if (!res.ok || json.success === false) {
-    throw new Error(json.error?.message ?? 'Request failed');
+  let res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (res.status === 401 && token) {
+    const renewed = await renewSession();
+    if (!renewed) {
+      clearTokens();
+      window.location.assign('/login');
+      throw new Error('Your session has expired. Please sign in again.');
+    }
+    headers.set('Authorization', `Bearer ${renewed}`);
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  }
+  const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
+  if (!res.ok || !json || json.success === false) {
+    throw new Error(json?.error?.message ?? 'Request failed');
   }
   return (json.data as T) ?? (json as unknown as T);
 }

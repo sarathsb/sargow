@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, EducationLevel } from '@prisma/client';
 import {
   pageMeta,
   paginate,
@@ -11,11 +11,12 @@ import { PrismaService } from '../../prisma/prisma.module';
 export class ExamsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: PaginationQueryDto) {
+  async list(query: PaginationQueryDto & { level?: EducationLevel }) {
     const { skip, take, page, limit } = paginate(query.page, query.limit);
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
+      ...(query.level ? { level: query.level } : {}),
       ...(query.search
         ? {
             OR: [
@@ -44,6 +45,7 @@ export class ExamsService {
           description: true,
           localeCodes: true,
           isPremium: true,
+          level: true,
           category: { select: { id: true, slug: true, name: true } },
         },
       }),

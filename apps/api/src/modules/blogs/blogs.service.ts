@@ -41,6 +41,12 @@ export class BlogsService {
           publishedAt: true,
           category: { select: { id: true, slug: true, name: true } },
           exam: { select: { id: true, slug: true, name: true } },
+          _count: {
+            select: {
+              likes: true,
+              comments: { where: { status: 'VISIBLE', deletedAt: null } },
+            },
+          },
         },
       }),
       this.prisma.blog.count({ where }),

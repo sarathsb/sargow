@@ -28,7 +28,6 @@ import { LoginPage } from './pages/LoginPage';
 import {
   AnalyticsPage,
   BlogsPage,
-  ExamTaxonomyPage,
   LeaderboardPage,
   MarketingPage,
   MaterialsPage,
@@ -43,6 +42,10 @@ import { QuestionFormPage } from './features/questions/pages/QuestionFormPage';
 import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { QuestionPreviewPage } from './features/questions/pages/QuestionPreviewPage';
 import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPage';
+import { ClassesExamsPage } from './features/content/pages/ClassesExamsPage';
+import { CommentsPage } from './features/content/pages/CommentsPage';
+import { FeedDeskPage } from './features/content/pages/FeedDeskPage';
+import { LeadsPage } from './features/leads/pages/LeadsPage';
 import { InstitutePage } from './features/organizations/pages/InstitutePage';
 import { PeopleAcademicPage } from './features/organizations/pages/PeopleAcademicPage';
 import { LmsPage } from './features/lms/pages/LmsPage';
@@ -68,6 +71,7 @@ const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
   {
     label: 'Institute',
     items: [
+      ['/leads', 'Enquiries'],
       ['/institute', 'Organization'],
       ['/people', 'People & batches'],
       ['/lms', 'Learning'],
@@ -82,9 +86,11 @@ const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
     label: 'Content',
     items: [
       ['/content/questions', 'Question bank'],
-      ['/content/exams', 'Exam taxonomy'],
-      ['/content/blogs', 'Blogs'],
+      ['/content/classes', 'Classes & exams'],
       ['/content/materials', 'Study materials'],
+      ['/content/feed', 'News, CA & GK'],
+      ['/content/blogs', 'Blogs'],
+      ['/content/comments', 'Comments'],
     ],
   },
   {
@@ -177,7 +183,7 @@ function Shell() {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">Vidhyamithru</div>
-          <div className="brand-sub">Admin control room</div>
+          <div className="brand-sub">Admin panel</div>
         </div>
 
         <label className="field" style={{ marginBottom: '0.35rem' }}>
@@ -276,8 +282,10 @@ function Shell() {
                 aria-label="Notifications"
                 onClick={() => setBellOpen((v) => !v)}
               >
-                🔔
-                <span className="badge-dot" />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+                  <path d="M10 21h4" />
+                </svg>
               </button>
               {bellOpen ? (
                 <div className="popover">
@@ -367,7 +375,11 @@ export default function App() {
           path="content/questions/:id/review"
           element={<QuestionReviewPage />}
         />
-        <Route path="content/exams" element={<ExamTaxonomyPage />} />
+        <Route path="content/classes" element={<ClassesExamsPage />} />
+        <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
+        <Route path="content/feed" element={<FeedDeskPage />} />
+        <Route path="content/comments" element={<CommentsPage />} />
+        <Route path="leads" element={<LeadsPage />} />
         <Route path="content/blogs" element={<BlogsPage />} />
         <Route path="content/materials" element={<MaterialsPage />} />
         <Route path="users" element={<UsersPage />} />

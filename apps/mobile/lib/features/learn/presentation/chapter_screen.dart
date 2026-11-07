@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_strings.dart';
-import '../../../core/mock/learning_demo_data.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
@@ -28,6 +27,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
   String _subject = '';
   List<Map<String, dynamic>> _materials = const [];
   List<Map<String, dynamic>> _quizzes = const [];
+  List<Map<String, dynamic>> _pyqs = const [];
   bool _loading = true;
   String? _error;
   int _tab = 0;
@@ -60,11 +60,13 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       final results = await Future.wait([
         repo.chapterMaterials(widget.topicId),
         repo.chapterQuizzes(widget.topicId),
+        repo.chapterPyqs(widget.topicId),
       ]);
       if (!mounted) return;
       setState(() {
         _materials = results[0];
         _quizzes = results[1];
+        _pyqs = results[2];
         _loading = false;
       });
       if (found) {
@@ -159,7 +161,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                         _materials.where((m) => !_isNote(m)).toList(),
                         isDemo,
                       ),
-                    2 => _pyq(s, isDemo),
+                    2 => _pyq(s),
                     _ => _quizList(s, isDemo),
                   },
                 ],
@@ -287,41 +289,24 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     ];
   }
 
-  List<Widget> _pyq(AppStrings s, bool isDemo) {
-    if (!isDemo) {
+  List<Widget> _pyq(AppStrings s) {
+    if (_pyqs.isEmpty) {
       return [
         VmComingSoon(
           icon: Icons.history_edu_outlined,
-          title: s.t('Previous-year questions', 'മുൻവർഷ ചോദ്യങ്ങൾ'),
+          title: s.t('No previous-year questions yet', 'മുൻവർഷ ചോദ്യങ്ങൾ ഇല്ല'),
           message: s.t(
-            'Coming soon: past exam questions from this chapter, with model answers.',
-            'ഉടൻ വരുന്നു: ഈ അധ്യായത്തിലെ മുൻവർഷ ചോദ്യങ്ങളും ഉത്തരങ്ങളും.',
+            'Past exam questions from this chapter will appear here.',
+            'ഈ അധ്യായത്തിലെ മുൻവർഷ ചോദ്യങ്ങൾ ഇവിടെ കാണാം.',
           ),
         ),
       ];
     }
     return [
-      for (final q in LearningDemoData.pyqs)
+      for (final q in _pyqs)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: VmCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                VmChip(q['marks']!),
-                const SizedBox(height: 8),
-                Text(
-                  q['text']!,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.45,
-                    fontWeight: FontWeight.w600,
-                    color: VmColors.navy,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: _PyqCard(question: q, strings: s),
         ),
     ];
   }
@@ -358,6 +343,89 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           ),
         ),
     ];
+  }
+}
+
+class _PyqCard extends StatefulWidget {
+  const _PyqCard({required this.question, required this.strings});
+  final Map<String, dynamic> question;
+  final AppStrings strings;
+
+  @override
+  State<_PyqCard> createState() => _PyqCardState();
+}
+
+class _PyqCardState extends State<_PyqCard> {
+  bool _showAnswer = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    final q = widget.question;
+    final answer = vmLocalized(q['explanation'], ml: s.ml);
+    final locked = q['locked'] == true;
+    final source = q['source']?.toString();
+    return VmCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              VmChip('${q['year']}'),
+              if (source != null && source.isNotEmpty) VmChip(source, accent: true),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            vmLocalized(q['stem'], ml: s.ml),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              fontWeight: FontWeight.w600,
+              color: VmColors.navy,
+            ),
+          ),
+          if (locked) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.t('Answer available with Premium', 'ഉത്തരം പ്രീമിയത്തിൽ ലഭ്യം'),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: VmColors.marigoldText,
+              ),
+            ),
+          ] else if (answer.isNotEmpty) ...[
+            if (_showAnswer) ...[
+              const SizedBox(height: 8),
+              Text(
+                answer,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: VmColors.inkSoft,
+                ),
+              ),
+            ],
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: VmColors.teal,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(48, 44),
+              ),
+              onPressed: () => setState(() => _showAnswer = !_showAnswer),
+              child: Text(
+                _showAnswer
+                    ? s.t('Hide answer', 'ഉത്തരം മറയ്ക്കുക')
+                    : s.t('Show answer', 'ഉത്തരം കാണിക്കുക'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

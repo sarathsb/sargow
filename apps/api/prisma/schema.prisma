@@ -48,6 +48,58 @@ enum QuestionDifficulty {
   HARD
 }
 
+enum EducationLevel {
+  KG
+  LP
+  UP
+  HS
+  HSS
+  VHSE
+  UG
+  PG
+  COMPETITIVE
+  SKILL
+}
+
+enum FeedKind {
+  NEWS
+  CURRENT_AFFAIRS
+  GK
+}
+
+enum CommentStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  FOLLOW_UP
+  DEMO_CLASS
+  ADMITTED
+  LOST
+}
+
+enum LeadSource {
+  WALK_IN
+  PHONE
+  WHATSAPP
+  WEB_FORM
+  QR
+  REFERRAL
+  CAMPAIGN
+  OTHER
+}
+
+enum LeadActivityType {
+  CALL
+  NOTE
+  WHATSAPP
+  VISIT
+  STATUS_CHANGE
+}
+
 enum QuestionType {
   MCQ
   MULTIPLE_CORRECT
@@ -328,6 +380,8 @@ model User {
   createdQuestions            Question[]               @relation("QuestionCreatedBy")
   reviewedQuestions           Question[]               @relation("QuestionReviewedBy")
   createdBlogs                Blog[]                   @relation("BlogAuthor")
+  blogComments                BlogComment[]
+  blogLikes                   BlogLike[]
   auditLogs                   AuditLog[]
   streak                      UserStreak?
   xp                          UserXp?
@@ -537,6 +591,7 @@ model ExamCategory {
 model Exam {
   id          String        @id @default(uuid()) @db.Uuid
   categoryId  String?       @map("category_id") @db.Uuid
+  level       EducationLevel?
   slug        String        @unique
   code        String        @unique
   name        Json
@@ -564,6 +619,7 @@ model Exam {
 
   @@index([status])
   @@index([categoryId])
+  @@index([level, status])
   @@map("exams")
 }
 
@@ -947,6 +1003,8 @@ model Blog {
   category BlogCategory? @relation(fields: [categoryId], references: [id])
   author   User?         @relation("BlogAuthor", fields: [authorId], references: [id])
   tags     BlogTag[]
+  comments BlogComment[]
+  likes    BlogLike[]
 
   @@index([status, publishedAt])
   @@index([examId])
@@ -1326,6 +1384,7 @@ model Organization {
   parentLinks             ParentStudentLink[]
   mediaAssets             MediaAsset[]
   learningMaterials       LearningMaterial[]
+  leads                   Lead[]
   learningMaterialTargets LearningMaterialTarget[]
   assignments             Assignment[]
   submissions             AssignmentSubmission[]
@@ -1546,6 +1605,7 @@ model Branch {
   staffProfiles   StaffProfile[]
   studentProfiles StudentProfile[]
   learningTargets LearningMaterialTarget[]
+  leads           Lead[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -2116,4 +2176,97 @@ model FeeRefund {
   @@index([organizationId, status])
   @@index([paymentId])
   @@map("fee_refunds")
+}
+
+/// News, current affairs and general knowledge shown in the app's Today screen.
+model FeedItem {
+  id          String        @id @default(uuid()) @db.Uuid
+  kind        FeedKind
+  category    String
+  title       Json
+  summary     Json?
+  sourceName  String?       @map("source_name")
+  sourceUrl   String?       @map("source_url")
+  isHighlight Boolean       @default(false) @map("is_highlight")
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?     @map("published_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  @@index([kind, status, publishedAt])
+  @@map("feed_items")
+}
+
+model BlogComment {
+  id        String        @id @default(uuid()) @db.Uuid
+  blogId    String        @map("blog_id") @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  body      String
+  status    CommentStatus @default(VISIBLE)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  deletedAt DateTime?     @map("deleted_at")
+
+  blog Blog @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([blogId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("blog_comments")
+}
+
+model BlogLike {
+  blogId    String   @map("blog_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  blog Blog @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([blogId, userId])
+  @@index([userId])
+  @@map("blog_likes")
+}
+
+/// An institute's enquiry, tracked through to admission.
+model Lead {
+  id                 String     @id @default(uuid()) @db.Uuid
+  organizationId     String     @map("organization_id") @db.Uuid
+  branchId           String?    @map("branch_id") @db.Uuid
+  studentName        String     @map("student_name")
+  parentName         String?    @map("parent_name")
+  phone              String
+  email              String?
+  courseInterest     String?    @map("course_interest")
+  source             LeadSource @default(OTHER)
+  status             LeadStatus @default(NEW)
+  nextFollowUpAt     DateTime?  @map("next_follow_up_at")
+  lostReason         String?    @map("lost_reason")
+  convertedStudentId String?    @map("converted_student_id") @db.Uuid
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+  deletedAt          DateTime?  @map("deleted_at")
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  activities   LeadActivity[]
+
+  @@index([organizationId, status, nextFollowUpAt])
+  @@index([organizationId, phone])
+  @@map("leads")
+}
+
+model LeadActivity {
+  id        String           @id @default(uuid()) @db.Uuid
+  leadId    String           @map("lead_id") @db.Uuid
+  type      LeadActivityType
+  body      String
+  byUserId  String           @map("by_user_id") @db.Uuid
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@map("lead_activities")
 }

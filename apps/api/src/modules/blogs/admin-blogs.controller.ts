@@ -16,6 +16,8 @@ import {
 } from '../../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { BlogEngagementService } from './blog-engagement.service';
+import { CommentQueryDto, ModerateCommentDto } from './dto/blog-engagement.dto';
 import { CreateBlogDto, UpdateBlogDto } from './dto/blog.dto';
 import { BlogsService } from './blogs.service';
 
@@ -26,7 +28,26 @@ type AuthUser = { id: string };
 @UseGuards(PermissionsGuard)
 @Controller('admin/blogs')
 export class AdminBlogsController {
-  constructor(private readonly blogs: BlogsService) {}
+  constructor(
+    private readonly blogs: BlogsService,
+    private readonly engagement: BlogEngagementService,
+  ) {}
+
+  @RequirePermissions('content.read')
+  @Get('comments')
+  comments(@Query() query: CommentQueryDto) {
+    return this.engagement.adminListComments(query.status);
+  }
+
+  @RequirePermissions('content.update')
+  @Patch('comments/:commentId')
+  moderateComment(
+    @Param('commentId', ParseUUIDPipe) commentId: string,
+    @Body() dto: ModerateCommentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.engagement.moderateComment(commentId, dto.status, user.id);
+  }
 
   @RequirePermissions('content.read')
   @Get()

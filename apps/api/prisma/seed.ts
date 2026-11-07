@@ -269,8 +269,9 @@ async function main() {
 
   const exam = await prisma.exam.upsert({
     where: { slug: 'kerala-psc-ldc' },
-    update: {},
+    update: { level: 'COMPETITIVE',},
     create: {
+      level: 'COMPETITIVE',
       categoryId: category.id,
       slug: 'kerala-psc-ldc',
       code: 'PSC_LDC',

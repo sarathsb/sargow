@@ -1,4 +1,4 @@
-import { ContentStatus } from '@prisma/client';
+import { ContentStatus, EducationLevel } from '@prisma/client';
 import {
   IsEnum,
   IsInt,
@@ -26,6 +26,10 @@ export class CreateExamDto {
   name!: Record<string, string>;
 
   @IsOptional()
+  @IsEnum(EducationLevel)
+  level?: EducationLevel;
+
+  @IsOptional()
   @IsObject()
   description?: Record<string, string>;
 
@@ -39,6 +43,10 @@ export class UpdateExamDto {
   @IsOptional()
   @IsObject()
   name?: Record<string, string>;
+
+  @IsOptional()
+  @IsEnum(EducationLevel)
+  level?: EducationLevel;
 
   @IsOptional()
   @IsObject()

@@ -33,6 +33,8 @@ export const TENANT_PERMISSIONS = [
   'batch.update',
   'batch.archive',
   'batch.assignTeacher',
+  'lead.read',
+  'lead.manage',
   'student.read',
   'student.create',
   'student.update',
@@ -167,6 +169,8 @@ const PARENT_PERMS: TenantPermission[] = [
 ];
 
 const STAFF_PERMS: TenantPermission[] = [
+  'lead.read',
+  'lead.manage',
   'organization.read',
   'branch.read',
   'academicYear.read',

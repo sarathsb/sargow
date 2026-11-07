@@ -72,18 +72,26 @@ class LearningDemoData {
     },
   ];
 
-  static const pyqs = <Map<String, String>>[
+  static const pyqItems = <Map<String, dynamic>>[
     {
-      'marks': '4 marks',
-      'text': 'Draw the diagram of an AC generator and explain its working.',
+      'id': 'demo-pyq-1',
+      'year': 2023,
+      'source': 'SSLC (sample)',
+      'stem': {
+        'en': 'Draw the diagram of an AC generator and explain its working.',
+      },
+      'explanation': {
+        'en': 'A coil rotating in a magnetic field has changing flux, which induces an alternating emf.',
+      },
     },
     {
-      'marks': '2 marks',
-      'text': 'State Faraday’s law of electromagnetic induction.',
-    },
-    {
-      'marks': '3 marks',
-      'text': 'Distinguish between a step-up and a step-down transformer.',
+      'id': 'demo-pyq-2',
+      'year': 2021,
+      'source': 'SSLC (sample)',
+      'stem': {'en': 'State Faraday’s law of electromagnetic induction.'},
+      'explanation': {
+        'en': 'The induced emf is proportional to the rate of change of magnetic flux.',
+      },
     },
   ];
 

@@ -12,6 +12,7 @@ import {
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
+import { EntitlementsService } from '../subscriptions/entitlements.service';
 import {
   CreateQuestionDto,
   QuestionQueryDto,
@@ -41,6 +42,7 @@ export class QuestionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async list(query: QuestionQueryDto) {
@@ -94,6 +96,40 @@ export class QuestionsService {
     });
     if (!question) throw new NotFoundException('Question not found');
     return question;
+  }
+
+  /**
+   * Published questions tagged with an exam year. Never returns which option
+   * is correct, because the same question can sit in a live quiz. The written
+   * answer (explanation) is held back on premium questions without access.
+   */
+  async listPyq(topicId: string, userId: string) {
+    const rows = await this.prisma.question.findMany({
+      where: {
+        topicId,
+        year: { not: null },
+        status: QuestionStatus.PUBLISHED,
+        deletedAt: null,
+      },
+      orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      select: {
+        id: true,
+        stem: true,
+        explanation: true,
+        year: true,
+        source: true,
+        isPremium: true,
+      },
+    });
+    const anyPremium = rows.some((q) => q.isPremium);
+    const premium =
+      anyPremium && (await this.entitlements.hasPremiumAccess(userId));
+    return rows.map((q) => ({
+      ...q,
+      explanation: q.isPremium && !premium ? null : q.explanation,
+      locked: q.isPremium && !premium,
+    }));
   }
 
   async create(dto: CreateQuestionDto, actorId: string) {

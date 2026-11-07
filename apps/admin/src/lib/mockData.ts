@@ -476,6 +476,10 @@ export const MOCK_NOTIFICATIONS_BELL = [
 ];
 
 export const MOCK_COMMANDS = [
+  { label: 'Enquiries', to: '/leads' },
+  { label: 'Classes & exams', to: '/content/classes' },
+  { label: 'News, current affairs & GK', to: '/content/feed' },
+  { label: 'Blog comments', to: '/content/comments' },
   { label: 'New question', to: '/content/questions/new' },
   { label: 'Institute ops', to: '/institute-dashboard' },
   { label: 'Fee desk', to: '/fees' },

@@ -28,7 +28,7 @@ apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Di
   lib/features/<feature>/{data,application,presentation}
 packages/shared  TS constants (currently unused)
 infra/        docker-compose.yml (postgres, redis, mailpit, api, worker), Dockerfile.api
-docs/         domain docs (multi-tenancy, fees, notifications, question-bank, quiz-player, ...)
+docs/         domain docs (multi-tenancy, fees, notifications, question-bank, quiz-player, leads, mobile-app, ...)
 ```
 
 ## Commands (run from repo root unless noted)
@@ -38,7 +38,7 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 44 suites / 203 tests green
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 47 suites / 217 tests green
 npm run verify               # test:api + build:api + build:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
 cd apps/mobile && flutter analyze && flutter test
@@ -72,7 +72,7 @@ Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `D
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
 - Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
-- Admin: `@tanstack/react-query` is installed but unused; errors are often swallowed by `.catch(() => [])`.
+- Admin: `@tanstack/react-query` is installed but unused. New pages: `features/content` (classes, feed, comments), `features/leads`.
 - `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
 - After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.

@@ -6,9 +6,17 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { EducationLevel } from '@prisma/client';
+import { IsEnum, IsOptional } from 'class-validator';
 import { Public } from '../../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { ExamsService } from './exams.service';
+
+export class ExamListQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsEnum(EducationLevel)
+  level?: EducationLevel;
+}
 
 @ApiTags('exams')
 @Controller('exams')
@@ -17,7 +25,7 @@ export class ExamsController {
 
   @Public()
   @Get()
-  list(@Query() query: PaginationQueryDto) {
+  list(@Query() query: ExamListQueryDto) {
     return this.exams.list(query);
   }
 

@@ -20,9 +20,9 @@ The levels and classes on Home and Learn come from `lib/core/catalog/education_c
 | Skills | `skill-<course>` | `skill-german-a1` |
 | Competitive | Any published exam (`GET /exams`) | |
 
-This is a bridge until the curriculum model in `architecture/DATABASE_ARCHITECTURE.md` §8 ships. It lists every published exam under Competitive, including school classes, because exams have no level yet.
+Admins create these under **Content → Classes & exams** in the admin panel. Competitive lists published exams with `level = COMPETITIVE`. This is a bridge until the fuller curriculum model in `architecture/DATABASE_ARCHITECTURE.md` §8 ships.
 
-Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of `TEXT` or starting with `NOTE` goes under Notes) and `GET /quizzes?topicId=`.
+Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of `TEXT` or starting with `NOTE` goes under Notes), `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=` (published questions with an exam year).
 
 ## Live data or demo only
 
@@ -30,10 +30,8 @@ Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of 
 |---|---|---|
 | Home, Practice, quiz player, mock tests, leaderboard, Me, blogs | Live API | Sample data |
 | Classes, chapters, notes, materials | Live API (empty until content is published) | Sample data |
-| Previous-year questions | "Coming soon" | Sample data |
+| Previous-year questions, news, current affairs, GK, blog likes and comments | Live API (empty until published) | Sample data |
 | Online classes and teacher booking (FR-LIV, FR-TCH) | "Coming soon" | Sample data; nothing is booked |
-| News, current affairs, GK (FR-NEWS, FR-CA, FR-GK) | "Coming soon" | Sample data |
-| Blog likes (FR-BLOG-02) | Hidden | Local only |
 | Mithru AI (FR-AI) | "Coming soon" | Canned replies |
 
 Never fall back to sample data when an API call fails.

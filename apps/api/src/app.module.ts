@@ -11,6 +11,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { BlogsModule } from './modules/blogs/blogs.module';
 import { ExamsModule } from './modules/exams/exams.module';
 import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
+import { FeedModule } from './modules/feed/feed.module';
+import { LeadsModule } from './modules/leads/leads.module';
 import { GrowthModule } from './modules/growth/growth.module';
 import { HealthController } from './modules/health/health.controller';
 import { HomeModule } from './modules/home/home.module';
@@ -79,6 +81,8 @@ import { PrismaModule } from './prisma/prisma.module';
     LeaderboardsModule,
     FeatureFlagsModule,
     GrowthModule,
+    FeedModule,
+    LeadsModule,
     AdminModule,
   ],
   controllers: [HealthController],
