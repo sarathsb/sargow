@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import {
+  api,
   clearTokens,
   getActiveOrganizationId,
   ORG_CHANGED_EVENT,
@@ -46,6 +47,8 @@ import { ClassesExamsPage } from './features/content/pages/ClassesExamsPage';
 import { CommentsPage } from './features/content/pages/CommentsPage';
 import { FeedDeskPage } from './features/content/pages/FeedDeskPage';
 import { LeadsPage } from './features/leads/pages/LeadsPage';
+import { InstituteRoute } from './features/platform/InstituteRoute';
+import { AllInstitutesPage } from './features/platform/pages/AllInstitutesPage';
 import { InstitutePage } from './features/organizations/pages/InstitutePage';
 import { PeopleAcademicPage } from './features/organizations/pages/PeopleAcademicPage';
 import { LmsPage } from './features/lms/pages/LmsPage';
@@ -105,6 +108,14 @@ const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
   },
 ];
 
+const INSTITUTE_CHOSEN_KEY = 'vm_institute_chosen';
+
+function hasPlatformRole(me: { roles?: Array<{ role?: { code?: string } }> }) {
+  return (me.roles ?? []).some((r) =>
+    ['SUPER_ADMIN', 'ADMIN'].includes(r.role?.code ?? ''),
+  );
+}
+
 function Shell() {
   const navigate = useNavigate();
   const token = localStorage.getItem('vm_access_token');
@@ -115,6 +126,7 @@ function Shell() {
   const [bellOpen, setBellOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [presentation, setPresentation] = useState(isPresentationMode());
+  const [platformAdmin, setPlatformAdmin] = useState(false);
 
   const filteredCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,9 +143,24 @@ function Shell() {
       }
       return;
     }
-    listMyOrganizations()
-      .then((items) => {
+    Promise.all([
+      listMyOrganizations(),
+      api<{ roles?: Array<{ role?: { code?: string } }> }>(
+        '/users/me',
+        {},
+        { skipOrgHeader: true },
+      ),
+    ])
+      .then(([items, me]) => {
         setOrgs(items);
+        if (hasPlatformRole(me)) {
+          // Super admins work across all institutes until they pick one.
+          setPlatformAdmin(true);
+          if (!localStorage.getItem(INSTITUTE_CHOSEN_KEY)) {
+            setActiveOrganizationId(null);
+          }
+          return;
+        }
         if (!orgId && items[0]) {
           setActiveOrganizationId(items[0].id);
           setOrgId(items[0].id);
@@ -145,6 +172,8 @@ function Shell() {
 
     const onOrgChanged = (event: Event) => {
       const next = (event as CustomEvent<string | null>).detail ?? null;
+      if (next) localStorage.setItem(INSTITUTE_CHOSEN_KEY, '1');
+      else localStorage.removeItem(INSTITUTE_CHOSEN_KEY);
       setOrgId(next);
     };
     const onStorage = (event: StorageEvent) => {
@@ -192,10 +221,13 @@ function Shell() {
             className="sidebar-select"
             value={orgId ?? ''}
             onChange={(e) => {
-              setActiveOrganizationId(e.target.value);
-              setOrgId(e.target.value);
+              const next = e.target.value || null;
+              setActiveOrganizationId(next);
+              setOrgId(next);
+              if (!next) navigate('/institutes');
             }}
           >
+            {platformAdmin ? <option value="">All institutes</option> : null}
             {orgs.map((org) => (
               <option key={org.id} value={org.id}>
                 {org.name}
@@ -207,7 +239,12 @@ function Shell() {
         {navGroups.map((group) => (
           <div key={group.label}>
             <div className="nav-group">{group.label}</div>
-            {group.items.map(([to, label]) => (
+            {(group.label === 'Overview' && platformAdmin
+              ? ([['/institutes', 'All institutes'], ...group.items] as Array<
+                  [string, string]
+                >)
+              : group.items
+            ).map(([to, label]) => (
               <NavLink
                 key={to}
                 to={to}
@@ -355,17 +392,21 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<Shell />}>
         <Route index element={<DashboardPage />} />
-        <Route path="institute-dashboard" element={<InstituteDashboardPage />} />
+        <Route path="institutes" element={<AllInstitutesPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="leaderboard" element={<LeaderboardPage />} />
-        <Route path="institute" element={<InstitutePage />} />
-        <Route path="people" element={<PeopleAcademicPage />} />
-        <Route path="lms" element={<LmsPage />} />
-        <Route path="exams-attendance" element={<ExamsAttendancePage />} />
-        <Route path="timetable" element={<TimetablePage />} />
-        <Route path="fees" element={<FeesPage />} />
-        <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="parents" element={<ParentPortalPage />} />
+        <Route element={<InstituteRoute />}>
+          <Route path="institute-dashboard" element={<InstituteDashboardPage />} />
+          <Route path="institute" element={<InstitutePage />} />
+          <Route path="people" element={<PeopleAcademicPage />} />
+          <Route path="lms" element={<LmsPage />} />
+          <Route path="exams-attendance" element={<ExamsAttendancePage />} />
+          <Route path="timetable" element={<TimetablePage />} />
+          <Route path="fees" element={<FeesPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="parents" element={<ParentPortalPage />} />
+          <Route path="leads" element={<LeadsPage />} />
+        </Route>
         <Route path="marketing" element={<MarketingPage />} />
         <Route path="content/questions" element={<QuestionListPage />} />
         <Route path="content/questions/new" element={<QuestionFormPage />} />
@@ -379,7 +420,6 @@ export default function App() {
         <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
         <Route path="content/feed" element={<FeedDeskPage />} />
         <Route path="content/comments" element={<CommentsPage />} />
-        <Route path="leads" element={<LeadsPage />} />
         <Route path="content/blogs" element={<BlogsPage />} />
         <Route path="content/materials" element={<MaterialsPage />} />
         <Route path="users" element={<UsersPage />} />

@@ -50,6 +50,7 @@ Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `D
 - Global prefix `api/v1`. Global guards: Throttler + JwtAuthGuard (everything needs auth unless `@Public()`).
 - Responses are wrapped by `ResponseInterceptor`: `{ success, data, requestId }`; errors go through `AllExceptionsFilter`.
 - Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
+- Super admin cross-institute reads live in `modules/admin/admin-institutes.*` (`/admin/institutes/*`, permission `organization.read`); the panel's All institutes page is `features/platform`, and one-institute pages sit behind `InstituteRoute`.
 - Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
   Client sends header `X-Organization-Id`. Branch/batch scope comes from server-side `TenantContext.scope`; filter in the Prisma `where` (helpers in `modules/organizations/tenant-scope.ts`), never in memory.

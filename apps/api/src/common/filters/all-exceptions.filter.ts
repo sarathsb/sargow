@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 
 @Catch()
@@ -43,6 +44,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (status === HttpStatus.FORBIDDEN) code = 'FORBIDDEN';
       if (status === HttpStatus.NOT_FOUND) code = 'NOT_FOUND';
       if (status === HttpStatus.TOO_MANY_REQUESTS) code = 'RATE_LIMITED';
+    } else if (
+      exception instanceof Prisma.PrismaClientKnownRequestError &&
+      exception.code === 'P2002'
+    ) {
+      status = HttpStatus.CONFLICT;
+      code = 'CONFLICT';
+      message = 'This phone, email or code is already in use.';
     } else {
       this.logger.error({ requestId, err: exception }, 'Unhandled exception');
     }
