@@ -61,23 +61,45 @@ import {
   type Organization,
 } from './features/organizations/api';
 
+// Learners come first: the institute CRM is one add-on group at the end.
+const CRM_GROUP = 'Institute CRM (add-on)';
+
 const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
   {
     label: 'Overview',
     items: [
       ['/', 'Dashboard'],
-      ['/institute-dashboard', 'Institute ops'],
-      ['/analytics', 'Analytics'],
+      ['/analytics', 'Learner analytics'],
       ['/leaderboard', 'Leaderboard'],
     ],
   },
   {
-    label: 'Institute',
+    label: 'Learning content',
     items: [
+      ['/content/classes', 'Classes & exams'],
+      ['/content/materials', 'Notes & materials'],
+      ['/content/questions', 'Question bank'],
+      ['/content/feed', 'News, CA & GK'],
+      ['/content/blogs', 'Blogs'],
+      ['/content/comments', 'Comments'],
+    ],
+  },
+  {
+    label: 'Learners & growth',
+    items: [
+      ['/users', 'Learners & users'],
+      ['/monetization', 'Plans & coupons'],
+      ['/marketing', 'Campaigns'],
+    ],
+  },
+  {
+    label: CRM_GROUP,
+    items: [
+      ['/institute-dashboard', 'Institute ops'],
       ['/leads', 'Enquiries'],
       ['/institute', 'Organization'],
       ['/people', 'People & batches'],
-      ['/lms', 'Learning'],
+      ['/lms', 'Institute learning'],
       ['/exams-attendance', 'Exams & attendance'],
       ['/timetable', 'Timetable'],
       ['/fees', 'Fees'],
@@ -86,23 +108,9 @@ const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
     ],
   },
   {
-    label: 'Content',
+    label: 'Settings',
     items: [
-      ['/content/questions', 'Question bank'],
-      ['/content/classes', 'Classes & exams'],
-      ['/content/materials', 'Study materials'],
-      ['/content/feed', 'News, CA & GK'],
-      ['/content/blogs', 'Blogs'],
-      ['/content/comments', 'Comments'],
-    ],
-  },
-  {
-    label: 'Platform',
-    items: [
-      ['/users', 'Users'],
       ['/roles', 'Roles'],
-      ['/monetization', 'Monetization'],
-      ['/marketing', 'Marketing'],
       ['/system', 'System'],
     ],
   },
@@ -239,7 +247,7 @@ function Shell() {
         {navGroups.map((group) => (
           <div key={group.label}>
             <div className="nav-group">{group.label}</div>
-            {(group.label === 'Overview' && platformAdmin
+            {(group.label === CRM_GROUP && platformAdmin
               ? ([['/institutes', 'All institutes'], ...group.items] as Array<
                   [string, string]
                 >)

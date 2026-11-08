@@ -2,6 +2,9 @@
 
 Built from the design canvas (`docs/design/project/`). Tokens live in `lib/core/theme/app_theme.dart`.
 
+The app is for learners first. The **Institute** tab is an add-on that only students linked to an institute see.
+Feature flows with diagrams: `docs/feature-flows/index.html` (published at https://claude.ai/artifact/LPHW6QFx7scFdcwgmV2eiL).
+
 ## Navigation
 
 Bottom tabs: **Home · Learn · Practice · Classes · Me**. **Institute** appears only for users linked to an organization (`hasInstituteProvider`).

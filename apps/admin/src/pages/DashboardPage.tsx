@@ -23,22 +23,19 @@ const PIPELINE_ORDER: Array<[string, string]> = [
   ['PUBLISHED', 'Published'],
 ];
 
+// Ordered by what learners see first; institute tools come last.
 const modules = [
-  { to: '/leads', title: 'Enquiries', blurb: 'From first contact to admission' },
   { to: '/content/classes', title: 'Classes & exams', blurb: 'Levels, subjects, chapters' },
-  { to: '/content/feed', title: 'News & GK', blurb: 'News, current affairs, facts' },
-  { to: '/content/questions', title: 'Question Bank', blurb: 'Author, review, publish' },
-  { to: '/institute-dashboard', title: 'Institute Ops', blurb: 'Attendance, fees, exams' },
-  { to: '/analytics', title: 'Analytics', blurb: 'Attempts & quality signals' },
-  { to: '/timetable', title: 'Timetable', blurb: 'Weekly batch schedules' },
+  { to: '/content/materials', title: 'Notes & materials', blurb: 'Notes, PDFs, formula sheets' },
+  { to: '/content/questions', title: 'Question bank', blurb: 'Quizzes, PYQs, mock tests' },
+  { to: '/content/feed', title: 'News, CA & GK', blurb: 'Daily reading for learners' },
+  { to: '/content/blogs', title: 'Blogs', blurb: 'Articles, likes, comments' },
   { to: '/leaderboard', title: 'Leaderboard', blurb: 'Streaks and ranks' },
-  { to: '/fees', title: 'Fee Desk', blurb: 'Plans, receipts, reminders' },
-  { to: '/content/materials', title: 'Materials', blurb: 'Notes & premium PDFs' },
-  { to: '/monetization', title: 'Monetization', blurb: 'Plans & coupons' },
-  { to: '/parents', title: 'Parent portal', blurb: 'Guardian visibility' },
+  { to: '/analytics', title: 'Learner analytics', blurb: 'Attempts & quality signals' },
+  { to: '/users', title: 'Learners & users', blurb: 'Accounts & suspensions' },
+  { to: '/monetization', title: 'Plans & coupons', blurb: 'Premium for learners' },
   { to: '/marketing', title: 'Campaigns', blurb: 'Push, SMS, in-app' },
-  { to: '/users', title: 'Users', blurb: 'Accounts & suspensions' },
-  { to: '/roles', title: 'Roles', blurb: 'RBAC permission catalog' },
+  { to: '/institute-dashboard', title: 'Institute CRM', blurb: 'Add-on: fees, attendance, enquiries' },
   { to: '/system', title: 'System', blurb: 'Flags & support' },
 ];
 

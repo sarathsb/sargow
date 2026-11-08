@@ -3,6 +3,9 @@
 **One** mobile-first learning super-app (KG → PG, competitive exams, skill/language courses, live classes + tutor
 marketplace, news/CA/GK/blogs, quizzes + leaderboards, planner/reports, AI tutor) for students, parents and teachers,
 plus an **institution CRM that is web-only** (institution admins never log in on mobile).
+**Priority: learners first.** The product is the student app (classes → chapters → notes/PYQ/quizzes, practice,
+progress, feed, premium). The institute CRM is an add-on feature: build and order student-side work first, keep CRM
+screens grouped last in the admin panel, and never let CRM needs reshape the learner flows.
 **Specs (read the relevant section, not the whole file):** `docs/product/BRD.md` (scope, BR-xx), `docs/product/SRS.md`
 (FR-<MODULE>-NN requirement IDs, NFRs), `docs/architecture/SYSTEM_ARCHITECTURE.md` (modules, flows, ADRs),
 `docs/architecture/DATABASE_ARCHITECTURE.md` (target ER model + migration plan §8). Phasing: BRD §13.

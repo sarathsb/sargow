@@ -1,0 +1,278 @@
+<title>Vidhyamithru Feature Flows</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one reading column; each flow is a section with a diagram, a worked example and its status. */
+:root {
+  --ground: #FAF7F0;
+  --surface: #FFFFFF;
+  --ink: #13233A;
+  --muted: #55627A;
+  --line: #E6E1D6;
+  --teal: #1F7A70;
+  --marigold: #F2A541;
+  --on-marigold: #13233A;
+  --live-bg: #DCEFEC; --live-fg: #145C54;
+  --soon-bg: #FDEBCF; --soon-fg: #7A4A00;
+  --gap-bg: #FDECEC; --gap-fg: #B42318;
+  --display: "Domine", Georgia, serif;
+  --ui: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #0F1A2B; --surface: #16243A; --ink: #EEF2F7; --muted: #A6B2C4; --line: #2A3B55;
+  --teal: #5CC2B4; --live-bg: #173F3A; --live-fg: #8FE0D3; --soon-bg: #45330F; --soon-fg: #F6C979;
+  --gap-bg: #4A1E1E; --gap-fg: #F7A9A0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --ground: #0F1A2B; --surface: #16243A; --ink: #EEF2F7; --muted: #A6B2C4; --line: #2A3B55;
+  --teal: #5CC2B4; --live-bg: #173F3A; --live-fg: #8FE0D3; --soon-bg: #45330F; --soon-fg: #F6C979;
+  --gap-bg: #4A1E1E; --gap-fg: #F7A9A0; color-scheme: dark }
+body { background: var(--ground); color: var(--ink); font-family: var(--ui); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.25; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1rem; margin: 0; font-weight: 800; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 1.1rem; margin-top: 12px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 800; color: var(--teal); }
+header { display: grid; gap: 6px; margin-bottom: 28px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 36px; }
+nav.toc a { color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: .9rem; }
+nav.toc a.crm { color: var(--muted); }
+nav.toc a:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+section { display: grid; gap: 16px; padding-block: 28px; border-top: 1px solid var(--line); }
+.who { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.who div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 6px; min-width: 0; }
+.who div.main { border: 2px solid var(--marigold); }
+.who small { color: var(--muted); }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; overflow-x: auto; }
+.diagram pre.mermaid { margin: 0; background: none; text-align: center; font-family: var(--ui); }
+.example { border-left: 4px solid var(--marigold); padding: 4px 0 4px 16px; display: grid; gap: 6px; }
+.example ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 68ch; }
+.tag { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; letter-spacing: .03em; }
+.live { background: var(--live-bg); color: var(--live-fg); }
+.soon { background: var(--soon-bg); color: var(--soon-fg); }
+.gap { background: var(--gap-bg); color: var(--gap-fg); }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+code { font-size: .88em; background: var(--line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .95rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.crm-note { background: var(--surface); border: 1px dashed var(--line); border-radius: 18px; padding: 16px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">How the app works today</span>
+    <h1>Vidhyamithru feature flows</h1>
+    <p class="lede">Vidhyamithru is a learning app for students. Teachers and the content team feed it from the web admin panel, and the institute CRM is an extra feature for coaching centres. This page walks through each flow as it works in the code right now, with an example.</p>
+  </header>
+
+  <nav class="toc" aria-label="Flows">
+    <a href="#big-picture">Big picture</a>
+    <a href="#start">1 · Getting started</a>
+    <a href="#study">2 · Studying a chapter</a>
+    <a href="#practice">3 · Practice and quizzes</a>
+    <a href="#progress">4 · Streaks and weak topics</a>
+    <a href="#reading">5 · News, GK and blogs</a>
+    <a href="#premium">6 · Premium</a>
+    <a href="#institute" class="crm">Add-on · Institute CRM</a>
+    <a href="#status">What is live</a>
+  </nav>
+
+  <section id="big-picture">
+    <h2>The big picture</h2>
+    <div class="who">
+      <div class="main"><h3>Students (the product)</h3><p>Mobile app with five tabs: Home, Learn, Practice, Classes and Me. Notes, previous-year questions, quizzes, mock tests, leaderboard, progress, news and blogs.</p><small>Flutter app, Android first</small></div>
+      <div><h3>Content team</h3><p>Web admin panel. Creates classes, chapters, notes and questions, reviews them and publishes. Students only ever see published content.</p><small>React admin panel</small></div>
+      <div><h3>Institutes (add-on)</h3><p>Coaching centres manage enquiries, batches, fees and attendance on the web. Their students get one extra Institute tab in the same app.</p><small>Web only for institute staff</small></div>
+    </div>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  CT["Content team<br/>(admin panel)"] -->|publish classes, notes, quizzes| API[("Vidhyamithru API<br/>+ database")]
+  API -->|published content| APP["Student app<br/>Home · Learn · Practice · Classes · Me"]
+  APP -->|quiz answers, likes, comments| API
+  API -->|scores, XP, streaks, ranks| APP
+  INST["Institute staff<br/>(web, add-on)"] -.->|fees, attendance, notices| API
+  API -.->|Institute tab, only for linked students| APP
+  classDef main fill:#F2A541,stroke:#13233A,color:#13233A;
+  class APP main;
+    </pre></div>
+  </section>
+
+  <section id="start">
+    <div class="title-row"><h2>1 · Getting started</h2><span class="tag live">Live</span></div>
+    <p>A student signs in, tells the app what they are preparing for, and lands on Home.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  A[Open app] --> B[Sign in<br/>email + password]
+  B --> C{First time?}
+  C -->|yes| D["Get started<br/>exam focus · level · daily minutes · Malayalam"]
+  D --> E[Home]
+  C -->|no| E
+    </pre></div>
+    <div class="example">
+      <h3>Example: Ammu, Class 10, Kerala syllabus</h3>
+      <ol>
+        <li>Ammu signs in and picks <b>Class 10</b> as her focus, 30 minutes a day, and Malayalam where available.</li>
+        <li>The app saves this to her profile (<code>PATCH /users/me</code> and <code>/users/me/preferences</code>) and opens Home.</li>
+        <li>Home shows her streak, “Continue learning”, focus areas and the leaderboard.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="study">
+    <div class="title-row"><h2>2 · Studying a chapter</h2><span class="tag live">Live</span></div>
+    <p>Content is arranged the same way everywhere: level, then class or course, then subject, then chapter. A class appears on the app as soon as the content team publishes an exam with the matching slug.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  L["Level<br/>KG · LP · UP · HS · HSS · UG · PG · Competitive · Skills"] --> T["Class / course<br/>e.g. Class 10 (ker-scert-10-en)"]
+  T --> S["Subject<br/>e.g. Physics"]
+  S --> C["Chapter<br/>e.g. Electromagnetic induction"]
+  C --> N[Notes]
+  C --> M["Materials<br/>PDFs, formula sheets"]
+  C --> P[Previous-year questions]
+  C --> Q[Chapter quizzes]
+    </pre></div>
+    <div class="example">
+      <h3>Example: from admin panel to Ammu's phone</h3>
+      <ol>
+        <li>The content team opens <b>Learning content → Classes &amp; exams</b>, creates Class 10 with slug <code>ker-scert-10-en</code>, adds Physics and the chapter “Electromagnetic induction”.</li>
+        <li>They add chapter notes and two SSLC questions with their year, and move them Draft → Review → Approved → Published.</li>
+        <li>Ammu opens <b>Learn → HS → Class 10 → Physics → Electromagnetic induction</b>. The Notes, Materials, PYQ and Quiz tabs fill from the API.</li>
+        <li>Anything still in Draft or Review never reaches her.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="practice">
+    <div class="title-row"><h2>3 · Practice and quizzes</h2><span class="tag live">Live</span></div>
+    <p>Quizzes and mock tests are scored on the server, so the answer key never sits on the phone and a retried submit can't be counted twice.</p>
+    <div class="diagram"><pre class="mermaid">
+sequenceDiagram
+  actor S as Student
+  participant App
+  participant API
+  S->>App: Start "Electromagnetic induction" quiz
+  App->>API: POST /quizzes/:id/start
+  API-->>App: Questions (no answers)
+  S->>App: Answers 10 questions
+  App->>API: Submit attempt
+  API->>API: Score, add XP, update streak and topic progress
+  API-->>App: Score 7/10, XP earned
+  App-->>S: Result, then question-by-question review
+    </pre></div>
+    <div class="example">
+      <h3>Example</h3>
+      <ol>
+        <li>Ammu takes the 10-question chapter quiz and scores 7.</li>
+        <li>The review screen shows the right answers and explanations for the 3 she missed.</li>
+        <li>Her XP goes up and she moves on the leaderboard. Mock tests on the Practice tab work the same way, with a timer.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="progress">
+    <div class="title-row"><h2>4 · Streaks and weak topics</h2><span class="tag live">Live</span></div>
+    <p>Every answered question updates that topic's accuracy. Weak topics are shown back to the student so practice turns into a loop.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  A[Answer questions] --> B["Topic accuracy<br/>per chapter"]
+  A --> C["Study streak<br/>one day counts once, IST midnight"]
+  B --> D{"Below 70%?"}
+  D -->|yes| E[Focus areas on Home]
+  E --> F[Open that chapter again]
+  F --> A
+  C --> G[Home and Progress screens]
+    </pre></div>
+    <div class="example">
+      <h3>Example</h3>
+      <ol>
+        <li>Ammu gets 4 of 10 right in “Magnetic effect of current”, which is 40%.</li>
+        <li>It appears under Focus areas on Home (under 70%) and on Progress (under 60%).</li>
+        <li>She practises on Monday and Tuesday, so her streak is 2. If she misses all of Wednesday, it shows 0.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="reading">
+    <div class="title-row"><h2>5 · News, current affairs, GK and blogs</h2><span class="tag live">Live</span></div>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  CT[Content team] -->|writes and publishes| F["Feed<br/>education · Kerala · India · world news<br/>current affairs · GK"]
+  CT -->|publishes| B[Blogs]
+  F --> App[Student app]
+  B --> App
+  App -->|like, comment| B
+  B -->|comments queue| MOD[Admin: Comments page]
+    </pre></div>
+    <div class="example">
+      <h3>Example</h3>
+      <ol>
+        <li>The team posts a current affairs item and a blog, “How to plan the last 30 days before SSLC”.</li>
+        <li>Ammu reads both, likes the blog and leaves a comment.</li>
+        <li>An admin sees the comment on the Comments page and can hide it if needed.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="premium">
+    <div class="title-row"><h2>6 · Premium</h2><span class="tag soon">Partly live</span></div>
+    <p>Plans and the student's current plan load from the API. Pressing a plan creates a Razorpay order, but the in-app payment step isn't connected yet, so nothing gets charged.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  A[Premium screen] --> B[Choose plan]
+  B --> C["Server creates Razorpay order"]
+  C -.-> D["Pay in Razorpay<br/>(not connected in app yet)"]
+  D -.-> E["Server verifies payment"]
+  E -.-> F[Premium notes unlocked]
+    </pre></div>
+  </section>
+
+  <section id="institute">
+    <div class="title-row"><h2>Add-on · Institute CRM</h2><span class="tag live">Live</span></div>
+    <p class="crm-note">This is an extra feature for coaching centres, not the core product. Institute staff use it only on the web. A student sees it only if an institute has enrolled them, as one extra tab next to their normal learning.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  E[Enquiry] --> FU[Follow-up / demo class] --> AD[Admit as student]
+  AD --> BT[Batch, timetable, fees]
+  BT --> TAB["Student's Institute tab<br/>fees · attendance · exams · inbox · timetable"]
+  BT --> PAR[Parent view]
+  SA["Super admin:<br/>All institutes"] -.->|sees every institute| BT
+    </pre></div>
+    <div class="example">
+      <h3>Example</h3>
+      <ol>
+        <li>Ammu's parent calls Brilliant Academy. Staff log an enquiry and book a demo class.</li>
+        <li>After the demo, staff press Admit. Ammu becomes a student of the institute.</li>
+        <li>Her app now shows an Institute tab with fees due and attendance. Home, Learn and Practice stay exactly the same.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="status">
+    <h2>What is live and what isn't</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Status</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Sign in, onboarding, Home</td><td><span class="tag live">Live</span></td><td>Phone OTP isn't connected yet; email and password work.</td></tr>
+          <tr><td>Classes, chapters, notes, PYQs</td><td><span class="tag live">Live</span></td><td>Empty until content is published. Attached files show but can't be opened yet.</td></tr>
+          <tr><td>Quizzes, mock tests, leaderboard</td><td><span class="tag live">Live</span></td><td>XP adds up, but the level always stays at 1.</td></tr>
+          <tr><td>Streaks, focus areas, progress, planner, bookmarks</td><td><span class="tag live">Live</span></td><td></td></tr>
+          <tr><td>News, current affairs, GK, blogs</td><td><span class="tag live">Live</span></td><td>Likes and comments work.</td></tr>
+          <tr><td>Premium</td><td><span class="tag soon">Partly live</span></td><td>Payment step not connected in the app.</td></tr>
+          <tr><td>Online classes, teacher booking</td><td><span class="tag soon">Coming soon</span></td><td>Sample screens only in demo mode.</td></tr>
+          <tr><td>Mithru AI tutor</td><td><span class="tag soon">Coming soon</span></td><td>Canned replies in demo mode.</td></tr>
+          <tr><td>Nickname-only leaderboards for under-18s</td><td><span class="tag gap">Not built</span></td><td>Needed for DPDP before launch.</td></tr>
+          <tr><td>Institute CRM (add-on)</td><td><span class="tag live">Live</span></td><td>Web only for staff.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
