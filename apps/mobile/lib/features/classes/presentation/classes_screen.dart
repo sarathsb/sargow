@@ -1,242 +1,377 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../core/i18n/app_strings.dart';
-import '../../../core/mock/learning_demo_data.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../live/data/live_api.dart';
+import '../../live/presentation/live_widgets.dart';
+import 'classes_demo.dart';
 
-/// Online classes and teacher marketplace. The backend (FR-LIV, FR-TCH) has not
-/// shipped, so live sessions see a clear notice and only demo mode has data.
-class ClassesScreen extends ConsumerWidget {
+/// Classes tab: live group classes and webinars, verified teachers to book for
+/// 1:1 sessions, and the student's own bookings.
+class ClassesScreen extends ConsumerStatefulWidget {
   const ClassesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(appStringsProvider);
-    final isDemo = ref.watch(sessionProvider).isDemo;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('Online classes', 'ഓൺലൈൻ ക്ലാസുകൾ'))),
-      body: isDemo
-          ? ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: [
-                const DemoBanner(),
-                for (final t in LearningDemoData.teachers)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _TeacherCard(teacher: t),
-                  ),
-              ],
-            )
-          : Center(
-              child: VmComingSoon(
-                icon: Icons.videocam_outlined,
-                title: s.t('Online classes are coming soon', 'ഓൺലൈൻ ക്ലാസുകൾ ഉടൻ വരുന്നു'),
-                message: s.t(
-                  'You will be able to find verified teachers, see when they are free and book a class here.',
-                  'പരിശോധിച്ച അധ്യാപകരെ കണ്ടെത്താനും അവരുടെ സമയം നോക്കി ക്ലാസ് ബുക്ക് ചെയ്യാനും ഇവിടെ കഴിയും.',
-                ),
-              ),
-            ),
-    );
-  }
+  ConsumerState<ClassesScreen> createState() => _ClassesScreenState();
 }
 
-class _TeacherCard extends ConsumerWidget {
-  const _TeacherCard({required this.teacher});
-  final Map<String, dynamic> teacher;
+class _ClassesScreenState extends ConsumerState<ClassesScreen> {
+  int _tab = 0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    if (ref.watch(sessionProvider).isDemo) return const DemoClassesScreen();
     final s = ref.watch(appStringsProvider);
-    return VmCard(
-      radius: 18,
-      padding: const EdgeInsets.all(12),
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: VmColors.paper,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        builder: (_) => BookingSheet(teacher: teacher, strings: s),
-      ),
-      child: Row(
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('Online classes', 'ഓൺലൈൻ ക്ലാസുകൾ'))),
+      body: Column(
         children: [
-          VmIconTile(
-            label: teacher['initials'] as String,
-            size: 52,
-            radius: 16,
-            color: VmColors.marigold,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: VmPillTabs(
+              labels: [
+                s.t('Live classes', 'ലൈവ് ക്ലാസുകൾ'),
+                s.t('Teachers', 'അധ്യാപകർ'),
+                s.t('My classes', 'എന്റെ ക്ലാസുകൾ'),
+              ],
+              selected: _tab,
+              onSelected: (i) => setState(() => _tab = i),
+            ),
           ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  teacher['name'] as String,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  teacher['qualification'] as String,
-                  style: const TextStyle(fontSize: 12, color: VmColors.muted),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '★ ${teacher['rating']} (${teacher['reviews']}) · ${teacher['languages']}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: VmColors.navy,
-                  ),
-                ),
+            child: IndexedStack(
+              index: _tab,
+              children: const [
+                _LiveClassesTab(),
+                _TeachersTab(),
+                _MyClassesTab(),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: VmColors.muted),
         ],
       ),
     );
   }
 }
 
-/// Demo-only: confirming shows a notice, nothing is booked or charged.
-class BookingSheet extends StatefulWidget {
-  const BookingSheet({super.key, required this.teacher, required this.strings});
-  final Map<String, dynamic> teacher;
-  final AppStrings strings;
+class _LiveClassesTab extends ConsumerStatefulWidget {
+  const _LiveClassesTab();
 
   @override
-  State<BookingSheet> createState() => _BookingSheetState();
+  ConsumerState<_LiveClassesTab> createState() => _LiveClassesTabState();
 }
 
-class _BookingSheetState extends State<BookingSheet> {
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-  static const _slots = ['4:00 PM', '5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'];
+class _LiveClassesTabState extends ConsumerState<_LiveClassesTab> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
 
-  int _day = 1;
-  int? _slot;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
-  bool _taken(int slot) => (_day.isOdd ? const [3] : const [0, 4]).contains(slot);
+  Future<void> _load() async {
+    setState(() {
+      _loading = _items.isEmpty;
+      _error = null;
+    });
+    try {
+      final items = await ref.read(liveApiProvider).liveClasses();
+      if (mounted) setState(() => _items = items);
+    } catch (e) {
+      if (mounted) setState(() => _error = apiMessage(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.strings;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              widget.teacher['name'] as String,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: VmColors.navy,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(s.t('Pick a day', 'ദിവസം തിരഞ്ഞെടുക്കുക'), style: _label),
-            const SizedBox(height: 8),
-            VmPillTabs(
-              labels: _days,
-              selected: _day,
-              onSelected: (i) => setState(() {
-                _day = i;
-                _slot = null;
-              }),
-            ),
-            const SizedBox(height: 14),
-            Text(s.t('Available slots · 45 min', 'ലഭ്യമായ സമയം · 45 മിനിറ്റ്'), style: _label),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (i, label) in _slots.indexed) _slotButton(s, i, label),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              s.t(
-                'Classes with students under 18 are recorded for safety.',
-                '18 വയസ്സിൽ താഴെയുള്ളവരുടെ ക്ലാസുകൾ സുരക്ഷയ്ക്കായി റെക്കോർഡ് ചെയ്യും.',
-              ),
-              style: const TextStyle(fontSize: 12, color: VmColors.muted),
-            ),
-            const SizedBox(height: 14),
-            FilledButton(
-              onPressed: _slot == null
-                  ? null
-                  : () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            s.t(
-                              'Demo mode: no class was booked.',
-                              'ഡെമോ മോഡ്: ക്ലാസ് ബുക്ക് ചെയ്തിട്ടില്ല.',
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-              child: Text(
-                _slot == null
-                    ? s.t('Choose a slot', 'സമയം തിരഞ്ഞെടുക്കുക')
-                    : s.t('Book ${_slots[_slot!]}', '${_slots[_slot!]} ബുക്ക് ചെയ്യുക'),
-              ),
-            ),
-          ],
+    final s = ref.watch(appStringsProvider);
+    return AsyncStateView(
+      loading: _loading,
+      error: _error,
+      onRetry: _load,
+      isEmpty: _items.isEmpty,
+      emptyTitle: s.t('No live classes scheduled', 'ലൈവ് ക്ലാസുകൾ ഇപ്പോൾ ഇല്ല'),
+      emptyMessage: s.t(
+        'New group classes and webinars appear here. You can also book a teacher for a 1:1 class.',
+        'പുതിയ ഗ്രൂപ്പ് ക്ലാസുകളും വെബിനാറുകളും ഇവിടെ കാണാം. ഒരു അധ്യാപകനെ 1:1 ക്ലാസിനും ബുക്ക് ചെയ്യാം.',
+      ),
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          itemCount: _items.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, i) {
+            final c = _items[i];
+            final seats = c['seatsLeft'] as int? ?? 0;
+            final mine = c['myBooking'] as Map?;
+            return SessionCard(
+              session: c,
+              onTap: () async {
+                await context.push('/classes/live/${c['id']}');
+                _load();
+              },
+              footer: mine != null
+                  ? (mine['status'] == 'CONFIRMED'
+                        ? s.t("You're enrolled", 'നിങ്ങൾ ചേർന്നു')
+                        : s.t('Payment pending', 'പണമടയ്ക്കാനുണ്ട്'))
+                  : '${rupees(c['priceInPaise'] as num? ?? 0)} · ${seats == 0 ? s.t('Full', 'സീറ്റില്ല') : s.t('$seats seats left', '$seats സീറ്റ് ബാക്കി')}',
+            );
+          },
         ),
       ),
     );
   }
+}
 
-  static const _label = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w800,
-    color: VmColors.navy,
-  );
+class _TeachersTab extends ConsumerStatefulWidget {
+  const _TeachersTab();
 
-  Widget _slotButton(AppStrings s, int i, String label) {
-    final taken = _taken(i);
-    final picked = _slot == i;
-    return Material(
-      color: picked
-          ? VmColors.marigold
-          : (taken ? VmColors.sand : VmColors.white),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: picked ? VmColors.navy : VmColors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: taken ? null : () => setState(() => _slot = i),
-        child: Container(
-          width: 104,
-          height: 48,
-          alignment: Alignment.center,
-          child: Text(
-            taken ? s.t('$label\nbooked', '$label\nബുക്ക്ഡ്') : label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: taken ? 11 : 14,
-              fontWeight: FontWeight.w700,
-              color: taken ? VmColors.muted : VmColors.navy,
+  @override
+  ConsumerState<_TeachersTab> createState() => _TeachersTabState();
+}
+
+class _TeachersTabState extends ConsumerState<_TeachersTab> {
+  static const _languages = ['Malayalam', 'English', 'Hindi', 'Tamil'];
+  final _search = TextEditingController();
+  Timer? _debounce;
+  String? _language;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final items = await ref
+          .read(liveApiProvider)
+          .teachers(search: _search.text.trim(), language: _language);
+      if (mounted) setState(() => _items = items);
+    } catch (e) {
+      if (mounted) setState(() => _error = apiMessage(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          child: TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: s.t(
+                'Subject, class or teacher',
+                'വിഷയം, ക്ലാസ് അല്ലെങ്കിൽ അധ്യാപകൻ',
+              ),
+            ),
+            onChanged: (_) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 400), _load);
+            },
+            onSubmitted: (_) => _load(),
+          ),
+        ),
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            children: [
+              for (final lang in [null, ..._languages])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(lang ?? s.t('Any language', 'ഏത് ഭാഷയും')),
+                    selected: _language == lang,
+                    onSelected: (_) {
+                      setState(() => _language = lang);
+                      _load();
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: AsyncStateView(
+            loading: _loading,
+            error: _error,
+            onRetry: _load,
+            isEmpty: _items.isEmpty,
+            emptyTitle: s.t('No teachers found', 'അധ്യാപകരെ കണ്ടെത്തിയില്ല'),
+            emptyMessage: s.t(
+              'Try another subject or language.',
+              'മറ്റൊരു വിഷയമോ ഭാഷയോ നോക്കൂ.',
+            ),
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                itemCount: _items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) => TeacherCard(
+                  teacher: _items[i],
+                  t: s.t,
+                  onTap: () =>
+                      context.push('/classes/teacher/${_items[i]['id']}'),
+                ),
+              ),
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _MyClassesTab extends ConsumerStatefulWidget {
+  const _MyClassesTab();
+
+  @override
+  ConsumerState<_MyClassesTab> createState() => _MyClassesTabState();
+}
+
+class _MyClassesTabState extends ConsumerState<_MyClassesTab> {
+  int _scope = 0;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final items = await ref
+          .read(liveApiProvider)
+          .myBookings(_scope == 0 ? 'upcoming' : 'past');
+      if (mounted) setState(() => _items = items);
+    } catch (e) {
+      if (mounted) setState(() => _error = apiMessage(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: SegmentedButton<int>(
+            segments: [
+              ButtonSegment(
+                value: 0,
+                label: Text(s.t('Upcoming', 'വരാനിരിക്കുന്നവ')),
+              ),
+              ButtonSegment(value: 1, label: Text(s.t('Past', 'കഴിഞ്ഞവ'))),
+            ],
+            selected: {_scope},
+            onSelectionChanged: (v) {
+              setState(() {
+                _scope = v.first;
+                _loading = true;
+              });
+              _load();
+            },
+          ),
+        ),
+        Expanded(
+          child: AsyncStateView(
+            loading: _loading,
+            error: _error,
+            onRetry: _load,
+            isEmpty: _items.isEmpty,
+            emptyTitle: _scope == 0
+                ? s.t('No classes booked', 'ക്ലാസുകൾ ബുക്ക് ചെയ്തിട്ടില്ല')
+                : s.t('No past classes', 'കഴിഞ്ഞ ക്ലാസുകൾ ഇല്ല'),
+            emptyMessage: s.t(
+              'Book a teacher or join a live class to see it here.',
+              'ഒരു അധ്യാപകനെ ബുക്ക് ചെയ്യൂ അല്ലെങ്കിൽ ലൈവ് ക്ലാസിൽ ചേരൂ.',
+            ),
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                itemCount: _items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, i) {
+                  final b = _items[i];
+                  return SessionCard(
+                    session: Map<String, dynamic>.from(b['session'] as Map),
+                    trailing: StatusPill.forBooking(b['status'] as String, s.t),
+                    onTap: () async {
+                      await context.push('/classes/booking/${b['id']}');
+                      _load();
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Small helper used by detail screens for a labelled row.
+class InfoLine extends StatelessWidget {
+  const InfoLine(this.icon, this.text, {super.key});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: VmColors.teal),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: VmColors.inkSoft)),
+          ),
+        ],
       ),
     );
   }

@@ -101,7 +101,9 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 Row(
                   children: [
                     VmIconTile(
-                      label: name.isEmpty ? '' : name.characters.first.toUpperCase(),
+                      label: name.isEmpty
+                          ? ''
+                          : name.characters.first.toUpperCase(),
                       size: 60,
                       radius: 20,
                       color: VmColors.navy,
@@ -113,10 +115,9 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                         name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontSize: 21),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.headlineSmall?.copyWith(fontSize: 21),
                       ),
                     ),
                   ],
@@ -217,18 +218,19 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/mock'),
                 ),
                 _Link(
+                  Icons.co_present_outlined,
+                  s.t('Teach on Vidhyamithru', 'വിദ്യാമിത്രുവിൽ പഠിപ്പിക്കുക'),
+                  () => context.push('/teach'),
+                ),
+                _Link(
                   Icons.settings_outlined,
                   s.t('Settings', 'ക്രമീകരണങ്ങൾ'),
                   () => context.push('/settings'),
                 ),
-                _Link(
-                  Icons.logout,
-                  s.t('Sign out', 'സൈൻ ഔട്ട്'),
-                  () async {
-                    await ref.read(sessionProvider.notifier).signOut();
-                    if (context.mounted) context.go('/login');
-                  },
-                ),
+                _Link(Icons.logout, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
+                  await ref.read(sessionProvider.notifier).signOut();
+                  if (context.mounted) context.go('/login');
+                }),
               ],
             ),
           ),

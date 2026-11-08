@@ -293,6 +293,7 @@ enum AttendanceMark {
 enum PaymentPurpose {
   SUBSCRIPTION
   INSTITUTE_FEE
+  LIVE_CLASS
 }
 
 enum FeeAssignmentStatus {
@@ -345,6 +346,7 @@ enum NotificationKind {
   RESULT
   ATTENDANCE
   SYSTEM
+  LIVE_CLASS
 }
 
 // ─── Identity & RBAC ─────────────────────────────────────────────────────────
@@ -410,6 +412,12 @@ model User {
   ticketsAssigned             SupportTicket[]          @relation("TicketAssignee")
   ticketComments              SupportTicketComment[]
   couponRedemptions           CouponRedemption[]
+
+  teacherProfile     TeacherProfile?
+  hostedLiveSessions LiveSession[]    @relation("LiveSessionHost")
+  liveBookings       LiveBooking[]
+  liveAttendance     LiveAttendance[]
+  teacherReviews     TeacherReview[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -589,23 +597,23 @@ model ExamCategory {
 }
 
 model Exam {
-  id          String        @id @default(uuid()) @db.Uuid
-  categoryId  String?       @map("category_id") @db.Uuid
+  id          String          @id @default(uuid()) @db.Uuid
+  categoryId  String?         @map("category_id") @db.Uuid
   level       EducationLevel?
-  slug        String        @unique
-  code        String        @unique
+  slug        String          @unique
+  code        String          @unique
   name        Json
   description Json?
-  localeCodes String[]      @default(["en", "ml"]) @map("locale_codes")
-  status      ContentStatus @default(DRAFT)
-  isPremium   Boolean       @default(false) @map("is_premium")
-  sortOrder   Int           @default(0) @map("sort_order")
+  localeCodes String[]        @default(["en", "ml"]) @map("locale_codes")
+  status      ContentStatus   @default(DRAFT)
+  isPremium   Boolean         @default(false) @map("is_premium")
+  sortOrder   Int             @default(0) @map("sort_order")
   metadata    Json?
-  publishedAt DateTime?     @map("published_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
-  deletedAt   DateTime?     @map("deleted_at")
-  deletedBy   String?       @map("deleted_by") @db.Uuid
+  publishedAt DateTime?       @map("published_at")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  deletedAt   DateTime?       @map("deleted_at")
+  deletedBy   String?         @map("deleted_by") @db.Uuid
 
   category       ExamCategory?      @relation(fields: [categoryId], references: [id])
   subjects       Subject[]
@@ -1185,6 +1193,7 @@ model Payment {
   receipts         FeeReceipt[]
   refunds          FeeRefund[]
   couponRedemption CouponRedemption?
+  liveBooking      LiveBooking?
 
   @@index([userId, status])
   @@index([providerOrderId])
@@ -2269,4 +2278,225 @@ model LeadActivity {
 
   @@index([leadId, createdAt])
   @@map("lead_activities")
+}
+
+// ─── Online classes & teacher marketplace (FR-LIV, FR-TCH) ──────────────────
+// Times are stored in UTC. Availability is minutes from midnight in the
+// teacher's time zone (Asia/Kolkata for now).
+
+enum TeacherStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum LiveSessionKind {
+  ONE_TO_ONE
+  GROUP
+  WEBINAR
+}
+
+enum LiveSessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum LiveBookingStatus {
+  HOLD
+  CONFIRMED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+  EXPIRED
+}
+
+enum RefundStatus {
+  NONE
+  PENDING
+  PROCESSED
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+model TeacherProfile {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @unique @map("user_id") @db.Uuid
+  headline          String
+  bio               String
+  qualifications    Json             @default("[]")
+  experienceYears   Int              @default(0) @map("experience_years")
+  subjects          String[]         @default([])
+  levels            EducationLevel[] @default([])
+  languages         String[]         @default([])
+  status            TeacherStatus    @default(PENDING)
+  statusReason      String?          @map("status_reason")
+  reviewedAt        DateTime?        @map("reviewed_at")
+  reviewedByUserId  String?          @map("reviewed_by_user_id") @db.Uuid
+  timezone          String           @default("Asia/Kolkata")
+  bufferMinutes     Int              @default(10) @map("buffer_minutes")
+  maxSessionsPerDay Int              @default(6) @map("max_sessions_per_day")
+  ratingAvg         Float            @default(0) @map("rating_avg")
+  ratingCount       Int              @default(0) @map("rating_count")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availability TeacherAvailability[]
+  timeOff      TeacherTimeOff[]
+  offerings    TeacherOffering[]
+  sessions     LiveSession[]
+  reviews      TeacherReview[]
+
+  @@index([status, ratingAvg])
+  @@map("teacher_profiles")
+}
+
+model TeacherAvailability {
+  id          String @id @default(uuid()) @db.Uuid
+  teacherId   String @map("teacher_id") @db.Uuid
+  weekday     Int
+  startMinute Int    @map("start_minute")
+  endMinute   Int    @map("end_minute")
+
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId, weekday])
+  @@map("teacher_availability")
+}
+
+model TeacherTimeOff {
+  id        String   @id @default(uuid()) @db.Uuid
+  teacherId String   @map("teacher_id") @db.Uuid
+  date      DateTime @db.Date
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, date])
+  @@map("teacher_time_off")
+}
+
+model TeacherOffering {
+  id              String   @id @default(uuid()) @db.Uuid
+  teacherId       String   @map("teacher_id") @db.Uuid
+  title           String
+  subject         String?
+  durationMinutes Int      @map("duration_minutes")
+  priceInPaise    Int      @map("price_in_paise")
+  isTrial         Boolean  @default(false) @map("is_trial")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  teacher  TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  bookings LiveBooking[]
+
+  @@index([teacherId, isActive])
+  @@map("teacher_offerings")
+}
+
+model LiveSession {
+  id              String            @id @default(uuid()) @db.Uuid
+  kind            LiveSessionKind
+  title           String
+  description     String?
+  hostUserId      String            @map("host_user_id") @db.Uuid
+  teacherId       String?           @map("teacher_id") @db.Uuid
+  examId          String?           @map("exam_id") @db.Uuid
+  subject         String?
+  startsAt        DateTime          @map("starts_at")
+  endsAt          DateTime          @map("ends_at")
+  capacity        Int               @default(1)
+  priceInPaise    Int               @default(0) @map("price_in_paise")
+  status          LiveSessionStatus @default(SCHEDULED)
+  roomId          String            @unique @map("room_id")
+  createdByUserId String?           @map("created_by_user_id") @db.Uuid
+  cancelReason    String?           @map("cancel_reason")
+  cancelledAt     DateTime?         @map("cancelled_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  host       User             @relation("LiveSessionHost", fields: [hostUserId], references: [id], onDelete: Cascade)
+  teacher    TeacherProfile?  @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  bookings   LiveBooking[]
+  attendance LiveAttendance[]
+  reviews    TeacherReview[]
+
+  @@index([status, startsAt])
+  @@index([hostUserId, startsAt])
+  @@index([kind, status, startsAt])
+  @@map("live_sessions")
+}
+
+model LiveBooking {
+  id              String            @id @default(uuid()) @db.Uuid
+  sessionId       String            @map("session_id") @db.Uuid
+  studentUserId   String            @map("student_user_id") @db.Uuid
+  offeringId      String?           @map("offering_id") @db.Uuid
+  status          LiveBookingStatus
+  priceInPaise    Int               @map("price_in_paise")
+  holdExpiresAt   DateTime?         @map("hold_expires_at")
+  paymentId       String?           @unique @map("payment_id") @db.Uuid
+  refundInPaise   Int               @default(0) @map("refund_in_paise")
+  refundStatus    RefundStatus      @default(NONE) @map("refund_status")
+  refundReference String?           @map("refund_reference")
+  cancelReason    String?           @map("cancel_reason")
+  cancelledAt     DateTime?         @map("cancelled_at")
+  cancelledById   String?           @map("cancelled_by_id") @db.Uuid
+  remindedAt      DateTime?         @map("reminded_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  session  LiveSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student  User             @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  offering TeacherOffering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  payment  Payment?         @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, studentUserId])
+  @@index([studentUserId, status])
+  @@index([status, holdExpiresAt])
+  @@index([refundStatus])
+  @@map("live_bookings")
+}
+
+model LiveAttendance {
+  id            String   @id @default(uuid()) @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  firstJoinedAt DateTime @default(now()) @map("first_joined_at")
+  lastJoinedAt  DateTime @default(now()) @map("last_joined_at")
+  joinCount     Int      @default(1) @map("join_count")
+
+  session LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@map("live_attendance")
+}
+
+model TeacherReview {
+  id            String       @id @default(uuid()) @db.Uuid
+  teacherId     String       @map("teacher_id") @db.Uuid
+  sessionId     String       @map("session_id") @db.Uuid
+  studentUserId String       @map("student_user_id") @db.Uuid
+  rating        Int
+  comment       String?
+  status        ReviewStatus @default(VISIBLE)
+  teacherReply  String?      @map("teacher_reply")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  teacher TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  session LiveSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student User           @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentUserId])
+  @@index([teacherId, status, createdAt])
+  @@map("teacher_reviews")
 }

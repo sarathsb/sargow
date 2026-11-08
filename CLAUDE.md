@@ -41,7 +41,7 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 47 suites / 217 tests green
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 51 suites / 236 tests green
 npm run verify               # test:api + build:api + build:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
 cd apps/mobile && flutter analyze && flutter test
@@ -53,6 +53,7 @@ Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `D
 - Global prefix `api/v1`. Global guards: Throttler + JwtAuthGuard (everything needs auth unless `@Public()`).
 - Responses are wrapped by `ResponseInterceptor`: `{ success, data, requestId }`; errors go through `AllExceptionsFilter`.
 - Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
+- Online classes and teacher booking: `modules/live-classes` (rules in `live-rules.ts`, overlap blocked by a DB exclusion constraint); see `docs/live-classes.md`.
 - Super admin cross-institute reads live in `modules/admin/admin-institutes.*` (`/admin/institutes/*`, permission `organization.read`); the panel's All institutes page is `features/platform`, and one-institute pages sit behind `InstituteRoute`.
 - Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.

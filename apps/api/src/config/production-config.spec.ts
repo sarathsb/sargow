@@ -61,6 +61,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_ID: 'rzp_live_x',
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
     });
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/REDIS_URL/);
   });
@@ -84,6 +85,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_ID: 'rzp_test_x',
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
       REDIS_URL: 'redis://localhost:6379',
       STORAGE_DRIVER: 's3',
     });

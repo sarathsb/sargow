@@ -30,6 +30,8 @@ const modules = [
   { to: '/content/questions', title: 'Question bank', blurb: 'Quizzes, PYQs, mock tests' },
   { to: '/content/feed', title: 'News, CA & GK', blurb: 'Daily reading for learners' },
   { to: '/content/blogs', title: 'Blogs', blurb: 'Articles, likes, comments' },
+  { to: '/live/classes', title: 'Online classes', blurb: 'Live classes, 1:1 bookings, refunds' },
+  { to: '/live/teachers', title: 'Teachers', blurb: 'Verify tutors before students book' },
   { to: '/leaderboard', title: 'Leaderboard', blurb: 'Streaks and ranks' },
   { to: '/analytics', title: 'Learner analytics', blurb: 'Attempts & quality signals' },
   { to: '/users', title: 'Learners & users', blurb: 'Accounts & suspensions' },

@@ -34,7 +34,7 @@ Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of 
 | Home, Practice, quiz player, mock tests, leaderboard, Me, blogs | Live API | Sample data |
 | Classes, chapters, notes, materials | Live API (empty until content is published) | Sample data |
 | Previous-year questions, news, current affairs, GK, blog likes and comments | Live API (empty until published) | Sample data |
-| Online classes and teacher booking (FR-LIV, FR-TCH) | "Coming soon" | Sample data; nothing is booked |
+| Online classes and teacher booking (FR-LIV, FR-TCH) | Live API (see `live-classes.md`); paid sessions use a test payment on dev servers | Sample data; nothing is booked |
 | Mithru AI (FR-AI) | "Coming soon" | Canned replies |
 
 Never fall back to sample data when an API call fails.

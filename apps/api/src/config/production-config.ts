@@ -61,6 +61,11 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
         'Production requires RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET',
       );
     }
+    if (!config.get('LIVE_VIDEO_BASE_URL')) {
+      throw new Error(
+        'Production requires LIVE_VIDEO_BASE_URL (your self-hosted Jitsi server for online classes)',
+      );
+    }
     if (!config.get('RAZORPAY_WEBHOOK_SECRET')) {
       throw new Error('Production requires RAZORPAY_WEBHOOK_SECRET');
     }

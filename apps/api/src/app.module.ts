@@ -13,6 +13,7 @@ import { ExamsModule } from './modules/exams/exams.module';
 import { FeatureFlagsModule } from './modules/feature-flags/feature-flags.module';
 import { FeedModule } from './modules/feed/feed.module';
 import { LeadsModule } from './modules/leads/leads.module';
+import { LiveClassesModule } from './modules/live-classes/live-classes.module';
 import { GrowthModule } from './modules/growth/growth.module';
 import { HealthController } from './modules/health/health.controller';
 import { HomeModule } from './modules/home/home.module';
@@ -66,6 +67,7 @@ import { PrismaModule } from './prisma/prisma.module';
     InstituteExamsModule,
     AttendanceModule,
     PaymentsModule,
+    LiveClassesModule,
     FeesModule,
     NotificationsModule,
     ReportsModule,

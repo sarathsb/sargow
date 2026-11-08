@@ -18,6 +18,10 @@ import '../../features/institute/presentation/parent_portal_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
 import '../../features/learn/presentation/learn_screens.dart';
+import '../../features/live/presentation/booking_screen.dart';
+import '../../features/live/presentation/live_class_screen.dart';
+import '../../features/live/presentation/teacher_profile_screen.dart';
+import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
@@ -85,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/feed', builder: (context, state) => const FeedScreen()),
       GoRoute(path: '/ai', builder: (context, state) => const AiScreen()),
       GoRoute(
+        path: '/teach',
+        builder: (context, state) => const TeacherStudioScreen(),
+      ),
+      GoRoute(
         path: '/mock',
         builder: (context, state) => const MockTestsScreen(),
       ),
@@ -103,7 +111,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
       ),
-      GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const SearchScreen(),
+      ),
       GoRoute(
         path: '/premium',
         builder: (context, state) => const PremiumScreen(),
@@ -114,9 +125,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/materials/:id',
-        builder: (context, state) => MaterialDetailScreen(
-          materialId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            MaterialDetailScreen(materialId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/mock-test/:mockId',
@@ -127,21 +137,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: 'play',
-            builder: (context, state) => QuizPlayerScreen(
-              quizId: state.pathParameters['mockId']!,
-            ),
+            builder: (context, state) =>
+                QuizPlayerScreen(quizId: state.pathParameters['mockId']!),
           ),
           GoRoute(
             path: 'result',
-            builder: (context, state) => QuizResultScreen(
-              quizId: state.pathParameters['mockId']!,
-            ),
+            builder: (context, state) =>
+                QuizResultScreen(quizId: state.pathParameters['mockId']!),
           ),
           GoRoute(
             path: 'review',
-            builder: (context, state) => QuizReviewScreen(
-              quizId: state.pathParameters['mockId']!,
-            ),
+            builder: (context, state) =>
+                QuizReviewScreen(quizId: state.pathParameters['mockId']!),
           ),
         ],
       ),
@@ -221,6 +228,23 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/classes',
                 builder: (context, state) => const ClassesScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'live/:id',
+                    builder: (context, state) =>
+                        LiveClassScreen(id: state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'teacher/:id',
+                    builder: (context, state) =>
+                        TeacherProfileScreen(id: state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'booking/:id',
+                    builder: (context, state) =>
+                        BookingScreen(id: state.pathParameters['id']!),
+                  ),
+                ],
               ),
             ],
           ),

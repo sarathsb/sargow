@@ -47,6 +47,8 @@ import { ClassesExamsPage } from './features/content/pages/ClassesExamsPage';
 import { CommentsPage } from './features/content/pages/CommentsPage';
 import { FeedDeskPage } from './features/content/pages/FeedDeskPage';
 import { LeadsPage } from './features/leads/pages/LeadsPage';
+import { LiveClassesPage } from './features/live/pages/LiveClassesPage';
+import { TeachersPage } from './features/live/pages/TeachersPage';
 import { InstituteRoute } from './features/platform/InstituteRoute';
 import { AllInstitutesPage } from './features/platform/pages/AllInstitutesPage';
 import { InstitutePage } from './features/organizations/pages/InstitutePage';
@@ -82,6 +84,13 @@ const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
       ['/content/feed', 'News, CA & GK'],
       ['/content/blogs', 'Blogs'],
       ['/content/comments', 'Comments'],
+    ],
+  },
+  {
+    label: 'Online classes',
+    items: [
+      ['/live/classes', 'Classes & bookings'],
+      ['/live/teachers', 'Teachers'],
     ],
   },
   {
@@ -428,6 +437,8 @@ export default function App() {
         <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
         <Route path="content/feed" element={<FeedDeskPage />} />
         <Route path="content/comments" element={<CommentsPage />} />
+        <Route path="live/classes" element={<LiveClassesPage />} />
+        <Route path="live/teachers" element={<TeachersPage />} />
         <Route path="content/blogs" element={<BlogsPage />} />
         <Route path="content/materials" element={<MaterialsPage />} />
         <Route path="users" element={<UsersPage />} />

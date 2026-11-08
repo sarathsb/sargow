@@ -32,6 +32,8 @@ const PERMISSIONS = [
   'featureFlag.manage',
   'banner.manage',
   'review.moderate',
+  'teacher.verify',
+  'live.manage',
   'organization.create',
   'organization.read',
   'organization.update',

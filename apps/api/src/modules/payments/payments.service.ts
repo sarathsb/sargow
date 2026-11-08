@@ -15,6 +15,7 @@ import {
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { RazorpayClient } from './razorpay.client';
+import { confirmLiveBookingPaymentTx } from '../live-classes/live-support';
 
 @Injectable()
 export class PaymentsService {
@@ -610,6 +611,10 @@ export class PaymentsService {
         updated.feeInstallmentId
       ) {
         await this.applySuccessfulFeePaymentTx(tx, updated.id);
+      }
+
+      if (updated.purpose === PaymentPurpose.LIVE_CLASS) {
+        await confirmLiveBookingPaymentTx(tx, updated.id);
       }
 
       if (
