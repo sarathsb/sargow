@@ -1,4 +1,5 @@
 import { PrismaClient, RoleCode } from '@prisma/client';
+import { seedKeralaPscContent } from './seed-content';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -424,6 +425,10 @@ async function main() {
       },
     },
   });
+
+  const pscContent = await seedKeralaPscContent(prisma, category.id, admin.id);
+  // eslint-disable-next-line no-console
+  console.log(`Kerala PSC content: ${pscContent.notes} notes, ${pscContent.questions} new questions`);
 
   const demoOrg = await prisma.organization.upsert({
     where: { code: 'DEMO-INST' },
