@@ -145,9 +145,14 @@ export function QuestionListPage() {
           <h1>Question bank</h1>
           <p>Author, review, and publish PSC · SSC · Banking items with a clear workflow.</p>
         </div>
-        <Link className="btn btn-inline" to="/content/questions/new">
-          New question
-        </Link>
+        <div className="page-actions">
+          <Link className="btn btn-ghost" to="/content/questions/import">
+            Import CSV
+          </Link>
+          <Link className="btn btn-inline" to="/content/questions/new">
+            New question
+          </Link>
+        </div>
       </div>
 
       <div className="panel filters">

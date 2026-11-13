@@ -94,3 +94,22 @@ export function listSubjects(examId: string) {
 export function listTopics(subjectId: string) {
   return api<TaxonomyItem[]>(`/admin/taxonomy/topics?subjectId=${subjectId}`);
 }
+
+export type ImportReport = {
+  total: number;
+  valid: number;
+  created: number;
+  errors: Array<{ row: number; errors: string[] }>;
+};
+
+/** CSV rows (header -> cell). dryRun true checks only; false saves all rows as drafts or none. */
+export function importQuestions(payload: {
+  examId: string;
+  dryRun: boolean;
+  rows: Record<string, string>[];
+}) {
+  return api<ImportReport>('/admin/questions/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}

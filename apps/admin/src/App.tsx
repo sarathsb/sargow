@@ -39,6 +39,7 @@ import {
   UsersPage,
 } from './pages/FeaturePages';
 import { QuestionFormPage } from './features/questions/pages/QuestionFormPage';
+import { QuestionImportPage } from './features/questions/pages/QuestionImportPage';
 import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { QuestionPreviewPage } from './features/questions/pages/QuestionPreviewPage';
 import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPage';
@@ -538,6 +539,7 @@ export default function App() {
         <Route path="marketing" element={<MarketingPage />} />
         <Route path="content/questions" element={<QuestionListPage />} />
         <Route path="content/questions/new" element={<QuestionFormPage />} />
+        <Route path="content/questions/import" element={<QuestionImportPage />} />
         <Route path="content/questions/:id" element={<QuestionPreviewPage />} />
         <Route path="content/questions/:id/edit" element={<QuestionFormPage />} />
         <Route
