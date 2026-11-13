@@ -1,7 +1,7 @@
 {
   "v": 3,
   "createdOnFiles": { "v": 1, "at": "2026-11-04T11:00:00Z" },
-  "title": "Vidhyamithru App & Admin Design",
+  "title": "Sargow App & Admin Design",
   "launch": { "view": "canvas", "page": "overview" },
   "pages": [
     { "id": "overview", "name": "Design language" },

@@ -228,7 +228,7 @@ function Shell() {
       />
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">Vidhyamithru</div>
+          <div className="brand-mark">Sargow</div>
           <div className="brand-sub">Admin panel</div>
         </div>
 

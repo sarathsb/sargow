@@ -92,7 +92,7 @@ export class AdminLiveController {
       id,
       'ADMIN',
       user.id,
-      dto.reason || 'Cancelled by Vidhyamithru',
+      dto.reason || 'Cancelled by Sargow',
     );
   }
 

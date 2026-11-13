@@ -1,4 +1,4 @@
-# Database Architecture & ER Diagrams: Vidhyamithru
+# Database Architecture & ER Diagrams: Sargow
 
 | Field | Value |
 |---|---|
@@ -42,7 +42,7 @@ flowchart LR
 | Localisation | Localised text = `JSONB` `{ "en": "...", "ml": "..." }`; never separate columns per language |
 | Content workflow | `status ContentStatus` (DRAFT/REVIEW/APPROVED/PUBLISHED/ARCHIVED) + `published_at` |
 | Tenancy | Tenant-owned rows carry `organization_id` (NOT NULL) and, where relevant, `branch_id`; every tenant query filters by it; composite indexes start with `organization_id` |
-| Platform vs tenant content | Shared content tables have a **nullable** `organization_id`: NULL = Vidhyamithru platform content; set = private to that institution |
+| Platform vs tenant content | Shared content tables have a **nullable** `organization_id`: NULL = Sargow platform content; set = private to that institution |
 | Money | `amount_paise INT/BIGINT` (integer minor units) + `currency CHAR(3)`; never floats |
 | Ledger | Financial balances are derived from immutable `ledger_entries`, never updated in place |
 | Enums | Postgres enums for stable sets; `TEXT` + check/lookup table for admin-editable sets |
@@ -228,7 +228,7 @@ erDiagram
 | HSS | KER_DHSE | KER-HSE-12-SCI-EN | Plus Two Science |
 | UG | CALICUT_UNIV | CU-BCOM-S4 | B.Com Sem 4 |
 | COMPETITIVE | KPSC | KPSC-LDC | LDC |
-| SKILL | VIDHYAMITHRU | VM-GERMAN-A1 | German A1 |
+| SKILL | SARGOW | VM-GERMAN-A1 | German A1 |
 
 ### 4.3 Content: notes, materials, textbooks, PYQ papers, courses
 ```mermaid

@@ -1,4 +1,4 @@
-package com.vidhyamithru.vidhyamithru_mobile
+package com.sargow.app
 
 import io.flutter.embedding.android.FlutterActivity
 

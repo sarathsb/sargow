@@ -1,4 +1,4 @@
-# Sets up local Windows PostgreSQL for Vidhyamithru (.env credentials).
+# Sets up local Windows PostgreSQL for Sargow (.env credentials).
 # Usage:
 #   $env:PGPASSWORD = 'YOUR_postgres_superuser_password'
 #   powershell -File scripts/setup-local-postgres.ps1

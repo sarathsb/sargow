@@ -1,4 +1,4 @@
-# Vidhyamithru deploy notes (Phase 8)
+# Sargow deploy notes (Phase 8)
 
 ## Local stack
 

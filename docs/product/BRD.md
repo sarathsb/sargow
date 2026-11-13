@@ -1,12 +1,12 @@
 # Business Requirements Document (BRD)
-## Vidhyamithru: "Your Learning Friend, from KG to PG"
+## Sargow: "Your Learning Friend, from KG to PG"
 
 | Field | Value |
 |---|---|
 | Document | Business Requirements Document |
 | Version | 1.0 (Draft for review) |
 | Date | 2026-11-04 |
-| Owner | Founder, Vidhyamithru |
+| Owner | Founder, Sargow |
 | Prepared by | Solution Architecture (Claude) |
 | Related | `SRS.md`, `../architecture/SYSTEM_ARCHITECTURE.md`, `../architecture/DATABASE_ARCHITECTURE.md`, pitch deck |
 | Status | Draft: needs founder sign-off on §12 (open decisions) |
@@ -15,7 +15,7 @@
 
 ## 1. Executive summary
 
-Vidhyamithru is a **single, mobile-first learning super-app** for Kerala first, then India. It brings together:
+Sargow is a **single, mobile-first learning super-app** for Kerala first, then India. It brings together:
 
 1. **Academic learning from KG to PG**: class-wise subjects, notes, study materials, textbook PDFs, previous-year questions (PYQ), quizzes and online teacher classes.
 2. **Competitive exam preparation**: Kerala PSC, SSC, Banking, Railways, UPSC, entrance exams, with coaching programs, mock tests and exam reminders.
@@ -23,7 +23,7 @@ Vidhyamithru is a **single, mobile-first learning super-app** for Kerala first, 
 4. **A live learning marketplace**: verified independent teachers list their qualifications and availability, and students book and attend online classes.
 5. **Daily knowledge**: newspaper digest (world, national, local, education), current affairs, general knowledge, and blogs with comments and likes.
 6. **Engagement and personalisation**: online quizzes with leaderboards, study planner and reports, favourites, reminders, and an AI study assistant.
-7. **Institution CRM** (web-only): coaching centres, tuition centres and schools manage enquiries, admissions, students, batches, attendance, fees and communication, and get Vidhyamithru content for their students.
+7. **Institution CRM** (web-only): coaching centres, tuition centres and schools manage enquiries, admissions, students, batches, attendance, fees and communication, and get Sargow content for their students.
 
 Revenue comes from **student subscriptions**, **marketplace commission on teacher classes**, **course/coaching sales**, and **institution SaaS licences**.
 
@@ -47,7 +47,7 @@ Revenue comes from **student subscriptions**, **marketplace commission on teache
 
 ## 3. Vision, mission, objectives
 
-**Vision:** Every learner in Kerala, and later in India, has a lifelong learning friend ("Vidhyamithru") in their pocket.
+**Vision:** Every learner in Kerala, and later in India, has a lifelong learning friend ("Sargow") in their pocket.
 
 **Mission:** Give quality, affordable, bilingual learning content, live teachers and smart practice to every student, from KG to PG and on to their career exam, and give institutions the tools to run and grow.
 
@@ -121,7 +121,7 @@ Every class has the right subjects for its **board** (Kerala SCERT, CBSE, ICSE; 
 - **Newspaper section**: world, national, Kerala/local (district-wise), and **education news highlights**, each as headline + summary + source link, from licensed sources.
 - **Current affairs**: daily (Malayalam + English), monthly PDF compilation, daily CA quiz.
 - **General knowledge**: categorised GK bank (Kerala, India, World, Science, Sports...) with "fact of the day" and GK quizzes.
-- **Blogs**: articles by the Vidhyamithru team and verified teachers, with **comments, likes**, shares and moderation.
+- **Blogs**: articles by the Sargow team and verified teachers, with **comments, likes**, shares and moderation.
 
 #### M8: Quizzes & leaderboards
 - Daily quiz, topic quizzes, **live quiz contests** (scheduled, everyone starts together), quiz battles (1v1).
@@ -137,7 +137,7 @@ Every class has the right subjects for its **board** (Kerala SCERT, CBSE, ICSE; 
 #### M10: AI assistant ("Mithru AI")
 - Chatbot in Malayalam and English for doubt solving, concept explanations and study tips.
 - **Snap & solve**: photograph a question and get a step-by-step explanation.
-- Answers grounded in Vidhyamithru content (notes, question bank), with cited sources.
+- Answers grounded in Sargow content (notes, question bank), with cited sources.
 - Personalised suggestions ("you are weak in Trigonometry — try this 10-question set").
 - Safety: age-appropriate answers, no completing graded assignments for the student, usage limits by plan.
 
@@ -152,7 +152,7 @@ Every class has the right subjects for its **board** (Kerala SCERT, CBSE, ICSE; 
 - Students, batches, courses, teachers/staff, parents.
 - Attendance, timetable, assignments, exams/results, fees (plans, instalments, online payment, receipts, dues follow-up).
 - Announcements and notifications (app push, SMS/WhatsApp).
-- Content: assign Vidhyamithru content and upload the institution's own private notes.
+- Content: assign Sargow content and upload the institution's own private notes.
 - Reports and dashboards; branch management; role-based staff access.
 - Branding (logo and colours inside the app for their students).
 
@@ -210,7 +210,7 @@ Every class has the right subjects for its **board** (Kerala SCERT, CBSE, ICSE; 
 | **Anitha, 32, independent teacher** | M.Sc. Physics, B.Ed | Get students, schedule, get paid, build a reputation | Mobile + web |
 | **Brilliant Coaching Centre (owner)** | 3 branches, 800 students | Enquiry → admission, fees, attendance, parent communication | **Web only** |
 | **Content author / reviewer** | Teacher-employee or freelancer | Create and review notes/questions | Web (admin) |
-| **Platform admin** | Vidhyamithru operations | Moderation, verification, pricing, analytics | Web (admin) |
+| **Platform admin** | Sargow operations | Moderation, verification, pricing, analytics | Web (admin) |
 
 ---
 
@@ -352,7 +352,7 @@ Razorpay, video provider (LiveKit/100ms/Agora), Firebase Cloud Messaging, SMS/Wh
 ---
 
 ## 12. Open decisions for the founder
-1. Brand: confirm "Vidhyamithru" spelling and the "Mithru AI" assistant name.
+1. Brand: confirm "Sargow" spelling and the "Mithru AI" assistant name.
 2. Boards at launch: Kerala SCERT only, or + CBSE?
 3. Which universities for UG/PG at launch (e.g. Kerala, MG, Calicut, Kannur, KTU)?
 4. Price points for each plan (§7).

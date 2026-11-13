@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidhyamithru_mobile/core/catalog/education_catalog.dart';
-import 'package:vidhyamithru_mobile/core/ui/vm_widgets.dart';
-import 'package:vidhyamithru_mobile/features/leaderboard/presentation/leaderboard_screen.dart';
+import 'package:sargow/core/catalog/education_catalog.dart';
+import 'package:sargow/core/ui/vm_widgets.dart';
+import 'package:sargow/features/leaderboard/presentation/leaderboard_screen.dart';
 
 void main() {
   group('education catalog', () {

@@ -6,7 +6,7 @@ Covers FR-LIV and FR-TCH. Code: `apps/api/src/modules/live-classes`, admin `feat
 
 ```mermaid
 flowchart LR
-  A[Teacher applies<br/>Me → Teach on Vidhyamithru] --> B{Admin review<br/>Online classes → Teachers}
+  A[Teacher applies<br/>Me → Teach on Sargow] --> B{Admin review<br/>Online classes → Teachers}
   B -->|verify| C[Sets weekly hours,<br/>days off, session prices]
   B -->|ask for changes| A
   C --> D[Student finds teacher<br/>Classes → Teachers]
@@ -46,7 +46,7 @@ Group classes (up to 10 seats) and webinars (up to 500) are scheduled by a verif
 
 ## Configuration
 
-- `LIVE_VIDEO_BASE_URL`: Jitsi server for rooms (`<base>/vidhyamithru-<roomId>`). Development falls back to `https://meet.jit.si`; production refuses to boot without it.
+- `LIVE_VIDEO_BASE_URL`: Jitsi server for rooms (`<base>/sargow-<roomId>`). Development falls back to `https://meet.jit.si`; production refuses to boot without it.
 - `LIVE_CRON_ENABLED=false` stops the 5-minute housekeeping job.
 
 ## Not built yet

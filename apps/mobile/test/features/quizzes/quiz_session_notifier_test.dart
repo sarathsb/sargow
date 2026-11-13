@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidhyamithru_mobile/features/quizzes/application/quiz_session_notifier.dart';
-import 'package:vidhyamithru_mobile/features/quizzes/data/quiz_models.dart';
-import 'package:vidhyamithru_mobile/features/quizzes/data/quiz_repository.dart';
+import 'package:sargow/features/quizzes/application/quiz_session_notifier.dart';
+import 'package:sargow/features/quizzes/data/quiz_models.dart';
+import 'package:sargow/features/quizzes/data/quiz_repository.dart';
 
 class _FakeQuizRepository implements QuizRepository {
   QuizStartPayload? startPayload;

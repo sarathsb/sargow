@@ -41,7 +41,8 @@ export function LoginPage() {
           <div className="chip chip-accent" style={{ marginBottom: '1.25rem' }}>
             Institute + exam-prep platform
           </div>
-          <h1>Vidhyamithru</h1>
+          <h1>Sargow</h1>
+          <p style={{ fontWeight: 600, marginBottom: '0.5rem' }}>Learn Today · Lead Tomorrow</p>
           <p>
             Run coaching institutes, publish question banks, and track learner
             progress from one calm control room.
@@ -54,7 +55,7 @@ export function LoginPage() {
         </div>
         {import.meta.env.DEV ? (
         <div className="muted" style={{ color: 'rgba(245,251,248,0.65)' }}>
-          Demo: admin@vidhyamithru.local / Admin@12345
+          Demo: admin@sargow.local / Admin@12345
         </div>
         ) : null}
       </section>

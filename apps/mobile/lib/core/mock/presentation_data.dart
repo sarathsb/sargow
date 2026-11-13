@@ -293,7 +293,7 @@ class PresentationData {
 
   static const profile = {
     'name': 'Demo Learner',
-    'email': 'learner@vidhyamithru.local',
+    'email': 'learner@sargow.local',
     'batch': 'PSC Morning',
     'plan': 'Premium',
     'locale': 'English + Malayalam',

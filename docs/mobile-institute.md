@@ -19,4 +19,4 @@ Bottom-nav **Institute** tab (`/institute`) for student/parent institute workflo
 - `GET /organizations/:orgId/students/me`
 - Fees / attendance / announcements / scheduled-assessments endpoints from Phases 4–7
 
-Login as `student@vidhyamithru.local` / `Student@12345` after seed for demos.
+Login as `student@sargow.local` / `Student@12345` after seed for demos.

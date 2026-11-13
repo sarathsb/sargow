@@ -1,6 +1,6 @@
 # Multi-tenancy
 
-Vidhyamithru uses a **shared PostgreSQL database** with tenant isolation via `organizationId`.
+Sargow uses a **shared PostgreSQL database** with tenant isolation via `organizationId`.
 
 ## Concepts
 

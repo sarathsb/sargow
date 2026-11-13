@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidhyamithru_mobile/features/quizzes/presentation/widgets/quiz_widgets.dart';
+import 'package:sargow/features/quizzes/presentation/widgets/quiz_widgets.dart';
 
 void main() {
   test('formatDuration pads minutes and seconds', () {

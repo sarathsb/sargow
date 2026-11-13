@@ -272,7 +272,7 @@ export function TeachersPage() {
           <section className="panel">
             <p className="muted">
               {tab === 'PENDING'
-                ? 'No applications waiting. Teachers apply from the app under Me → Teach on Vidhyamithru.'
+                ? 'No applications waiting. Teachers apply from the app under Me → Teach on Sargow.'
                 : 'No teachers here.'}
             </p>
           </section>

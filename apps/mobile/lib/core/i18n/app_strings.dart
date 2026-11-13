@@ -11,6 +11,11 @@ class AppStrings {
 
   String t(String en, String mlText) => ml ? mlText : en;
 
+  /// The brand name stays in Latin script in both languages.
+  static const appName = 'Sargow';
+  String get tagline =>
+      t('Learn Today · Lead Tomorrow', 'ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം');
+
   String get timetable => t('Timetable', 'ടൈംടേബിൾ');
   String get timetableTitle => t("This week's classes", 'ഈ ആഴ്ചയുടെ ക്ലാസുകൾ');
   String get timetableBlurb => t(

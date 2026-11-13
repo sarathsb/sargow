@@ -129,7 +129,7 @@ export class LiveVideoService {
       throw new ServiceUnavailableException('Video classes are not configured');
     }
     const base = (configured || 'https://meet.jit.si').replace(/\/+$/, '');
-    return `${base}/vidhyamithru-${roomId}`;
+    return `${base}/sargow-${roomId}`;
   }
 }
 

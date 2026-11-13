@@ -31,7 +31,7 @@ const _languages = [
   'German',
 ];
 
-/// Teach on Vidhyamithru: apply, then manage schedule, hours and prices.
+/// Teach on Sargow: apply, then manage schedule, hours and prices.
 class TeacherStudioScreen extends ConsumerStatefulWidget {
   const TeacherStudioScreen({super.key});
 
@@ -81,7 +81,7 @@ class _TeacherStudioScreenState extends ConsumerState<TeacherStudioScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          s.t('Teach on Vidhyamithru', 'വിദ്യാമിത്രുവിൽ പഠിപ്പിക്കുക'),
+          s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
         ),
       ),
       body: AsyncStateView(

@@ -1,4 +1,4 @@
-<title>Vidhyamithru Feature Flows</title>
+<title>Sargow Feature Flows</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Domine:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap">
@@ -69,8 +69,8 @@ tr:last-child td { border-bottom: 0; }
 <div class="wrap">
   <header>
     <span class="eyebrow">How the app works today</span>
-    <h1>Vidhyamithru feature flows</h1>
-    <p class="lede">Vidhyamithru is a learning app for students. Teachers and the content team feed it from the web admin panel, and the institute CRM is an extra feature for coaching centres. This page walks through each flow as it works in the code right now, with an example.</p>
+    <h1>Sargow feature flows</h1>
+    <p class="lede">Sargow is a learning app for students. Teachers and the content team feed it from the web admin panel, and the institute CRM is an extra feature for coaching centres. This page walks through each flow as it works in the code right now, with an example.</p>
   </header>
 
   <nav class="toc" aria-label="Flows">
@@ -94,7 +94,7 @@ tr:last-child td { border-bottom: 0; }
     </div>
     <div class="diagram"><pre class="mermaid">
 flowchart LR
-  CT["Content team<br/>(admin panel)"] -->|publish classes, notes, quizzes| API[("Vidhyamithru API<br/>+ database")]
+  CT["Content team<br/>(admin panel)"] -->|publish classes, notes, quizzes| API[("Sargow API<br/>+ database")]
   API -->|published content| APP["Student app<br/>Home · Learn · Practice · Classes · Me"]
   APP -->|quiz answers, likes, comments| API
   API -->|scores, XP, streaks, ranks| APP

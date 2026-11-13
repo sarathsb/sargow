@@ -1,4 +1,4 @@
-# Vidhyamithru — Architecture Review, Feature Inventory & Roadmap
+# Sargow — Architecture Review, Feature Inventory & Roadmap
 
 > **Update (2026-11-03):** the product direction is now a single unified app (school + exams + institute CRM). The phased plan in §5 is replaced by `docs/UNIFIED_APP_PLAN.md`. The findings in §2–§3 still apply.
 
@@ -115,7 +115,7 @@ RBAC with permissions (platform + tenant), audit log, feature flags, analytics e
 |---|---|---|---|
 | C1 | **No git history.** All files are untracked. | One bad AI edit or disk failure loses everything, and you can't review what changed. | Rename the branch to `main`, make an initial commit, push to a private GitHub repo. |
 | C2 | **Android main manifest has no `INTERNET` permission.** | Release APK/AAB builds **can't reach the API**. Debug builds work because the debug manifest adds it, which hides the bug. | Add `<uses-permission android:name="android.permission.INTERNET"/>` to `android/app/src/main/AndroidManifest.xml`. |
-| C3 | **Release build signs with debug keys** and `applicationId` is `com.vidhyamithru.vidhyamithru_mobile`. | Play Store will reject it, and the package id is permanent once published. | Choose your final id now (e.g. `com.vidhyamithru.app`), add a keystore with `key.properties` (gitignored), set the app label to "Vidhyamithru". |
+| C3 | **Release build signs with debug keys** and `applicationId` is `com.sargow.app`. | Play Store will reject it, and the package id is permanent once published. | Choose your final id now (e.g. `com.sargow.app`), add a keystore with `key.properties` (gitignored), set the app label to "Sargow". |
 | C4 | ~~`gradle-wrapper.jar`, `gradlew`, `gradlew.bat` are gitignored.~~ | **Correction (2026-11-07): not a problem.** This is Flutter's standard template; the tool regenerates these files. | None needed. |
 | C5 | **Content is nearly empty** (1 exam / 1 subject / 1 topic in the seed). | The product's value *is* the questions. No content, no users. | See Phase 1 of the roadmap: content pipeline and bulk import. |
 

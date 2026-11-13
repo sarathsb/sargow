@@ -1,4 +1,4 @@
--- Creates the Vidhyamithru app role + database for local PostgreSQL.
+-- Creates the Sargow app role + database for local PostgreSQL.
 -- Safe to re-run.
 
 DO $$

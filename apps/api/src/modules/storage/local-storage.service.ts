@@ -20,7 +20,7 @@ export class LocalStorageService implements ObjectStorage {
       this.config.get<string>('STORAGE_LOCAL_ROOT') ??
       join(process.cwd(), 'storage');
     this.bucket =
-      this.config.get<string>('STORAGE_BUCKET') ?? 'vidhyamithru-dev';
+      this.config.get<string>('STORAGE_BUCKET') ?? 'sargow-dev';
     this.publicBase =
       this.config.get<string>('STORAGE_PUBLIC_BASE_URL') ??
       `http://localhost:${this.config.get('PORT') ?? 3000}/api/v1/storage/files`;

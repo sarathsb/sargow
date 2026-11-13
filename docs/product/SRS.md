@@ -1,5 +1,5 @@
 # Software Requirements Specification (SRS)
-## Vidhyamithru Learning Platform
+## Sargow Learning Platform
 
 | Field | Value |
 |---|---|
@@ -13,7 +13,7 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-This SRS defines the functional and non-functional requirements of the Vidhyamithru platform: the learner/parent/teacher **mobile app**, the **institution CRM web portal**, the **platform admin web console**, the **public website**, and the **backend services**. It is the reference for design, development, testing and acceptance.
+This SRS defines the functional and non-functional requirements of the Sargow platform: the learner/parent/teacher **mobile app**, the **institution CRM web portal**, the **platform admin web console**, the **public website**, and the **backend services**. It is the reference for design, development, testing and acceptance.
 
 ### 1.2 Scope
 See BRD §4. The software delivers academic learning (KG–PG), competitive exam prep, skill/language courses, live classes, a teacher marketplace, a knowledge feed (news, current affairs, GK, blogs), quizzes and leaderboards, personal learning tools, an AI assistant, subscriptions, and an institution CRM.
@@ -45,9 +45,9 @@ This extends the existing monorepo (NestJS API + PostgreSQL, React admin, Flutte
 ### 2.2 Client applications
 | App | Users | Platform |
 |---|---|---|
-| **Vidhyamithru mobile app** | Students, parents, independent teachers, staff teachers, aspirants | Android (v1), iOS (v1.5), Flutter |
+| **Sargow mobile app** | Students, parents, independent teachers, staff teachers, aspirants | Android (v1), iOS (v1.5), Flutter |
 | **Institution CRM portal** | Org owners, admins, counsellors, accountants, staff teachers (web view) | Web (React), **institution admin roles are web-only** |
-| **Platform admin console** | Vidhyamithru admins, content authors/reviewers, moderators, support | Web (React) |
+| **Platform admin console** | Sargow admins, content authors/reviewers, moderators, support | Web (React) |
 | **Teacher web studio** (optional) | Independent teachers: calendar, earnings, course builder | Web (React), same codebase as the portal |
 | **Public website** | Anonymous visitors (SEO) | Web (Next.js, SSR) |
 
@@ -166,7 +166,7 @@ Notation: **FR-<MODULE>-<NN>**. Priority: **M** = Must (MVP), **S** = Should, **
 | FR-CRS-03 | Speaking practice: record audio, play back, compare with a model; AI pronunciation score (phase 3). | S / C |
 | FR-CRS-04 | Vocabulary flashcards with spaced repetition. | S |
 | FR-CRS-05 | Completion certificate (PDF, unique verification URL/QR). | S |
-| FR-CRS-06 | Courses can be authored by Vidhyamithru or by verified teachers (revenue share). | C |
+| FR-CRS-06 | Courses can be authored by Sargow or by verified teachers (revenue share). | C |
 
 ### 3.8 Online classes (LIV)
 | ID | Requirement | Pri |
@@ -223,7 +223,7 @@ Notation: **FR-<MODULE>-<NN>**. Priority: **M** = Must (MVP), **S** = Should, **
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-AI-01 | Chat in Malayalam/English with conversation history. | S |
-| FR-AI-02 | Retrieval-augmented answers grounded in Vidhyamithru content (notes, questions, CA), citing the sources used. | S |
+| FR-AI-02 | Retrieval-augmented answers grounded in Sargow content (notes, questions, CA), citing the sources used. | S |
 | FR-AI-03 | **Snap & solve**: image input → recognise the question → explanation. | S |
 | FR-AI-04 | Context actions: "Explain this", "Give me 5 practice questions", "Summarise this chapter", "Make a study plan". | S |
 | FR-AI-05 | Guardrails: age-appropriate system policy, refuse off-topic/unsafe requests, no full solutions to active graded assignments/contests, PII redaction in logs. | M (when AI ships) |

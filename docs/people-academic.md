@@ -44,8 +44,8 @@ All require `Authorization` + `X-Organization-Id`, and path `:orgId` must match 
 ## Seed (DEMO-INST)
 
 - Course `PSC-DEG`, batch `PSC-MORN`
-- Teacher `teacher@vidhyamithru.local` / `Teacher@12345`
-- Student `student@vidhyamithru.local` / `Student@12345`
+- Teacher `teacher@sargow.local` / `Teacher@12345`
+- Student `student@sargow.local` / `Student@12345`
 
 ## Migration
 

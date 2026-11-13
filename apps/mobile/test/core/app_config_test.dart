@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidhyamithru_mobile/core/config/app_config.dart';
+import 'package:sargow/core/config/app_config.dart';
 
 void main() {
   test('release builds hide demo mode unless explicitly allowed', () {

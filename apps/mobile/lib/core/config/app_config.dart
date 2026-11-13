@@ -20,7 +20,7 @@ class AppConfig {
   /// Optional app link / deep-link scheme for production builds.
   static const deepLinkScheme = String.fromEnvironment(
     'DEEP_LINK_SCHEME',
-    defaultValue: 'vidhyamithru',
+    defaultValue: 'sargow',
   );
 
   /// Local emulator default (debug only). Not used in release builds.

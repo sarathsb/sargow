@@ -47,7 +47,7 @@ All require auth + `X-Organization-Id` and path/header org equality.
 
 ```
 STORAGE_DRIVER=local
-STORAGE_BUCKET=vidhyamithru-dev
+STORAGE_BUCKET=sargow-dev
 STORAGE_LOCAL_ROOT=./storage
 ```
 

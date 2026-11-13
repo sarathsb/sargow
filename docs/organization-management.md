@@ -22,6 +22,6 @@
 ## Seed
 
 - Demo institute code: `DEMO-INST`
-- Owner: `admin@vidhyamithru.local`
-- Teacher: `teacher@vidhyamithru.local`
-- Student: `student@vidhyamithru.local`
+- Owner: `admin@sargow.local`
+- Teacher: `teacher@sargow.local`
+- Student: `student@sargow.local`

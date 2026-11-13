@@ -93,7 +93,7 @@ const off = 'flex: 1; height: 38px; border: none; border-radius: 11px; backgroun
 const tabs = ['News', 'CA', 'GK', 'Blogs'].map((label) => ({ label, style: tab === label ? on : off, pick: () => this.setState({ tab: label }) }));
 const blogBase = [
 { id: 1, title: 'How I scored A+ in SSLC Maths: a 60-day plan', meta: 'By [Verified teacher] · 5 min read', likes: 128, comments: 24 },
-{ id: 2, title: 'Spoken English: 10 phrases for your first interview', meta: 'By Vidhyamithru team · 4 min read', likes: 86, comments: 11 }
+{ id: 2, title: 'Spoken English: 10 phrases for your first interview', meta: 'By Sargow team · 4 min read', likes: 86, comments: 11 }
 ];
 const blogs = blogBase.map((b) => {
 const liked = !!this.state.liked[b.id];

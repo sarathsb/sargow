@@ -1,5 +1,6 @@
-# CLAUDE.md — Vidhyamithru
+# CLAUDE.md — Sargow
 
+**Brand:** Sargow, tagline "Learn Today · Lead Tomorrow" (ml: "ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം"; strings in `AppStrings.appName`/`tagline`). Formerly Vidhyamithru: the repo folder, local Postgres role/database and Docker container names still use the old name on purpose.
 **One** mobile-first learning super-app (KG → PG, competitive exams, skill/language courses, live classes + tutor
 marketplace, news/CA/GK/blogs, quizzes + leaderboards, planner/reports, AI tutor) for students, parents and teachers,
 plus an **institution CRM that is web-only** (institution admins never log in on mobile).
@@ -47,7 +48,7 @@ cd apps/api && npx prisma migrate dev --name <name>   # new migration after sche
 cd apps/mobile && flutter analyze && flutter test
 cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
-Seeded admin: `admin@vidhyamithru.local` / `Admin@12345`, demo institute code `DEMO-INST`.
+Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-INST`.
 
 ## API conventions
 - Global prefix `api/v1`. Global guards: Throttler + JwtAuthGuard (everything needs auth unless `@Public()`).

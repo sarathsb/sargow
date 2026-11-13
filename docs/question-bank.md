@@ -1,6 +1,6 @@
 # Question Bank CMS
 
-Admin question-bank management for Vidhyamithru.
+Admin question-bank management for Sargow.
 
 ## Lifecycle
 

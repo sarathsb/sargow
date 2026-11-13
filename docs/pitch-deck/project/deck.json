@@ -2,7 +2,7 @@
   "v": 4,
   "createdOnFiles": { "v": 1, "at": "2026-11-04T10:00:00Z" },
   "lists": "css",
-  "title": "Vidhyamithru Pitch Deck",
+  "title": "Sargow Pitch Deck",
   "order": ["cover", "problem", "solution", "categories", "pillars", "flywheel", "market", "model", "compete", "gtm", "built", "roadmap", "team", "ask", "close"],
   "sections": {
     "s1": { "description": "Why now: the learner’s problem and our one-app answer", "start": "cover" },

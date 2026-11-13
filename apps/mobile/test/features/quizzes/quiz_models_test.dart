@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vidhyamithru_mobile/features/quizzes/data/quiz_models.dart';
+import 'package:sargow/features/quizzes/data/quiz_models.dart';
 
 void main() {
   test('QuizAttempt reads Prisma Decimal strings from the API', () {

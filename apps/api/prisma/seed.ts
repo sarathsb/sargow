@@ -312,11 +312,11 @@ async function main() {
   });
   const passwordHash = await bcrypt.hash('Admin@12345', 12);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@vidhyamithru.local' },
+    where: { email: 'admin@sargow.local' },
     update: {},
     create: {
-      email: 'admin@vidhyamithru.local',
-      displayName: 'Vidhyamithru Admin',
+      email: 'admin@sargow.local',
+      displayName: 'Sargow Admin',
       passwordHash,
       emailVerified: true,
       roles: { create: [{ roleId: adminRole.id }] },
@@ -432,7 +432,7 @@ async function main() {
       name: 'Demo Coaching Institute',
       code: 'DEMO-INST',
       description: 'Seed institute for multi-tenant development',
-      contactEmail: 'admin@vidhyamithru.local',
+      contactEmail: 'admin@sargow.local',
       status: 'ACTIVE',
       timezone: 'Asia/Kolkata',
       defaultLanguage: 'en',
@@ -570,10 +570,10 @@ async function main() {
   });
 
   const teacherUser = await prisma.user.upsert({
-    where: { email: 'teacher@vidhyamithru.local' },
+    where: { email: 'teacher@sargow.local' },
     update: {},
     create: {
-      email: 'teacher@vidhyamithru.local',
+      email: 'teacher@sargow.local',
       displayName: 'Demo Teacher',
       passwordHash: await bcrypt.hash('Teacher@12345', 10),
       emailVerified: true,
@@ -638,10 +638,10 @@ async function main() {
   });
 
   const studentUser = await prisma.user.upsert({
-    where: { email: 'student@vidhyamithru.local' },
+    where: { email: 'student@sargow.local' },
     update: {},
     create: {
-      email: 'student@vidhyamithru.local',
+      email: 'student@sargow.local',
       displayName: 'Demo Student',
       passwordHash: await bcrypt.hash('Student@12345', 10),
       emailVerified: true,
@@ -950,7 +950,7 @@ async function main() {
       data: {
         organizationId: demoOrg.id,
         title: 'Welcome to Demo Coaching Institute',
-        body: 'Classes, exams, attendance and fees are managed in Vidhyamithru.',
+        body: 'Classes, exams, attendance and fees are managed in Sargow.',
         audience: 'ALL_MEMBERS',
         status: 'PUBLISHED',
         publishedAt: new Date(),
@@ -970,11 +970,11 @@ async function main() {
   // Seed credentials are for local/demo databases only — never log in production.
   if (process.env.NODE_ENV !== 'production') {
     // eslint-disable-next-line no-console
-    console.log('Admin: admin@vidhyamithru.local / Admin@12345');
+    console.log('Admin: admin@sargow.local / Admin@12345');
     // eslint-disable-next-line no-console
-    console.log('Teacher: teacher@vidhyamithru.local / Teacher@12345');
+    console.log('Teacher: teacher@sargow.local / Teacher@12345');
     // eslint-disable-next-line no-console
-    console.log('Student: student@vidhyamithru.local / Student@12345');
+    console.log('Student: student@sargow.local / Student@12345');
   } else {
     // eslint-disable-next-line no-console
     console.log('Seed users created (credentials not printed in production).');

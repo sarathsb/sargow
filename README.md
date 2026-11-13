@@ -1,4 +1,4 @@
-# Vidhyamithru
+# Sargow
 
 Scalable mobile-first education and exam-preparation platform (Kerala PSC first, expandable to SSC, Banking, placements, and more).
 
@@ -56,7 +56,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 
 ### Seeded admin
 
-- Email: `admin@vidhyamithru.local`
+- Email: `admin@sargow.local`
 - Password: `Admin@12345`
 - Demo institute code: `DEMO-INST`
 

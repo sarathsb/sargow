@@ -2,7 +2,7 @@
 
 ## Shape
 
-Vidhyamithru starts as a **modular monolith**:
+Sargow starts as a **modular monolith**:
 
 ```
 Flutter / Admin

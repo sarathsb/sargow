@@ -219,7 +219,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 _Link(
                   Icons.co_present_outlined,
-                  s.t('Teach on Vidhyamithru', 'വിദ്യാമിത്രുവിൽ പഠിപ്പിക്കുക'),
+                  s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
                   () => context.push('/teach'),
                 ),
                 _Link(

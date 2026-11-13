@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.vidhyamithru" "\0"
-            VALUE "FileDescription", "vidhyamithru_mobile" "\0"
+            VALUE "CompanyName", "com.sargow" "\0"
+            VALUE "FileDescription", "sargow" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "vidhyamithru_mobile" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.vidhyamithru. All rights reserved." "\0"
-            VALUE "OriginalFilename", "vidhyamithru_mobile.exe" "\0"
-            VALUE "ProductName", "vidhyamithru_mobile" "\0"
+            VALUE "InternalName", "sargow" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.sargow. All rights reserved." "\0"
+            VALUE "OriginalFilename", "sargow.exe" "\0"
+            VALUE "ProductName", "sargow" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

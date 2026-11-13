@@ -72,7 +72,7 @@ class _StudyMaterialScreenState extends ConsumerState<StudyMaterialScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(widget.isHome ? 'Vidhyamithru' : 'Study'),
+        title: Text(widget.isHome ? 'Sargow' : 'Study'),
         actions: [
           IconButton(
             onPressed: () => context.push('/blogs'),

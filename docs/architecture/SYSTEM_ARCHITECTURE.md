@@ -1,4 +1,4 @@
-# System Architecture: Vidhyamithru
+# System Architecture: Sargow
 
 | Field | Value |
 |---|---|
@@ -37,7 +37,7 @@ flowchart LR
     G[Guest / Search visitor]
   end
 
-  VM((Vidhyamithru<br/>Platform))
+  VM((Sargow<br/>Platform))
 
   S --> VM
   P --> VM

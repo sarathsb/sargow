@@ -1,4 +1,4 @@
-# Vidhyamithru: Unified App Plan (School + Competitive Exams + Institute CRM)
+# Sargow: Unified App Plan (School + Competitive Exams + Institute CRM)
 
 > **Superseded (2026-11-04)** by the full specs: `product/BRD.md`, `product/SRS.md`, `architecture/SYSTEM_ARCHITECTURE.md`, `architecture/DATABASE_ARCHITECTURE.md`. This file is kept for history. Its schema ideas are folded into `DATABASE_ARCHITECTURE.md`.
 
@@ -120,7 +120,7 @@ Leaderboards: **Class 10 Kerala (all students)**, **my district**, **my institut
 ### 2.4 Linking institutes to the shared curriculum
 - `Course` / `Batch` + `examId` (track) and optional `subjectId`, so a batch "Class 10 A – Maths" points at the global tree.
 - `LearningMaterial.subject/topic` (free text today) → `subjectId` / `topicId` foreign keys.
-- Teachers can **assign global notes and quizzes** to a batch, and can also upload **their own** (tenant-private) notes into the same chapter. Students see both, labelled "From your teacher" and "Vidhyamithru".
+- Teachers can **assign global notes and quizzes** to a batch, and can also upload **their own** (tenant-private) notes into the same chapter. Students see both, labelled "From your teacher" and "Sargow".
 
 ### 2.5 Institute CRM (new)
 ```prisma
@@ -220,7 +220,7 @@ Class 10 alone is about 8 subjects × ~10 chapters = **~80 chapter kits**. With 
 ## 5. Monetization (single app, three revenue lines)
 1. **Student premium** per track per year (e.g. a "Class 10 Pass" or "Plus Two Science Pass"): unlimited chapter tests, full PYQ solutions, model papers, offline downloads. The free tier keeps notes and a limited set of quizzes, which drives growth.
 2. **Competitive exam passes** (PSC LDC Pass, etc.) and mock-test series.
-3. **Institute SaaS:** per active student per month. Includes CRM, attendance, fees, timetable and parent app, **plus all Vidhyamithru content for their batches**. That bundle is the differentiator over plain ERP tools.
+3. **Institute SaaS:** per active student per month. Includes CRM, attendance, fees, timetable and parent app, **plus all Sargow content for their batches**. That bundle is the differentiator over plain ERP tools.
 
 Institute students can get premium automatically through the institute's plan (an entitlement rule: org membership + active plan → premium on linked tracks).
 
@@ -264,7 +264,7 @@ Institute students can get premium automatically through the institute's plan (a
 - Parent mode: multiple children, progress/attendance/fees/announcements, pay fees (Razorpay).
 - Institute leaderboard and batch reports; institute-plan entitlements.
 - Admin web: split `FeaturePages.tsx`, adopt react-query (review M1/M2).
-- **Exit:** 1–3 pilot tuition centres running admissions, attendance and fees on Vidhyamithru.
+- **Exit:** 1–3 pilot tuition centres running admissions, attendance and fees on Sargow.
 
 ### Phase 5: Production launch (weeks 11–13)
 - Hosting (staging + prod, India region), R2/S3 media + CDN, Redis + worker.

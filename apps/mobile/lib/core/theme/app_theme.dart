@@ -33,7 +33,7 @@ class VmColors {
   static const danger = Color(0xFFB42318);
 }
 
-ThemeData buildVidhyamithruTheme() {
+ThemeData buildSargowTheme() {
   final display = GoogleFonts.domineTextTheme();
   final body = GoogleFonts.nunitoSansTextTheme().apply(
     fontFamilyFallback: [GoogleFonts.notoSansMalayalam().fontFamily!],

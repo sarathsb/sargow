@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY packages ./packages
-RUN npm ci -w @vidhyamithru/api --include-workspace-root=false
+RUN npm ci -w @sargow/api --include-workspace-root=false
 
 FROM node:20-alpine AS build
 WORKDIR /app

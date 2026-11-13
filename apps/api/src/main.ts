@@ -41,7 +41,7 @@ async function bootstrap() {
     !isProductionNode(config);
   if (swaggerEnabled) {
     const swagger = new DocumentBuilder()
-      .setTitle('Vidhyamithru API')
+      .setTitle('Sargow API')
       .setDescription('EdTech platform API')
       .setVersion('1.0')
       .addBearerAuth()
