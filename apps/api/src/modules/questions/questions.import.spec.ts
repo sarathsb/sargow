@@ -69,7 +69,9 @@ describe('validateImportRows', () => {
   });
 
   it('rejects gaps in options', () => {
-    const errors = errorsOf(one(base({ option_c_en: '', option_d_en: 'Kollam' })));
+    const errors = errorsOf(
+      one(base({ option_c_en: '', option_d_en: 'Kollam' })),
+    );
     expect(errors.join(' ')).toContain('option_c_en');
   });
 
@@ -80,14 +82,17 @@ describe('validateImportRows', () => {
 
   it('accepts several correct answers for MULTIPLE_CORRECT', () => {
     const result = one(
-      base({ type: 'multiple_correct', option_c_en: 'Kollam', correct: 'A, C' }),
+      base({
+        type: 'multiple_correct',
+        option_c_en: 'Kollam',
+        correct: 'A, C',
+      }),
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.options.filter((o) => o.isCorrect).map((o) => o.key)).toEqual([
-      'A',
-      'C',
-    ]);
+    expect(
+      result.value.options.filter((o) => o.isCorrect).map((o) => o.key),
+    ).toEqual(['A', 'C']);
   });
 
   it('resolves subject and topic ignoring case and spaces', () => {
@@ -120,7 +125,11 @@ describe('validateImportRows', () => {
   });
 
   it('flags the same question twice in one file', () => {
-    const results = validateImportRows([base(), base({ stem_en: ' capital of  KERALA? ' })], taxonomy, now);
+    const results = validateImportRows(
+      [base(), base({ stem_en: ' capital of  KERALA? ' })],
+      taxonomy,
+      now,
+    );
     expect(results[0].ok).toBe(true);
     expect(errorsOf(results[1]).join(' ')).toContain('same question as row 1');
   });
@@ -132,7 +141,9 @@ describe('validateImportRows', () => {
   });
 
   it('rejects unknown columns so typos get caught', () => {
-    expect(errorsOf(one(base({ optoin_c_en: 'x' }))).join(' ')).toContain('optoin_c_en');
+    expect(errorsOf(one(base({ optoin_c_en: 'x' }))).join(' ')).toContain(
+      'optoin_c_en',
+    );
   });
 
   it('parses tags, premium flag, explanation and Malayalam', () => {
@@ -159,6 +170,8 @@ describe('validateImportRows', () => {
 
   it(`rejects more than ${MAX_IMPORT_ROWS} rows`, () => {
     const rows = Array.from({ length: MAX_IMPORT_ROWS + 1 }, () => base());
-    expect(() => validateImportRows(rows, taxonomy, now)).toThrow(BadRequestException);
+    expect(() => validateImportRows(rows, taxonomy, now)).toThrow(
+      BadRequestException,
+    );
   });
 });

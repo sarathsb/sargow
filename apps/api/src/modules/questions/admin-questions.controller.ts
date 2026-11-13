@@ -18,6 +18,7 @@ import {
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import {
   CreateQuestionDto,
+  ImportQuestionsDto,
   QuestionQueryDto,
   UpdateQuestionDto,
 } from './dto/question.dto';
@@ -31,6 +32,12 @@ type AuthUser = { id: string };
 @Controller('admin/questions')
 export class AdminQuestionsController {
   constructor(private readonly questions: QuestionsService) {}
+
+  @RequirePermissions('question.create')
+  @Post('import')
+  import(@Body() dto: ImportQuestionsDto, @CurrentUser() user: AuthUser) {
+    return this.questions.importQuestions(dto, user.id);
+  }
 
   @RequirePermissions('question.read')
   @Get()

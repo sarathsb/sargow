@@ -14,7 +14,10 @@ export type ImportRow = Record<string, string>;
 
 export type TaxonomyIndex = {
   /** Keyed by normalizeName(subject name). Topic map is normalizeName(topic name) -> id. */
-  subjects: Map<string, { id: string; name: string; topics: Map<string, string> }>;
+  subjects: Map<
+    string,
+    { id: string; name: string; topics: Map<string, string> }
+  >;
 };
 
 export type ValidRow = {
@@ -47,7 +50,10 @@ const IMPORT_TYPES: QuestionType[] = [
 export const IMPORT_COLUMNS: readonly string[] = [
   'stem_en',
   'stem_ml',
-  ...LETTERS.flatMap((l) => [`option_${l.toLowerCase()}_en`, `option_${l.toLowerCase()}_ml`]),
+  ...LETTERS.flatMap((l) => [
+    `option_${l.toLowerCase()}_en`,
+    `option_${l.toLowerCase()}_ml`,
+  ]),
   'correct',
   'type',
   'difficulty',
@@ -80,14 +86,21 @@ function attempt(errors: string[], fn: () => void) {
   }
 }
 
-function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: Date): RowResult {
+function validateRow(
+  raw: ImportRow,
+  row: number,
+  taxonomy: TaxonomyIndex,
+  now: Date,
+): RowResult {
   const errors: string[] = [];
   const cells: Record<string, string> = {};
   for (const [key, value] of Object.entries(raw)) {
     const col = normalizeName(key);
     if (!col) continue;
     if (!ALLOWED.has(col)) {
-      errors.push(`Unknown column "${col}". Check the spelling against the template.`);
+      errors.push(
+        `Unknown column "${col}". Check the spelling against the template.`,
+      );
       continue;
     }
     cells[col] = (value ?? '').trim();
@@ -95,22 +108,29 @@ function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: 
   const cell = (col: string) => cells[col] ?? '';
 
   if (Object.values(cells).some((v) => v.includes('�'))) {
-    errors.push('Some text is garbled (�). In Excel choose File → Save as CSV UTF-8, then upload again.');
+    errors.push(
+      'Some text is garbled (�). In Excel choose File → Save as CSV UTF-8, then upload again.',
+    );
   }
 
-  let type: QuestionType = QuestionType.MCQ;
+  let type = QuestionType.MCQ as QuestionType;
   attempt(errors, () => {
     type = normalizeType(cell('type').toUpperCase() || undefined);
     if (!IMPORT_TYPES.includes(type)) {
-      throw new Error(`type "${cell('type')}" can't be imported; use MCQ, MULTIPLE_CORRECT or TRUE_FALSE`);
+      throw new Error(
+        `type "${cell('type')}" can't be imported; use MCQ, MULTIPLE_CORRECT or TRUE_FALSE`,
+      );
     }
   });
-  let difficulty: QuestionDifficulty = QuestionDifficulty.MEDIUM;
+  let difficulty = QuestionDifficulty.MEDIUM as QuestionDifficulty;
   attempt(errors, () => {
-    difficulty = normalizeDifficulty(cell('difficulty').toUpperCase() || undefined);
+    difficulty = normalizeDifficulty(
+      cell('difficulty').toUpperCase() || undefined,
+    );
   });
 
-  if (!cell('stem_en')) errors.push('stem_en is empty: every question needs English text.');
+  if (!cell('stem_en'))
+    errors.push('stem_en is empty: every question needs English text.');
   const stem = text(cell('stem_en'), cell('stem_ml'));
 
   // Options: letters in order, no gaps.
@@ -121,39 +141,61 @@ function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: 
     const en = cell(`option_${l}_en`);
     const ml = cell(`option_${l}_ml`);
     if (!en) {
-      if (ml) errors.push(`option_${l}_ml is filled but option_${l}_en is empty.`);
+      if (ml)
+        errors.push(`option_${l}_ml is filled but option_${l}_en is empty.`);
       gapAt ??= `option_${l}_en`;
       continue;
     }
     if (gapAt) {
-      errors.push(`${gapAt} is empty but a later option is filled. Fill options in order A, B, C…`);
+      errors.push(
+        `${gapAt} is empty but a later option is filled. Fill options in order A, B, C…`,
+      );
       gapAt = null;
     }
-    options.push({ key: letter, text: text(en, ml), isCorrect: false, sortOrder: options.length + 1 });
+    options.push({
+      key: letter,
+      text: text(en, ml),
+      isCorrect: false,
+      sortOrder: options.length + 1,
+    });
   }
-  if (options.length < 2) errors.push('At least two options are needed (option_a_en and option_b_en).');
+  if (options.length < 2)
+    errors.push(
+      'At least two options are needed (option_a_en and option_b_en).',
+    );
 
   const range = options.length ? `A–${options[options.length - 1].key}` : 'A–B';
   const picks = cell('correct')
     .split(/[;,]/)
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
-  if (!picks.length) errors.push('correct is empty: give the right option letter, e.g. B.');
+  if (!picks.length)
+    errors.push('correct is empty: give the right option letter, e.g. B.');
   for (const pick of picks) {
     const option = options.find((o) => o.key === pick);
     if (option) option.isCorrect = true;
     else errors.push(`correct: "${pick}" is not one of the options ${range}.`);
   }
   if (type !== QuestionType.MULTIPLE_CORRECT && picks.length > 1) {
-    errors.push('Only one correct answer is allowed. For several, set type to MULTIPLE_CORRECT.');
-  } else if (type === QuestionType.MCQ && options.length >= 2 && picks.length === 1 && errors.length === 0) {
+    errors.push(
+      'Only one correct answer is allowed. For several, set type to MULTIPLE_CORRECT.',
+    );
+  } else if (
+    type === QuestionType.MCQ &&
+    options.length >= 2 &&
+    picks.length === 1 &&
+    errors.length === 0
+  ) {
     attempt(errors, () => validateMcqOptions(options));
   }
 
   let explanation: LocalizedText | undefined;
   if (cell('explanation_en')) {
     attempt(errors, () => {
-      explanation = requireLocalizedText(text(cell('explanation_en'), cell('explanation_ml')), 'explanation');
+      explanation = requireLocalizedText(
+        text(cell('explanation_en'), cell('explanation_ml')),
+        'explanation',
+      );
     });
   } else if (cell('explanation_ml')) {
     errors.push('explanation_ml is filled but explanation_en is empty.');
@@ -164,7 +206,9 @@ function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: 
   if (cell('subject')) {
     const subject = taxonomy.subjects.get(normalizeName(cell('subject')));
     if (!subject) {
-      const known = [...taxonomy.subjects.values()].map((s) => s.name).slice(0, 10);
+      const known = [...taxonomy.subjects.values()]
+        .map((s) => s.name)
+        .slice(0, 10);
       errors.push(
         `subject "${cell('subject')}" isn't in this exam.${known.length ? ` Known subjects: ${known.join(', ')}.` : ''}`,
       );
@@ -172,7 +216,10 @@ function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: 
       subjectId = subject.id;
       if (cell('topic')) {
         topicId = subject.topics.get(normalizeName(cell('topic')));
-        if (!topicId) errors.push(`topic "${cell('topic')}" isn't under subject "${subject.name}".`);
+        if (!topicId)
+          errors.push(
+            `topic "${cell('topic')}" isn't under subject "${subject.name}".`,
+          );
       }
     }
   } else if (cell('topic')) {
@@ -183,16 +230,19 @@ function validateRow(raw: ImportRow, row: number, taxonomy: TaxonomyIndex, now: 
   if (cell('year')) {
     const y = Number(cell('year'));
     const max = now.getUTCFullYear();
-    if (!Number.isInteger(y) || y < 1950 || y > max) errors.push(`year must be a whole number from 1950 to ${max}.`);
+    if (!Number.isInteger(y) || y < 1950 || y > max)
+      errors.push(`year must be a whole number from 1950 to ${max}.`);
     else year = y;
   }
 
-  if (cell('source').length > 255) errors.push('source is longer than 255 characters.');
+  if (cell('source').length > 255)
+    errors.push('source is longer than 255 characters.');
 
   const premiumWord = cell('is_premium').toLowerCase();
   let isPremium = false;
   if (TRUE_WORDS.has(premiumWord)) isPremium = true;
-  else if (!FALSE_WORDS.has(premiumWord)) errors.push('is_premium must be yes or no.');
+  else if (!FALSE_WORDS.has(premiumWord))
+    errors.push('is_premium must be yes or no.');
 
   const tags = cell('tags')
     .split(';')
@@ -227,21 +277,30 @@ export function validateImportRows(
   now = new Date(),
 ): RowResult[] {
   if (rows.length > MAX_IMPORT_ROWS) {
-    throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import. Split the file.`);
+    throw new BadRequestException(
+      `At most ${MAX_IMPORT_ROWS} rows per import. Split the file.`,
+    );
   }
   const seen = new Map<string, number>();
   return rows.map((raw, index) => {
     const row = index + 1;
     const result = validateRow(raw, row, taxonomy, now);
-    const lower = Object.fromEntries(Object.entries(raw).map(([k, v]) => [normalizeName(k), v ?? '']));
-    const key = [lower.stem_en, ...LETTERS.map((l) => lower[`option_${l.toLowerCase()}_en`] ?? '')]
+    const lower = Object.fromEntries(
+      Object.entries(raw).map(([k, v]) => [normalizeName(k), v ?? '']),
+    );
+    const key = [
+      lower.stem_en,
+      ...LETTERS.map((l) => lower[`option_${l.toLowerCase()}_en`] ?? ''),
+    ]
       .map((v) => normalizeName(v ?? ''))
       .join('|');
     if (normalizeName(lower.stem_en ?? '')) {
       const first = seen.get(key);
       if (first) {
         const message = `This is the same question as row ${first}.`;
-        return result.ok ? { row, ok: false, errors: [message] } : { ...result, errors: [...result.errors, message] };
+        return result.ok
+          ? { row, ok: false, errors: [message] }
+          : { ...result, errors: [...result.errors, message] };
       }
       seen.set(key, row);
     }

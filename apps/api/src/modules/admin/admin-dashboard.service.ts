@@ -10,7 +10,11 @@ type MonthCount = { month: string; count: bigint | number };
 /** First instant (UTC) of the IST calendar month `monthsBack` months before now. */
 export function istMonthStart(now: Date, monthsBack: number): Date {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
-  const start = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - monthsBack, 1);
+  const start = Date.UTC(
+    ist.getUTCFullYear(),
+    ist.getUTCMonth() - monthsBack,
+    1,
+  );
   return new Date(start - IST_OFFSET_MS);
 }
 
@@ -19,8 +23,12 @@ export function monthKeys(now: Date, months: number): string[] {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);
   const keys: string[] = [];
   for (let back = months - 1; back >= 0; back -= 1) {
-    const d = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - back, 1));
-    keys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+    const d = new Date(
+      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() - back, 1),
+    );
+    keys.push(
+      `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`,
+    );
   }
   return keys;
 }
@@ -79,7 +87,10 @@ export class AdminDashboardService {
         where: { status: 'ACTIVE', endsAt: { gt: now } },
       }),
       this.prisma.attempt.count({
-        where: { type: 'QUIZ', status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] } },
+        where: {
+          type: 'QUIZ',
+          status: { in: ['SUBMITTED', 'AUTO_SUBMITTED'] },
+        },
       }),
       this.prisma.payment.aggregate({
         where: { status: 'SUCCESS' },
@@ -90,7 +101,9 @@ export class AdminDashboardService {
         where: { deletedAt: null },
         _count: { _all: true },
       }),
-      this.prisma.user.count({ where: { deletedAt: null, createdAt: { lt: since } } }),
+      this.prisma.user.count({
+        where: { deletedAt: null, createdAt: { lt: since } },
+      }),
       this.prisma.subscription.count({ where: { createdAt: { lt: since } } }),
       this.prisma.$queryRaw<MonthCount[]>(Prisma.sql`
         SELECT to_char(date_trunc('month', created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM') AS month,

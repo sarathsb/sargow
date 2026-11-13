@@ -15,9 +15,15 @@ import { AuditService } from '../audit/audit.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import {
   CreateQuestionDto,
+  ImportQuestionsDto,
   QuestionQueryDto,
   UpdateQuestionDto,
 } from './dto/question.dto';
+import {
+  normalizeName,
+  validateImportRows,
+  type TaxonomyIndex,
+} from './questions.import';
 import {
   assertPublishable,
   normalizeDifficulty,
@@ -189,6 +195,109 @@ export class QuestionsService {
     });
 
     return created;
+  }
+
+  /**
+   * CSV import. Dry run (default) only checks. A real run saves nothing unless
+   * every row is valid, then creates all rows as DRAFT in one transaction.
+   * A refused import returns the report with created: 0 (the error filter
+   * only passes `message` through, so the per-row report travels in data).
+   */
+  async importQuestions(dto: ImportQuestionsDto, actorId: string) {
+    const exam = await this.prisma.exam.findFirst({
+      where: { id: dto.examId, deletedAt: null },
+      select: {
+        id: true,
+        subjects: {
+          where: { deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            topics: {
+              where: { deletedAt: null },
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
+    if (!exam) throw new NotFoundException('Exam not found');
+
+    const label = (name: unknown) =>
+      typeof name === 'string'
+        ? name
+        : ((name as Record<string, string> | null)?.en ?? '');
+    const taxonomy: TaxonomyIndex = {
+      subjects: new Map(
+        exam.subjects.map((s) => [
+          normalizeName(label(s.name)),
+          {
+            id: s.id,
+            name: label(s.name),
+            topics: new Map(
+              s.topics.map((t) => [normalizeName(label(t.name)), t.id]),
+            ),
+          },
+        ]),
+      ),
+    };
+
+    const results = validateImportRows(dto.rows, taxonomy);
+    const valid = results.flatMap((r) => (r.ok ? [r.value] : []));
+    const errors = results.flatMap((r) =>
+      r.ok ? [] : [{ row: r.row, errors: r.errors }],
+    );
+    const report = {
+      total: results.length,
+      valid: valid.length,
+      created: 0,
+      errors,
+    };
+    if (dto.dryRun !== false || errors.length || !valid.length) return report;
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        for (const row of valid) {
+          const question = await tx.question.create({
+            data: {
+              examId: exam.id,
+              subjectId: row.subjectId,
+              topicId: row.topicId,
+              type: row.type,
+              difficulty: row.difficulty,
+              locale: 'en',
+              stem: row.stem,
+              explanation: row.explanation,
+              year: row.year,
+              source: row.source,
+              isPremium: row.isPremium,
+              status: QuestionStatus.DRAFT,
+              createdById: actorId,
+              options: {
+                create: row.options.map((o, i) => ({
+                  key: o.key,
+                  text: o.text,
+                  isCorrect: o.isCorrect,
+                  sortOrder: o.sortOrder ?? i + 1,
+                })),
+              },
+            },
+          });
+          if (row.tags.length) await this.syncTags(tx, question.id, row.tags);
+        }
+      },
+      { maxWait: 10000, timeout: 60000 },
+    );
+
+    await this.audit.log({
+      actorId,
+      action: 'QUESTIONS_IMPORTED',
+      entityType: 'Exam',
+      entityId: exam.id,
+      after: { count: valid.length },
+    });
+
+    return { ...report, created: valid.length };
   }
 
   async update(id: string, dto: UpdateQuestionDto, actorId: string) {

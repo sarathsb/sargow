@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -190,4 +191,21 @@ export class QuestionQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   locale?: string;
+}
+
+/** Rows parsed from a CSV in the admin. Keys are the CSV headers; see questions.import.ts. */
+export class ImportQuestionsDto {
+  @IsUUID()
+  examId!: string;
+
+  /** Defaults to true: check only, save nothing. */
+  @IsOptional()
+  @IsBoolean()
+  dryRun?: boolean;
+
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsObject({ each: true })
+  @Type(() => Object)
+  rows!: Record<string, string>[];
 }
