@@ -1,0 +1,25 @@
+# Render Blueprint: free test deploy of the Sargow API (see infra/DEPLOY.md, "Free test hosting").
+# NODE_ENV=development keeps payment/OTP/push stubs on. Test use only, never real users.
+services:
+  - type: web
+    name: sargow-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: development
+      - key: QUEUE_ENABLED
+        value: "false"
+      - key: DATABASE_URL
+        sync: false # Neon pooled connection string
+      - key: CORS_ORIGINS
+        sync: false # https://<project>.pages.dev
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true

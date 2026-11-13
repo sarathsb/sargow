@@ -65,3 +65,4 @@ tmp/
 temp/
 uploads/
 apps/api/storage/
+.neon
