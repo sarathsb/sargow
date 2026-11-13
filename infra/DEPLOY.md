@@ -37,7 +37,7 @@ npm run docker:up:stack
 5. HTTPS termination in front of API; Flutter release `API_BASE_URL=https://...`
 6. Postgres backups / restore drills (schedule outside this repo)
 
-## Free test hosting (Neon + Render + Cloudflare Pages)
+## Free test hosting (Neon + Render + Cloudflare)
 
 For a closed test with a few people only. The API runs with `NODE_ENV=development`, so test payments, debug OTPs and stub push are on. Never use this setup for real users or real money.
 
@@ -45,7 +45,7 @@ For a closed test with a few people only. The API runs with `NODE_ENV=developmen
 |---|---|---|
 | Postgres | Neon | 0.5 GB; `btree_gist` works (live-class overlap constraint) |
 | API | Render web service, `render.yaml` | sleeps after 15 min idle, ~1 min cold start; disk resets on deploy (uploads lost) |
-| Admin | Cloudflare Pages | static; `apps/admin/public/_redirects` gives SPA routing |
+| Admin | Cloudflare Workers static assets (`apps/admin/wrangler.jsonc`) | free; SPA routing via `not_found_handling` |
 | Redis/worker | none | `QUEUE_ENABLED=false`; cron jobs run inside the API while it is awake |
 
 1. **Neon:** project `snowy-frog-31976208` (Singapore, Postgres 18) is linked with `neon init --no-agent-setup --no-config`, which wrote `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the gitignored root `.env.local`; `.neon` holds the link. Local dev keeps using `apps/api/.env`.
@@ -55,14 +55,14 @@ For a closed test with a few people only. The API runs with `NODE_ENV=developmen
    ```
    Then log in once and change the seeded admin password.
 2. **Render:** push the repo to a private GitHub repo, then New → Blueprint → pick the repo. Render reads `render.yaml`
-   and asks for `DATABASE_URL` (pooled URL, add `&pgbouncer=true`) and `CORS_ORIGINS` (the Pages URL from step 3; you can
+   and asks for `DATABASE_URL` (pooled URL, add `&pgbouncer=true`) and `CORS_ORIGINS` (the admin URL from step 3; you can
    fill it in after). Check `https://<service>.onrender.com/api/v1/health`.
-3. **Cloudflare Pages:** build locally and upload (PowerShell):
+3. **Cloudflare:** `npx wrangler login`, then build with the API URL and deploy from `apps/admin` (PowerShell):
    ```powershell
    $env:VITE_API_BASE_URL="https://<service>.onrender.com/api/v1"; npm run build:admin
-   npx wrangler pages deploy apps/admin/dist --project-name sargow-admin
+   cd apps/admin; npx wrangler deploy
    ```
-   Put `https://sargow-admin.pages.dev` into Render's `CORS_ORIGINS`.
+   Live at `https://sargow-admin.sarathsb2003.workers.dev`; put that into Render's `CORS_ORIGINS`. Run wrangler from `apps/admin`, not the repo root (at the root it tries to rewrite the Vite config).
 4. **Android test APK** (debug-signed, sideload only):
    ```powershell
    cd apps/mobile; flutter build apk --release --dart-define=API_BASE_URL=https://<service>.onrender.com/api/v1

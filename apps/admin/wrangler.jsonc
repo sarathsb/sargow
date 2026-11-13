@@ -1,0 +1,10 @@
+// Free test hosting of the admin panel on Cloudflare (static assets only, see infra/DEPLOY.md).
+// Build first with VITE_API_BASE_URL set, then run `npx wrangler deploy` from apps/admin.
+{
+  "name": "sargow-admin",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

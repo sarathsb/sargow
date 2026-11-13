@@ -73,7 +73,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
 
 ## Known gotchas
-- The branch is `master` and there is no remote yet. Commit only when the user asks; don't push.
+- The branch is `master`; remote `origin` = github.com/sarathsb/sargow (private, pushed as sarathsb; Render deploys from it). Commit and push only when the user asks.
 - `apps/mobile/android/.gitignore` ignores `gradlew*` and `gradle-wrapper.jar` on purpose (Flutter's template; the tool regenerates them).
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).

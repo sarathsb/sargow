@@ -18,7 +18,7 @@ services:
       - key: DATABASE_URL
         sync: false # Neon pooled connection string
       - key: CORS_ORIGINS
-        sync: false # https://<project>.pages.dev
+        sync: false # admin URL, e.g. https://sargow-admin.<account>.workers.dev
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
