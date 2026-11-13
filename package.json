@@ -23,7 +23,8 @@
     "docker:up:stack": "docker compose -f infra/docker-compose.yml up -d postgres redis mailpit api worker",
     "start:worker": "npm run start:worker -w @sargow/api",
     "db:setup": "npm run prisma:generate -w @sargow/api && npm exec -w @sargow/api -- prisma migrate deploy && npm exec -w @sargow/api -- prisma db seed",
-    "verify": "npm run test:api && npm run build:api && npm run build:admin"
+    "verify": "npm run test:api && npm run build:api && npm run build:admin && npm run test:admin",
+    "test:admin": "npm run test -w @sargow/admin"
   },
   "engines": {
     "node": ">=20"
