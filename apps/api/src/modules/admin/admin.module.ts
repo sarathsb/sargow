@@ -5,6 +5,7 @@ import { AdminInstitutesService } from './admin-institutes.service';
 import { AdminRolesController } from './admin-roles.controller';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
+import { AdminDashboardService } from './admin-dashboard.service';
 
 @Module({
   controllers: [
@@ -13,6 +14,6 @@ import { AdminUsersService } from './admin-users.service';
     AdminUsersController,
     AdminRolesController,
   ],
-  providers: [AdminUsersService, AdminInstitutesService],
+  providers: [AdminUsersService, AdminInstitutesService, AdminDashboardService],
 })
 export class AdminModule {}

@@ -5,6 +5,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/i18n/app_strings.dart';
+import '../../../core/ui/brand_mark.dart';
 import '../../../core/theme/app_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -91,9 +92,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    VmColors.brandDeep,
-                    VmColors.brand,
                     VmColors.navy,
+                    VmColors.royal,
+                    VmColors.purple,
                   ],
                 ),
               ),
@@ -117,11 +118,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const BrandMark(size: 64, onDark: true),
+                  const SizedBox(height: 12),
                   Text(
-                    AppStrings.appName,
+                    AppStrings.appName.toUpperCase(),
                     style: Theme.of(context).textTheme.displayMedium?.copyWith(
                           color: Colors.white,
-                          fontSize: 42,
+                          fontSize: 38,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2,
                           height: 0.95,
                         ),
                   ),

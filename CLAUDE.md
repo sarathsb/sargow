@@ -11,10 +11,10 @@ screens grouped last in the admin panel, and never let CRM needs reshape the lea
 (FR-<MODULE>-NN requirement IDs, NFRs), `docs/architecture/SYSTEM_ARCHITECTURE.md` (modules, flows, ADRs),
 `docs/architecture/DATABASE_ARCHITECTURE.md` (target ER model + migration plan §8). Phasing: BRD §13.
 Known code issues: `docs/PROJECT_REVIEW_AND_ROADMAP.md` §3. Pitch deck source: `docs/pitch-deck/` (Slides artifact).
-**UI design source of truth:** `docs/design/project/` (Design canvas artifact): `Main.dc.html` = tokens (navy #13233A,
-marigold #F2A541 fill-only with navy text, teal #1F7A70 for text/links, ground #FAF7F0; Domine titles + Nunito Sans UI +
-Noto Sans Malayalam; radius 14 inputs / 18–24 cards; 48px touch targets), `App-*.dc.html` = mobile screens,
-`Admin-*`/`CRM-*` = web, `WF-*` = wireframes. Match these when building Flutter/React UI.
+**Brand and UI:** colours, type and logo come from `docs/design/brand.md` (v2: navy #071B35, royal blue #1255A5 primary
+with white text, sky cyan #16BDE0 highlight with navy text, purple #6A2FB3, ground #F5F7FA; Montserrat + Noto Sans Malayalam;
+radius 12 inputs / 16 cards). Layouts still come from `docs/design/project/` (`App-*.dc.html` = mobile screens,
+`Admin-*`/`CRM-*` = web, `WF-*` = wireframes); its old navy/marigold tokens are superseded.
 Content tree is shared: `ExamCategory`=Board → `Exam`=Track (class/semester/exam/course) → `Subject` → `Topic`=Chapter,
 with `EducationLevel` (KG/LP/UP/HS/HSS/VHSE/UG/PG/COMPETITIVE/SKILL) above it. Don't build a parallel taxonomy. Users under 18 are children under DPDP: parental consent, nickname-only leaderboards, no ad tracking.
 
@@ -42,7 +42,7 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 51 suites / 236 tests green
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 52 suites / 239 tests green
 npm run verify               # test:api + build:api + build:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
 cd apps/mobile && flutter analyze && flutter test

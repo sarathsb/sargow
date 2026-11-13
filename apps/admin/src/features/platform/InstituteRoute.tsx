@@ -5,6 +5,7 @@ import {
   ORG_CHANGED_EVENT,
   setActiveOrganizationId,
 } from '../../lib/api';
+import { Icon } from '../../components/Icon';
 import { listMyOrganizations, type Organization } from '../organizations/api';
 
 function subscribe(listener: () => void) {
@@ -30,7 +31,7 @@ function ChooseInstitute() {
   }, []);
 
   return (
-    <section className="panel">
+    <section className="panel" style={{ maxWidth: 880 }}>
       <h2>Choose an institute</h2>
       <p className="muted">
         This page manages one institute at a time. To see everything together, go
@@ -45,8 +46,11 @@ function ChooseInstitute() {
             className="module-tile institute-tile"
             onClick={() => setActiveOrganizationId(org.id)}
           >
-            <h3>{org.name}</h3>
-            <p>{org.code}</p>
+            <span className="tile-icon"><Icon name="building" /></span>
+            <span>
+              <h3>{org.name}</h3>
+              <p>Code {org.code}</p>
+            </span>
           </button>
         ))}
       </div>

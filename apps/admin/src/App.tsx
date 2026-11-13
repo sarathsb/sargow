@@ -5,8 +5,11 @@ import {
   Outlet,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from 'react-router-dom';
+import { BrandMark } from './components/BrandMark';
+import { Icon, type IconName } from './components/Icon';
 import {
   api,
   clearTokens,
@@ -14,11 +17,7 @@ import {
   ORG_CHANGED_EVENT,
   setActiveOrganizationId,
 } from './lib/api';
-import {
-  MOCK_COMMANDS,
-  MOCK_NOTIFICATIONS_BELL,
-  MOCK_ORGS,
-} from './lib/mockData';
+import { MOCK_NOTIFICATIONS_BELL, MOCK_ORGS } from './lib/mockData';
 import {
   isPresentationMode,
   isPresentationModeAllowed,
@@ -63,78 +62,102 @@ import {
   type Organization,
 } from './features/organizations/api';
 
-// Learners come first: the institute CRM is one add-on group at the end.
-const CRM_GROUP = 'Institute CRM (add-on)';
+type NavItem = { to: string; label: string; icon: IconName };
+type NavGroup = { label: string; items: NavItem[]; addon?: boolean };
 
-const navGroups: Array<{ label: string; items: Array<[string, string]> }> = [
+// Learners come first: the institute CRM is one collapsible add-on group near the end.
+const navGroups: NavGroup[] = [
   {
     label: 'Overview',
     items: [
-      ['/', 'Dashboard'],
-      ['/analytics', 'Learner analytics'],
-      ['/leaderboard', 'Leaderboard'],
+      { to: '/', label: 'Dashboard', icon: 'home' },
+      { to: '/analytics', label: 'Learner analytics', icon: 'chart' },
+      { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
     ],
   },
   {
     label: 'Learning content',
     items: [
-      ['/content/classes', 'Classes & exams'],
-      ['/content/materials', 'Notes & materials'],
-      ['/content/questions', 'Question bank'],
-      ['/content/feed', 'News, CA & GK'],
-      ['/content/blogs', 'Blogs'],
-      ['/content/comments', 'Comments'],
+      { to: '/content/classes', label: 'Classes & exams', icon: 'layers' },
+      { to: '/content/materials', label: 'Notes & materials', icon: 'book' },
+      { to: '/content/questions', label: 'Question bank', icon: 'quiz' },
+      { to: '/content/feed', label: 'News, CA & GK', icon: 'news' },
+      { to: '/content/blogs', label: 'Blogs', icon: 'pen' },
+      { to: '/content/comments', label: 'Comments', icon: 'message' },
     ],
   },
   {
     label: 'Online classes',
     items: [
-      ['/live/classes', 'Classes & bookings'],
-      ['/live/teachers', 'Teachers'],
+      { to: '/live/classes', label: 'Classes & bookings', icon: 'video' },
+      { to: '/live/teachers', label: 'Teachers', icon: 'teacher' },
     ],
   },
   {
     label: 'Learners & growth',
     items: [
-      ['/users', 'Learners & users'],
-      ['/monetization', 'Plans & coupons'],
-      ['/marketing', 'Campaigns'],
+      { to: '/users', label: 'Learners & users', icon: 'users' },
+      { to: '/monetization', label: 'Plans & coupons', icon: 'tag' },
+      { to: '/marketing', label: 'Campaigns', icon: 'megaphone' },
     ],
   },
   {
-    label: CRM_GROUP,
+    label: 'Institute CRM',
+    addon: true,
     items: [
-      ['/institute-dashboard', 'Institute ops'],
-      ['/leads', 'Enquiries'],
-      ['/institute', 'Organization'],
-      ['/people', 'People & batches'],
-      ['/lms', 'Institute learning'],
-      ['/exams-attendance', 'Exams & attendance'],
-      ['/timetable', 'Timetable'],
-      ['/fees', 'Fees'],
-      ['/notifications', 'Announcements'],
-      ['/parents', 'Parent portal'],
+      { to: '/institute-dashboard', label: 'Institute ops', icon: 'building' },
+      { to: '/leads', label: 'Enquiries', icon: 'inbox' },
+      { to: '/institute', label: 'Organization', icon: 'building' },
+      { to: '/people', label: 'People & batches', icon: 'users' },
+      { to: '/lms', label: 'Institute learning', icon: 'book' },
+      { to: '/exams-attendance', label: 'Exams & attendance', icon: 'clipboard' },
+      { to: '/timetable', label: 'Timetable', icon: 'calendar' },
+      { to: '/fees', label: 'Fees', icon: 'wallet' },
+      { to: '/notifications', label: 'Announcements', icon: 'bell' },
+      { to: '/parents', label: 'Parent portal', icon: 'heart' },
     ],
   },
   {
     label: 'Settings',
     items: [
-      ['/roles', 'Roles'],
-      ['/system', 'System'],
+      { to: '/roles', label: 'Roles', icon: 'shield' },
+      { to: '/system', label: 'System', icon: 'sliders' },
     ],
   },
 ];
 
+const ALL_INSTITUTES: NavItem = { to: '/institutes', label: 'All institutes', icon: 'globe' };
 const INSTITUTE_CHOSEN_KEY = 'vm_institute_chosen';
+const CRM_OPEN_KEY = 'vm_crm_nav_open';
 
-function hasPlatformRole(me: { roles?: Array<{ role?: { code?: string } }> }) {
+type Me = {
+  displayName?: string | null;
+  email?: string | null;
+  roles?: Array<{ role?: { code?: string; name?: string } }>;
+};
+
+function hasPlatformRole(me: Me) {
   return (me.roles ?? []).some((r) =>
     ['SUPER_ADMIN', 'ADMIN'].includes(r.role?.code ?? ''),
   );
 }
 
+function initials(name: string) {
+  const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? 'A') + (parts[1]?.[0] ?? '')).toUpperCase();
+}
+
+function readFlag(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function Shell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const token = localStorage.getItem('vm_access_token');
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [orgId, setOrgId] = useState(getActiveOrganizationId());
@@ -144,12 +167,34 @@ function Shell() {
   const [query, setQuery] = useState('');
   const [presentation, setPresentation] = useState(isPresentationMode());
   const [platformAdmin, setPlatformAdmin] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
+  const [crmOpen, setCrmOpen] = useState(readFlag(CRM_OPEN_KEY) === '1');
 
-  const filteredCommands = useMemo(() => {
+  const groups = useMemo(
+    () =>
+      navGroups.map((g) =>
+        g.addon && platformAdmin ? { ...g, items: [ALL_INSTITUTES, ...g.items] } : g,
+      ),
+    [platformAdmin],
+  );
+
+  const crmActive = groups
+    .find((g) => g.addon)
+    ?.items.some((i) => location.pathname.startsWith(i.to));
+
+  const commands = useMemo(() => {
+    const all = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
     const q = query.trim().toLowerCase();
-    if (!q) return MOCK_COMMANDS;
-    return MOCK_COMMANDS.filter((c) => c.label.toLowerCase().includes(q));
-  }, [query]);
+    if (!q) return all;
+    return all.filter(
+      (c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q),
+    );
+  }, [groups, query]);
+
+  useEffect(() => {
+    setNavOpen(false);
+    setBellOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (isPresentationMode()) {
@@ -158,34 +203,31 @@ function Shell() {
         setActiveOrganizationId(MOCK_ORGS[0].id);
         setOrgId(MOCK_ORGS[0].id);
       }
-      return;
-    }
-    Promise.all([
-      listMyOrganizations(),
-      api<{ roles?: Array<{ role?: { code?: string } }> }>(
-        '/users/me',
-        {},
-        { skipOrgHeader: true },
-      ),
-    ])
-      .then(([items, me]) => {
-        setOrgs(items);
-        if (hasPlatformRole(me)) {
-          // Super admins work across all institutes until they pick one.
-          setPlatformAdmin(true);
-          if (!localStorage.getItem(INSTITUTE_CHOSEN_KEY)) {
-            setActiveOrganizationId(null);
+    } else {
+      Promise.all([
+        listMyOrganizations(),
+        api<Me>('/users/me', {}, { skipOrgHeader: true }),
+      ])
+        .then(([items, profile]) => {
+          setOrgs(items);
+          setMe(profile);
+          if (hasPlatformRole(profile)) {
+            // Super admins work across all institutes until they pick one.
+            setPlatformAdmin(true);
+            if (!localStorage.getItem(INSTITUTE_CHOSEN_KEY)) {
+              setActiveOrganizationId(null);
+            }
+            return;
           }
-          return;
-        }
-        if (!orgId && items[0]) {
-          setActiveOrganizationId(items[0].id);
-          setOrgId(items[0].id);
-        }
-      })
-      .catch(() => {
-        setOrgs([]);
-      });
+          if (!orgId && items[0]) {
+            setActiveOrganizationId(items[0].id);
+            setOrgId(items[0].id);
+          }
+        })
+        .catch(() => {
+          setOrgs([]);
+        });
+    }
 
     const onOrgChanged = (event: Event) => {
       const next = (event as CustomEvent<string | null>).detail ?? null;
@@ -204,6 +246,7 @@ function Shell() {
       if (event.key === 'Escape') {
         setCmdOpen(false);
         setBellOpen(false);
+        setNavOpen(false);
       }
     };
     window.addEventListener(ORG_CHANGED_EVENT, onOrgChanged);
@@ -219,74 +262,97 @@ function Shell() {
 
   if (!token) return <Navigate to="/login" replace />;
 
+  const name = me?.displayName || me?.email || (presentation ? 'Demo admin' : 'Admin');
+  const roleLabel = me?.roles?.[0]?.role?.name ?? (platformAdmin ? 'Platform admin' : 'Team member');
+
+  function toggleCrm() {
+    const next = !crmOpen;
+    setCrmOpen(next);
+    try {
+      localStorage.setItem(CRM_OPEN_KEY, next ? '1' : '0');
+    } catch {
+      /* storage blocked: keep in memory */
+    }
+  }
+
+  function runCommand(to: string) {
+    navigate(to);
+    setCmdOpen(false);
+    setQuery('');
+  }
+
   return (
     <div className={`app-shell${navOpen ? ' nav-open' : ''}`}>
-      <div
-        className="nav-backdrop"
-        onClick={() => setNavOpen(false)}
-        aria-hidden={!navOpen}
-      />
-      <aside className="sidebar">
+      <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />
+      <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
-          <div className="brand-mark">Sargow</div>
-          <div className="brand-sub">Admin panel</div>
+          <span className="brand-logo">
+            <BrandMark size={42} onDark />
+          </span>
+          <span>
+            <div className="brand-mark">SARGOW</div>
+            <div className="brand-sub">Learn today. Lead tomorrow.</div>
+          </span>
         </div>
 
-        <label className="field" style={{ marginBottom: '0.35rem' }}>
-          <span style={{ color: 'rgba(243,251,247,0.65)' }}>Active institute</span>
-          <select
-            className="sidebar-select"
-            value={orgId ?? ''}
-            onChange={(e) => {
-              const next = e.target.value || null;
-              setActiveOrganizationId(next);
-              setOrgId(next);
-              if (!next) navigate('/institutes');
-            }}
-          >
-            {platformAdmin ? <option value="">All institutes</option> : null}
-            {orgs.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <div className="nav-group">{group.label}</div>
-            {(group.label === CRM_GROUP && platformAdmin
-              ? ([['/institutes', 'All institutes'], ...group.items] as Array<
-                  [string, string]
-                >)
-              : group.items
-            ).map(([to, label]) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                onClick={() => setNavOpen(false)}
-                className={({ isActive }) =>
-                  `nav-link${isActive ? ' active' : ''}`
-                }
-              >
-                <span className="nav-dot" />
-                {label}
-              </NavLink>
-            ))}
-          </div>
-        ))}
+        <nav className="sidebar-scroll">
+          {groups.map((group) => {
+            const open = !group.addon || crmOpen || crmActive;
+            return (
+              <div key={group.label} className="nav-section">
+                {group.addon ? (
+                  <button
+                    type="button"
+                    className="nav-group"
+                    aria-expanded={Boolean(open)}
+                    onClick={toggleCrm}
+                  >
+                    <span>
+                      {group.label}
+                      <span className="addon-tag">ADD-ON</span>
+                    </span>
+                    <Icon name="chevron" size={14} className="chev" />
+                  </button>
+                ) : (
+                  <div className="nav-group">{group.label}</div>
+                )}
+                {open
+                  ? group.items.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                      >
+                        <Icon name={item.icon} />
+                        {item.label}
+                      </NavLink>
+                    ))
+                  : null}
+              </div>
+            );
+          })}
+        </nav>
 
         <div className="sidebar-foot">
+          <span className="avatar-chip" aria-hidden="true">
+            {initials(name)}
+          </span>
+          <span className="who">
+            <strong title={name}>{name}</strong>
+            <span>{roleLabel}</span>
+          </span>
           <button
-            className="btn btn-sidebar"
+            type="button"
+            className="sidebar-icon-btn"
+            aria-label="Sign out"
+            title="Sign out"
             onClick={() => {
               clearTokens();
               navigate('/login');
             }}
           >
-            Sign out
+            <Icon name="logout" />
           </button>
         </div>
       </aside>
@@ -299,50 +365,75 @@ function Shell() {
             aria-label="Open navigation"
             onClick={() => setNavOpen(true)}
           >
-            ☰
+            <Icon name="menu" />
           </button>
+
+          {orgs.length > 0 || platformAdmin ? (
+            <label className="workspace-switch" title="Active institute">
+              <Icon name={orgId ? 'building' : 'globe'} />
+              <select
+                aria-label="Active institute"
+                value={orgId ?? ''}
+                onChange={(e) => {
+                  const next = e.target.value || null;
+                  setActiveOrganizationId(next);
+                  setOrgId(next);
+                  if (!next) navigate('/institutes');
+                }}
+              >
+                {platformAdmin ? <option value="">All institutes</option> : null}
+                {orgs.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           <button
             type="button"
             className="search-trigger"
+            aria-label="Search pages"
             onClick={() => setCmdOpen(true)}
           >
-            <span>Search or jump…</span>
+            <Icon name="search" />
+            <span>Search pages…</span>
             <kbd>Ctrl K</kbd>
           </button>
+
           <div className="topbar-actions">
             {isPresentationModeAllowed() ? (
               <button
                 type="button"
-                className={`chip${presentation ? ' chip-accent' : ''}`}
-                style={{ border: 0, cursor: 'pointer' }}
+                className={`mode-chip${presentation ? ' demo' : ''}`}
                 onClick={() => {
                   const next = togglePresentationMode();
                   setPresentation(next);
                   window.location.reload();
                 }}
-                title="Explicit demo data only — never auto-enabled by API errors"
+                title="Demo data only when you switch it on; never used when the API fails"
               >
-                {presentation ? 'Presentation ON' : 'Live API'}
+                {presentation ? 'Demo data' : 'Live data'}
               </button>
             ) : (
-              <span className="chip" title="Presentation mode disabled in production builds">
-                Live API
-              </span>
+              <span className="mode-chip">Live data</span>
             )}
             <div className="bell-wrap">
               <button
                 type="button"
                 className="icon-btn"
                 aria-label="Notifications"
+                aria-expanded={bellOpen}
                 onClick={() => setBellOpen((v) => !v)}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
-                  <path d="M10 21h4" />
-                </svg>
+                <Icon name="bell" />
+                {presentation ? (
+                  <span className="badge-count">{MOCK_NOTIFICATIONS_BELL.length}</span>
+                ) : null}
               </button>
               {bellOpen ? (
-                <div className="popover">
+                <div className="popover" role="dialog" aria-label="Notifications">
                   <strong>Notifications</strong>
                   <ul>
                     {presentation ? (
@@ -354,15 +445,23 @@ function Shell() {
                       ))
                     ) : (
                       <li>
-                        <div className="muted">No notifications</div>
-                        <small>Live alerts will appear here</small>
+                        <div>You're all caught up</div>
+                        <small>New alerts will show here.</small>
                       </li>
                     )}
                   </ul>
                 </div>
               ) : null}
             </div>
-            <div className="avatar-chip">AD</div>
+            <div className="user-chip">
+              <span className="avatar-chip" aria-hidden="true">
+                {initials(name)}
+              </span>
+              <span className="who">
+                <strong>{name}</strong>
+                <span className="role">{roleLabel}</span>
+              </span>
+            </div>
           </div>
         </header>
         <main className="content">
@@ -372,26 +471,37 @@ function Shell() {
 
       {cmdOpen ? (
         <div className="cmd-overlay" onClick={() => setCmdOpen(false)}>
-          <div className="cmd-modal" onClick={(e) => e.stopPropagation()}>
-            <input
-              autoFocus
-              placeholder="Jump to a workspace…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+          <div
+            className="cmd-modal"
+            role="dialog"
+            aria-label="Search pages"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cmd-search">
+              <Icon name="search" />
+              <input
+                autoFocus
+                placeholder="Go to a page…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && commands[0]) runCommand(commands[0].to);
+                }}
+              />
+              <kbd>Esc</kbd>
+            </div>
             <ul>
-              {filteredCommands.map((c) => (
+              {commands.length === 0 ? <li className="cmd-empty">No page matches “{query}”.</li> : null}
+              {commands.map((c) => (
                 <li key={c.to}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate(c.to);
-                      setCmdOpen(false);
-                      setQuery('');
-                      setNavOpen(false);
-                    }}
-                  >
-                    {c.label}
+                  <button type="button" onClick={() => runCommand(c.to)}>
+                    <span className="row" style={{ gap: '0.6rem' }}>
+                      <Icon name={c.icon} />
+                      {c.label}
+                    </span>
+                    <span className="muted" style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                      {c.group}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -402,6 +512,7 @@ function Shell() {
     </div>
   );
 }
+
 
 export default function App() {
   return (
