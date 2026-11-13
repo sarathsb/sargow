@@ -19,14 +19,14 @@ class BrandMark extends StatelessWidget {
       image: true,
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: _BrandMarkPainter(onDark: onDark)),
+        child: CustomPaint(painter: BrandMarkPainter(onDark: onDark)),
       ),
     );
   }
 }
 
-class _BrandMarkPainter extends CustomPainter {
-  _BrandMarkPainter({required this.onDark});
+class BrandMarkPainter extends CustomPainter {
+  BrandMarkPainter({required this.onDark});
 
   final bool onDark;
 
@@ -102,5 +102,5 @@ class _BrandMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BrandMarkPainter old) => old.onDark != onDark;
+  bool shouldRepaint(BrandMarkPainter old) => old.onDark != onDark;
 }
