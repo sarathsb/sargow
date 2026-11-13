@@ -242,7 +242,7 @@ export function QuestionFormPage() {
         </div>
 
         <label className="field full">
-          <span>Explanation (EN)</span>
+          <span>Explanation (EN) · needed before publishing</span>
           <textarea
             rows={3}
             value={explanationEn}

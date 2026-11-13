@@ -467,6 +467,7 @@ export class QuestionsService {
     assertPublishable({
       type: existing.type,
       stem: existing.stem,
+      explanation: existing.explanation,
       examId: existing.examId,
       options,
     });

@@ -56,6 +56,7 @@ describe('questions.validation', () => {
       assertPublishable({
         type: QuestionType.MCQ,
         stem: { en: 'Q?' },
+        explanation: { en: 'Because one comes first.' },
         examId: 'exam-1',
         options: [
           { key: 'A', text: { en: 'One' }, isCorrect: true },
@@ -63,5 +64,27 @@ describe('questions.validation', () => {
         ],
       }),
     ).not.toThrow();
+  });
+
+  it('blocks publish without an English explanation', () => {
+    const input = {
+      type: QuestionType.MCQ,
+      stem: { en: 'Q?' },
+      examId: 'exam-1',
+      options: [
+        { key: 'A', text: { en: 'One' }, isCorrect: true },
+        { key: 'B', text: { en: 'Two' }, isCorrect: false },
+      ],
+    };
+    for (const explanation of [
+      null,
+      undefined,
+      { en: '  ' },
+      { ml: 'മാത്രം' },
+    ]) {
+      expect(() => assertPublishable({ ...input, explanation })).toThrow(
+        'Add an explanation before publishing',
+      );
+    }
   });
 });

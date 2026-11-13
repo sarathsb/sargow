@@ -61,6 +61,7 @@ export function validateMcqOptions(options: QuestionOptionInput[]) {
 export function assertPublishable(input: {
   type: QuestionType;
   stem: unknown;
+  explanation?: unknown;
   examId?: string | null;
   options: QuestionOptionInput[];
 }) {
@@ -68,6 +69,14 @@ export function assertPublishable(input: {
     throw new BadRequestException('Published questions require an exam');
   }
   requireLocalizedText(input.stem, 'stem');
+  // Learners see the explanation after answering; publishing without one is not allowed.
+  const explanation = input.explanation as
+    Record<string, unknown> | null | undefined;
+  if (typeof explanation?.en !== 'string' || !explanation.en.trim()) {
+    throw new BadRequestException(
+      'Add an explanation before publishing: learners see it after they answer',
+    );
+  }
 
   if (input.type === QuestionType.MCQ) {
     validateMcqOptions(input.options);
