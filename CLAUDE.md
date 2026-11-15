@@ -42,8 +42,8 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 54 suites / 259 tests green
-npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 5 tests
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 59 suites / 322 tests; the queue Redis e2e suite needs Docker running
+npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 17 tests
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
 cd apps/mobile && flutter analyze && flutter test

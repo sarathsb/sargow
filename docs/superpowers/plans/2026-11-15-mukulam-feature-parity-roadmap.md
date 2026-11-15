@@ -59,6 +59,8 @@ Already at parity or ahead (no work): bilingual en/ml, online quizzes, PYQs, str
 
 ## Phase 1 — Rich learning resources (gap 1–5)
 
+**Done (2026-11-15)** on branch `feature/phase1-rich-resources`; plan: `2026-11-15-phase1-rich-learning-resources.md`. Deferred: video thumbnails (`thumbnailAssetId`), a `LINK`/YouTube kind, presigned direct-to-S3 uploads for files over 100 MB, Android device check of video and interactive activities.
+
 **Why first:** content Sargow already stores is unreachable on mobile today (known gap in `docs/mobile-app.md`).
 
 **Data model** (`apps/api/prisma/schema.prisma`)
