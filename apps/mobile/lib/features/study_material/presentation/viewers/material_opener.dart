@@ -110,6 +110,13 @@ Future<void> openMaterial(
     FileAccess(kind: MaterialKind.video) => VideoPlayerScreen(
       access: access,
       title: title,
+      refreshAccess: () async {
+        final fresh = await ref
+            .read(materialAccessRepositoryProvider)
+            .fetch(id);
+        if (fresh is FileAccess) return fresh;
+        throw StateError('Material is no longer a video');
+      },
     ),
     FileAccess(mimeType: final mime) when mime.startsWith('image/') =>
       ImageViewerScreen(access: access, title: title),

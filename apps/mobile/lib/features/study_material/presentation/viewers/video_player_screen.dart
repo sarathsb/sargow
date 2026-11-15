@@ -24,6 +24,7 @@ class VideoPlayerScreen extends ConsumerStatefulWidget {
     required this.access,
     required this.title,
     this.controllerFactory,
+    this.refreshAccess,
   });
 
   final FileAccess access;
@@ -31,6 +32,10 @@ class VideoPlayerScreen extends ConsumerStatefulWidget {
 
   /// Tests inject this; the app streams over the network.
   final VideoControllerFactory? controllerFactory;
+
+  /// Gets a fresh link from the server. Signed URLs and the login token both
+  /// expire (about 15 minutes), so Retry must not reuse the first link.
+  final Future<FileAccess> Function()? refreshAccess;
 
   @override
   ConsumerState<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
@@ -41,6 +46,8 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   ChewieController? _chewie;
   bool _loading = true;
   String? _error;
+  late FileAccess _access = widget.access;
+  Duration _resumeAt = Duration.zero;
 
   @override
   void initState() {
@@ -53,11 +60,33 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
     _chewie = null;
     final video = _video;
     _video = null;
+    if (video != null && video.value.position > Duration.zero) {
+      _resumeAt = video.value.position;
+    }
+    video?.removeListener(_watchForErrors);
     await video?.dispose();
   }
 
-  Future<void> _load() async {
+  /// A failed request mid-playback (e.g. an expired link on seek).
+  void _watchForErrors() {
+    final video = _video;
+    if (video == null || !video.value.hasError || _error != null) return;
+    _showError();
+  }
+
+  void _showError() {
+    if (!mounted) return;
     final s = ref.read(appStringsProvider);
+    setState(() {
+      _error = s.t(
+        'Could not play this video. Check your connection.',
+        'ഈ വീഡിയോ പ്ലേ ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.',
+      );
+      _loading = false;
+    });
+  }
+
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -65,12 +94,17 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
     await _disposeControllers();
     try {
       final repo = ref.read(materialAccessRepositoryProvider);
+      if (refresh && widget.refreshAccess != null) {
+        _access = await widget.refreshAccess!();
+      }
       final video = (widget.controllerFactory ?? _networkController)(
-        Uri.parse(repo.absoluteFileUrl(widget.access)),
-        await repo.fileHeaders(widget.access),
+        Uri.parse(repo.absoluteFileUrl(_access)),
+        await repo.fileHeaders(_access),
       );
       _video = video;
       await video.initialize();
+      if (_resumeAt > Duration.zero) await video.seekTo(_resumeAt);
+      video.addListener(_watchForErrors);
       if (!mounted) return;
       setState(() {
         _chewie = ChewieController(
@@ -85,14 +119,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = s.t(
-          'Could not play this video. Check your connection.',
-          'ഈ വീഡിയോ പ്ലേ ചെയ്യാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.',
-        );
-        _loading = false;
-      });
+      _showError();
     }
   }
 
@@ -110,7 +137,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       body: AsyncStateView(
         loading: _loading,
         error: _error,
-        onRetry: _load,
+        onRetry: () => _load(refresh: true),
         child: _chewie == null
             ? const SizedBox.shrink()
             : Center(

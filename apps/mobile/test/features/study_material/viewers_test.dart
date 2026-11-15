@@ -143,6 +143,39 @@ class _FailingController extends VideoPlayerController {
 }
 
 void videoTests() {
+  testWidgets('video retry asks the server for a fresh link', (tester) async {
+    final seen = <String>[];
+    var refreshes = 0;
+    await tester.pumpWidget(
+      host(
+        VideoPlayerScreen(
+          access: access(MaterialKind.video, 'video/mp4'),
+          title: 'Laws of motion',
+          refreshAccess: () async {
+            refreshes++;
+            return const FileAccess(
+              kind: MaterialKind.video,
+              url: 'https://s3.example/fresh.mp4',
+              requiresAuth: false,
+              mimeType: 'video/mp4',
+              fileName: null,
+            );
+          },
+          controllerFactory: (uri, headers) {
+            seen.add(uri.toString());
+            return _FailingController();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(refreshes, 0);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(refreshes, 1);
+    expect(seen.last, 'https://s3.example/fresh.mp4');
+  });
+
   testWidgets('video player shows the error state when it cannot start', (
     tester,
   ) async {
