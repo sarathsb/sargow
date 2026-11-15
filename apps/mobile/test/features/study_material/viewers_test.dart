@@ -1,0 +1,108 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/network/api_client.dart';
+import 'package:sargow/features/study_material/data/material_access.dart';
+import 'package:sargow/features/study_material/data/material_access_repository.dart';
+import 'package:sargow/features/study_material/data/material_kind.dart';
+import 'package:sargow/features/study_material/presentation/viewers/image_viewer_screen.dart';
+import 'package:sargow/features/study_material/presentation/viewers/pdf_viewer_screen.dart';
+
+// 1x1 transparent PNG.
+final _png = Uint8List.fromList(const [
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0,
+  0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120,
+  156, 99, 0, 1, 0, 0, 5, 0, 1, 13, 10, 45, 180, 0, 0, 0, 0, 73, 69, 78, 68,
+  174, 66, 96, 130,
+]);
+
+Widget host(Widget child) {
+  return ProviderScope(
+    overrides: [
+      materialAccessRepositoryProvider.overrideWithValue(
+        MaterialAccessRepository(
+          api: ApiClient(Dio()),
+          readToken: () async => 'tok',
+          baseUrl: 'http://api.test/api/v1',
+        ),
+      ),
+    ],
+    child: MaterialApp(home: child),
+  );
+}
+
+FileAccess access(MaterialKind kind, String mime) => FileAccess(
+  kind: kind,
+  url: '/study-materials/m1/file',
+  requiresAuth: true,
+  mimeType: mime,
+  fileName: 'notes.pdf',
+);
+
+void main() {
+  testWidgets('image viewer zooms with an InteractiveViewer and sends auth', (
+    tester,
+  ) async {
+    String? seenUrl;
+    Map<String, String>? seenHeaders;
+    await tester.pumpWidget(
+      host(
+        ImageViewerScreen(
+          access: access(MaterialKind.image, 'image/png'),
+          title: 'Diagram',
+          imageProviderFactory: (url, headers) {
+            seenUrl = url;
+            seenHeaders = headers;
+            return MemoryImage(_png);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    expect(seenUrl, 'http://api.test/api/v1/study-materials/m1/file');
+    expect(seenHeaders, {'Authorization': 'Bearer tok'});
+  });
+
+  testWidgets('pdf viewer shows an error with Retry when the download fails', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      host(
+        PdfViewerScreen(
+          access: access(MaterialKind.pdf, 'application/pdf'),
+          title: 'Notes',
+          download: (url, headers) async {
+            calls++;
+            throw const SocketException('offline');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+    expect(calls, 1);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
+  testWidgets('pdf viewer offers share for topic reviews', (tester) async {
+    await tester.pumpWidget(
+      host(
+        PdfViewerScreen(
+          access: access(MaterialKind.topicReview, 'application/pdf'),
+          title: 'Review',
+          download: (url, headers) async => throw const SocketException('x'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+  });
+}
