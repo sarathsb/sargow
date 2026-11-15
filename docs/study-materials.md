@@ -1,0 +1,45 @@
+# Study materials
+
+Platform-wide learning resources attached to the content tree (exam → subject → topic). Institute materials are a separate model (`LearningMaterial`, `modules/lms`).
+
+## Kinds
+
+`StudyMaterial.kind` decides what an admin must attach and how the app opens it.
+
+| Kind | Needs | App opens it as |
+|---|---|---|
+| `NOTE` | body text (`{ en, ml }`) on the latest version | text in the material screen |
+| `PDF` | a PDF file | PDF viewer, with download and share |
+| `TOPIC_REVIEW` | a PDF file | PDF viewer, with download and share |
+| `IMAGE` | a PNG, JPEG or WebP | zoomable image |
+| `VIDEO` | an MP4 file (`durationSec` optional) | video player |
+| `INTERACTIVE` | an `https` link on an allowed site | in-app web view locked to allowed sites |
+| `CONCEPT_MAP` | map JSON, or an image | drawn map, or zoomable image |
+
+Rules live in `modules/study-materials/material-validation.ts`. Concept map JSON:
+`{ "nodes": [{ "id": "a", "label": { "en": "Force" } }], "edges": [{ "from": "a", "to": "b" }] }`, 1–80 nodes, up to 200 edges, unique ids, no self-loops.
+
+The old free-text `materialType` is still written (it mirrors `kind` for new rows) so older app builds keep working. Migration `20261115090000_material_kinds` filled `kind` from it.
+
+## Admin
+
+- `POST /admin/media` (multipart `file`, permission `content.create`): platform-wide file, no organization. PDF, PNG, JPEG, WebP, MP4 only (no SVG), up to 100 MB, 10 uploads a minute.
+- `POST /admin/study-materials` / `PATCH /admin/study-materials/:id`: send `kind` and what that kind needs. Sending a new `mediaId` or `body` on PATCH creates the next version. Content is re-checked whenever a content field changes.
+- Admin page: Content → Study materials (`apps/admin/src/features/content/pages/MaterialsPage.tsx`).
+
+## Learners
+
+Both routes need sign-in, and both check every time that the material is published and, if premium, that the user has premium (403 otherwise). Unpublished, archived or deleted → 404.
+
+- `GET /study-materials/:id/access` returns one of:
+  - `{ delivery: "file", url, requiresAuth, mimeType, expiresAt, fileName }`
+  - `{ delivery: "embed", url }` (interactive)
+  - `{ delivery: "map", conceptMap }`
+  - `{ delivery: "text", body }`
+- `GET /study-materials/:id/file` streams the file.
+
+With `STORAGE_DRIVER=local` (dev), `url` is `/study-materials/:id/file`, relative to the API base, and the app sends its Bearer token (`requiresAuth: true`). The route supports HTTP Range requests, so videos can seek. With `STORAGE_DRIVER=s3`, `url` is a signed URL valid for 15 minutes and the app must **not** send the token.
+
+## Config
+
+- `INTERACTIVE_ALLOWED_HOSTS`: comma-separated hosts for interactive activities. Default `www.geogebra.org,phet.colorado.edu`. Checked when saving and again when serving, so removing a host hides its activities right away.
