@@ -11,6 +11,8 @@ import 'package:sargow/features/study_material/data/material_access_repository.d
 import 'package:sargow/features/study_material/data/material_kind.dart';
 import 'package:sargow/features/study_material/presentation/viewers/image_viewer_screen.dart';
 import 'package:sargow/features/study_material/presentation/viewers/pdf_viewer_screen.dart';
+import 'package:sargow/features/study_material/presentation/viewers/video_player_screen.dart';
+import 'package:video_player/video_player.dart';
 
 // 1x1 transparent PNG.
 final _png = Uint8List.fromList(const [
@@ -44,6 +46,8 @@ FileAccess access(MaterialKind kind, String mime) => FileAccess(
 );
 
 void main() {
+  videoTests();
+
   testWidgets('image viewer zooms with an InteractiveViewer and sends auth', (
     tester,
   ) async {
@@ -104,5 +108,41 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+  });
+}
+
+class _FailingController extends VideoPlayerController {
+  _FailingController() : super.networkUrl(Uri.parse('http://x/v.mp4'));
+
+  @override
+  Future<void> initialize() async => throw Exception('no codec');
+}
+
+void videoTests() {
+  testWidgets('video player shows the error state when it cannot start', (
+    tester,
+  ) async {
+    Uri? seenUri;
+    Map<String, String>? seenHeaders;
+    await tester.pumpWidget(
+      host(
+        VideoPlayerScreen(
+          access: access(MaterialKind.video, 'video/mp4'),
+          title: 'Laws of motion',
+          controllerFactory: (uri, headers) {
+            seenUri = uri;
+            seenHeaders = headers;
+            return _FailingController();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+    expect(
+      seenUri.toString(),
+      'http://api.test/api/v1/study-materials/m1/file',
+    );
+    expect(seenHeaders, {'Authorization': 'Bearer tok'});
   });
 }
