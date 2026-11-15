@@ -9,7 +9,28 @@ import { createHash } from 'crypto';
 import { createReadStream, existsSync } from 'fs';
 import { PrismaService } from '../../prisma/prisma.module';
 import { LocalStorageService } from './local-storage.service';
-import { OBJECT_STORAGE, type ObjectStorage } from './storage.types';
+import {
+  OBJECT_STORAGE,
+  type ObjectStorage,
+  type StoredObject,
+} from './storage.types';
+
+/** File types admins may upload for platform-wide study materials. No SVG (can carry script). */
+export const PLATFORM_MEDIA_MIME = [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'video/mp4',
+];
+export const PLATFORM_MEDIA_MAX_BYTES = 100 * 1024 * 1024;
+
+type UploadedFileInput = {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+  size: number;
+};
 
 @Injectable()
 export class MediaService {
@@ -43,18 +64,64 @@ export class MediaService {
       body: params.file.buffer,
     });
 
+    return this.saveAsset(
+      stored,
+      params.file,
+      params.organizationId,
+      params.actorId,
+    );
+  }
+
+  /** Platform-wide upload (no organization), used for Sargow study materials. */
+  async uploadPlatform(params: { actorId: string; file: UploadedFileInput }) {
+    const { file } = params;
+    if (!file?.buffer?.length || !file.size) {
+      throw new BadRequestException('File is required');
+    }
+    if (file.size > PLATFORM_MEDIA_MAX_BYTES) {
+      throw new BadRequestException('File exceeds 100MB limit');
+    }
+    if (!PLATFORM_MEDIA_MIME.includes(file.mimetype)) {
+      throw new BadRequestException(
+        `File type not allowed. Use: ${PLATFORM_MEDIA_MIME.join(', ')}`,
+      );
+    }
+    const stored = await this.storage.putObject({
+      // Only a key prefix here; the asset row has no organization.
+      organizationId: 'platform',
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+      body: file.buffer,
+    });
+    return this.saveAsset(stored, file, null, params.actorId);
+  }
+
+  async getPlatformAsset(id: string) {
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: { id, organizationId: null },
+    });
+    if (!asset) throw new NotFoundException('Media asset not found');
+    return asset;
+  }
+
+  private async saveAsset(
+    stored: StoredObject,
+    file: UploadedFileInput,
+    organizationId: string | null,
+    actorId: string,
+  ) {
     const asset = await this.prisma.mediaAsset.create({
       data: {
-        organizationId: params.organizationId,
+        organizationId,
         key: stored.key,
         bucket: stored.bucket,
         url: stored.url,
-        originalName: params.file.originalname,
+        originalName: file.originalname,
         mimeType: stored.mimeType,
         sizeBytes: BigInt(stored.sizeBytes),
         type: this.mapType(stored.mimeType),
-        checksum: createHash('sha256').update(params.file.buffer).digest('hex'),
-        createdByUserId: params.actorId,
+        checksum: createHash('sha256').update(file.buffer).digest('hex'),
+        createdByUserId: actorId,
       },
     });
     return {
