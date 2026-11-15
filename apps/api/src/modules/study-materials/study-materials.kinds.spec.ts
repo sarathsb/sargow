@@ -178,3 +178,36 @@ describe('StudyMaterialsService kinds', () => {
     expect(tx.studyMaterial.update).not.toHaveBeenCalled();
   });
 });
+
+describe('StudyMaterialsService adminList', () => {
+  it('returns what the edit form needs', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new StudyMaterialsService(
+      {
+        $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+        studyMaterial: { findMany, count: jest.fn().mockResolvedValue(0) },
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await service.adminList({});
+    const select = (
+      findMany.mock.calls[0] as [{ select: Record<string, unknown> }]
+    )[0].select;
+    expect(select).toMatchObject({
+      kind: true,
+      interactiveUrl: true,
+      conceptMap: true,
+      subjectId: true,
+      topicId: true,
+      examId: true,
+      versions: {
+        orderBy: { version: 'desc' },
+        take: 1,
+        select: { body: true, media: { select: { mimeType: true } } },
+      },
+    });
+  });
+});

@@ -1,3 +1,4 @@
+import { MaterialsPage } from './features/content/pages/MaterialsPage';
 import { useEffect, useMemo, useState } from 'react';
 import {
   NavLink,
@@ -30,7 +31,6 @@ import {
   BlogsPage,
   LeaderboardPage,
   MarketingPage,
-  MaterialsPage,
   MonetizationPage,
   ParentPortalPage,
   RolesPage,

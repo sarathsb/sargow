@@ -5,7 +5,6 @@ import {
   MOCK_COUPONS,
   MOCK_FEATURE_FLAGS,
   MOCK_LEADERBOARD,
-  MOCK_MATERIALS,
   MOCK_PLANS,
   MOCK_SUPPORT_TICKETS,
   MOCK_TIMETABLE,
@@ -14,14 +13,12 @@ import {
 import { isPresentationMode } from '../lib/presentationMode';
 import {
   adminListBlogs,
-  adminListMaterials,
   analyticsSummary,
   createAffiliate,
   createBanner,
   createBlog,
   createCampaign,
   createCoupon,
-  createMaterial,
   createTimetableSlot,
   deleteTimetableSlot,
   exportReport,
@@ -42,7 +39,6 @@ import {
   localized,
   parentPortalSummary,
   publishBlog,
-  publishMaterial,
   sendCampaign,
   subscriptionAnalytics,
   upsertFeatureFlag,
@@ -194,96 +190,6 @@ export function BlogsPage() {
           </tbody>
         </table>
       </section>
-    </>
-  );
-}
-
-export function MaterialsPage() {
-  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
-  const [live, setLive] = useState(false);
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [error, setError] = useState('');
-
-  async function load() {
-    if (isPresentationMode()) {
-      setItems(MOCK_MATERIALS as unknown as Array<Record<string, unknown>>);
-      setLive(false);
-      setError('');
-      return;
-    }
-    try {
-      const res = await adminListMaterials();
-      setItems(res.items);
-      setLive(true);
-      setError('');
-    } catch (err) {
-      setItems([]);
-      setLive(false);
-      setError(err instanceof Error ? err.message : 'Failed to load materials');
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!live || !title.trim() || !slug.trim()) return;
-    await createMaterial({
-      slug: slug.trim(),
-      title: { en: title.trim() },
-      materialType: 'NOTES',
-    });
-    setTitle('');
-    setSlug('');
-    await load();
-  }
-
-  return (
-    <>
-      <PageHero
-        chip="Study library"
-        title="Study materials"
-        blurb="Notes and PDFs for Kerala-first exam prep — free and premium."
-        action={<LiveBadge live={live} />}
-      />
-      {error ? <p className="error">{error}</p> : null}
-      {live ? (
-        <form className="panel form-grid" onSubmit={onCreate} style={{ marginBottom: 16 }}>
-          <input placeholder="Slug" value={slug} onChange={(e) => setSlug(e.target.value)} />
-          <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className="btn btn-inline" type="submit">
-            Create material
-          </button>
-        </form>
-      ) : null}
-      <div className="module-grid">
-        {items.map((m) => {
-          const id = String(m.id);
-          const status = String(m.status ?? 'DRAFT');
-          return (
-            <article key={id} className="module-tile feature-card">
-              <div className="chip">{String(m.materialType ?? m.type ?? 'NOTES')}</div>
-              <h3>{localized(m.title as never) || String(m.title ?? '')}</h3>
-              <p>
-                {status}
-                {m.isPremium ? ' · Premium' : ''}
-              </p>
-              {live && status !== 'PUBLISHED' ? (
-                <button
-                  type="button"
-                  className="btn btn-inline"
-                  onClick={() => publishMaterial(id).then(load)}
-                >
-                  Publish
-                </button>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
     </>
   );
 }

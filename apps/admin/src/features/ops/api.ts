@@ -114,27 +114,6 @@ export async function publishBlog(id: string) {
   return api(`/admin/blogs/${id}/publish`, { method: 'POST' });
 }
 
-export async function adminListMaterials() {
-  return api<{ items: Array<Record<string, unknown>> }>('/admin/study-materials');
-}
-
-export async function createMaterial(body: {
-  slug: string;
-  title: Record<string, string>;
-  materialType?: string;
-  isPremium?: boolean;
-  locale?: string;
-}) {
-  return api('/admin/study-materials', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-}
-
-export async function publishMaterial(id: string) {
-  return api(`/admin/study-materials/${id}/publish`, { method: 'POST' });
-}
-
 export async function listLeaderboard(period: string) {
   return api<
     Array<{
