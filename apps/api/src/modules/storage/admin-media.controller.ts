@@ -6,6 +6,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { tmpdir } from 'os';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -36,15 +37,19 @@ export class AdminMediaController {
     },
   })
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: PLATFORM_MEDIA_MAX_BYTES } }),
+    // Disk, not memory: large videos must not sit in RAM while they upload.
+    FileInterceptor('file', {
+      dest: tmpdir(),
+      limits: { fileSize: PLATFORM_MEDIA_MAX_BYTES },
+    }),
   )
   upload(
     @UploadedFile()
     file: {
       originalname: string;
       mimetype: string;
-      buffer: Buffer;
       size: number;
+      path: string;
     },
     @CurrentUser() user: AuthUser,
   ) {

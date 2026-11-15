@@ -7,6 +7,7 @@ import { Inject } from '@nestjs/common';
 import { MediaType } from '@prisma/client';
 import { createHash } from 'crypto';
 import { createReadStream, existsSync } from 'fs';
+import { readFile, unlink } from 'fs/promises';
 import { PrismaService } from '../../prisma/prisma.module';
 import { LocalStorageService } from './local-storage.service';
 import {
@@ -32,6 +33,15 @@ type UploadedFileInput = {
   size: number;
 };
 
+/** Platform uploads arrive on disk (multer disk storage) or, in tests, in memory. */
+type PlatformFileInput = {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  path?: string;
+  buffer?: Buffer;
+};
+
 @Injectable()
 export class MediaService {
   constructor(
@@ -39,6 +49,12 @@ export class MediaService {
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     private readonly local: LocalStorageService,
   ) {}
+
+  /**
+   * Platform uploads can be 100 MB. Only one is read into memory and sent at
+   * a time, so concurrent admin uploads can't exhaust the API's memory.
+   */
+  private platformQueue: Promise<unknown> = Promise.resolve();
 
   async upload(params: {
     organizationId: string;
@@ -73,27 +89,41 @@ export class MediaService {
   }
 
   /** Platform-wide upload (no organization), used for Sargow study materials. */
-  async uploadPlatform(params: { actorId: string; file: UploadedFileInput }) {
+  async uploadPlatform(params: { actorId: string; file: PlatformFileInput }) {
     const { file } = params;
-    if (!file?.buffer?.length || !file.size) {
-      throw new BadRequestException('File is required');
+    try {
+      if (!file?.size || (!file.path && !file.buffer?.length)) {
+        throw new BadRequestException('File is required');
+      }
+      if (file.size > PLATFORM_MEDIA_MAX_BYTES) {
+        throw new BadRequestException('File exceeds 100MB limit');
+      }
+      if (!PLATFORM_MEDIA_MIME.includes(file.mimetype)) {
+        throw new BadRequestException(
+          `File type not allowed. Use: ${PLATFORM_MEDIA_MIME.join(', ')}`,
+        );
+      }
+      const run = this.platformQueue.then(async () => {
+        const body = file.buffer ?? (await readFile(file.path!));
+        const stored = await this.storage.putObject({
+          // Only a key prefix here; the asset row has no organization.
+          organizationId: 'platform',
+          originalName: file.originalname,
+          mimeType: file.mimetype,
+          body,
+        });
+        return this.saveAsset(
+          stored,
+          { ...file, buffer: body },
+          null,
+          params.actorId,
+        );
+      });
+      this.platformQueue = run.catch(() => undefined);
+      return await run;
+    } finally {
+      if (file?.path) await unlink(file.path).catch(() => undefined);
     }
-    if (file.size > PLATFORM_MEDIA_MAX_BYTES) {
-      throw new BadRequestException('File exceeds 100MB limit');
-    }
-    if (!PLATFORM_MEDIA_MIME.includes(file.mimetype)) {
-      throw new BadRequestException(
-        `File type not allowed. Use: ${PLATFORM_MEDIA_MIME.join(', ')}`,
-      );
-    }
-    const stored = await this.storage.putObject({
-      // Only a key prefix here; the asset row has no organization.
-      organizationId: 'platform',
-      originalName: file.originalname,
-      mimeType: file.mimetype,
-      body: file.buffer,
-    });
-    return this.saveAsset(stored, file, null, params.actorId);
   }
 
   async getPlatformAsset(id: string) {

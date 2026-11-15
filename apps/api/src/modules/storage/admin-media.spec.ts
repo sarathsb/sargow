@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MediaService, PLATFORM_MEDIA_MAX_BYTES } from './media.service';
 
@@ -89,5 +92,68 @@ describe('MediaService platform uploads', () => {
     expect(findFirst).toHaveBeenCalledWith({
       where: { id: 'm9', organizationId: null },
     });
+  });
+});
+
+describe('MediaService platform uploads from disk', () => {
+  function diskFile(name: string, bytes = 5) {
+    const dir = mkdtempSync(join(tmpdir(), 'sargow-upload-'));
+    const path = join(dir, name);
+    writeFileSync(path, Buffer.alloc(bytes, 7));
+    return { originalname: name, mimetype: 'video/mp4', size: bytes, path };
+  }
+
+  it('reads the temp file and deletes it afterwards', async () => {
+    const { service, putObject } = setup();
+    const f = diskFile('a.mp4');
+    await service.uploadPlatform({ actorId: 'admin-1', file: f });
+    const body = (putObject.mock.calls[0] as [{ body: Buffer }])[0].body;
+    expect(body.length).toBe(5);
+    expect(existsSync(f.path)).toBe(false);
+  });
+
+  it('deletes the temp file when the type is rejected', async () => {
+    const { service } = setup();
+    const f = { ...diskFile('a.svg'), mimetype: 'image/svg+xml' };
+    await expect(
+      service.uploadPlatform({ actorId: 'admin-1', file: f }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(existsSync(f.path)).toBe(false);
+  });
+
+  it('sends one upload at a time', async () => {
+    const { service, putObject } = setup();
+    let release!: () => void;
+    let active = 0;
+    let maxActive = 0;
+    putObject.mockImplementation(async () => {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise<void>((r) => (release = r));
+      active--;
+      return {
+        key: 'platform/x.mp4',
+        bucket: 'b',
+        url: 'u',
+        sizeBytes: 5,
+        mimeType: 'video/mp4',
+      };
+    });
+    const first = service.uploadPlatform({
+      actorId: 'a',
+      file: diskFile('1.mp4'),
+    });
+    const second = service.uploadPlatform({
+      actorId: 'a',
+      file: diskFile('2.mp4'),
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(putObject).toHaveBeenCalledTimes(1);
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(putObject).toHaveBeenCalledTimes(2);
+    release();
+    await Promise.all([first, second]);
+    expect(maxActive).toBe(1);
   });
 });
