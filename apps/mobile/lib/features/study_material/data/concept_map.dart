@@ -34,7 +34,8 @@ class ConceptMap {
     final nodes = (json['nodes'] as List? ?? const [])
         .whereType<Map>()
         .map(
-          (n) => ConceptNode(id: n['id'].toString(), label: _labels(n['label'])),
+          (n) =>
+              ConceptNode(id: n['id'].toString(), label: _labels(n['label'])),
         )
         .toList();
     final edges = (json['edges'] as List? ?? const [])

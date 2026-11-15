@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -31,11 +32,7 @@ Future<File> downloadPdfToCache(String url, Map<String, String> headers) async {
     return file;
   }
   final partial = File('${file.path}.part');
-  await Dio().download(
-    url,
-    partial.path,
-    options: Options(headers: headers),
-  );
+  await Dio().download(url, partial.path, options: Options(headers: headers));
   return partial.rename(file.path);
 }
 
@@ -45,6 +42,7 @@ class PdfViewerScreen extends ConsumerStatefulWidget {
     required this.access,
     required this.title,
     this.download,
+    this.streamFromUrl,
   });
 
   final FileAccess access;
@@ -53,18 +51,27 @@ class PdfViewerScreen extends ConsumerStatefulWidget {
   /// Tests inject this; the app uses [downloadPdfToCache].
   final PdfDownloader? download;
 
+  /// Load straight from the URL instead of a temp file. Defaults to web,
+  /// which has no file system (and so no share button).
+  final bool? streamFromUrl;
+
   @override
   ConsumerState<PdfViewerScreen> createState() => _PdfViewerScreenState();
 }
 
 class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
   File? _file;
+  Uri? _streamUri;
+  Map<String, String> _streamHeaders = const {};
   bool _loading = true;
   String? _error;
 
+  bool get _stream => widget.streamFromUrl ?? kIsWeb;
+
   bool get _canShare =>
-      widget.access.kind == MaterialKind.pdf ||
-      widget.access.kind == MaterialKind.topicReview;
+      !_stream &&
+      (widget.access.kind == MaterialKind.pdf ||
+          widget.access.kind == MaterialKind.topicReview);
 
   @override
   void initState() {
@@ -80,6 +87,17 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
     });
     try {
       final repo = ref.read(materialAccessRepositoryProvider);
+      if (_stream) {
+        final uri = Uri.parse(repo.absoluteFileUrl(widget.access));
+        final headers = await repo.fileHeaders(widget.access);
+        if (!mounted) return;
+        setState(() {
+          _streamUri = uri;
+          _streamHeaders = headers;
+          _loading = false;
+        });
+        return;
+      }
       final file = await (widget.download ?? downloadPdfToCache)(
         repo.absoluteFileUrl(widget.access),
         await repo.fileHeaders(widget.access),
@@ -132,7 +150,9 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        child: _file == null
+        child: _streamUri != null
+            ? PdfViewer.uri(_streamUri!, headers: _streamHeaders)
+            : _file == null
             ? const SizedBox.shrink()
             : PdfViewer.file(_file!.path),
       ),

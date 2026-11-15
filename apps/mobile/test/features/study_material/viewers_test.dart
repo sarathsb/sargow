@@ -96,6 +96,30 @@ void main() {
     expect(calls, 2);
   });
 
+  testWidgets('pdf viewer on web streams the URL and skips the download', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      host(
+        PdfViewerScreen(
+          access: access(MaterialKind.pdf, 'application/pdf'),
+          title: 'Notes',
+          streamFromUrl: true,
+          download: (url, headers) async {
+            calls++;
+            throw const SocketException('offline');
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 0);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byIcon(Icons.share_outlined), findsNothing);
+  });
+
   testWidgets('pdf viewer offers share for topic reviews', (tester) async {
     await tester.pumpWidget(
       host(
