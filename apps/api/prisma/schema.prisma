@@ -143,6 +143,16 @@ enum NotificationChannel {
   IN_APP
 }
 
+enum MaterialKind {
+  NOTE
+  PDF
+  TOPIC_REVIEW
+  IMAGE
+  VIDEO
+  INTERACTIVE
+  CONCEPT_MAP
+}
+
 enum MediaType {
   PDF
   IMAGE
@@ -1039,6 +1049,10 @@ model StudyMaterial {
   title          Json
   description    Json?
   materialType   String              @default("PDF") @map("material_type")
+  kind           MaterialKind        @default(PDF)
+  durationSec    Int?                @map("duration_sec")
+  interactiveUrl String?             @map("interactive_url")
+  conceptMap     Json?               @map("concept_map")
   locale         String              @default("en")
   difficulty     QuestionDifficulty?
   isPremium      Boolean             @default(false) @map("is_premium")
@@ -1058,6 +1072,7 @@ model StudyMaterial {
   @@index([examId, status])
   @@index([subjectId])
   @@index([topicId])
+  @@index([topicId, kind])
   @@map("study_materials")
 }
 
