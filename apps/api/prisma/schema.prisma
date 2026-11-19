@@ -376,6 +376,10 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
+  /// Set when staff ban the account (permanent; suspension is temporary).
+  bannedAt      DateTime? @map("banned_at")
+  /// Why staff suspended or banned the account (staff-only).
+  statusReason  String?   @map("status_reason")
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -429,9 +433,56 @@ model User {
   liveAttendance     LiveAttendance[]
   teacherReviews     TeacherReview[]
 
+  staffNotes       UserNote[]       @relation("UserNoteSubject")
+  authoredNotes    UserNote[]       @relation("UserNoteAuthor")
+  adminSavedViews  AdminSavedView[]
+
   @@index([createdAt])
   @@index([isActive, isSuspended])
+  @@index([locale])
   @@map("users")
+}
+
+/// Internal staff notes on a user account (admin console, user detail page).
+model UserNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User  @relation("UserNoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  author User? @relation("UserNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("user_notes")
+}
+
+/// A staff member's saved DataTable view (filters, sort, columns) per table.
+model AdminSavedView {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tableKey  String   @map("table_key")
+  name      String
+  state     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tableKey, name])
+  @@map("admin_saved_views")
+}
+
+/// Pre-computed daily platform metrics for the dashboard. Today is always computed live.
+model DailyMetric {
+  date       DateTime @db.Date
+  metric     String
+  value      Decimal  @db.Decimal(16, 2)
+  computedAt DateTime @default(now()) @map("computed_at")
+
+  @@id([date, metric])
+  @@map("daily_metrics")
 }
 
 model UserPreference {

@@ -23,6 +23,7 @@ const PERMISSIONS = [
   'user.read',
   'user.suspend',
   'user.roles',
+  'user.export',
   'subscription.read',
   'analytics.read',
   'coupon.manage',
