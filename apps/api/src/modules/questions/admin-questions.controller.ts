@@ -46,6 +46,12 @@ export class AdminQuestionsController {
   }
 
   @RequirePermissions('question.read')
+  @Get(':id/duplicates')
+  duplicates(@Param('id', ParseUUIDPipe) id: string) {
+    return this.questions.findDuplicates(id);
+  }
+
+  @RequirePermissions('question.read')
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.questions.getById(id);

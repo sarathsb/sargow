@@ -1,3 +1,4 @@
+import { CONTENT_LOCALES, IsLocalizedText } from '../../../common/localized';
 import {
   ContentStatus,
   MaterialKind,

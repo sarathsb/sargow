@@ -1,3 +1,4 @@
+import { IsLocalizedText } from '../../../common/localized';
 import { ContentStatus, FeedKind } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
@@ -51,11 +52,11 @@ export class CreateFeedItemDto {
   @MaxLength(40)
   category!: string;
 
-  @IsObject()
+  @IsLocalizedText({ max: 300, requireEn: true })
   title!: Record<string, string>;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 2000 })
   summary?: Record<string, string>;
 
   @IsOptional()
@@ -79,11 +80,11 @@ export class UpdateFeedItemDto {
   category?: string;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 300, requireEn: true })
   title?: Record<string, string>;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 2000 })
   summary?: Record<string, string>;
 
   @IsOptional()

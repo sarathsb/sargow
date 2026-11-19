@@ -25,6 +25,12 @@ import {
   type TaxonomyIndex,
 } from './questions.import';
 import {
+  NEAR_DUPLICATE_THRESHOLD,
+  normalizeStem,
+  questionTextHash,
+  similarity,
+} from './question-duplicates';
+import {
   assertPublishable,
   normalizeDifficulty,
   normalizeType,
@@ -157,6 +163,7 @@ export class QuestionsService {
           difficulty,
           locale: dto.locale ?? 'en',
           stem,
+          textHash: questionTextHash(stem),
           explanation: dto.explanation
             ? requireLocalizedText(dto.explanation, 'explanation')
             : undefined,
@@ -247,17 +254,28 @@ export class QuestionsService {
     const errors = results.flatMap((r) =>
       r.ok ? [] : [{ row: r.row, errors: r.errors }],
     );
+    const duplicates = await this.importDuplicates(exam.id, results);
+    const skipRows = new Set(
+      dto.skipDuplicates === false
+        ? []
+        : duplicates.filter((d) => d.kind !== 'near').map((d) => d.row),
+    );
+    const toCreate = results.flatMap((r) =>
+      r.ok && !skipRows.has(r.row) ? [r.value] : [],
+    );
     const report = {
       total: results.length,
       valid: valid.length,
       created: 0,
+      skipped: valid.length - toCreate.length,
       errors,
+      duplicates,
     };
-    if (dto.dryRun !== false || errors.length || !valid.length) return report;
+    if (dto.dryRun !== false || errors.length || !toCreate.length) return report;
 
     await this.prisma.$transaction(
       async (tx) => {
-        for (const row of valid) {
+        for (const row of toCreate) {
           const question = await tx.question.create({
             data: {
               examId: exam.id,
@@ -267,6 +285,7 @@ export class QuestionsService {
               difficulty: row.difficulty,
               locale: 'en',
               stem: row.stem,
+              textHash: questionTextHash(row.stem),
               explanation: row.explanation,
               year: row.year,
               source: row.source,
@@ -294,10 +313,78 @@ export class QuestionsService {
       action: 'QUESTIONS_IMPORTED',
       entityType: 'Exam',
       entityId: exam.id,
-      after: { count: valid.length },
+      after: { count: toCreate.length, skippedDuplicates: report.skipped },
     });
 
-    return { ...report, created: valid.length };
+    return { ...report, created: toCreate.length };
+  }
+
+  /**
+   * Exact duplicates (same normalised English stem anywhere) and near
+   * duplicates (similar wording in the same exam) of one question.
+   */
+  async findDuplicates(id: string) {
+    const q = await this.prisma.question.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true, examId: true, stem: true, textHash: true },
+    });
+    if (!q) throw new NotFoundException('Question not found');
+    const hash = q.textHash ?? questionTextHash(q.stem);
+    const words = normalizeStem(q.stem);
+    const pool = await this.prisma.question.findMany({
+      where: { deletedAt: null, id: { not: id }, OR: [{ examId: q.examId }, ...(hash ? [{ textHash: hash }] : [])] },
+      orderBy: { updatedAt: 'desc' },
+      take: 5000,
+      select: { id: true, stem: true, status: true, textHash: true, examId: true },
+    });
+    return pool
+      .map((p) => {
+        const exact = Boolean(hash) && (p.textHash ?? questionTextHash(p.stem)) === hash;
+        const score = exact ? 1 : similarity(words, normalizeStem(p.stem));
+        return { id: p.id, status: p.status, stem: p.stem, kind: exact ? 'exact' : 'near', similarity: Math.round(score * 100) / 100 };
+      })
+      .filter((d) => d.kind === 'exact' || d.similarity >= NEAR_DUPLICATE_THRESHOLD)
+      .sort((a, b) => b.similarity - a.similarity)
+      .slice(0, 20);
+  }
+
+  /** Duplicate check for import rows: against the bank and within the file itself. */
+  private async importDuplicates(
+    examId: string,
+    results: ReturnType<typeof validateImportRows>,
+  ) {
+    const rows = results.flatMap((r) => (r.ok ? [{ row: r.row, words: normalizeStem(r.value.stem), hash: questionTextHash(r.value.stem) }] : []));
+    if (!rows.length) return [];
+    const hashes = rows.flatMap((r) => (r.hash ? [r.hash] : []));
+    const [exact, sameExam] = await Promise.all([
+      this.prisma.question.findMany({ where: { deletedAt: null, textHash: { in: hashes } }, select: { id: true, textHash: true } }),
+      this.prisma.question.findMany({ where: { deletedAt: null, examId }, orderBy: { updatedAt: 'desc' }, take: 5000, select: { id: true, stem: true } }),
+    ]);
+    const byHash = new Map(exact.map((e) => [e.textHash, e.id]));
+    const bank = sameExam.map((q) => ({ id: q.id, words: normalizeStem(q.stem) }));
+    const seen = new Map<string, number>();
+    const out: Array<{ row: number; kind: 'exact' | 'near' | 'in-file'; questionId?: string; otherRow?: number; similarity: number }> = [];
+    for (const r of rows) {
+      if (r.hash && seen.has(r.hash)) {
+        out.push({ row: r.row, kind: 'in-file', otherRow: seen.get(r.hash), similarity: 1 });
+        continue;
+      }
+      if (r.hash) seen.set(r.hash, r.row);
+      const hit = r.hash ? byHash.get(r.hash) : undefined;
+      if (hit) {
+        out.push({ row: r.row, kind: 'exact', questionId: hit, similarity: 1 });
+        continue;
+      }
+      let best = { id: '', score: 0 };
+      for (const b of bank) {
+        const score = similarity(r.words, b.words);
+        if (score > best.score) best = { id: b.id, score };
+      }
+      if (best.score >= NEAR_DUPLICATE_THRESHOLD) {
+        out.push({ row: r.row, kind: 'near', questionId: best.id, similarity: Math.round(best.score * 100) / 100 });
+      }
+    }
+    return out;
   }
 
   async update(id: string, dto: UpdateQuestionDto, actorId: string) {
@@ -359,6 +446,7 @@ export class QuestionsService {
           difficulty,
           locale: dto.locale ?? existing.locale,
           stem,
+          textHash: questionTextHash(stem),
           explanation:
             dto.explanation === undefined
               ? undefined

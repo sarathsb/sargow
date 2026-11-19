@@ -1,3 +1,4 @@
+import { questionTextHash } from './question-duplicates';
 import { NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PERMISSIONS_KEY } from '../../common/decorators/auth.decorators';
@@ -25,7 +26,10 @@ const good = (n: number) => ({
   tags: 'polity',
 });
 
-function setup(found: unknown = exam) {
+function setup(
+  found: unknown = exam,
+  bank: Array<{ id: string; stem?: unknown; textHash?: string | null }> = [],
+) {
   const tx = {
     question: {
       create: jest
@@ -37,6 +41,7 @@ function setup(found: unknown = exam) {
   };
   const prisma = {
     exam: { findFirst: jest.fn().mockResolvedValue(found) },
+    question: { findMany: jest.fn().mockResolvedValue(bank) },
     $transaction: jest
       .fn()
       .mockImplementation((fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -57,7 +62,7 @@ describe('QuestionsService.importQuestions', () => {
       { examId: exam.id, rows: [good(1), good(2)] },
       'actor',
     );
-    expect(report).toEqual({ total: 2, valid: 2, created: 0, errors: [] });
+    expect(report).toEqual({ total: 2, valid: 2, created: 0, skipped: 0, errors: [], duplicates: [] });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(tx.question.create).not.toHaveBeenCalled();
   });
@@ -118,5 +123,22 @@ describe('QuestionsService.importQuestions', () => {
       ).import,
     );
     expect(required).toEqual(['question.create']);
+  });
+});
+
+describe('QuestionsService.importQuestions duplicates', () => {
+  it('reports bank duplicates and skips exact ones on save', async () => {
+    const row = good(1);
+    const hash = questionTextHash({ en: row.stem_en });
+    const { service, tx } = setup(exam, [{ id: 'q-old', stem: { en: row.stem_en }, textHash: hash }]);
+    const report = await service.importQuestions(
+      { examId: exam.id, rows: [good(1), good(2)], dryRun: false },
+      'actor',
+    );
+    const kinds = report.duplicates.map((d: { kind: string }) => d.kind).sort();
+    expect(kinds).toEqual(['exact']);
+    expect(report.skipped).toBe(1);
+    expect(report.created).toBe(1);
+    expect(tx.question.create).toHaveBeenCalledTimes(1);
   });
 });

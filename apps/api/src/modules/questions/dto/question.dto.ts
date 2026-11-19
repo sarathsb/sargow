@@ -1,3 +1,4 @@
+import { CONTENT_LOCALES } from '../../../common/localized';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -25,6 +26,11 @@ export class LocalizedTextDto {
   @IsString()
   @MaxLength(5000)
   ml?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  hi?: string;
 }
 
 export class QuestionOptionDto {
@@ -189,7 +195,7 @@ export class QuestionQueryDto extends PaginationQueryDto {
   type?: string;
 
   @IsOptional()
-  @IsString()
+  @IsIn(CONTENT_LOCALES)
   locale?: string;
 }
 
@@ -202,6 +208,11 @@ export class ImportQuestionsDto {
   @IsOptional()
   @IsBoolean()
   dryRun?: boolean;
+
+  /** Defaults to true: rows that exactly match a bank question or an earlier row are not saved. */
+  @IsOptional()
+  @IsBoolean()
+  skipDuplicates?: boolean;
 
   @IsArray()
   @ArrayMaxSize(500)

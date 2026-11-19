@@ -41,7 +41,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function hasLocalizedText(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  return ['en', 'ml'].some(
+  return ['en', 'ml', 'hi'].some(
     (lang) => typeof value[lang] === 'string' && value[lang].trim().length > 0,
   );
 }
