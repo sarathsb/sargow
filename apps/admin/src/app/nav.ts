@@ -27,6 +27,9 @@ import {
   BellIcon,
   GraduationCapIcon,
   ImagesIcon,
+  ReceiptIcon,
+  RepeatIcon,
+  TicketPercentIcon,
   LibraryIcon,
   ListChecksIcon,
   TimerIcon,
@@ -96,12 +99,20 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'revenue',
     label: 'Revenue',
-    items: [{ to: '/monetization', label: 'Plans & coupons', icon: TagIcon, permission: 'coupon.manage' }],
+    items: [
+      { to: '/revenue/plans', label: 'Plans', icon: TagIcon, permission: 'subscription.read', keywords: ['price', 'pricing'] },
+      { to: '/revenue/subscriptions', label: 'Subscriptions', icon: RepeatIcon, permission: 'subscription.read', keywords: ['premium', 'auto-pay'] },
+      { to: '/revenue/transactions', label: 'Transactions', icon: ReceiptIcon, permission: 'payment.read', keywords: ['payments', 'refund', 'receipt'] },
+      { to: '/revenue/coupons', label: 'Coupons', icon: TicketPercentIcon, permission: 'coupon.manage', keywords: ['promo', 'discount'] },
+    ],
   },
   {
     id: 'engage',
     label: 'Engagement',
-    items: [{ to: '/marketing', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage' }],
+    items: [
+      { to: '/marketing', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage' },
+      { to: '/monetization', label: 'Banners & affiliates', icon: MegaphoneIcon, permission: 'banner.manage' },
+    ],
   },
   {
     id: 'partners',

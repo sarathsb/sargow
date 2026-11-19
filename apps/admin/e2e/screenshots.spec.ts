@@ -19,6 +19,10 @@ const pages = [
   { name: 'quiz-new', path: '/assessments/quizzes/new' },
   { name: 'leaderboards', path: '/leaderboard' },
   { name: 'courses', path: '/courses' },
+  { name: 'plans', path: '/revenue/plans' },
+  { name: 'transactions', path: '/revenue/transactions' },
+  { name: 'subscriptions', path: '/revenue/subscriptions' },
+  { name: 'coupons', path: '/revenue/coupons' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

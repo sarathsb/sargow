@@ -231,6 +231,7 @@ async function main() {
       description: { en: 'Premium quizzes and materials for 30 days' },
       priceInPaise: 9900,
       durationDays: 30,
+      interval: 'month',
       features: { premiumQuizzes: true, premiumMaterials: true, adFree: true },
       sortOrder: 1,
     },
@@ -240,6 +241,7 @@ async function main() {
       description: { en: 'Full premium access for 90 days' },
       priceInPaise: 24900,
       durationDays: 90,
+      interval: 'quarter',
       features: {
         premiumQuizzes: true,
         premiumMaterials: true,
@@ -254,15 +256,8 @@ async function main() {
   for (const plan of plans) {
     await prisma.subscriptionPlan.upsert({
       where: { code: plan.code },
-      update: {
-        name: plan.name,
-        description: plan.description,
-        priceInPaise: plan.priceInPaise,
-        durationDays: plan.durationDays,
-        features: plan.features,
-        sortOrder: plan.sortOrder,
-        isActive: true,
-      },
+      // Plans are edited in the admin (Revenue → Plans); re-seeding must not undo that.
+      update: {},
       create: plan,
     });
   }

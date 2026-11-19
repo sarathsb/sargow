@@ -127,3 +127,28 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
   - Cohorts can have a seat limit.
   - Staff can enrol a learner by email (source `ADMIN`).
   - Learners can't buy or browse courses yet: that needs payments (P4) and a learner course API with mobile screens.
+
+## Plans, payments and receipts (P4)
+
+- **Plans** (Revenue → Plans; `plan.manage` to edit) set the price, billing period (month, quarter or year), days of access, feature flags and whether auto-pay is offered.
+  - Auto-pay needs a matching Razorpay plan: press **Sync**.
+  - Changing the price or period unlinks that Razorpay plan, so auto-pay shows "needs sync" until you sync again. Learners already on auto-pay keep their old price.
+  - Re-running the seed no longer overwrites plans.
+- **Checkout.** `subscription/create` takes `mode`:
+  - `ONE_TIME` (the default): the existing Razorpay order flow; coupons work here.
+  - `AUTOPAY`: creates a Razorpay subscription (UPI Autopay or card mandate). The subscription stays `PENDING` until the first `subscription.charged` webhook. That webhook creates the payment, extends access to Razorpay's `current_end` and assigns the receipt number. The same charge arriving twice is ignored (`idempotencyKey`).
+- **Webhooks** (same endpoint) also handle:
+  - `subscription.pending` and `subscription.halted`: the subscription becomes `PAST_DUE`.
+  - `subscription.cancelled` and `subscription.completed`.
+  - `refund.processed` and `refund.failed`: settle the `payment_refunds` row.
+  - `payment.failed`: marks the payment `FAILED`.
+- **Refunds** (`payment.refund`): full or partial refunds of plan payments through Razorpay.
+  - A refund stays `PENDING` until the webhook confirms it; the dev stub settles at once.
+  - The refund can also end the learner's access, which cancels any auto-pay.
+  - Live-class refunds stay under Live classes → bookings.
+- **Subscriptions** (`subscription.manage`): cancel at the end of the period or now, or add free days. Each change needs a reason and goes into the audit log.
+- **Receipts.** Every successful platform payment gets a `SGW-RCPT-YYYY-NNNNNN` number from the Postgres sequence `receipt_number_seq`; the year is the India year.
+  - Receipt PDFs are generated without any library (`payments/receipt-pdf.ts`), so they show English text only. A name not written in English letters prints the email instead.
+  - Staff: `GET admin/payments/:id/receipt.pdf`. Learners: `GET payments/:id/receipt.pdf`, own payments only (anything else is a 404).
+- **Flat coupons.** The API reads a flat value under 1000 as rupees and anything larger as paise, so the admin only accepts ₹1–₹999.
+- **End-to-end tests** run one at a time (`workers: 1`) because they share one seeded database.

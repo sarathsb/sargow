@@ -41,8 +41,9 @@ export function useListParams(defaults: { limit?: number; sort?: SortState } = {
   const update = useCallback(
     (patch: Record<string, string | number | null | undefined>, resetPage = true) => {
       setSp(
-        (prev) => {
-          const next = new URLSearchParams(prev);
+        () => {
+          // Read the live URL: the router's 'prev' can be stale between quick updates.
+          const next = new URLSearchParams(window.location.search);
           for (const [k, v] of Object.entries(patch)) {
             if (v === null || v === undefined || v === '') next.delete(k);
             else next.set(k, String(v));
@@ -65,9 +66,9 @@ export function useListParams(defaults: { limit?: number; sort?: SortState } = {
     setFilter: (key: string, value: string | null) => update({ [key]: value }),
     clearFilters: () =>
       setSp(
-        (prev) => {
+        () => {
           const next = new URLSearchParams();
-          const limit = prev.get('limit');
+          const limit = new URLSearchParams(window.location.search).get('limit');
           if (limit) next.set('limit', limit);
           return next;
         },

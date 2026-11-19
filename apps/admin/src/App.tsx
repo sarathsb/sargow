@@ -6,6 +6,8 @@ import { AssessmentEditorPage, AssessmentListPage } from './features/assessments
 import { CourseEditorPage, CourseListPage } from './features/assessments/CoursePages';
 import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
+import { SubscriptionsPage, TransactionsPage } from './features/revenue/PaymentsPages';
+import { CouponsPage, PlansPage } from './features/revenue/PlansCouponsPages';
 import { BlogEditorPage, BlogListPage } from './features/content-admin/pages/BlogPages';
 import { FeedEditorPage, FeedListPage } from './features/content-admin/pages/FeedPages';
 import { MaterialEditorPage, MaterialListPage } from './features/content-admin/pages/MaterialPages';
@@ -62,6 +64,10 @@ export default function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="settings/audit" element={<AuditLogPage />} />
+        <Route path="revenue/plans" element={<PlansPage />} />
+        <Route path="revenue/coupons" element={<CouponsPage />} />
+        <Route path="revenue/transactions" element={<TransactionsPage />} />
+        <Route path="revenue/subscriptions" element={<SubscriptionsPage />} />
         <Route path="assessments/quizzes" element={<AssessmentListPage kind="quizzes" />} />
         <Route path="assessments/quizzes/new" element={<AssessmentEditorPage key="qn" kind="quizzes" />} />
         <Route path="assessments/quizzes/:id" element={<AssessmentEditorPage key="qe" kind="quizzes" />} />
