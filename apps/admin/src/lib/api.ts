@@ -74,7 +74,10 @@ export async function api<T>(
   opts?: { organizationId?: string | null; skipOrgHeader?: boolean },
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  headers.set('Content-Type', 'application/json');
+  // FormData sets its own multipart boundary.
+  if (!(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
@@ -99,7 +102,60 @@ export async function api<T>(
   }
   const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
   if (!res.ok || !json || json.success === false) {
-    throw new Error(json?.error?.message ?? 'Request failed');
+    throw new ApiError(
+      json?.error?.message ?? 'Request failed',
+      res.status,
+      json?.error?.code,
+      json?.requestId,
+    );
   }
   return (json.data as T) ?? (json as unknown as T);
 }
+
+/** Error thrown by `api()`; `status` lets screens show no-permission vs. not-found vs. failure. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly requestId?: string;
+
+  constructor(message: string, status: number, code?: string, requestId?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+/** Downloads a file endpoint (e.g. a CSV export) with the user's auth. */
+export async function downloadFile(path: string, fallbackName: string) {
+  const send = (token: string | null) =>
+    fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  let res = await send(getToken());
+  if (res.status === 401) res = await send(await renewSession());
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as ApiResponse<unknown> | null;
+    throw new ApiError(json?.error?.message ?? 'Download failed', res.status, json?.error?.code, json?.requestId);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Builds a query string, skipping empty values. */
+export function toQuery(params: Record<string, string | number | undefined | null>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  }
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Admin list contract (docs/admin-redesign-plan.md §3.4). */
+export type PageMeta = { total: number; page: number; limit: number; totalPages: number };
+export type Paged<T> = { items: T[]; meta: PageMeta };

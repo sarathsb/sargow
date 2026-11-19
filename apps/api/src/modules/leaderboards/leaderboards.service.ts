@@ -86,7 +86,7 @@ export class LeaderboardsService {
         in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
       },
       score: { not: null },
-      user: { deletedAt: null, isActive: true, isSuspended: false },
+      user: { deletedAt: null, isActive: true, isSuspended: false, leaderboardHidden: false },
       ...(range ? { submittedAt: { gte: range.from, lt: range.to } } : {}),
       ...(examId
         ? {

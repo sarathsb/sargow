@@ -23,6 +23,9 @@ const PERMISSIONS = [
   'user.read',
   'user.suspend',
   'user.roles',
+  'user.export',
+  'leaderboard.manage',
+  'catalogCourse.manage',
   'subscription.read',
   'analytics.read',
   'coupon.manage',
@@ -410,6 +413,7 @@ async function main() {
       title: { en: 'Fundamental Rights Notes', ml: 'മൗലികാവകാശ കുറിപ്പുകൾ' },
       description: { en: 'Concise notes for PSC aspirants' },
       materialType: 'TEXT',
+      kind: 'NOTE',
       status: 'PUBLISHED',
       publishedAt: new Date(),
       versions: {

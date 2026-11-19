@@ -78,6 +78,7 @@ export async function seedKeralaPscContent(
               title: n.title,
               description: { en: n.description },
               materialType: 'TEXT',
+              kind: 'NOTE',
               status: 'PUBLISHED',
               publishedAt: now,
             },

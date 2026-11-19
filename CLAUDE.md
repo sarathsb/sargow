@@ -26,8 +26,8 @@ apps/api      NestJS 11 modular monolith, Prisma 6, PostgreSQL, BullMQ/Redis (op
   src/config/production-config.ts   fail-closed prod boot checks: keep them strict
   prisma/schema.prisma    ~100 models; migrations in prisma/migrations; seed.ts
   src/worker.ts           BullMQ worker entry (queues: notifications, reminders, campaigns, reports)
-apps/admin    React 19 + Vite + react-router 7. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id)
-  src/features/<domain>/{api.ts,pages/}   preferred structure; pages/FeaturePages.tsx is legacy (split when touching)
+apps/admin    React 19 + Vite + react-router 7 + Tailwind v4/shadcn + TanStack Query/Table. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id); console rules: docs/admin-console.md
+  src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable; pages/FeaturePages.tsx + styles/legacy.css are legacy
 apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
   lib/features/<feature>/{data,application,presentation}
 packages/shared  TS constants (currently unused)
@@ -42,8 +42,8 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 54 suites / 259 tests green
-npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 5 tests
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 64 suites / 374 tests; the queue Redis e2e suite needs Docker running
+npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 19 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
 cd apps/mobile && flutter analyze && flutter test
@@ -79,7 +79,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
 - Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
-- Admin: `@tanstack/react-query` is installed but unused. New pages: `features/content` (classes, feed, comments), `features/leads`.
+- Admin: new pages use TanStack Query and the shared DataTable; pages not yet rebuilt render inside `.legacy` (see docs/admin-console.md).
 - `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
 - After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.

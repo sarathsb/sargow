@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { OrganizationsModule } from '../organizations/organizations.module';
+import { AdminMediaController } from './admin-media.controller';
 import { LocalStorageService } from './local-storage.service';
 import { MediaController } from './media.controller';
 import { MediaService } from './media.service';
@@ -10,7 +11,7 @@ import { OBJECT_STORAGE } from './storage.types';
 
 @Module({
   imports: [OrganizationsModule],
-  controllers: [MediaController],
+  controllers: [MediaController, AdminMediaController],
   providers: [
     LocalStorageService,
     S3StorageService,

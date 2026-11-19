@@ -20,6 +20,7 @@ import {
   isAttemptExpired,
   scoreAttemptAnswers,
 } from '../quizzes/scoring';
+import { assertAttemptWindow } from '../assessments/window';
 
 export type SubmitAnswer = {
   questionId: string;
@@ -117,6 +118,8 @@ export class MockTestsService {
         serverNow: new Date().toISOString(),
       };
     }
+
+    assertAttemptWindow(mock);
 
     if (mock.maxAttempts != null && mock.maxAttempts > 0) {
       const completed = await this.prisma.attempt.count({
@@ -536,6 +539,7 @@ export class MockTestsService {
       stem: q.question.stem,
       type: q.question.type,
       marks: q.marks,
+      sectionId: q.sectionId,
       options: q.question.options,
     }));
   }

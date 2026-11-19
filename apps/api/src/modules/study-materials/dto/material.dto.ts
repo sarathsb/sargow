@@ -1,12 +1,21 @@
-import { ContentStatus, QuestionDifficulty } from '@prisma/client';
+import { CONTENT_LOCALES, IsLocalizedText } from '../../../common/localized';
+import {
+  ContentStatus,
+  MaterialKind,
+  QuestionDifficulty,
+} from '@prisma/client';
 import {
   IsBoolean,
   IsEnum,
+  IsInt,
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   IsUUID,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -60,6 +69,25 @@ export class CreateStudyMaterialDto {
   @IsOptional()
   @IsUUID()
   mediaId?: string;
+
+  @IsOptional()
+  @IsEnum(MaterialKind)
+  kind?: MaterialKind;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(36000)
+  durationSec?: number;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MaxLength(2000)
+  interactiveUrl?: string;
+
+  @IsOptional()
+  @IsObject()
+  conceptMap?: Record<string, unknown>;
 }
 
 export class UpdateStudyMaterialDto {
@@ -104,4 +132,37 @@ export class UpdateStudyMaterialDto {
   @IsOptional()
   @IsEnum(ContentStatus)
   status?: ContentStatus;
+
+  @IsOptional()
+  @IsEnum(MaterialKind)
+  kind?: MaterialKind;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(36000)
+  durationSec?: number;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MaxLength(2000)
+  interactiveUrl?: string;
+
+  @IsOptional()
+  @IsObject()
+  conceptMap?: Record<string, unknown>;
+
+  /** Replacing the file or note text creates a new version. */
+  @IsOptional()
+  @IsUUID()
+  mediaId?: string;
+
+  @IsOptional()
+  @IsObject()
+  body?: Record<string, string>;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  changeNote?: string;
 }

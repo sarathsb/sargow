@@ -1,5 +1,8 @@
+import { CONTENT_LOCALES, IsLocalizedText } from '../../../common/localized';
 import { ContentStatus } from '@prisma/client';
 import {
+  IsIn,
+  IsUrl,
   IsEnum,
   IsObject,
   IsOptional,
@@ -15,14 +18,14 @@ export class CreateBlogDto {
   @MaxLength(160)
   slug!: string;
 
-  @IsObject()
+  @IsLocalizedText({ max: 300, requireEn: true })
   title!: Record<string, string>;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 2000 })
   excerpt?: Record<string, string>;
 
-  @IsObject()
+  @IsLocalizedText({ max: 200000 })
   body!: Record<string, string>;
 
   @IsOptional()
@@ -38,8 +41,7 @@ export class CreateBlogDto {
   categoryId?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(8)
+  @IsIn(CONTENT_LOCALES)
   locale?: string;
 
   @IsOptional()
@@ -49,19 +51,23 @@ export class CreateBlogDto {
   @IsOptional()
   @IsString()
   seoDescription?: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  canonicalUrl?: string;
 }
 
 export class UpdateBlogDto {
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 300, requireEn: true })
   title?: Record<string, string>;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 2000 })
   excerpt?: Record<string, string> | null;
 
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 200000 })
   body?: Record<string, string>;
 
   @IsOptional()
@@ -77,8 +83,7 @@ export class UpdateBlogDto {
   categoryId?: string | null;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(8)
+  @IsIn(CONTENT_LOCALES)
   locale?: string;
 
   @IsOptional()
@@ -90,6 +95,6 @@ export class UpdateBlogDto {
   seoDescription?: string | null;
 
   @IsOptional()
-  @IsEnum(ContentStatus)
-  status?: ContentStatus;
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  canonicalUrl?: string | null;
 }

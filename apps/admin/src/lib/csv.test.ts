@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvToRows, parseCsv } from './csv';
+import { csvToRows, parseCsv, toCsv } from './csv';
 
 describe('parseCsv', () => {
   it('strips a BOM and handles Windows line endings', () => {
@@ -32,5 +32,17 @@ describe('parseCsv', () => {
     expect(csvToRows(parseCsv(' Stem_EN ,Correct\nQ1')).rows).toEqual([
       { stem_en: 'Q1', correct: '' },
     ]);
+  });
+});
+
+describe('toCsv', () => {
+  it('quotes commas, quotes and newlines', () => {
+    expect(toCsv([['a,b', 'say "hi"', 'x\ny']])).toBe('"a,b","say ""hi""","x\ny"');
+  });
+  it('neutralises formula injection', () => {
+    expect(toCsv([['=SUM(A1)', '+1', '-2', '@x', 'ok']])).toBe("'=SUM(A1),'+1,'-2,'@x,ok");
+  });
+  it('writes empty cells for null and undefined', () => {
+    expect(toCsv([[null, undefined, -3]])).toBe(',,-3');
   });
 });

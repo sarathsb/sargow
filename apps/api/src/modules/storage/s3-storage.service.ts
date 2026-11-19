@@ -114,7 +114,12 @@ export class S3StorageService implements ObjectStorage {
         'x-amz-content-sha256': payloadHash,
         'x-amz-date': amzDate,
       },
-      body: new Uint8Array(input.body),
+      // A view over the same memory, not a second copy of the file.
+      body: new Uint8Array(
+        input.body.buffer as ArrayBuffer,
+        input.body.byteOffset,
+        input.body.byteLength,
+      ),
     });
     if (!res.ok) {
       this.logger.error(`S3 put failed: ${res.status}`);

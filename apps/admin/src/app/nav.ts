@@ -1,0 +1,155 @@
+import {
+  BarChart3Icon,
+  BookOpenIcon,
+  BuildingIcon,
+  CalendarIcon,
+  ClipboardCheckIcon,
+  FileQuestionIcon,
+  GlobeIcon,
+  HeartHandshakeIcon,
+  InboxIcon,
+  LayersIcon,
+  LayoutDashboardIcon,
+  type LucideIcon,
+  MegaphoneIcon,
+  MessageSquareIcon,
+  NewspaperIcon,
+  PenLineIcon,
+  ScrollTextIcon,
+  ShieldIcon,
+  SlidersHorizontalIcon,
+  TagIcon,
+  TrophyIcon,
+  UserCogIcon,
+  UsersIcon,
+  VideoIcon,
+  WalletIcon,
+  BellIcon,
+  GraduationCapIcon,
+  ImagesIcon,
+  LibraryIcon,
+  ListChecksIcon,
+  TimerIcon,
+} from 'lucide-react';
+
+export type NavItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Permission the API needs for this page; the item is hidden without it. */
+  permission?: string;
+  /** Only for SUPER_ADMIN / ADMIN. */
+  platformOnly?: boolean;
+  keywords?: string[];
+};
+
+export type NavGroup = { id: string; label: string; items: NavItem[]; addon?: boolean };
+
+// Learners first; the institute CRM is a collapsible add-on group at the end (CLAUDE.md).
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    items: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboardIcon, keywords: ['home', 'kpi'] },
+      { to: '/analytics', label: 'Learner analytics', icon: BarChart3Icon, permission: 'analytics.read' },
+    ],
+  },
+  {
+    id: 'learners',
+    label: 'Learners',
+    items: [
+      { to: '/users', label: 'Users & learners', icon: UsersIcon, permission: 'user.read', keywords: ['students'] },
+      { to: '/leaderboard', label: 'Leaderboards', icon: TrophyIcon, permission: 'leaderboard.manage' },
+    ],
+  },
+  {
+    id: 'content',
+    label: 'Content',
+    items: [
+      { to: '/content/classes', label: 'Classes & exams', icon: LayersIcon, permission: 'question.read', keywords: ['taxonomy', 'subjects', 'chapters'] },
+      { to: '/content/materials', label: 'Study materials', icon: BookOpenIcon, permission: 'content.read', keywords: ['notes', 'pdf'] },
+      { to: '/content/questions', label: 'Question bank', icon: FileQuestionIcon, permission: 'question.read', keywords: ['mcq'] },
+      { to: '/content/feed', label: 'News, CA & GK', icon: NewspaperIcon, permission: 'content.read' },
+      { to: '/content/blogs', label: 'Blogs & articles', icon: PenLineIcon, permission: 'content.read' },
+      { to: '/content/comments', label: 'Comments', icon: MessageSquareIcon, permission: 'content.read' },
+      { to: '/content/media', label: 'Media library', icon: ImagesIcon, permission: 'content.read', keywords: ['files', 'uploads', 'pdf'] },
+    ],
+  },
+  {
+    id: 'assessments',
+    label: 'Assessments',
+    items: [
+      { to: '/assessments/quizzes', label: 'Quizzes', icon: ListChecksIcon, permission: 'question.read', keywords: ['test', 'daily quiz'] },
+      { to: '/assessments/mocks', label: 'Mock tests', icon: TimerIcon, permission: 'question.read', keywords: ['exam', 'full test'] },
+    ],
+  },
+  {
+    id: 'live',
+    label: 'Courses & live',
+    items: [
+      { to: '/courses', label: 'Courses', icon: LibraryIcon, permission: 'content.read', keywords: ['crash course', 'cohort', 'enrol'] },
+      { to: '/live/classes', label: 'Live classes', icon: VideoIcon, permission: 'live.manage', keywords: ['bookings'] },
+      { to: '/live/teachers', label: 'Teachers', icon: GraduationCapIcon, permission: 'teacher.verify' },
+    ],
+  },
+  {
+    id: 'revenue',
+    label: 'Revenue',
+    items: [{ to: '/monetization', label: 'Plans & coupons', icon: TagIcon, permission: 'coupon.manage' }],
+  },
+  {
+    id: 'engage',
+    label: 'Engagement',
+    items: [{ to: '/marketing', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage' }],
+  },
+  {
+    id: 'partners',
+    label: 'Partners',
+    items: [
+      { to: '/institutes', label: 'All institutes', icon: GlobeIcon, permission: 'organization.read', platformOnly: true },
+    ],
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    items: [
+      { to: '/roles', label: 'Staff & roles', icon: ShieldIcon, permission: 'user.read' },
+      { to: '/settings/audit', label: 'Audit log', icon: ScrollTextIcon, permission: 'audit.read', keywords: ['history', 'activity'] },
+      { to: '/system', label: 'System', icon: SlidersHorizontalIcon, permission: 'featureFlag.manage', keywords: ['flags'] },
+      { to: '/settings/profile', label: 'My profile', icon: UserCogIcon, keywords: ['account', 'name', 'language'] },
+    ],
+  },
+  {
+    id: 'crm',
+    label: 'Institute CRM',
+    addon: true,
+    items: [
+      { to: '/institute-dashboard', label: 'Institute ops', icon: BuildingIcon },
+      { to: '/leads', label: 'Enquiries', icon: InboxIcon },
+      { to: '/institute', label: 'Organization', icon: BuildingIcon },
+      { to: '/people', label: 'People & batches', icon: UsersIcon },
+      { to: '/lms', label: 'Institute learning', icon: BookOpenIcon },
+      { to: '/exams-attendance', label: 'Exams & attendance', icon: ClipboardCheckIcon },
+      { to: '/timetable', label: 'Timetable', icon: CalendarIcon },
+      { to: '/fees', label: 'Fees', icon: WalletIcon },
+      { to: '/notifications', label: 'Announcements', icon: BellIcon },
+      { to: '/parents', label: 'Parent portal', icon: HeartHandshakeIcon },
+    ],
+  },
+];
+
+/** Breadcrumb trail for a path: group label, page label, then any deeper segment. */
+export function breadcrumbsFor(pathname: string): string[] {
+  let best: { group: NavGroup; item: NavItem } | null = null;
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      const match = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(item.to + '/');
+      if (match && (!best || item.to.length > best.item.to.length)) best = { group, item };
+    }
+  }
+  if (!best) return [];
+  const rest = pathname.slice(best.item.to.length).split('/').filter(Boolean);
+  const tail = rest.length ? [rest[rest.length - 1] === 'new' ? 'New' : rest.includes('edit') ? 'Edit' : 'Details'] : [];
+  return [best.group.label, best.item.label, ...tail];
+}

@@ -25,7 +25,19 @@ The levels and classes on Home and Learn come from `lib/core/catalog/education_c
 
 Admins create these under **Content → Classes & exams** in the admin panel. Competitive lists published exams with `level = COMPETITIVE`. This is a bridge until the fuller curriculum model in `architecture/DATABASE_ARCHITECTURE.md` §8 ships.
 
-Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of `TEXT` or starting with `NOTE` goes under Notes), `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=` (published questions with an exam year).
+Chapter content comes from `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=` (published questions with an exam year).
+
+## Chapter tabs and material viewers
+
+Tabs: **Notes · Videos · Resources · PYQ · Quiz**. Materials are grouped by `kind` (`groupChapterMaterials` in `features/study_material/presentation/viewers/material_opener.dart`; older rows without `kind` fall back to `materialType`):
+
+| Tab | Kinds | Opens in |
+|---|---|---|
+| Notes | `NOTE`, `TOPIC_REVIEW` | note text in the material screen; topic reviews in the PDF viewer |
+| Videos | `VIDEO` | `VideoPlayerScreen` (chewie, speeds 0.75–2×, full screen) |
+| Resources | `PDF`, `IMAGE`, `INTERACTIVE`, `CONCEPT_MAP` | `PdfViewerScreen` (download + share), `ImageViewerScreen` (pinch zoom), `InteractiveScreen` (web view locked to https GeoGebra/PhET), `ConceptMapScreen` (drawn map) |
+
+`openMaterial()` calls `GET /study-materials/:id/access` every time; a 403 opens the Premium screen. Files served by the API (local storage in dev) get the Bearer token; signed S3 URLs never do. PDFs from signed URLs are cached in the temp folder. Demo mode shows "Sign in to open files". API side: `docs/study-materials.md`.
 
 ## Live data or demo only
 
@@ -44,7 +56,6 @@ Never fall back to sample data when an API call fails.
 ## Known backend gaps found in live testing
 
 - **Level stays at 1:** XP adds up, but nothing raises `UserXp.level`.
-- **Files can't be opened:** a material with an attached file shows "File attached", but the app has no way to open it yet.
 
 ## Streaks and topic progress
 

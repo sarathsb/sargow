@@ -1,9 +1,11 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ContentStatus, Prisma } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { ContentStatus, MaterialKind, Prisma } from '@prisma/client';
 import {
   pageMeta,
   paginate,
@@ -11,11 +13,25 @@ import {
 } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
+import { MediaService } from '../storage/media.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import {
   CreateStudyMaterialDto,
   UpdateStudyMaterialDto,
 } from './dto/material.dto';
+import { kindFromLegacyType } from './material-kind';
+import {
+  materialPayloadErrors,
+  parseAllowedHosts,
+} from './material-validation';
+
+const CONTENT_FIELDS = [
+  'kind',
+  'mediaId',
+  'body',
+  'interactiveUrl',
+  'conceptMap',
+] as const;
 
 @Injectable()
 export class StudyMaterialsService {
@@ -23,7 +39,23 @@ export class StudyMaterialsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly entitlements: EntitlementsService,
+    private readonly media: MediaService,
+    private readonly config: ConfigService,
   ) {}
+
+  private allowedHosts() {
+    return parseAllowedHosts(
+      this.config.get<string>('INTERACTIVE_ALLOWED_HOSTS'),
+    );
+  }
+
+  private assertValid(
+    kind: MaterialKind,
+    payload: Parameters<typeof materialPayloadErrors>[1],
+  ) {
+    const errors = materialPayloadErrors(kind, payload, this.allowedHosts());
+    if (errors.length) throw new BadRequestException(errors);
+  }
 
   async list(query: PaginationQueryDto, examId?: string, topicId?: string) {
     const { skip, take, page, limit } = paginate(query.page, query.limit);
@@ -45,6 +77,8 @@ export class StudyMaterialsService {
           title: true,
           description: true,
           materialType: true,
+          kind: true,
+          durationSec: true,
           locale: true,
           isPremium: true,
           difficulty: true,
@@ -119,6 +153,20 @@ export class StudyMaterialsService {
           slug: true,
           title: true,
           materialType: true,
+          kind: true,
+          durationSec: true,
+          currentVersion: true,
+          interactiveUrl: true,
+          conceptMap: true,
+          examId: true,
+          subjectId: true,
+          topicId: true,
+          versions: {
+            orderBy: { version: 'desc' },
+            take: 1,
+            select: { body: true, media: { select: { mimeType: true } } },
+          },
+          topic: { select: { id: true, slug: true, name: true } },
           locale: true,
           isPremium: true,
           status: true,
@@ -133,13 +181,27 @@ export class StudyMaterialsService {
   }
 
   async create(dto: CreateStudyMaterialDto, actorId: string) {
+    const kind = dto.kind ?? kindFromLegacyType(dto.materialType);
+    const asset = dto.mediaId
+      ? await this.media.getPlatformAsset(dto.mediaId)
+      : null;
+    this.assertValid(kind, {
+      mediaMime: asset?.mimeType,
+      body: dto.body,
+      interactiveUrl: dto.interactiveUrl,
+      conceptMap: dto.conceptMap,
+    });
     const material = await this.prisma.$transaction(async (tx) => {
       const created = await tx.studyMaterial.create({
         data: {
           slug: dto.slug.trim(),
           title: dto.title,
           description: dto.description ?? undefined,
-          materialType: dto.materialType ?? 'PDF',
+          materialType: dto.materialType ?? kind,
+          kind,
+          durationSec: dto.durationSec,
+          interactiveUrl: dto.interactiveUrl,
+          conceptMap: dto.conceptMap as Prisma.InputJsonValue | undefined,
           examId: dto.examId,
           subjectId: dto.subjectId,
           topicId: dto.topicId,
@@ -178,28 +240,76 @@ export class StudyMaterialsService {
     });
     if (!existing) throw new NotFoundException('Study material not found');
 
-    const material = await this.prisma.studyMaterial.update({
-      where: { id },
-      data: {
-        title:
-          dto.title === undefined
-            ? undefined
-            : (dto.title as Prisma.InputJsonValue),
-        description:
-          dto.description === undefined
-            ? undefined
-            : dto.description === null
-              ? Prisma.JsonNull
-              : (dto.description as Prisma.InputJsonValue),
-        materialType: dto.materialType,
-        examId: dto.examId === undefined ? undefined : dto.examId,
-        subjectId: dto.subjectId === undefined ? undefined : dto.subjectId,
-        topicId: dto.topicId === undefined ? undefined : dto.topicId,
-        locale: dto.locale,
-        difficulty: dto.difficulty === undefined ? undefined : dto.difficulty,
-        isPremium: dto.isPremium,
-        status: dto.status,
-      },
+    const latest = await this.prisma.materialVersion.findFirst({
+      where: { materialId: id },
+      orderBy: { version: 'desc' },
+      include: { media: true },
+    });
+    const asset = dto.mediaId
+      ? await this.media.getPlatformAsset(dto.mediaId)
+      : null;
+    const kind = dto.kind ?? existing.kind;
+    // Only re-check content when content changes, so older rows can still be
+    // renamed or archived.
+    if (CONTENT_FIELDS.some((f) => dto[f] !== undefined)) {
+      this.assertValid(kind, {
+        mediaMime: asset ? asset.mimeType : latest?.media?.mimeType,
+        body: dto.body ?? latest?.body,
+        interactiveUrl:
+          dto.interactiveUrl !== undefined
+            ? dto.interactiveUrl
+            : existing.interactiveUrl,
+        conceptMap:
+          dto.conceptMap !== undefined ? dto.conceptMap : existing.conceptMap,
+      });
+    }
+    const newVersion =
+      dto.mediaId !== undefined || dto.body !== undefined
+        ? existing.currentVersion + 1
+        : null;
+
+    const material = await this.prisma.$transaction(async (tx) => {
+      if (newVersion !== null) {
+        await tx.materialVersion.create({
+          data: {
+            materialId: id,
+            version: newVersion,
+            mediaId: dto.mediaId ?? latest?.mediaId ?? undefined,
+            body:
+              (dto.body as Prisma.InputJsonValue | undefined) ??
+              (latest?.body as Prisma.InputJsonValue | undefined) ??
+              undefined,
+            changeNote: dto.changeNote ?? null,
+          },
+        });
+      }
+      return tx.studyMaterial.update({
+        where: { id },
+        data: {
+          kind: dto.kind,
+          currentVersion: newVersion ?? undefined,
+          durationSec: dto.durationSec,
+          interactiveUrl: dto.interactiveUrl,
+          conceptMap: dto.conceptMap as Prisma.InputJsonValue | undefined,
+          title:
+            dto.title === undefined
+              ? undefined
+              : (dto.title as Prisma.InputJsonValue),
+          description:
+            dto.description === undefined
+              ? undefined
+              : dto.description === null
+                ? Prisma.JsonNull
+                : (dto.description as Prisma.InputJsonValue),
+          materialType: dto.materialType ?? dto.kind,
+          examId: dto.examId === undefined ? undefined : dto.examId,
+          subjectId: dto.subjectId === undefined ? undefined : dto.subjectId,
+          topicId: dto.topicId === undefined ? undefined : dto.topicId,
+          locale: dto.locale,
+          difficulty: dto.difficulty === undefined ? undefined : dto.difficulty,
+          isPremium: dto.isPremium,
+        },
+      });
     });
     await this.audit.log({
       actorId,

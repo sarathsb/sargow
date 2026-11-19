@@ -114,37 +114,6 @@ export async function publishBlog(id: string) {
   return api(`/admin/blogs/${id}/publish`, { method: 'POST' });
 }
 
-export async function adminListMaterials() {
-  return api<{ items: Array<Record<string, unknown>> }>('/admin/study-materials');
-}
-
-export async function createMaterial(body: {
-  slug: string;
-  title: Record<string, string>;
-  materialType?: string;
-  isPremium?: boolean;
-  locale?: string;
-}) {
-  return api('/admin/study-materials', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-}
-
-export async function publishMaterial(id: string) {
-  return api(`/admin/study-materials/${id}/publish`, { method: 'POST' });
-}
-
-export async function listLeaderboard(period: string) {
-  return api<
-    Array<{
-      rank: number;
-      score: string | number;
-      user?: { displayName?: string | null } | null;
-    }>
-  >(`/leaderboard?period=${period}`);
-}
-
 export async function listTaxonomyExams() {
   return api<
     Array<{
@@ -345,44 +314,6 @@ export async function listAdminReviews() {
       user?: { displayName?: string | null } | null;
     }>
   >('/admin/reviews');
-}
-
-export type AdminUserRow = {
-  id: string;
-  email: string | null;
-  displayName: string | null;
-  roles: Array<{ code: string; name: string }>;
-  isActive: boolean;
-  isSuspended: boolean;
-  createdAt: string;
-  planName: string | null;
-};
-
-export type PageMeta = {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-};
-
-export async function listAdminUsers(params?: { search?: string; page?: number }) {
-  const q = new URLSearchParams();
-  if (params?.search?.trim()) q.set('search', params.search.trim());
-  if (params?.page) q.set('page', String(params.page));
-  const suffix = q.toString() ? `?${q.toString()}` : '';
-  return api<{ items: AdminUserRow[]; meta: PageMeta }>(`/admin/users${suffix}`, {}, {
-    skipOrgHeader: true,
-  });
-}
-
-export async function patchAdminUserStatus(
-  id: string,
-  body: { isActive?: boolean; isSuspended?: boolean },
-) {
-  return api<AdminUserRow>(`/admin/users/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify(body),
-  }, { skipOrgHeader: true });
 }
 
 export async function listAdminRoles() {

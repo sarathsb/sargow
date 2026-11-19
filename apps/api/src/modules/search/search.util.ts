@@ -29,6 +29,7 @@ export function slugOrLocalizedJsonFilter(
   const jsonPaths = [
     { path: ['en'], string_contains: q },
     { path: ['ml'], string_contains: q },
+    { path: ['hi'], string_contains: q },
   ];
   return [
     slugFilter,
@@ -42,7 +43,7 @@ export function pickLocalizedLabel(value: unknown, fallback = ''): string {
   if (typeof value === 'string') return value;
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const map = value as Record<string, unknown>;
-    for (const key of ['en', 'ml']) {
+    for (const key of ['en', 'ml', 'hi']) {
       const v = map[key];
       if (typeof v === 'string' && v.trim()) return v;
     }

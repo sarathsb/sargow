@@ -61,3 +61,29 @@ export function csvToRows(table: string[][]): {
     );
   return { headers, rows };
 }
+
+/** Serialises rows to RFC 4180 CSV; guards against spreadsheet formula injection. */
+export function toCsv(rows: Array<Array<string | number | null | undefined>>): string {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          let s = cell === null || cell === undefined ? '' : String(cell);
+          if (typeof cell === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+          return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        })
+        .join(','),
+    )
+    .join('\r\n');
+}
+
+/** Triggers a browser download of CSV text (with BOM so Excel reads UTF-8). */
+export function downloadCsv(filename: string, csv: string) {
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
