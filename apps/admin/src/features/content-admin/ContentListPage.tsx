@@ -82,6 +82,8 @@ export function ContentListPage<T extends ContentItem>({
   extraColumns = [],
   extraFilters,
   showLanguage = true,
+  readPermission = 'content.read',
+  createPermission = 'content.create',
 }: {
   kind: ContentKind;
   title: string;
@@ -91,11 +93,13 @@ export function ContentListPage<T extends ContentItem>({
   extraColumns?: ColumnDef<T, unknown>[];
   extraFilters?: (list: ReturnType<typeof useListParams>) => ReactNode;
   showLanguage?: boolean;
+  readPermission?: string;
+  createPermission?: string;
 }) {
   const navigate = useNavigate();
   const list = useListParams({ limit: 25 });
   const q = useContentList<T>(kind, list.params);
-  const canCreate = usePermission('content.create');
+  const canCreate = usePermission(createPermission);
 
   const columns = useMemo<ColumnDef<T, unknown>[]>(
     () => [
@@ -148,7 +152,7 @@ export function ContentListPage<T extends ContentItem>({
   );
 
   return (
-    <PermissionGate permission="content.read" page>
+    <PermissionGate permission={readPermission} page>
       <PageHeader
         title={title}
         description={description}

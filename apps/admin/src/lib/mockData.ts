@@ -237,13 +237,6 @@ export const MOCK_TIMETABLE = [
   { day: 'Sun', slots: ['Optional self-study lab'] },
 ];
 
-export const MOCK_LEADERBOARD = [
-  { rank: 1, name: 'Ananya R.', batch: 'PSC-M', score: 94, streak: 18 },
-  { rank: 2, name: 'Nikhil S.', batch: 'BNK-E', score: 91, streak: 12 },
-  { rank: 3, name: 'Fathima K.', batch: 'PSC-M', score: 89, streak: 9 },
-  { rank: 4, name: 'Arjun P.', batch: 'SSC-W', score: 87, streak: 14 },
-  { rank: 5, name: 'Sneha V.', batch: 'BNK-E', score: 86, streak: 7 },
-];
 
 export const MOCK_SUPPORT_TICKETS = [
   { id: 'T-1042', subject: 'Receipt PDF missing Malayalam', priority: 'Medium', status: 'OPEN' },

@@ -15,6 +15,10 @@ const pages = [
   { name: 'taxonomy', path: '/content/classes' },
   { name: 'questions', path: '/content/questions' },
   { name: 'question-editor', path: '/content/questions/new' },
+  { name: 'quizzes', path: '/assessments/quizzes' },
+  { name: 'quiz-new', path: '/assessments/quizzes/new' },
+  { name: 'leaderboards', path: '/leaderboard' },
+  { name: 'courses', path: '/courses' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

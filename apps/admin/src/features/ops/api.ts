@@ -114,16 +114,6 @@ export async function publishBlog(id: string) {
   return api(`/admin/blogs/${id}/publish`, { method: 'POST' });
 }
 
-export async function listLeaderboard(period: string) {
-  return api<
-    Array<{
-      rank: number;
-      score: string | number;
-      user?: { displayName?: string | null } | null;
-    }>
-  >(`/leaderboard?period=${period}`);
-}
-
 export async function listTaxonomyExams() {
   return api<
     Array<{

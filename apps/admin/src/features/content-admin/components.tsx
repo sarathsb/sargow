@@ -7,7 +7,7 @@ import { Input, Label, Textarea } from '@/components/ui/input';
 import { Badge, Skeleton } from '@/components/ui/misc';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/overlays';
 import { usePermission } from '@/lib/session';
-import { formatDateTime, localized, timeAgo } from '@/lib/utils';
+import { cn, formatDateTime, localized, timeAgo } from '@/lib/utils';
 import {
   type ContentItem,
   type ContentKind,
@@ -85,7 +85,7 @@ export function WorkflowActions({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+      <div className={cn('flex items-center gap-1.5', size === 'sm' ? 'flex-nowrap' : 'flex-wrap')} onClick={(e) => e.stopPropagation()}>
         {item.actions.map((a) => (
           <Button
             key={a}

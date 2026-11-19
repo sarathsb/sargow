@@ -2,6 +2,9 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell } from './app/AppShell';
 import { LegacyPage } from './components/common/states';
 import { ProfilePage } from './features/account/pages/ProfilePage';
+import { AssessmentEditorPage, AssessmentListPage } from './features/assessments/AssessmentPages';
+import { CourseEditorPage, CourseListPage } from './features/assessments/CoursePages';
+import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
 import { BlogEditorPage, BlogListPage } from './features/content-admin/pages/BlogPages';
 import { FeedEditorPage, FeedListPage } from './features/content-admin/pages/FeedPages';
@@ -32,7 +35,6 @@ import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPag
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
 import {
   AnalyticsPage,
-  LeaderboardPage,
   MarketingPage,
   MonetizationPage,
   ParentPortalPage,
@@ -60,6 +62,16 @@ export default function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="settings/audit" element={<AuditLogPage />} />
+        <Route path="assessments/quizzes" element={<AssessmentListPage kind="quizzes" />} />
+        <Route path="assessments/quizzes/new" element={<AssessmentEditorPage key="qn" kind="quizzes" />} />
+        <Route path="assessments/quizzes/:id" element={<AssessmentEditorPage key="qe" kind="quizzes" />} />
+        <Route path="assessments/mocks" element={<AssessmentListPage kind="mocks" />} />
+        <Route path="assessments/mocks/new" element={<AssessmentEditorPage key="mn" kind="mocks" />} />
+        <Route path="assessments/mocks/:id" element={<AssessmentEditorPage key="me" kind="mocks" />} />
+        <Route path="courses" element={<CourseListPage />} />
+        <Route path="courses/new" element={<CourseEditorPage />} />
+        <Route path="courses/:id" element={<CourseEditorPage />} />
+        <Route path="leaderboard" element={<LeaderboardsPage />} />
         <Route path="content/classes" element={<TaxonomyPage />} />
         <Route path="content/materials" element={<MaterialListPage />} />
         <Route path="content/materials/new" element={<MaterialEditorPage />} />
@@ -80,7 +92,6 @@ export default function App() {
         <Route element={<LegacyLayout />}>
           <Route path="institutes" element={<AllInstitutesPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route element={<InstituteRoute />}>
             <Route path="institute-dashboard" element={<InstituteDashboardPage />} />
             <Route path="institute" element={<InstitutePage />} />

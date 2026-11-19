@@ -10,6 +10,8 @@ import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import { can, type Caller } from '../content-admin/content-admin.service';
+import { CONTENT } from '../content-admin/content-registry';
+import { availableActions } from '../content-admin/content-workflow';
 import type {
   AssessmentKind,
   GenerateDto,
@@ -138,9 +140,11 @@ export class AssessmentsService {
         : this.prisma.mockTestQuestion.findMany({ where: { mockTestId: id }, orderBy: { sortOrder: 'asc' }, include: { question: { select: questionSelect } } }),
       this.prisma.attempt.count({ where: kind === 'quizzes' ? { quizId: id } : { mockTestId: id } }),
     ]);
+    const perms = CONTENT[kind].perms;
     return {
       ...row,
       attempts,
+      actions: availableActions(row.status, (p) => can(caller, perms[p]), Boolean(row.scheduledAt)),
       sections: sections.map((s) => ({
         ...s,
         questions: items.filter((i) => i.sectionId === s.id).map((i) => ({ marks: i.marks, question: i.question })),
@@ -268,9 +272,9 @@ export class AssessmentsService {
     const suffix = Math.random().toString(36).slice(2, 6);
     const {
       id: _id, status: _s, publishedAt: _p, scheduledAt: _sc, createdAt: _c, updatedAt: _u, deletedAt: _d,
-      attempts: _a, sections, unsectioned, totalMarks: _t, ...rest
+      attempts: _a, actions: _ac, sections, unsectioned, totalMarks: _t, ...rest
     } = d as Record<string, unknown> & { sections: typeof d.sections; unsectioned: typeof d.unsectioned };
-    void [_id, _s, _p, _sc, _c, _u, _d, _a, _t];
+    void [_id, _s, _p, _sc, _c, _u, _d, _a, _ac, _t];
     const base = { ...rest, slug: `${String(rest.slug).slice(0, 110)}-copy-${suffix}`, description: rest.description ?? Prisma.JsonNull, buildRules: rest.buildRules ?? Prisma.JsonNull };
     if (kind === 'quizzes') delete (base as Record<string, unknown>).organizationId;
     const created =

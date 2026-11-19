@@ -27,6 +27,9 @@ import {
   BellIcon,
   GraduationCapIcon,
   ImagesIcon,
+  LibraryIcon,
+  ListChecksIcon,
+  TimerIcon,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -57,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Learners',
     items: [
       { to: '/users', label: 'Users & learners', icon: UsersIcon, permission: 'user.read', keywords: ['students'] },
-      { to: '/leaderboard', label: 'Leaderboards', icon: TrophyIcon },
+      { to: '/leaderboard', label: 'Leaderboards', icon: TrophyIcon, permission: 'leaderboard.manage' },
     ],
   },
   {
@@ -74,9 +77,18 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    id: 'assessments',
+    label: 'Assessments',
+    items: [
+      { to: '/assessments/quizzes', label: 'Quizzes', icon: ListChecksIcon, permission: 'question.read', keywords: ['test', 'daily quiz'] },
+      { to: '/assessments/mocks', label: 'Mock tests', icon: TimerIcon, permission: 'question.read', keywords: ['exam', 'full test'] },
+    ],
+  },
+  {
     id: 'live',
     label: 'Courses & live',
     items: [
+      { to: '/courses', label: 'Courses', icon: LibraryIcon, permission: 'content.read', keywords: ['crash course', 'cohort', 'enrol'] },
       { to: '/live/classes', label: 'Live classes', icon: VideoIcon, permission: 'live.manage', keywords: ['bookings'] },
       { to: '/live/teachers', label: 'Teachers', icon: GraduationCapIcon, permission: 'teacher.verify' },
     ],

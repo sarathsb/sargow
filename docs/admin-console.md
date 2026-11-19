@@ -99,3 +99,31 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - **Media library.** `admin/media` lists platform files. A file can only be deleted (needs `content.delete`) when no material version uses it and no blog uses it as its cover image.
 - **Content tree.** `PUT admin/taxonomy/order` sets the order of items that share a parent. The Classes & exams page also edits names in all three languages and the status.
 - **Still on the old design:** the question import, preview and review pages, and comments.
+
+## Quizzes, mock tests, leaderboards and courses (P3)
+
+- **Review steps.** Quizzes, mock tests and learner courses use the same review steps as content (`admin/content/{quizzes,mocks,courses}`). Each type has its own permissions:
+
+  | Type | Read | Edit | Publish |
+  |---|---|---|---|
+  | Quizzes, mock tests | `question.read` | `quiz.create` | `quiz.publish` |
+  | Courses | `content.read` | `catalogCourse.manage` | `catalogCourse.manage` |
+
+- **Builder** (`admin/assessments/{quizzes,mocks}`):
+  - Questions sit in sections; each section can have its own timer.
+  - Only published questions from the test's exam can be added.
+  - Total marks are recalculated on save.
+  - Questions are locked once a test is published or anyone has attempted it. Use **Duplicate** to change them.
+- **Pick by rules** proposes random published questions per subject and difficulty, without repeats. Nothing is saved until **Save questions**. The rules are kept in `buildRules`.
+- **Open window.** `opensAt`/`closesAt` stop new attempts outside the window (`assessments/window.ts`). An attempt already started can still be resumed. Playable questions now carry `sectionId`.
+- **Results.** Summary, a score distribution in 10% bands, and the list of attempts.
+- **Analytics, per question:** correct rate, skips, average time, how often each option was picked, and a discrimination score (top 27% of scorers vs bottom 27%; shown once there are at least 5 attempts in each group).
+- **Leaderboards** (`leaderboard.manage`):
+  - Ranks are still recomputed from attempts.
+  - Hiding a learner (`users.leaderboard_hidden`) leaves them out from the next recompute. Today's boards are recomputed straight away.
+  - Display-name fixes are written to the audit log.
+- **Courses** (`catalog_courses`, separate from institute `courses`):
+  - Built from modules, then lessons. A lesson points at an existing material, quiz, mock test or live class, or holds a video link.
+  - Cohorts can have a seat limit.
+  - Staff can enrol a learner by email (source `ADMIN`).
+  - Learners can't buy or browse courses yet: that needs payments (P4) and a learner course API with mobile screens.

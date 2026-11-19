@@ -3,7 +3,6 @@ import {
   MOCK_CAMPAIGNS,
   MOCK_COUPONS,
   MOCK_FEATURE_FLAGS,
-  MOCK_LEADERBOARD,
   MOCK_PLANS,
   MOCK_SUPPORT_TICKETS,
   MOCK_TIMETABLE,
@@ -26,7 +25,6 @@ import {
   listCampaigns,
   listCoupons,
   listFeatureFlags,
-  listLeaderboard,
   listParentLinks,
   listSupportTickets,
   listTimetable,
@@ -780,100 +778,6 @@ export function TimetablePage() {
           </section>
         ))}
       </div>
-    </>
-  );
-}
-
-export function LeaderboardPage() {
-  const presentation = isPresentationMode();
-  const [period, setPeriod] = useState('weekly');
-  const [rows, setRows] = useState<
-    Array<{ rank: number; name: string; score: string }>
-  >([]);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (presentation) {
-      setRows(
-        MOCK_LEADERBOARD.map((r) => ({
-          rank: r.rank,
-          name: r.name,
-          score: String(r.score),
-        })),
-      );
-      return;
-    }
-    listLeaderboard(period)
-      .then((live) => {
-        setError('');
-        setRows(
-          live.map((r) => ({
-            rank: r.rank,
-            name: r.user?.displayName ?? 'Learner',
-            score: String(Number(r.score)),
-          })),
-        );
-      })
-      .catch((err: Error) => {
-        setRows([]);
-        setError(err.message || 'Failed to load leaderboard');
-      });
-  }, [period, presentation]);
-
-  return (
-    <>
-      <PageHero
-        chip="Motivation"
-        title="Leaderboard"
-        blurb="Top scorers across quizzes and mock tests."
-        action={<LiveBadge live={!presentation} />}
-      />
-      {error ? <p className="error">{error}</p> : null}
-      <div className="pill-tabs" style={{ marginBottom: '1rem' }}>
-        {[
-          ['weekly', 'This week'],
-          ['monthly', 'This month'],
-          ['all_time', 'All time'],
-        ].map(([code, label]) => (
-          <button
-            key={code}
-            type="button"
-            className={`pill-tab${period === code ? ' active' : ''}`}
-            onClick={() => setPeriod(code)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <section className="panel table-scroll">
-        {rows.length === 0 && !error ? (
-          <p className="muted">No rankings yet for this period.</p>
-        ) : null}
-        {rows.length > 0 ? (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Learner</th>
-                <th>Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.rank}>
-                  <td>
-                    <span className={`rank-badge rank-${r.rank <= 3 ? r.rank : 'n'}`}>
-                      #{r.rank}
-                    </span>
-                  </td>
-                  <td className="cell-title">{r.name}</td>
-                  <td>{r.score}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
-      </section>
     </>
   );
 }

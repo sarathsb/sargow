@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { toApiQuery, type ListParams } from '@/components/common/data-table/useListParams';
 import { api, toQuery, type Paged } from '@/lib/api';
 
-export type ContentKind = 'materials' | 'blogs' | 'feed';
+export type ContentKind = 'materials' | 'blogs' | 'feed' | 'quizzes' | 'mocks' | 'courses';
 export type ContentStatus = 'DRAFT' | 'REVIEW' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
 export type WorkflowAction =
   | 'submit'
@@ -83,6 +83,9 @@ export function useTransition(kind: ContentKind) {
     onSuccess: (_d, v) => {
       toast.success(DONE[v.action]);
       qc.invalidateQueries({ queryKey: contentKeys.all(kind) });
+      // Builder and course pages keep their own copy of the item.
+      qc.invalidateQueries({ queryKey: ['admin', 'assessments'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'courses'] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not change the status'),
   });

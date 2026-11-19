@@ -42,7 +42,7 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 63 suites / 362 tests; the queue Redis e2e suite needs Docker running
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 64 suites / 374 tests; the queue Redis e2e suite needs Docker running
 npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 19 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change

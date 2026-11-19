@@ -1,6 +1,6 @@
 # Admin console redesign plan
 
-Status: **approved with changes** (2026-11-19). P0, P1 and P2 done.
+Status: **approved with changes** (2026-11-19). P0–P3 done.
 
 Goal: replace the current admin panel (`apps/admin`) with an enterprise-grade console (Stripe / Linear / Vercel quality).
 Every screen must read and write real data through the NestJS API. CLAUDE.md rules apply throughout:
