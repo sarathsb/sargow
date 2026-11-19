@@ -26,6 +26,7 @@ import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/premium/presentation/payments_screen.dart';
 import '../../features/premium/presentation/premium_screen.dart';
 import '../../features/progress/presentation/progress_screen.dart';
 import '../../features/quizzes/presentation/quiz_intro_screen.dart';
@@ -118,6 +119,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/premium',
         builder: (context, state) => const PremiumScreen(),
+      ),
+      GoRoute(
+        path: '/premium/payments',
+        builder: (context, state) => const PaymentsScreen(),
       ),
       GoRoute(
         path: '/study',

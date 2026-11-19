@@ -397,6 +397,26 @@ export class BillingService {
     };
   }
 
+  /** A learner's own platform payments, newest first, for the app's payment history. */
+  async myPayments(userId: string) {
+    const rows = await this.prisma.payment.findMany({
+      where: { userId, purpose: { not: PaymentPurpose.INSTITUTE_FEE }, status: { in: [PaymentStatus.SUCCESS, PaymentStatus.REFUNDED, PaymentStatus.FAILED] } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: {
+        id: true, purpose: true, status: true, amountInPaise: true, currency: true, receiptNumber: true, paidAt: true, createdAt: true,
+        subscription: { select: { mode: true, plan: { select: { code: true, name: true } } } },
+        platformRefunds: { where: { status: 'SUCCESS' }, select: { amountInPaise: true } },
+      },
+    });
+    return rows.map(({ platformRefunds, subscription, ...p }) => ({
+      ...p,
+      planName: subscription ? pickLocalized(subscription.plan.name) : null,
+      autopay: subscription?.mode === 'AUTOPAY',
+      refundedInPaise: platformRefunds.reduce((t, r) => t + r.amountInPaise, 0),
+    }));
+  }
+
   // ── Webhooks: auto-pay and refunds ───────────────────────────────────────
   /** Returns null when the event isn't one this service handles. */
   async handleEvent(event: {

@@ -50,4 +50,10 @@ export class SubscriptionsController {
       dto.mode,
     );
   }
+
+  @ApiBearerAuth()
+  @Post('autopay/cancel')
+  cancelAutopay(@CurrentUser() user: { id: string }) {
+    return this.subscriptions.cancelAutopay(user.id);
+  }
 }
