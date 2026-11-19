@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/demo/demo_repository.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../application/plan_features.dart';
 
 class PremiumScreen extends ConsumerStatefulWidget {
   const PremiumScreen({super.key});
@@ -25,11 +27,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   void initState() {
     super.initState();
     Future.microtask(_load);
-  }
-
-  String _titleOf(dynamic value) {
-    if (value is Map) return (value['en'] ?? value.values.first ?? '').toString();
-    return value?.toString() ?? 'Plan';
   }
 
   Future<void> _load() async {
@@ -100,6 +97,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
+    final strings = ref.watch(appStringsProvider);
+    String titleOf(dynamic value) =>
+        localizedText(value, strings, fallback: 'Plan');
     return Scaffold(
       backgroundColor: VmColors.surface,
       appBar: AppBar(title: const Text('Premium')),
@@ -121,7 +121,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             const SizedBox(height: 8),
             if (_mine != null)
               VmChip(
-                'Current: ${_titleOf((_mine?['plan'] as Map?)?['name'] ?? _mine?['status'])}',
+                'Current: ${titleOf((_mine?['plan'] as Map?)?['name'] ?? _mine?['status'])}',
               ),
             if (_message != null) ...[
               const SizedBox(height: 10),
@@ -136,7 +136,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               final price = pricePaise > 1000
                   ? (pricePaise / 100).round()
                   : pricePaise.round();
-              final features = (plan['features'] as List?) ?? const [];
+              final features = planFeatureLabels(plan['features'], strings);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Container(
@@ -150,7 +150,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _titleOf(plan['name']),
+                        titleOf(plan['name']),
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
@@ -166,7 +166,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       ...features.map(
                         (f) => Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text('• ${f is Map ? _titleOf(f) : f}'),
+                          child: Text('• $f'),
                         ),
                       ),
                       const SizedBox(height: 12),

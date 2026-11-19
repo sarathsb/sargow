@@ -48,6 +48,30 @@ class AppStrings {
   String get demoMode => t('Demo mode', 'ഡെമോ മോഡ്');
   String get liveMode => t('Live data', 'ലൈവ് ഡാറ്റ');
   String get language => t('Language', 'ഭാഷ');
+
+  /// Label for a subscription plan feature flag key (`SubscriptionPlan.features`).
+  /// Unknown keys are shown as readable English ("liveDoubts" → "Live doubts").
+  String planFeature(String key) {
+    switch (key) {
+      case 'premiumQuizzes':
+        return t('Premium quizzes', 'പ്രീമിയം ക്വിസുകൾ');
+      case 'premiumMaterials':
+        return t('Premium notes & materials', 'പ്രീമിയം നോട്ടുകളും പഠനസാമഗ്രികളും');
+      case 'advancedMocks':
+        return t('Advanced mock tests', 'അഡ്വാൻസ്ഡ് മോക്ക് ടെസ്റ്റുകൾ');
+      case 'analytics':
+        return t('Performance analytics', 'പ്രകടന വിശകലനം');
+      case 'adFree':
+        return t('Ad-free', 'പരസ്യങ്ങളില്ല');
+    }
+    final words = key
+        .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+        .replaceAll(RegExp(r'[_\-]+'), ' ')
+        .trim()
+        .toLowerCase();
+    if (words.isEmpty) return key;
+    return words[0].toUpperCase() + words.substring(1);
+  }
 }
 
 class LocaleController extends StateNotifier<bool> {
