@@ -122,6 +122,8 @@ enum AttemptStatus {
 }
 
 enum SubscriptionStatus {
+  /// Auto-pay mandate created; waiting for the first charge.
+  PENDING
   TRIAL
   ACTIVE
   PAST_DUE
@@ -435,10 +437,11 @@ model User {
   liveAttendance     LiveAttendance[]
   teacherReviews     TeacherReview[]
 
-  staffNotes        UserNote[]         @relation("UserNoteSubject")
-  authoredNotes     UserNote[]         @relation("UserNoteAuthor")
-  adminSavedViews   AdminSavedView[]
-  courseEnrollments CourseEnrollment[]
+  staffNotes            UserNote[]         @relation("UserNoteSubject")
+  authoredNotes         UserNote[]         @relation("UserNoteAuthor")
+  adminSavedViews       AdminSavedView[]
+  courseEnrollments     CourseEnrollment[]
+  paymentRefundsCreated PaymentRefund[]    @relation("PaymentRefundCreatedBy")
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -1215,18 +1218,24 @@ model MediaAsset {
 // ─── Subscriptions & payments ────────────────────────────────────────────────
 
 model SubscriptionPlan {
-  id           String   @id @default(uuid()) @db.Uuid
-  code         String   @unique
-  name         Json
-  description  Json?
-  priceInPaise Int      @map("price_in_paise")
-  currency     String   @default("INR")
-  durationDays Int      @map("duration_days")
-  features     Json
-  isActive     Boolean  @default(true) @map("is_active")
-  sortOrder    Int      @default(0) @map("sort_order")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique
+  name           Json
+  description    Json?
+  priceInPaise   Int      @map("price_in_paise")
+  currency       String   @default("INR")
+  durationDays   Int      @map("duration_days")
+  /// Billing period for auto-pay: month, quarter or year.
+  interval       String   @default("month")
+  /// Learners may choose auto-pay (Razorpay Subscriptions) for this plan.
+  allowAutopay   Boolean  @default(true) @map("allow_autopay")
+  /// Razorpay plan created by "Sync to Razorpay"; changes with the price.
+  razorpayPlanId String?  @map("razorpay_plan_id")
+  features       Json
+  isActive       Boolean  @default(true) @map("is_active")
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   subscriptions Subscription[]
 
@@ -1234,17 +1243,20 @@ model SubscriptionPlan {
 }
 
 model Subscription {
-  id                String             @id @default(uuid()) @db.Uuid
-  userId            String             @map("user_id") @db.Uuid
-  planId            String             @map("plan_id") @db.Uuid
-  status            SubscriptionStatus @default(ACTIVE)
-  startsAt          DateTime           @map("starts_at")
-  endsAt            DateTime           @map("ends_at")
-  autoRenew         Boolean            @default(false) @map("auto_renew")
-  cancelledAt       DateTime?          @map("cancelled_at")
-  externalReference String?            @map("external_reference")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
+  id                     String             @id @default(uuid()) @db.Uuid
+  userId                 String             @map("user_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  status                 SubscriptionStatus @default(ACTIVE)
+  startsAt               DateTime           @map("starts_at")
+  endsAt                 DateTime           @map("ends_at")
+  autoRenew              Boolean            @default(false) @map("auto_renew")
+  /// ONE_TIME (pack that expires) or AUTOPAY (Razorpay mandate renews it).
+  mode                   String             @default("ONE_TIME")
+  providerSubscriptionId String?            @unique @map("provider_subscription_id")
+  cancelledAt            DateTime?          @map("cancelled_at")
+  externalReference      String?            @map("external_reference")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan     SubscriptionPlan @relation(fields: [planId], references: [id])
@@ -1276,6 +1288,8 @@ model Payment {
   idempotencyKey    String?        @unique @map("idempotency_key")
   metadata          Json?
   paidAt            DateTime?      @map("paid_at")
+  /// SGW-RCPT-YYYY-NNNNNN from receipt_number_seq; platform payments only.
+  receiptNumber     String?        @unique @map("receipt_number")
   createdAt         DateTime       @default(now()) @map("created_at")
   updatedAt         DateTime       @updatedAt @map("updated_at")
 
@@ -1288,6 +1302,7 @@ model Payment {
   transactions     PaymentTransaction[]
   receipts         FeeReceipt[]
   refunds          FeeRefund[]
+  platformRefunds  PaymentRefund[]
   couponRedemption CouponRedemption?
   liveBooking      LiveBooking?
 
@@ -2733,4 +2748,33 @@ model CourseEnrollment {
   @@unique([courseId, userId])
   @@index([cohortId])
   @@map("course_enrollments")
+}
+
+enum PaymentRefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+/// Refund of a platform payment (subscriptions). Institute fee refunds use FeeRefund.
+model PaymentRefund {
+  id               String              @id @default(uuid()) @db.Uuid
+  paymentId        String              @map("payment_id") @db.Uuid
+  amountInPaise    Int                 @map("amount_in_paise")
+  reason           String
+  status           PaymentRefundStatus @default(PENDING)
+  providerRefundId String?             @unique @map("provider_refund_id")
+  /// Whether the learner lost premium access with this refund.
+  revokedAccess    Boolean             @default(false) @map("revoked_access")
+  createdByUserId  String?             @map("created_by_user_id") @db.Uuid
+  processedAt      DateTime?           @map("processed_at")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("PaymentRefundCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@index([status, createdAt])
+  @@map("payment_refunds")
 }
