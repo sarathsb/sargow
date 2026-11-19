@@ -33,7 +33,7 @@ test.describe('P0 foundation', () => {
     await page.keyboard.press('Control+k');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await page.keyboard.type('audit');
+    await page.keyboard.type('audit log');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/settings\/audit/);
     await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
@@ -69,6 +69,7 @@ test.describe('P0 foundation', () => {
     await expect(rows).toHaveCount(10);
     await page.getByRole('button', { name: 'Next page' }).click();
     await expect(page).toHaveURL(/page=2/);
+    await expect(page.getByText(/^Page 2 of/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Columns' }).click();
     await page.getByRole('menuitemcheckbox', { name: 'IP address' }).click();

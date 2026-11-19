@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { IsOptional, IsString } from 'class-validator';
+import { IsIn, IsOptional, IsString } from 'class-validator';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { SubscriptionsService } from './subscriptions.service';
 
@@ -12,6 +12,11 @@ class CreateSubscriptionDto {
   @IsOptional()
   @IsString()
   couponCode?: string;
+
+  /** ONE_TIME (default): pay once for a fixed period. AUTOPAY: renews by mandate. */
+  @IsOptional()
+  @IsIn(['ONE_TIME', 'AUTOPAY'])
+  mode?: 'ONE_TIME' | 'AUTOPAY';
 }
 
 @ApiTags('subscription')
@@ -42,6 +47,7 @@ export class SubscriptionsController {
       user.id,
       dto.planCode,
       dto.couponCode,
+      dto.mode,
     );
   }
 }

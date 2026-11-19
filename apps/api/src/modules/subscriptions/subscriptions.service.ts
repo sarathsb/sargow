@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PaymentPurpose } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { GrowthService } from '../growth/growth.service';
@@ -31,11 +31,17 @@ export class SubscriptionsService {
     });
   }
 
-  async createCheckout(userId: string, planCode: string, couponCode?: string) {
+  async createCheckout(
+    userId: string,
+    planCode: string,
+    couponCode?: string,
+    mode: 'ONE_TIME' | 'AUTOPAY' = 'ONE_TIME',
+  ) {
     const plan = await this.prisma.subscriptionPlan.findFirst({
       where: { code: planCode, isActive: true },
     });
     if (!plan) throw new NotFoundException('Plan not found');
+    if (mode === 'AUTOPAY') return this.createAutopay(userId, plan, couponCode);
 
     let amountInPaise = plan.priceInPaise;
     let couponMeta: {
@@ -106,6 +112,56 @@ export class SubscriptionsService {
             discountInPaise: couponMeta.discountInPaise,
           }
         : null,
+    };
+  }
+
+  /**
+   * Auto-pay: a Razorpay subscription (UPI Autopay or card mandate) on the
+   * plan's synced Razorpay plan. Access starts when the first charge arrives
+   * by webhook (subscription.charged), never from the client.
+   */
+  private async createAutopay(
+    userId: string,
+    plan: { id: string; code: string; priceInPaise: number; currency: string; allowAutopay: boolean; razorpayPlanId: string | null; interval: string },
+    couponCode?: string,
+  ) {
+    if (couponCode?.trim()) throw new BadRequestException('Coupons work with one-time payments only');
+    if (!plan.allowAutopay) throw new BadRequestException('Auto-pay is not offered for this plan');
+    if (!plan.razorpayPlanId) throw new BadRequestException('Auto-pay is not ready for this plan yet; pay once instead');
+    const running = await this.prisma.subscription.findFirst({
+      where: { userId, mode: 'AUTOPAY', status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] }, autoRenew: true },
+    });
+    if (running) throw new ConflictException('You already have auto-pay set up');
+    // Razorpay needs a cycle count: about five years of renewals.
+    const totalCount = plan.interval === 'year' ? 5 : plan.interval === 'quarter' ? 20 : 60;
+    const rp = await this.razorpay.createSubscription({
+      planId: plan.razorpayPlanId,
+      totalCount,
+      notes: { userId, planId: plan.id, planCode: plan.code },
+    });
+    const now = new Date();
+    const sub = await this.prisma.subscription.create({
+      data: {
+        userId,
+        planId: plan.id,
+        status: 'PENDING',
+        mode: 'AUTOPAY',
+        autoRenew: true,
+        startsAt: now,
+        endsAt: now,
+        providerSubscriptionId: rp.id,
+      },
+    });
+    return {
+      mode: 'AUTOPAY' as const,
+      subscriptionId: sub.id,
+      providerSubscriptionId: rp.id,
+      shortUrl: rp.short_url,
+      amountInPaise: plan.priceInPaise,
+      currency: plan.currency,
+      keyId: this.razorpay.getKeyId(),
+      provider: 'razorpay',
+      stub: rp.stub ?? false,
     };
   }
 }

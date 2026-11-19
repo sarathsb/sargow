@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   FeeAssignmentStatus,
@@ -14,6 +15,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.module';
+import { assignReceiptNumberTx, BillingService } from './billing.service';
 import { RazorpayClient } from './razorpay.client';
 import { confirmLiveBookingPaymentTx } from '../live-classes/live-support';
 
@@ -22,6 +24,8 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly razorpay: RazorpayClient,
+    // Optional so the existing unit specs can build the service without it.
+    @Optional() private readonly billing?: BillingService,
   ) {}
 
   async createFeeCheckout(params: {
@@ -262,6 +266,10 @@ export class PaymentsService {
         return { ok: true, duplicate: true };
       }
     }
+
+    // Auto-pay, refund and failed-payment events.
+    const billingResult = await this.billing?.handleEvent(event as Parameters<BillingService['handleEvent']>[0]);
+    if (billingResult) return billingResult;
 
     const entity = event.payload?.payment?.entity;
     if (!entity?.order_id || !entity.id) {
@@ -596,6 +604,9 @@ export class PaymentsService {
       const updated = await tx.payment.findUniqueOrThrow({
         where: { id: payment.id },
       });
+      if (updated.purpose !== PaymentPurpose.INSTITUTE_FEE) {
+        await assignReceiptNumberTx(tx, updated.id, updated.paidAt ?? new Date());
+      }
 
       await tx.paymentTransaction.create({
         data: {

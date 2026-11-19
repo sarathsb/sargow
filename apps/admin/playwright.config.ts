@@ -12,6 +12,8 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/.results',
   fullyParallel: false,
+  // One shared seeded database: tests change the same users, so run them one at a time.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
