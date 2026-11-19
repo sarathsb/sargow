@@ -102,7 +102,41 @@ export async function api<T>(
   }
   const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
   if (!res.ok || !json || json.success === false) {
-    throw new Error(json?.error?.message ?? 'Request failed');
+    throw new ApiError(
+      json?.error?.message ?? 'Request failed',
+      res.status,
+      json?.error?.code,
+      json?.requestId,
+    );
   }
   return (json.data as T) ?? (json as unknown as T);
 }
+
+/** Error thrown by `api()`; `status` lets screens show no-permission vs. not-found vs. failure. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly requestId?: string;
+
+  constructor(message: string, status: number, code?: string, requestId?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+/** Builds a query string, skipping empty values. */
+export function toQuery(params: Record<string, string | number | undefined | null>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  }
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Admin list contract (docs/admin-redesign-plan.md §3.4). */
+export type PageMeta = { total: number; page: number; limit: number; totalPages: number };
+export type Paged<T> = { items: T[]; meta: PageMeta };

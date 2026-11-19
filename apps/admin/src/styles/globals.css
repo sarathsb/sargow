@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* Dark mode follows data-theme on <html> (set before paint in index.html). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Sargow brand v2 tokens (docs/design/brand.md). Components use these, never raw hex. */
+:root {
+  --background: #f5f7fa;
+  --foreground: #071b35;
+  --card: #ffffff;
+  --card-foreground: #071b35;
+  --popover: #ffffff;
+  --popover-foreground: #071b35;
+  --primary: #1255a5;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f7;
+  --secondary-foreground: #071b35;
+  --muted: #eef2f7;
+  --muted-foreground: #5a6b82;
+  --accent: #e8eff8;
+  --accent-foreground: #071b35;
+  --highlight: #16bde0;
+  --highlight-foreground: #071b35;
+  --brand-purple: #6a2fb3;
+  --destructive: #c42b1c;
+  --destructive-foreground: #ffffff;
+  --success: #127a4f;
+  --success-soft: #dff5ea;
+  --warning: #a35c00;
+  --warning-soft: #fdf0d9;
+  --danger-soft: #fce4e2;
+  --info-soft: #e4eefb;
+  --border: #dce3ec;
+  --input: #cfd8e4;
+  --ring: #1255a5;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #23344f;
+  --sidebar-active: #e4eefb;
+  --sidebar-active-foreground: #0d4384;
+  --chart-1: #1255a5;
+  --chart-2: #16bde0;
+  --chart-3: #6a2fb3;
+  --chart-4: #d97706;
+  --chart-5: #5a6b82;
+  --radius: 0.75rem;
+}
+
+[data-theme="dark"] {
+  --background: #0a1220;
+  --foreground: #e6edf7;
+  --card: #0f1a2c;
+  --card-foreground: #e6edf7;
+  --popover: #13203a;
+  --popover-foreground: #e6edf7;
+  --primary: #3b82d6;
+  --primary-foreground: #ffffff;
+  --secondary: #15233a;
+  --secondary-foreground: #e6edf7;
+  --muted: #15233a;
+  --muted-foreground: #93a3ba;
+  --accent: #1a2a45;
+  --accent-foreground: #e6edf7;
+  --highlight: #16bde0;
+  --highlight-foreground: #071b35;
+  --brand-purple: #9a6be0;
+  --destructive: #ef5b4c;
+  --destructive-foreground: #0a1220;
+  --success: #4fd197;
+  --success-soft: #0f3324;
+  --warning: #f2b04a;
+  --warning-soft: #3a2a0d;
+  --danger-soft: #3d1613;
+  --info-soft: #132b4d;
+  --border: #22324d;
+  --input: #2b3d5c;
+  --ring: #5b9be6;
+  --sidebar: #0c1626;
+  --sidebar-foreground: #c3cfe0;
+  --sidebar-active: #172a48;
+  --sidebar-active-foreground: #e6edf7;
+  --chart-1: #5b9be6;
+  --chart-2: #16bde0;
+  --chart-3: #9a6be0;
+  --chart-4: #f2b04a;
+  --chart-5: #93a3ba;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Montserrat", "Noto Sans Malayalam", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-brand-purple: var(--brand-purple);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 1rem;
+  /* Type scale: 12 / 13 / 14 / 16 / 20 / 24 / 30 */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-base antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

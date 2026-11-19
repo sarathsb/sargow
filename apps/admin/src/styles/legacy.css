@@ -1,7 +1,14 @@
+/* Legacy admin styles, scoped to .legacy (plan D14). Pages not yet rebuilt render inside <LegacyPage>.
+   Unlayered on purpose so it wins over Tailwind layers inside .legacy. Delete in P7. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.legacy {
 /* Sargow admin design system — brand kit: deep navy #071B35, royal blue #1255A5, sky cyan #16BDE0,
    royal purple #6A2FB3, light gray #F5F7FA, Montserrat (see docs/design/brand.md).
    Royal blue is the primary action (white text); cyan and purple are accents; status is always written, never colour alone. */
-:root {
+& {
   --ink: #071b35;
   --ink-2: #12305c;
   --ink-soft: #23344f;
@@ -53,8 +60,6 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
-body { min-height: 100vh; background: var(--ground); color: var(--ink); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; display: block; }
@@ -63,8 +68,6 @@ p { margin: 0 0 0.5rem; }
 :focus-visible { outline: none; box-shadow: var(--ring); border-radius: 8px; }
 ::selection { background: var(--accent-soft); }
 
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Layout utilities ---------- */
@@ -864,7 +867,6 @@ button.tree-open { cursor: pointer; }
 .empty-state .tile-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--line-soft); color: var(--ink); margin-bottom: 0.25rem; }
 .empty-state strong { color: var(--ink); }
 .skeleton { border-radius: 10px; background: linear-gradient(90deg, var(--line-soft), #f8f5ee, var(--line-soft)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
-@keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ---------- Login ---------- */
 .login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); background: var(--paper); }
@@ -1107,4 +1109,6 @@ button.tree-open { cursor: pointer; }
   .stat-card.rich:has(.spark) .stat-body { padding-right: 0; }
   .stat-card.rich .stat-body { width: 100%; }
   .stat-card.rich h3, .stat-card.rich .delta { white-space: normal; }
+}
+
 }
