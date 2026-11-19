@@ -410,13 +410,6 @@ export const MOCK_MATERIALS = [
   },
 ];
 
-export const MOCK_USERS = [
-  { id: 'u1', name: 'Ananya R.', email: 'ananya@example.com', role: 'STUDENT', plan: 'Premium', status: 'ACTIVE' },
-  { id: 'u2', name: 'Rahul M.', email: 'rahul@example.com', role: 'STUDENT', plan: 'Free', status: 'ACTIVE' },
-  { id: 'u3', name: 'Coach Meera', email: 'meera@demo.inst', role: 'STAFF', plan: '—', status: 'ACTIVE' },
-  { id: 'u4', name: 'Ops Admin', email: 'admin@sargow.local', role: 'ADMIN', plan: '—', status: 'ACTIVE' },
-  { id: 'u5', name: 'Fathima K.', email: 'fathima@example.com', role: 'STUDENT', plan: 'Premium', status: 'SUSPENDED' },
-];
 
 export const MOCK_PLANS = [
   { id: 'p1', name: 'Learner Free', priceInr: 0, seats: 'Unlimited', features: ['Daily quiz', 'Blogs', 'Limited materials'] },

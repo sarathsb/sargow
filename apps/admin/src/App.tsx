@@ -3,6 +3,9 @@ import { AppShell } from './app/AppShell';
 import { LegacyPage } from './components/common/states';
 import { ProfilePage } from './features/account/pages/ProfilePage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
+import { DashboardPage } from './features/dashboard/pages/DashboardPage';
+import { UserDetailPage } from './features/users/pages/UserDetailPage';
+import { UsersPage } from './features/users/pages/UsersPage';
 import { LoginPage } from './features/auth/pages/LoginPage';
 import { ClassesExamsPage } from './features/content/pages/ClassesExamsPage';
 import { CommentsPage } from './features/content/pages/CommentsPage';
@@ -25,7 +28,6 @@ import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { QuestionPreviewPage } from './features/questions/pages/QuestionPreviewPage';
 import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPage';
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
-import { DashboardPage } from './pages/DashboardPage';
 import {
   AnalyticsPage,
   BlogsPage,
@@ -36,7 +38,6 @@ import {
   RolesPage,
   SystemPage,
   TimetablePage,
-  UsersPage,
 } from './pages/FeaturePages';
 
 /** Pages not yet rebuilt keep their old stylesheet, scoped under `.legacy` (plan D14). */
@@ -54,12 +55,14 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AppShell />}>
         {/* Rebuilt pages */}
+        <Route index element={<DashboardPage />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="settings/audit" element={<AuditLogPage />} />
         <Route path="settings/profile" element={<ProfilePage />} />
 
         {/* Legacy pages: restyled phase by phase, removed from here as they are rebuilt */}
         <Route element={<LegacyLayout />}>
-          <Route index element={<DashboardPage />} />
           <Route path="institutes" element={<AllInstitutesPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
@@ -90,7 +93,6 @@ export default function App() {
           <Route path="live/teachers" element={<TeachersPage />} />
           <Route path="content/blogs" element={<BlogsPage />} />
           <Route path="content/materials" element={<MaterialsPage />} />
-          <Route path="users" element={<UsersPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="monetization" element={<MonetizationPage />} />
           <Route path="system" element={<SystemPage />} />

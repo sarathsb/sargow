@@ -42,6 +42,7 @@ import type { Paged } from '@/lib/api';
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { cn, readStorage, writeStorage } from '@/lib/utils';
 import { EmptyState, ErrorState } from '../states';
+import { SavedViewsMenu } from './SavedViewsMenu';
 import { PAGE_SIZES, type useListParams } from './useListParams';
 
 declare module '@tanstack/react-table' {
@@ -81,6 +82,7 @@ export function DataTable<T>({
   onRowClick,
   empty,
   csvFilename,
+  savedViews = false,
 }: {
   /** Stable id used to remember column visibility. */
   tableKey: string;
@@ -100,6 +102,8 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void;
   empty?: { title: string; description?: string; action?: ReactNode };
   csvFilename?: string;
+  /** Show the saved-views menu (filters, sort and columns per staff member). */
+  savedViews?: boolean;
 }) {
   const { params } = list;
   const visKey = `sargow_cols:${tableKey}`;
@@ -218,6 +222,9 @@ export function DataTable<T>({
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {toolbarActions}
+          {savedViews ? (
+            <SavedViewsMenu tableKey={tableKey} columnVisibility={columnVisibility} onColumnVisibility={setColumnVisibility} />
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">

@@ -127,6 +127,25 @@ export class ApiError extends Error {
   }
 }
 
+/** Downloads a file endpoint (e.g. a CSV export) with the user's auth. */
+export async function downloadFile(path: string, fallbackName: string) {
+  const send = (token: string | null) =>
+    fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  let res = await send(getToken());
+  if (res.status === 401) res = await send(await renewSession());
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as ApiResponse<unknown> | null;
+    throw new ApiError(json?.error?.message ?? 'Download failed', res.status, json?.error?.code, json?.requestId);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Builds a query string, skipping empty values. */
 export function toQuery(params: Record<string, string | number | undefined | null>) {
   const q = new URLSearchParams();

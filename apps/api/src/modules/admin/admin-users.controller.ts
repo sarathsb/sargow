@@ -67,6 +67,8 @@ export class AdminUsersController {
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="users-${stamp}.csv"`);
+    // The admin runs on another origin; let it read the file name.
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.write('﻿');
     res.write(
       toCsvLine(['ID', 'Name', 'Email', 'Phone', 'Status', 'Plan', 'Plan ends', 'Language', 'Roles', 'Joined', 'Last login']),
@@ -101,6 +103,12 @@ export class AdminUsersController {
     }
     res.end();
     await this.adminUsers.logExport(actorOf(user, req), query, count);
+  }
+
+  @RequirePermissions('user.read')
+  @Get('filters')
+  filters() {
+    return this.adminUsers.filterOptions();
   }
 
   @RequirePermissions('user.suspend')

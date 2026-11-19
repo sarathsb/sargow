@@ -136,6 +136,7 @@ export function AuditLogPage() {
         getRowId={(r) => r.id}
         searchPlaceholder="Search action, record or email"
         onRowClick={setOpen}
+        savedViews
         empty={{ title: 'No audit entries yet', description: 'Changes staff make will appear here.' }}
         filters={
           <>

@@ -184,6 +184,24 @@ export class AdminUsersService {
     }
   }
 
+  /** Options for the users table filters. */
+  async filterOptions() {
+    const [plans, categories] = await Promise.all([
+      this.prisma.subscriptionPlan.findMany({
+        orderBy: [{ sortOrder: 'asc' }, { priceInPaise: 'asc' }],
+        select: { id: true, name: true, isActive: true },
+      }),
+      this.prisma.examCategory.findMany({
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true },
+      }),
+    ]);
+    return {
+      plans: plans.map((p) => ({ id: p.id, name: jsonLabel(p.name) ?? 'Plan', isActive: p.isActive })),
+      examCategories: categories.map((c) => ({ id: c.id, name: jsonLabel(c.name as Prisma.JsonValue) ?? 'Category' })),
+    };
+  }
+
   // ── Detail ───────────────────────────────────────────────────────────────
   async getById(id: string) {
     const user = await this.prisma.user.findFirst({

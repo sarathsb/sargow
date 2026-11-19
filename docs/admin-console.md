@@ -68,3 +68,18 @@ To take screenshots of each phase's main pages in light and dark at 1440 px (sav
 ```bash
 cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 ```
+
+## Dashboard metrics (P1)
+
+- Days are India days (Asia/Kolkata), so a day starts at 18:30 UTC.
+- Days up to two days ago are computed once and stored in `daily_metrics` the first time someone asks for them. Yesterday and today are always computed live, so late events still count. There is no cron job; the first dashboard load fills any missing days.
+- Revenue counts successful platform payments only (subscriptions and live classes). Institute fee payments are left out.
+- The 9 KPIs come from `admin/metrics/kpis`. "Previous" means the period of equal length just before the chosen range.
+
+## Users (P1)
+
+- A user's status is one of `active`, `suspended`, `banned` or `inactive`. A ban sets `bannedAt` as well as suspending the account.
+- Suspending or banning someone signs them out of every session. You can't suspend or ban yourself, and nobody can suspend or ban a `SUPER_ADMIN` here.
+- Every action, note and export goes into the audit log.
+- CSV export (`GET admin/users/export`) needs both `user.read` and `user.export`. It streams the file and uses the same filters as the list.
+- Password reset is not built yet. It needs the email service planned for P5/P6.

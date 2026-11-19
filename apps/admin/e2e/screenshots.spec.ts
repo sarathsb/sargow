@@ -6,7 +6,8 @@ const phase = process.env.PHASE ?? 'p0';
 const pages = [
   { name: 'audit-log', path: '/settings/audit' },
   { name: 'profile', path: '/settings/profile' },
-  { name: 'dashboard-legacy', path: '/' },
+  { name: 'dashboard', path: '/' },
+  { name: 'users', path: '/users' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

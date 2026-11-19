@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   MOCK_BLOGS,
   MOCK_CAMPAIGNS,
@@ -8,7 +8,6 @@ import {
   MOCK_PLANS,
   MOCK_SUPPORT_TICKETS,
   MOCK_TIMETABLE,
-  MOCK_USERS,
 } from '../lib/mockData';
 import { isPresentationMode } from '../lib/presentationMode';
 import {
@@ -24,9 +23,7 @@ import {
   exportReport,
   listAdminReviews,
   listAdminRoles,
-  listAdminUsers,
   listAffiliates,
-  patchAdminUserStatus,
   listAuditLogs,
   listBanners,
   listCampaigns,
@@ -187,158 +184,6 @@ export function BlogsPage() {
                 </tr>
               );
             })}
-          </tbody>
-        </table>
-      </section>
-    </>
-  );
-}
-
-function userStatusLabel(isSuspended: boolean, isActive: boolean) {
-  if (isSuspended) return 'SUSPENDED';
-  if (!isActive) return 'INACTIVE';
-  return 'ACTIVE';
-}
-
-export function UsersPage() {
-  const [q, setQ] = useState('');
-  const [liveRows, setLiveRows] = useState<
-    Array<{
-      id: string;
-      name: string;
-      email: string;
-      role: string;
-      plan: string;
-      status: string;
-      isSuspended: boolean;
-    }>
-  >([]);
-  const [live, setLive] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const presentation = isPresentationMode();
-
-  const mockRows = useMemo(
-    () =>
-      MOCK_USERS.filter(
-        (u) =>
-          u.name.toLowerCase().includes(q.toLowerCase()) ||
-          u.email.toLowerCase().includes(q.toLowerCase()),
-      ),
-    [q],
-  );
-
-  async function load() {
-    if (presentation) {
-      setLiveRows([]);
-      setLive(false);
-      setLoadError(null);
-      return;
-    }
-    try {
-      const res = await listAdminUsers({ search: q });
-      setLiveRows(
-        res.items.map((u) => ({
-          id: u.id,
-          name: u.displayName ?? u.email ?? u.id.slice(0, 8),
-          email: u.email ?? '—',
-          role: u.roles.map((r) => r.code).join(', ') || '—',
-          plan: u.planName ?? 'Free',
-          status: userStatusLabel(u.isSuspended, u.isActive),
-          isSuspended: u.isSuspended,
-        })),
-      );
-      setLive(true);
-      setLoadError(null);
-    } catch (e) {
-      setLiveRows([]);
-      setLive(false);
-      setLoadError(e instanceof Error ? e.message : 'Failed to load users');
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, [presentation, q]);
-
-  async function toggleSuspend(id: string, isSuspended: boolean) {
-    await patchAdminUserStatus(id, { isSuspended: !isSuspended });
-    await load();
-  }
-
-  const rows = presentation
-    ? mockRows.map((u) => ({
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        role: u.role,
-        plan: u.plan,
-        status: u.status,
-        isSuspended: u.status === 'SUSPENDED',
-      }))
-    : liveRows;
-
-  return (
-    <>
-      <PageHero
-        chip="Platform accounts"
-        title="Users"
-        blurb="Learner, staff, and operator accounts with plan and status controls."
-        action={<LiveBadge live={presentation ? false : live} />}
-      />
-      {loadError && !presentation ? (
-        <p className="muted" style={{ marginBottom: '1rem' }}>
-          {loadError}
-        </p>
-      ) : null}
-      <div className="panel filters" style={{ marginBottom: '1rem' }}>
-        <input
-          placeholder="Search name or email"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
-      <section className="panel table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Role</th>
-              <th>Plan</th>
-              <th>Status</th>
-              {!presentation && live ? <th /> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <div className="cell-title">{u.name}</div>
-                  <div className="muted" style={{ fontSize: '0.8rem' }}>
-                    {u.email}
-                  </div>
-                </td>
-                <td>{u.role}</td>
-                <td>{u.plan}</td>
-                <td>
-                  <span
-                    className={`badge ${u.status === 'ACTIVE' ? 'badge-ok' : 'badge-danger'}`}
-                  >
-                    {u.status}
-                  </span>
-                </td>
-                {!presentation && live ? (
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => void toggleSuspend(u.id, u.isSuspended)}
-                    >
-                      {u.isSuspended ? 'Unsuspend' : 'Suspend'}
-                    </button>
-                  </td>
-                ) : null}
-              </tr>
-            ))}
           </tbody>
         </table>
       </section>

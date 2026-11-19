@@ -326,44 +326,6 @@ export async function listAdminReviews() {
   >('/admin/reviews');
 }
 
-export type AdminUserRow = {
-  id: string;
-  email: string | null;
-  displayName: string | null;
-  roles: Array<{ code: string; name: string }>;
-  isActive: boolean;
-  isSuspended: boolean;
-  createdAt: string;
-  planName: string | null;
-};
-
-export type PageMeta = {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-};
-
-export async function listAdminUsers(params?: { search?: string; page?: number }) {
-  const q = new URLSearchParams();
-  if (params?.search?.trim()) q.set('search', params.search.trim());
-  if (params?.page) q.set('page', String(params.page));
-  const suffix = q.toString() ? `?${q.toString()}` : '';
-  return api<{ items: AdminUserRow[]; meta: PageMeta }>(`/admin/users${suffix}`, {}, {
-    skipOrgHeader: true,
-  });
-}
-
-export async function patchAdminUserStatus(
-  id: string,
-  body: { isActive?: boolean; isSuspended?: boolean },
-) {
-  return api<AdminUserRow>(`/admin/users/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify(body),
-  }, { skipOrgHeader: true });
-}
-
 export async function listAdminRoles() {
   return api<
     Array<{
