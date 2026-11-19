@@ -26,6 +26,7 @@ import {
   WalletIcon,
   BellIcon,
   GraduationCapIcon,
+  ImagesIcon,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -69,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/content/feed', label: 'News, CA & GK', icon: NewspaperIcon, permission: 'content.read' },
       { to: '/content/blogs', label: 'Blogs & articles', icon: PenLineIcon, permission: 'content.read' },
       { to: '/content/comments', label: 'Comments', icon: MessageSquareIcon, permission: 'content.read' },
+      { to: '/content/media', label: 'Media library', icon: ImagesIcon, permission: 'content.read', keywords: ['files', 'uploads', 'pdf'] },
     ],
   },
   {

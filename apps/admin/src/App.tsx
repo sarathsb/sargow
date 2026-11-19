@@ -3,14 +3,18 @@ import { AppShell } from './app/AppShell';
 import { LegacyPage } from './components/common/states';
 import { ProfilePage } from './features/account/pages/ProfilePage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
+import { BlogEditorPage, BlogListPage } from './features/content-admin/pages/BlogPages';
+import { FeedEditorPage, FeedListPage } from './features/content-admin/pages/FeedPages';
+import { MaterialEditorPage, MaterialListPage } from './features/content-admin/pages/MaterialPages';
+import { MediaLibraryPage } from './features/content-admin/pages/MediaLibraryPage';
+import { TaxonomyPage } from './features/content-admin/pages/TaxonomyPage';
+import { QuestionFormPage } from './features/questions/pages/QuestionFormPage';
+import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { UserDetailPage } from './features/users/pages/UserDetailPage';
 import { UsersPage } from './features/users/pages/UsersPage';
 import { LoginPage } from './features/auth/pages/LoginPage';
-import { ClassesExamsPage } from './features/content/pages/ClassesExamsPage';
 import { CommentsPage } from './features/content/pages/CommentsPage';
-import { FeedDeskPage } from './features/content/pages/FeedDeskPage';
-import { MaterialsPage } from './features/content/pages/MaterialsPage';
 import { ExamsAttendancePage } from './features/exams-attendance/pages/ExamsAttendancePage';
 import { FeesPage } from './features/fees/pages/FeesPage';
 import { LeadsPage } from './features/leads/pages/LeadsPage';
@@ -22,15 +26,12 @@ import { InstitutePage } from './features/organizations/pages/InstitutePage';
 import { PeopleAcademicPage } from './features/organizations/pages/PeopleAcademicPage';
 import { InstituteRoute } from './features/platform/InstituteRoute';
 import { AllInstitutesPage } from './features/platform/pages/AllInstitutesPage';
-import { QuestionFormPage } from './features/questions/pages/QuestionFormPage';
 import { QuestionImportPage } from './features/questions/pages/QuestionImportPage';
-import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { QuestionPreviewPage } from './features/questions/pages/QuestionPreviewPage';
 import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPage';
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
 import {
   AnalyticsPage,
-  BlogsPage,
   LeaderboardPage,
   MarketingPage,
   MonetizationPage,
@@ -59,6 +60,20 @@ export default function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="settings/audit" element={<AuditLogPage />} />
+        <Route path="content/classes" element={<TaxonomyPage />} />
+        <Route path="content/materials" element={<MaterialListPage />} />
+        <Route path="content/materials/new" element={<MaterialEditorPage />} />
+        <Route path="content/materials/:id" element={<MaterialEditorPage />} />
+        <Route path="content/blogs" element={<BlogListPage />} />
+        <Route path="content/blogs/new" element={<BlogEditorPage />} />
+        <Route path="content/blogs/:id" element={<BlogEditorPage />} />
+        <Route path="content/feed" element={<FeedListPage />} />
+        <Route path="content/feed/new" element={<FeedEditorPage />} />
+        <Route path="content/feed/:id" element={<FeedEditorPage />} />
+        <Route path="content/media" element={<MediaLibraryPage />} />
+        <Route path="content/questions" element={<QuestionListPage />} />
+        <Route path="content/questions/new" element={<QuestionFormPage />} />
+        <Route path="content/questions/:id/edit" element={<QuestionFormPage />} />
         <Route path="settings/profile" element={<ProfilePage />} />
 
         {/* Legacy pages: restyled phase by phase, removed from here as they are rebuilt */}
@@ -79,20 +94,13 @@ export default function App() {
             <Route path="leads" element={<LeadsPage />} />
           </Route>
           <Route path="marketing" element={<MarketingPage />} />
-          <Route path="content/questions" element={<QuestionListPage />} />
-          <Route path="content/questions/new" element={<QuestionFormPage />} />
           <Route path="content/questions/import" element={<QuestionImportPage />} />
           <Route path="content/questions/:id" element={<QuestionPreviewPage />} />
-          <Route path="content/questions/:id/edit" element={<QuestionFormPage />} />
           <Route path="content/questions/:id/review" element={<QuestionReviewPage />} />
-          <Route path="content/classes" element={<ClassesExamsPage />} />
           <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
-          <Route path="content/feed" element={<FeedDeskPage />} />
           <Route path="content/comments" element={<CommentsPage />} />
           <Route path="live/classes" element={<LiveClassesPage />} />
           <Route path="live/teachers" element={<TeachersPage />} />
-          <Route path="content/blogs" element={<BlogsPage />} />
-          <Route path="content/materials" element={<MaterialsPage />} />
           <Route path="roles" element={<RolesPage />} />
           <Route path="monetization" element={<MonetizationPage />} />
           <Route path="system" element={<SystemPage />} />

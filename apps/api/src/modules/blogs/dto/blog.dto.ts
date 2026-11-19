@@ -2,6 +2,7 @@ import { CONTENT_LOCALES, IsLocalizedText } from '../../../common/localized';
 import { ContentStatus } from '@prisma/client';
 import {
   IsIn,
+  IsUrl,
   IsEnum,
   IsObject,
   IsOptional,
@@ -50,6 +51,10 @@ export class CreateBlogDto {
   @IsOptional()
   @IsString()
   seoDescription?: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  canonicalUrl?: string;
 }
 
 export class UpdateBlogDto {
@@ -90,6 +95,6 @@ export class UpdateBlogDto {
   seoDescription?: string | null;
 
   @IsOptional()
-  @IsEnum(ContentStatus)
-  status?: ContentStatus;
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  canonicalUrl?: string | null;
 }

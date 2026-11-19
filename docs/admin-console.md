@@ -83,3 +83,19 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - Every action, note and export goes into the audit log.
 - CSV export (`GET admin/users/export`) needs both `user.read` and `user.export`. It streams the file and uses the same filters as the list.
 - Password reset is not built yet. It needs the email service planned for P5/P6.
+
+## Content and question bank (P2)
+
+- **One review process.** Study materials, blogs and news/CA/GK all go through `admin/content/{materials,blogs,feed}`, using the rules in `content-admin/content-workflow.ts`:
+  - **Send for review** needs `content.update`; every other step needs `content.publish`.
+  - Publishing is only possible from Approved. The edit forms can no longer set the status directly.
+- **Scheduling.** An approved item gets a publish time. The API publishes due items every minute. Set `CONTENT_CRON_ENABLED=false` to stop it. Several API instances running at once are safe.
+- **Versions.** History is read from the audit log's saved copy after each create, update and restore, so there is no separate versions table. Restoring a material also copies that version's note text or file forward as a new material version.
+- **Languages.** Text that comes in several languages accepts only `en`, `ml` and `hi`, and English is required (`common/localized.ts`). Admin editors show one tab per language, with a dot marking which languages are filled in.
+- **Duplicate questions.** Each question stores a hash of its normalised English text, which catches exact copies. Near-copies are found by comparing word overlap (80% or more) with questions in the same exam. `pg_trgm` is not needed.
+  - The question import report lists duplicates, and rows that are exact copies are skipped. Send `skipDuplicates: false` to keep them.
+  - Questions created before this have no hash yet. The every-minute job fills it in, 500 at a time.
+- **Import file.** Optional Hindi columns: `stem_hi`, `option_<a-f>_hi`, `explanation_hi`. The downloadable template doesn't include them yet; add them by hand.
+- **Media library.** `admin/media` lists platform files. A file can only be deleted (needs `content.delete`) when no material version uses it and no blog uses it as its cover image.
+- **Content tree.** `PUT admin/taxonomy/order` sets the order of items that share a parent. The Classes & exams page also edits names in all three languages and the status.
+- **Still on the old design:** the question import, preview and review pages, and comments.

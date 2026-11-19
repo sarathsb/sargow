@@ -109,7 +109,7 @@ test.describe('P0 foundation', () => {
   });
 
   test('legacy pages still render inside the new shell', async ({ page }) => {
-    await page.goto('/content/questions');
+    await page.goto('/content/questions/import');
     await expect(page.locator('.legacy')).toBeVisible();
     await expect(page.locator('.legacy h1, .legacy h2').first()).toBeVisible();
   });

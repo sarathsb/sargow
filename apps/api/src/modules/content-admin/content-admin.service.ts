@@ -118,6 +118,29 @@ export class ContentAdminService {
     return row;
   }
 
+  /** One item for the editor; materials include their current body and file. */
+  async detail(kind: ContentKind, id: string, caller: Caller) {
+    const row = await this.get(kind, id);
+    const extra =
+      kind === 'materials'
+        ? {
+            latest: await this.prisma.materialVersion.findFirst({
+              where: { materialId: id, version: row.currentVersion as number },
+              select: {
+                version: true,
+                body: true,
+                media: { select: { id: true, mimeType: true, url: true, originalName: true } },
+              },
+            }),
+          }
+        : {};
+    return {
+      ...row,
+      ...extra,
+      actions: availableActions(row.status, (p) => can(caller, p), Boolean(row.scheduledAt)),
+    };
+  }
+
   /** Moves an item through the lifecycle; guards against concurrent changes. */
   async transition(kind: ContentKind, id: string, dto: TransitionDto, caller: Caller) {
     const def = CONTENT[kind];

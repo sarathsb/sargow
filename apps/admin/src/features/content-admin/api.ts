@@ -1,0 +1,129 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { toApiQuery, type ListParams } from '@/components/common/data-table/useListParams';
+import { api, toQuery, type Paged } from '@/lib/api';
+
+export type ContentKind = 'materials' | 'blogs' | 'feed';
+export type ContentStatus = 'DRAFT' | 'REVIEW' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
+export type WorkflowAction =
+  | 'submit'
+  | 'approve'
+  | 'reject'
+  | 'publish'
+  | 'schedule'
+  | 'unschedule'
+  | 'unpublish'
+  | 'archive'
+  | 'restore';
+export type Localized = Partial<Record<'en' | 'ml' | 'hi', string>>;
+
+export type ContentItem = {
+  id: string;
+  status: ContentStatus;
+  title: Localized;
+  publishedAt: string | null;
+  scheduledAt: string | null;
+  updatedAt: string;
+  actions: WorkflowAction[];
+  [k: string]: unknown;
+};
+
+export type Version = {
+  id: string;
+  action: string;
+  createdAt: string;
+  actor: { displayName: string | null; email: string | null } | null;
+  snapshot: Record<string, unknown>;
+};
+
+const opts = { skipOrgHeader: true } as const;
+export const contentKeys = {
+  all: (kind: ContentKind) => ['admin', 'content', kind] as const,
+  item: (kind: ContentKind, id: string) => ['admin', 'content', kind, 'item', id] as const,
+};
+
+export function useContentList<T extends ContentItem>(kind: ContentKind, params: ListParams) {
+  const q = toApiQuery(params);
+  return useQuery({
+    queryKey: [...contentKeys.all(kind), 'list', q],
+    queryFn: () => api<Paged<T>>(`/admin/content/${kind}${toQuery(q)}`, {}, opts),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useContentItem<T extends ContentItem>(kind: ContentKind, id: string | undefined) {
+  return useQuery({
+    queryKey: contentKeys.item(kind, id ?? 'new'),
+    queryFn: () => api<T>(`/admin/content/${kind}/${id}`, {}, opts),
+    enabled: Boolean(id),
+  });
+}
+
+const DONE: Record<WorkflowAction, string> = {
+  submit: 'Sent for review',
+  approve: 'Approved',
+  reject: 'Sent back to draft',
+  publish: 'Published',
+  schedule: 'Scheduled',
+  unschedule: 'Schedule removed',
+  unpublish: 'Unpublished',
+  archive: 'Archived',
+  restore: 'Restored to draft',
+};
+
+export function useTransition(kind: ContentKind) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; action: WorkflowAction; note?: string; scheduledAt?: string }) =>
+      api<ContentItem>(
+        `/admin/content/${kind}/${v.id}/transition`,
+        { method: 'POST', body: JSON.stringify({ action: v.action, note: v.note, scheduledAt: v.scheduledAt }) },
+        opts,
+      ),
+    onSuccess: (_d, v) => {
+      toast.success(DONE[v.action]);
+      qc.invalidateQueries({ queryKey: contentKeys.all(kind) });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not change the status'),
+  });
+}
+
+export function useVersions(kind: ContentKind, id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...contentKeys.item(kind, id), 'versions'],
+    queryFn: () => api<Version[]>(`/admin/content/${kind}/${id}/versions`, {}, opts),
+    enabled,
+  });
+}
+
+export function useRestoreVersion(kind: ContentKind, id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (versionId: string) =>
+      api(`/admin/content/${kind}/${id}/versions/${versionId}/restore`, { method: 'POST' }, opts),
+    onSuccess: () => {
+      toast.success('Version restored');
+      qc.invalidateQueries({ queryKey: contentKeys.all(kind) });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not restore'),
+  });
+}
+
+/** Create or update through the content type's own admin endpoint. */
+export function useSaveContent<Body>(base: string, kind: ContentKind) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id?: string; body: Body }) =>
+      api<{ id: string }>(
+        v.id ? `${base}/${v.id}` : base,
+        { method: v.id ? 'PATCH' : 'POST', body: JSON.stringify(v.body) },
+        opts,
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: contentKeys.all(kind) }),
+  });
+}
+
+/** Strips empty languages so the API stores only what was written. */
+export function cleanLocalized(v: Localized): Localized {
+  return Object.fromEntries(Object.entries(v).filter(([, t]) => t && t.trim())) as Localized;
+}

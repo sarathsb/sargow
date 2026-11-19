@@ -1,6 +1,6 @@
 # Admin console redesign plan
 
-Status: **approved with changes** (2026-11-19). P0 in progress.
+Status: **approved with changes** (2026-11-19). P0, P1 and P2 done.
 
 Goal: replace the current admin panel (`apps/admin`) with an enterprise-grade console (Stripe / Linear / Vercel quality).
 Every screen must read and write real data through the NestJS API. CLAUDE.md rules apply throughout:
@@ -292,7 +292,7 @@ Endpoints are under `/api/v1`. New tables are listed with each module.
 | Blogs/articles with SEO (title, description, slug, canonical, OG image) | R | `admin/blogs/*` (add `canonicalUrl`, `ogImageId`) |
 | Workflow draft → review → approved → published → archived, for materials, blogs and feed | R | `POST :id/{submit,approve,reject,publish,unpublish,archive}` on each |
 | Scheduling (publish at a set time) | N | `scheduledAt` + worker job `content.publish-scheduled` |
-| Versions (history, diff, restore) | N | New `ContentVersion(entityType, entityId, version, snapshot, authorId)`; `GET :id/versions`, `POST :id/versions/:v/restore` |
+| Versions (history, restore) | Done (P2) | Built from audit-log after-snapshots (no new table); `GET admin/content/:kind/:id/versions`, `POST …/versions/:auditId/restore` |
 | Multilingual en/ml/hi | R | Localized JSON gains `hi`; DTO validators accept `hi` |
 | Media library (list, search, filter by type, delete when unused, usage count) | N | `GET admin/media`, `DELETE admin/media/:id` |
 
@@ -302,7 +302,7 @@ Endpoints are under `/api/v1`. New tables are listed with each module.
 |---|---|---|
 | MCQ editor (options, correct answer, explanation, difficulty, tags, language, source) | E/R | `admin/questions/*` (add `source`, `hi`) |
 | Bulk import from Excel/CSV with a validation report (row, field, error) and dry run | R | `POST admin/questions/import?dryRun=true` |
-| Duplicate detection: exact match on a normalised-text hash, plus near match with `pg_trgm` similarity | N | `GET admin/questions/:id/duplicates`; also shown in the import report. Migration enables `pg_trgm` and adds `Question.textHash` |
+| Duplicate detection: exact match on a normalised-text hash, plus near match by word overlap within the exam | Done (P2) | `GET admin/questions/:id/duplicates`; also in the import report. `Question.textHash`; no `pg_trgm` needed |
 | Review queue | R | `GET admin/questions?filter[status]=REVIEW` + the existing approve/publish |
 
 ### 4.5 Quizzes & mock exams

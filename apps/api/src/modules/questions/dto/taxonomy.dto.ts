@@ -1,3 +1,4 @@
+import { IsLocalizedText } from '../../../common/localized';
 import { ContentStatus, EducationLevel } from '@prisma/client';
 import {
   IsEnum,
@@ -22,7 +23,7 @@ export class CreateExamDto {
   @MaxLength(40)
   code!: string;
 
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name!: Record<string, string>;
 
   @IsOptional()
@@ -41,7 +42,7 @@ export class CreateExamDto {
 
 export class UpdateExamDto {
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name?: Record<string, string>;
 
   @IsOptional()
@@ -71,7 +72,7 @@ export class CreateSubjectDto {
   @MaxLength(80)
   slug!: string;
 
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name!: Record<string, string>;
 
   @IsOptional()
@@ -82,7 +83,7 @@ export class CreateSubjectDto {
 
 export class UpdateSubjectDto {
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name?: Record<string, string>;
 
   @IsOptional()
@@ -104,7 +105,7 @@ export class CreateTopicDto {
   @MaxLength(80)
   slug!: string;
 
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name!: Record<string, string>;
 
   @IsOptional()
@@ -115,7 +116,7 @@ export class CreateTopicDto {
 
 export class UpdateTopicDto {
   @IsOptional()
-  @IsObject()
+  @IsLocalizedText({ max: 200, requireEn: true })
   name?: Record<string, string>;
 
   @IsOptional()

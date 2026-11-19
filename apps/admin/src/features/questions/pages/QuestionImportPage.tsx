@@ -75,7 +75,8 @@ export function QuestionImportPage() {
     }
   }
 
-  const canImport = Boolean(report && report.errors.length === 0 && report.valid > 0 && !created);
+  const dupSkip = report?.duplicates?.filter((d) => d.kind !== 'near').length ?? 0;
+  const canImport = Boolean(report && report.errors.length === 0 && report.valid - dupSkip > 0 && !created);
 
   return (
     <>
@@ -147,9 +148,31 @@ export function QuestionImportPage() {
                   {report.total} rows · {report.valid} ready · {report.errors.length} need fixing
                 </h2>
                 <button className="btn btn-inline" type="button" disabled={!canImport || busy} onClick={onImport}>
-                  {busy ? 'Importing…' : `Import ${report.valid} questions as drafts`}
+                  {busy ? 'Importing…' : `Import ${report.valid - dupSkip} questions as drafts`}
                 </button>
               </div>
+              {report.duplicates?.length ? (
+                <div className="table-scroll" style={{ marginBottom: '0.75rem' }}>
+                  <p className="muted" style={{ margin: '0 0 0.5rem' }}>
+                    {dupSkip} row(s) match a question already in the bank and will be skipped. Near matches are imported; check them after.
+                  </p>
+                  <table className="data-table">
+                    <thead><tr><th>Row</th><th>Question</th><th>Match</th></tr></thead>
+                    <tbody>
+                      {report.duplicates.map((d) => (
+                        <tr key={d.row}>
+                          <td>{d.row}</td>
+                          <td>{(file?.rows[d.row - 1]?.stem_en ?? '').slice(0, 60)}</td>
+                          <td>
+                            {d.kind === 'near' ? `${Math.round(d.similarity * 100)}% similar` : 'Same text (skipped)'}
+                            {d.questionId ? <> · <a href={`/content/questions/${d.questionId}`} target="_blank" rel="noreferrer">open</a></> : null}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
               {report.errors.length === 0 ? (
                 <p className="muted" style={{ margin: 0 }}>All rows are ready.</p>
               ) : (

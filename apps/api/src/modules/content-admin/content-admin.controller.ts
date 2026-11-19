@@ -53,8 +53,8 @@ export class ContentAdminController {
 
   @RequirePermissions('content.read')
   @Get('content/:kind/:id')
-  get(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.content.get(kindOf(kind), id);
+  get(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+    return this.content.detail(kindOf(kind), id, caller(u, req));
   }
 
   /** Per-action permissions are checked in the service (submit needs content.update, the rest content.publish). */

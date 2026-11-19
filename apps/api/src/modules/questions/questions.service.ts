@@ -74,12 +74,9 @@ export class QuestionsService {
         ? {
             OR: [
               { source: { contains: query.search, mode: 'insensitive' } },
-              {
-                stem: {
-                  path: ['en'],
-                  string_contains: query.search,
-                },
-              },
+              ...(['en', 'ml', 'hi'] as const).map((l) => ({
+                stem: { path: [l], string_contains: query.search },
+              })),
             ],
           }
         : {}),
@@ -740,7 +737,8 @@ export class QuestionsService {
   }
 
   private resolveSort(sort?: string): Prisma.QuestionOrderByWithRelationInput {
-    switch (sort) {
+    // Accepts field_dir (old admin) and field:dir (admin list contract).
+    switch (sort?.replace(':', '_')) {
       case 'createdAt_asc':
         return { createdAt: 'asc' };
       case 'difficulty_asc':

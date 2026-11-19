@@ -8,6 +8,13 @@ const pages = [
   { name: 'profile', path: '/settings/profile' },
   { name: 'dashboard', path: '/' },
   { name: 'users', path: '/users' },
+  { name: 'blogs', path: '/content/blogs' },
+  { name: 'blog-editor', path: '/content/blogs/new' },
+  { name: 'materials', path: '/content/materials' },
+  { name: 'media', path: '/content/media' },
+  { name: 'taxonomy', path: '/content/classes' },
+  { name: 'questions', path: '/content/questions' },
+  { name: 'question-editor', path: '/content/questions/new' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

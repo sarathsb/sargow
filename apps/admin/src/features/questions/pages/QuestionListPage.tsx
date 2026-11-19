@@ -1,316 +1,179 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { MOCK_QUESTIONS } from '../../../lib/mockData';
-import { isPresentationMode } from '../../../lib/presentationMode';
-import {
-  deleteQuestion,
-  listExams,
-  listQuestions,
-  listSubjects,
-  listTopics,
-  transitionQuestion,
-} from '../api';
-import { StatusBadge } from '../components/StatusBadge';
-import { labelOf, type Question, type TaxonomyItem } from '../types';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { FileUpIcon, PlusIcon } from 'lucide-react';
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { DataTable } from '@/components/common/data-table/DataTable';
+import { toApiQuery, useListParams } from '@/components/common/data-table/useListParams';
+import { PermissionGate } from '@/components/common/PermissionGate';
+import { PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/misc';
+import { Segmented } from '@/components/ui/tabs';
+import { api, toQuery, type Paged } from '@/lib/api';
+import { usePermission } from '@/lib/session';
+import { timeAgo } from '@/lib/utils';
+import { FilterSelect, LangDots } from '../../content-admin/ContentListPage';
+import type { Question } from '../types';
+
+const STATUS_VARIANT: Record<string, 'secondary' | 'warning' | 'default' | 'success' | 'outline'> = {
+  DRAFT: 'secondary',
+  REVIEW: 'warning',
+  APPROVED: 'default',
+  PUBLISHED: 'success',
+  RETIRED: 'outline',
+};
 
 export function QuestionListPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [items, setItems] = useState<Question[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [usingMock, setUsingMock] = useState(false);
-  const [exams, setExams] = useState<TaxonomyItem[]>([]);
-  const [subjects, setSubjects] = useState<TaxonomyItem[]>([]);
-  const [topics, setTopics] = useState<TaxonomyItem[]>([]);
+  const navigate = useNavigate();
+  const list = useListParams({ limit: 25 });
+  const q = toApiQuery(list.params);
+  const questions = useQuery({
+    queryKey: ['admin', 'questions', 'list', q],
+    queryFn: () => api<Paged<Question>>(`/admin/questions${toQuery(q)}`),
+    placeholderData: keepPreviousData,
+  });
+  const exams = useQuery({
+    queryKey: ['admin', 'taxonomy', 'exams'],
+    queryFn: () => api<Array<{ id: string; name: { en: string } }>>('/admin/taxonomy/exams'),
+    staleTime: 5 * 60_000,
+  });
+  const canCreate = usePermission('question.create');
+  const f = list.params.filters;
+  const queue = f.status === 'REVIEW' ? 'review' : 'all';
 
-  const filters = useMemo(
-    () => ({
-      page: Number(searchParams.get('page') ?? '1'),
-      search: searchParams.get('search') ?? '',
-      examId: searchParams.get('examId') ?? '',
-      subjectId: searchParams.get('subjectId') ?? '',
-      topicId: searchParams.get('topicId') ?? '',
-      difficulty: searchParams.get('difficulty') ?? '',
-      status: searchParams.get('status') ?? '',
-      sort: searchParams.get('sort') ?? 'updatedAt_desc',
-    }),
-    [searchParams],
+  const columns = useMemo<ColumnDef<Question, unknown>[]>(
+    () => [
+      {
+        id: 'stem',
+        accessorFn: (r) => r.stem.en,
+        header: 'Question',
+        enableHiding: false,
+        meta: { label: 'Question' },
+        cell: ({ row }) => (
+          <span className="block max-w-xl">
+            <span className="line-clamp-2 font-medium">{row.original.stem.en}</span>
+            <LangDots value={row.original.stem} />
+          </span>
+        ),
+      },
+      {
+        id: 'status',
+        accessorFn: (r) => r.status,
+        header: 'Status',
+        meta: { label: 'Status', sortField: 'status' },
+        cell: ({ row }) => <Badge variant={STATUS_VARIANT[row.original.status]}>{row.original.status.toLowerCase()}</Badge>,
+      },
+      {
+        id: 'difficulty',
+        accessorFn: (r) => r.difficulty,
+        header: 'Difficulty',
+        meta: { label: 'Difficulty', sortField: 'difficulty' },
+        cell: ({ row }) => row.original.difficulty.toLowerCase(),
+      },
+      {
+        id: 'chapter',
+        accessorFn: (r) => r.topic?.name.en ?? r.subject?.name.en ?? '',
+        header: 'Exam / chapter',
+        meta: { label: 'Exam / chapter' },
+        cell: ({ row }) => (
+          <span className="block max-w-48 truncate text-sm">
+            {row.original.exam?.name.en ?? '—'}
+            <span className="block truncate text-xs text-muted-foreground">{row.original.topic?.name.en ?? row.original.subject?.name.en ?? ''}</span>
+          </span>
+        ),
+      },
+      { id: 'source', accessorFn: (r) => r.source ?? '', header: 'Source', meta: { label: 'Source' }, cell: ({ row }) => <span className="block max-w-40 truncate">{row.original.source ?? '—'}</span> },
+      {
+        id: 'updatedAt',
+        accessorFn: (r) => r.updatedAt,
+        header: 'Updated',
+        meta: { label: 'Updated', sortField: 'updatedAt' },
+        cell: ({ row }) => timeAgo(row.original.updatedAt),
+      },
+    ],
+    [],
   );
 
-  useEffect(() => {
-    listExams().then(setExams).catch(() => setExams([]));
-  }, []);
-
-  useEffect(() => {
-    if (!filters.examId) {
-      setSubjects([]);
-      return;
-    }
-    listSubjects(filters.examId).then(setSubjects).catch(() => setSubjects([]));
-  }, [filters.examId]);
-
-  useEffect(() => {
-    if (!filters.subjectId) {
-      setTopics([]);
-      return;
-    }
-    listTopics(filters.subjectId).then(setTopics).catch(() => setTopics([]));
-  }, [filters.subjectId]);
-
-  async function load() {
-    setLoading(true);
-    setError('');
-    if (isPresentationMode()) {
-      setItems(MOCK_QUESTIONS as Question[]);
-      setTotal(MOCK_QUESTIONS.length);
-      setUsingMock(true);
-      setLoading(false);
-      return;
-    }
-    try {
-      const res = await listQuestions({
-        page: filters.page,
-        limit: 20,
-        search: filters.search || undefined,
-        examId: filters.examId || undefined,
-        subjectId: filters.subjectId || undefined,
-        topicId: filters.topicId || undefined,
-        difficulty: filters.difficulty || undefined,
-        status: filters.status || undefined,
-        sort: filters.sort,
-      });
-      setItems(res.items);
-      setTotal(res.meta.total);
-      setUsingMock(false);
-    } catch (err) {
-      setItems([]);
-      setTotal(0);
-      setUsingMock(false);
-      setError(err instanceof Error ? err.message : 'Failed to load questions');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
-
-  function setFilter(key: string, value: string) {
-    const next = new URLSearchParams(searchParams);
-    if (!value) next.delete(key);
-    else next.set(key, value);
-    if (key !== 'page') next.set('page', '1');
-    if (key === 'examId') {
-      next.delete('subjectId');
-      next.delete('topicId');
-    }
-    if (key === 'subjectId') next.delete('topicId');
-    setSearchParams(next);
-  }
-
-  async function onAction(
-    id: string,
-    action: 'submit-for-review' | 'approve' | 'publish' | 'unpublish' | 'archive',
-  ) {
-    try {
-      await transitionQuestion(id, action);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
-    }
-  }
-
-  async function onDelete(id: string) {
-    if (!window.confirm('Soft-delete this question?')) return;
-    try {
-      await deleteQuestion(id);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed');
-    }
-  }
-
-  const totalPages = Math.max(1, Math.ceil(total / 20));
-
   return (
-    <>
-      <div className="page-hero">
-        <div>
-          <div className="chip" style={{ marginBottom: '0.65rem' }}>
-            {usingMock ? 'Presentation mode · sample bank' : 'Live question bank'}
-          </div>
-          <h1>Question bank</h1>
-          <p>Author, review, and publish PSC · SSC · Banking items with a clear workflow.</p>
-        </div>
-        <div className="page-actions">
-          <Link className="btn btn-ghost" to="/content/questions/import">
-            Import CSV
-          </Link>
-          <Link className="btn btn-inline" to="/content/questions/new">
-            New question
-          </Link>
-        </div>
-      </div>
-
-      <div className="panel filters">
-        <input
-          placeholder="Search question text or source"
-          value={filters.search}
-          onChange={(e) => setFilter('search', e.target.value)}
+    <PermissionGate permission="question.read" page>
+      <PageHeader
+        title="Question bank"
+        description="Every MCQ by exam and chapter. Reviewers work from the review queue."
+        actions={
+          canCreate ? (
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/content/questions/import">
+                  <FileUpIcon /> Import
+                </Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to="/content/questions/new">
+                  <PlusIcon /> New question
+                </Link>
+              </Button>
+            </>
+          ) : null
+        }
+      />
+      <div className="mb-3">
+        <Segmented
+          label="Queue"
+          value={queue}
+          options={[
+            { value: 'all', label: 'All questions' },
+            { value: 'review', label: 'Review queue' },
+          ]}
+          onChange={(v) => list.setFilter('status', v === 'review' ? 'REVIEW' : null)}
         />
-        <select
-          value={filters.examId}
-          onChange={(e) => setFilter('examId', e.target.value)}
-        >
-          <option value="">All exams</option>
-          {exams.map((exam) => (
-            <option key={exam.id} value={exam.id}>
-              {labelOf(exam.name)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filters.subjectId}
-          onChange={(e) => setFilter('subjectId', e.target.value)}
-          disabled={!filters.examId}
-        >
-          <option value="">All subjects</option>
-          {subjects.map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {labelOf(subject.name)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filters.topicId}
-          onChange={(e) => setFilter('topicId', e.target.value)}
-          disabled={!filters.subjectId}
-        >
-          <option value="">All topics</option>
-          {topics.map((topic) => (
-            <option key={topic.id} value={topic.id}>
-              {labelOf(topic.name)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filters.difficulty}
-          onChange={(e) => setFilter('difficulty', e.target.value)}
-        >
-          <option value="">Difficulty</option>
-          <option value="EASY">Easy</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HARD">Hard</option>
-        </select>
-        <select
-          value={filters.status}
-          onChange={(e) => setFilter('status', e.target.value)}
-        >
-          <option value="">Status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="REVIEW">Review</option>
-          <option value="APPROVED">Approved</option>
-          <option value="PUBLISHED">Published</option>
-          <option value="RETIRED">Retired</option>
-        </select>
       </div>
-
-      {error ? <div className="error">{error}</div> : null}
-
-      <div className="panel" style={{ marginTop: '1rem', overflowX: 'auto' }}>
-        {loading ? (
-          <p className="muted">Loading questions…</p>
-        ) : items.length === 0 ? (
-          <p className="muted">No questions match these filters.</p>
-        ) : (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Question</th>
-                <th>Exam</th>
-                <th>Topic</th>
-                <th>Difficulty</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((q) => (
-                <tr key={q.id}>
-                  <td>
-                    <div className="cell-title">{labelOf(q.stem)}</div>
-                    <div className="muted">{q.type}</div>
-                  </td>
-                  <td>{labelOf(q.exam?.name)}</td>
-                  <td>{labelOf(q.topic?.name)}</td>
-                  <td>{q.difficulty}</td>
-                  <td>
-                    <StatusBadge status={q.status} />
-                  </td>
-                  <td className="actions">
-                    <Link to={`/content/questions/${q.id}`}>Preview</Link>
-                    <Link to={`/content/questions/${q.id}/edit`}>Edit</Link>
-                    <Link to={`/content/questions/${q.id}/review`}>Review</Link>
-                    {q.status === 'DRAFT' ? (
-                      <button type="button" onClick={() => onAction(q.id, 'submit-for-review')}>
-                        Submit
-                      </button>
-                    ) : null}
-                    {q.status === 'REVIEW' ? (
-                      <button type="button" onClick={() => onAction(q.id, 'approve')}>
-                        Approve
-                      </button>
-                    ) : null}
-                    {q.status === 'APPROVED' ? (
-                      <button type="button" onClick={() => onAction(q.id, 'publish')}>
-                        Publish
-                      </button>
-                    ) : null}
-                    {q.status === 'PUBLISHED' ? (
-                      <button type="button" onClick={() => onAction(q.id, 'unpublish')}>
-                        Unpublish
-                      </button>
-                    ) : null}
-                    {q.status !== 'RETIRED' ? (
-                      <button type="button" onClick={() => onAction(q.id, 'archive')}>
-                        Archive
-                      </button>
-                    ) : null}
-                    <button type="button" onClick={() => onDelete(q.id)}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        <div className="pager">
-          <button
-            type="button"
-            className="btn btn-secondary btn-inline"
-            disabled={filters.page <= 1}
-            onClick={() => setFilter('page', String(filters.page - 1))}
-          >
-            Previous
-          </button>
-          <span className="muted">
-            Page {filters.page} / {totalPages} · {total} total
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-inline"
-            disabled={filters.page >= totalPages}
-            onClick={() => setFilter('page', String(filters.page + 1))}
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </>
+      <DataTable
+        tableKey="questions"
+        columns={columns}
+        data={questions.data}
+        isPending={questions.isPending}
+        error={questions.error}
+        onRetry={() => questions.refetch()}
+        list={list}
+        getRowId={(r) => r.id}
+        searchPlaceholder="Search question text or source"
+        onRowClick={(r) => navigate(r.status === 'REVIEW' ? `/content/questions/${r.id}/review` : `/content/questions/${r.id}`)}
+        savedViews
+        empty={{ title: 'No questions yet', description: 'Add one, or import a spreadsheet.' }}
+        filters={
+          <>
+            <FilterSelect
+              label="Status"
+              value={f.status}
+              onChange={(v) => list.setFilter('status', v)}
+              options={['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED', 'RETIRED'].map((s) => ({ value: s, label: s.toLowerCase() }))}
+            />
+            <FilterSelect
+              label="Exam"
+              value={f.examId}
+              onChange={(v) => list.setFilter('examId', v)}
+              options={(exams.data ?? []).map((e) => ({ value: e.id, label: e.name.en }))}
+            />
+            <FilterSelect
+              label="Difficulty"
+              value={f.difficulty}
+              onChange={(v) => list.setFilter('difficulty', v)}
+              options={['EASY', 'MEDIUM', 'HARD'].map((s) => ({ value: s, label: s.toLowerCase() }))}
+            />
+            <FilterSelect
+              label="Language"
+              value={f.locale}
+              onChange={(v) => list.setFilter('locale', v)}
+              options={[
+                { value: 'en', label: 'English' },
+                { value: 'ml', label: 'Malayalam' },
+                { value: 'hi', label: 'Hindi' },
+              ]}
+            />
+          </>
+        }
+      />
+    </PermissionGate>
   );
 }

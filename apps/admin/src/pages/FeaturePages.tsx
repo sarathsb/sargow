@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  MOCK_BLOGS,
   MOCK_CAMPAIGNS,
   MOCK_COUPONS,
   MOCK_FEATURE_FLAGS,
@@ -11,11 +10,9 @@ import {
 } from '../lib/mockData';
 import { isPresentationMode } from '../lib/presentationMode';
 import {
-  adminListBlogs,
   analyticsSummary,
   createAffiliate,
   createBanner,
-  createBlog,
   createCampaign,
   createCoupon,
   createTimetableSlot,
@@ -35,7 +32,6 @@ import {
   listTimetable,
   localized,
   parentPortalSummary,
-  publishBlog,
   sendCampaign,
   subscriptionAnalytics,
   upsertFeatureFlag,
@@ -75,119 +71,6 @@ function LiveBadge({ live }: { live: boolean }) {
     <span className={`badge ${live ? 'badge-ok' : 'badge-warn'}`}>
       {live ? 'Live API' : 'Presentation / empty'}
     </span>
-  );
-}
-
-export function BlogsPage() {
-  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
-  const [live, setLive] = useState(false);
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [error, setError] = useState('');
-
-  async function load() {
-    if (isPresentationMode()) {
-      setItems(MOCK_BLOGS as unknown as Array<Record<string, unknown>>);
-      setLive(false);
-      return;
-    }
-    try {
-      const res = await adminListBlogs();
-      setItems(res.items);
-      setLive(true);
-    } catch (err) {
-      setItems([]);
-      setLive(false);
-      setError(err instanceof Error ? err.message : 'Failed to load blogs');
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!live || !title.trim() || !slug.trim()) return;
-    setError('');
-    try {
-      await createBlog({
-        slug: slug.trim(),
-        title: { en: title.trim() },
-        body: { en: `${title.trim()} — draft body` },
-        excerpt: { en: title.trim() },
-      });
-      setTitle('');
-      setSlug('');
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
-    }
-  }
-
-  return (
-    <>
-      <PageHero
-        chip="Editorial"
-        title="Blogs & guidance"
-        blurb="Publish aspirant-facing articles that surface in the mobile Study feed."
-        action={<LiveBadge live={live} />}
-      />
-      {error ? <p className="error">{error}</p> : null}
-      {live ? (
-        <form className="panel form-grid" onSubmit={onCreate} style={{ marginBottom: 16 }}>
-          <input placeholder="Slug" value={slug} onChange={(e) => setSlug(e.target.value)} />
-          <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className="btn btn-inline" type="submit">
-            New draft
-          </button>
-        </form>
-      ) : null}
-      <section className="panel table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Locale</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((b) => {
-              const id = String(b.id);
-              const status = String(b.status ?? 'DRAFT');
-              return (
-                <tr key={id}>
-                  <td className="cell-title">
-                    {localized(b.title as never) || String(b.title ?? '')}
-                  </td>
-                  <td>{String(b.locale ?? 'en')}</td>
-                  <td>
-                    <span
-                      className={`badge ${status === 'PUBLISHED' ? 'badge-ok' : 'badge-warn'}`}
-                    >
-                      {status}
-                    </span>
-                  </td>
-                  <td>
-                    {live && status !== 'PUBLISHED' ? (
-                      <button
-                        type="button"
-                        className="btn btn-inline"
-                        onClick={() => publishBlog(id).then(load)}
-                      >
-                        Publish
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-    </>
   );
 }
 
