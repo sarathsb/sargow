@@ -362,24 +362,26 @@ enum NotificationKind {
 // ─── Identity & RBAC ─────────────────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(uuid()) @db.Uuid
-  email         String?   @unique
-  phone         String?   @unique
-  passwordHash  String?   @map("password_hash")
-  displayName   String?   @map("display_name")
-  locale        String    @default("en")
-  isActive      Boolean   @default(true) @map("is_active")
-  isSuspended   Boolean   @default(false) @map("is_suspended")
-  emailVerified Boolean   @default(false) @map("email_verified")
-  phoneVerified Boolean   @default(false) @map("phone_verified")
-  lastLoginAt   DateTime? @map("last_login_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  deletedAt     DateTime? @map("deleted_at")
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String?   @unique
+  phone             String?   @unique
+  passwordHash      String?   @map("password_hash")
+  displayName       String?   @map("display_name")
+  locale            String    @default("en")
+  isActive          Boolean   @default(true) @map("is_active")
+  isSuspended       Boolean   @default(false) @map("is_suspended")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  phoneVerified     Boolean   @default(false) @map("phone_verified")
+  lastLoginAt       DateTime? @map("last_login_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
   /// Set when staff ban the account (permanent; suspension is temporary).
-  bannedAt      DateTime? @map("banned_at")
+  bannedAt          DateTime? @map("banned_at")
+  /// Kept off public leaderboards (staff moderation).
+  leaderboardHidden Boolean   @default(false) @map("leaderboard_hidden")
   /// Why staff suspended or banned the account (staff-only).
-  statusReason  String?   @map("status_reason")
+  statusReason      String?   @map("status_reason")
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -433,9 +435,10 @@ model User {
   liveAttendance     LiveAttendance[]
   teacherReviews     TeacherReview[]
 
-  staffNotes      UserNote[]       @relation("UserNoteSubject")
-  authoredNotes   UserNote[]       @relation("UserNoteAuthor")
-  adminSavedViews AdminSavedView[]
+  staffNotes        UserNote[]         @relation("UserNoteSubject")
+  authoredNotes     UserNote[]         @relation("UserNoteAuthor")
+  adminSavedViews   AdminSavedView[]
+  courseEnrollments CourseEnrollment[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -677,6 +680,7 @@ model Exam {
   deletedBy   String?         @map("deleted_by") @db.Uuid
 
   category       ExamCategory?      @relation(fields: [categoryId], references: [id])
+  catalogCourses CatalogCourse[]
   subjects       Subject[]
   questions      Question[]
   quizzes        Quiz[]
@@ -845,6 +849,13 @@ model Quiz {
   maxAttempts    Int?          @map("max_attempts")
   dailyDate      DateTime?     @map("daily_date") @db.Date
   publishedAt    DateTime?     @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt    DateTime?     @map("scheduled_at")
+  /// Learners can start attempts only inside this window (both optional).
+  opensAt        DateTime?     @map("opens_at")
+  closesAt       DateTime?     @map("closes_at")
+  /// The last question-picking rules used in the builder (topic/difficulty mix).
+  buildRules     Json?         @map("build_rules")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
   deletedAt      DateTime?     @map("deleted_at")
@@ -854,6 +865,7 @@ model Quiz {
   subject              Subject?              @relation(fields: [subjectId], references: [id])
   topic                Topic?                @relation(fields: [topicId], references: [id])
   questions            QuizQuestion[]
+  sections             AssessmentSection[]
   attempts             Attempt[]
   scheduledAssessments ScheduledAssessment[]
 
@@ -864,10 +876,12 @@ model Quiz {
 }
 
 model QuizQuestion {
-  quizId     String @map("quiz_id") @db.Uuid
-  questionId String @map("question_id") @db.Uuid
-  sortOrder  Int    @default(0) @map("sort_order")
-  marks      Int    @default(1)
+  quizId     String             @map("quiz_id") @db.Uuid
+  questionId String             @map("question_id") @db.Uuid
+  sortOrder  Int                @default(0) @map("sort_order")
+  marks      Int                @default(1)
+  sectionId  String?            @map("section_id") @db.Uuid
+  section    AssessmentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
 
   quiz     Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -890,12 +904,20 @@ model MockTest {
   negativeMark Decimal?      @map("negative_mark") @db.Decimal(5, 2)
   maxAttempts  Int?          @map("max_attempts")
   publishedAt  DateTime?     @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt  DateTime?     @map("scheduled_at")
+  /// Learners can start attempts only inside this window (both optional).
+  opensAt      DateTime?     @map("opens_at")
+  closesAt     DateTime?     @map("closes_at")
+  /// The last question-picking rules used in the builder (topic/difficulty mix).
+  buildRules   Json?         @map("build_rules")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
   deletedAt    DateTime?     @map("deleted_at")
 
-  exam      Exam               @relation(fields: [examId], references: [id])
+  exam      Exam                @relation(fields: [examId], references: [id])
   questions MockTestQuestion[]
+  sections  AssessmentSection[]
   attempts  Attempt[]
 
   @@index([examId, status])
@@ -903,10 +925,12 @@ model MockTest {
 }
 
 model MockTestQuestion {
-  mockTestId String @map("mock_test_id") @db.Uuid
-  questionId String @map("question_id") @db.Uuid
-  sortOrder  Int    @default(0) @map("sort_order")
-  marks      Int    @default(1)
+  mockTestId String             @map("mock_test_id") @db.Uuid
+  questionId String             @map("question_id") @db.Uuid
+  sortOrder  Int                @default(0) @map("sort_order")
+  marks      Int                @default(1)
+  sectionId  String?            @map("section_id") @db.Uuid
+  section    AssessmentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
 
   mockTest MockTest @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -2573,4 +2597,140 @@ model TeacherReview {
   @@unique([sessionId, studentUserId])
   @@index([teacherId, status, createdAt])
   @@map("teacher_reviews")
+}
+
+/// A part of a quiz or mock test with its own title and optional timer.
+model AssessmentSection {
+  id          String   @id @default(uuid()) @db.Uuid
+  quizId      String?  @map("quiz_id") @db.Uuid
+  mockTestId  String?  @map("mock_test_id") @db.Uuid
+  title       Json
+  sortOrder   Int      @default(0) @map("sort_order")
+  durationSec Int?     @map("duration_sec")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  quiz          Quiz?              @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  mockTest      MockTest?          @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
+  quizQuestions QuizQuestion[]
+  mockQuestions MockTestQuestion[]
+
+  @@index([quizId])
+  @@index([mockTestId])
+  @@map("assessment_sections")
+}
+
+enum CourseLessonKind {
+  MATERIAL
+  QUIZ
+  MOCK_TEST
+  LIVE_SESSION
+  VIDEO
+}
+
+enum CourseEnrollmentSource {
+  PURCHASE
+  PLAN
+  ADMIN
+}
+
+enum CourseEnrollmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+/// A learner course or crash course sold on the platform (not an institute Course).
+model CatalogCourse {
+  id                String        @id @default(uuid()) @db.Uuid
+  slug              String        @unique
+  title             Json
+  description       Json?
+  examId            String?       @map("exam_id") @db.Uuid
+  level             String?
+  coverUrl          String?       @map("cover_url")
+  status            ContentStatus @default(DRAFT)
+  /// Price to buy on its own; null means only through a plan.
+  priceInPaise      Int?          @map("price_in_paise")
+  /// Subscription plans that include this course.
+  includedInPlanIds String[]      @default([]) @map("included_in_plan_ids") @db.Uuid
+  publishedAt       DateTime?     @map("published_at")
+  scheduledAt       DateTime?     @map("scheduled_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  exam        Exam?                 @relation(fields: [examId], references: [id], onDelete: SetNull)
+  modules     CatalogCourseModule[]
+  cohorts     CourseCohort[]
+  enrollments CourseEnrollment[]
+
+  @@index([status])
+  @@map("catalog_courses")
+}
+
+model CatalogCourseModule {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  title     Json
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course  CatalogCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons CatalogCourseLesson[]
+
+  @@index([courseId, sortOrder])
+  @@map("catalog_course_modules")
+}
+
+/// A lesson points at existing content (material, quiz, mock test, live session) or a video link.
+model CatalogCourseLesson {
+  id          String           @id @default(uuid()) @db.Uuid
+  moduleId    String           @map("module_id") @db.Uuid
+  title       Json
+  kind        CourseLessonKind
+  refId       String?          @map("ref_id") @db.Uuid
+  videoUrl    String?          @map("video_url")
+  durationMin Int?             @map("duration_min")
+  isPreview   Boolean          @default(false) @map("is_preview")
+  sortOrder   Int              @default(0) @map("sort_order")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  module CatalogCourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId, sortOrder])
+  @@map("catalog_course_lessons")
+}
+
+model CourseCohort {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  name      String
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  capacity  Int?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course      CatalogCourse      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments CourseEnrollment[]
+
+  @@index([courseId, startsAt])
+  @@map("course_cohorts")
+}
+
+model CourseEnrollment {
+  id         String                 @id @default(uuid()) @db.Uuid
+  courseId   String                 @map("course_id") @db.Uuid
+  cohortId   String?                @map("cohort_id") @db.Uuid
+  userId     String                 @map("user_id") @db.Uuid
+  source     CourseEnrollmentSource
+  status     CourseEnrollmentStatus @default(ACTIVE)
+  paymentId  String?                @map("payment_id") @db.Uuid
+  enrolledAt DateTime               @default(now()) @map("enrolled_at")
+
+  course CatalogCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  cohort CourseCohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+  @@index([cohortId])
+  @@map("course_enrollments")
 }

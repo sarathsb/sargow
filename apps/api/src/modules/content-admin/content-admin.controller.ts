@@ -45,20 +45,17 @@ export class ContentAdminController {
     private readonly media: MediaLibraryService,
   ) {}
 
-  @RequirePermissions('content.read')
   @Get('content/:kind')
   list(@Param('kind') kind: string, @Query() q: ContentListQueryDto, @CurrentUser() u: User, @Req() req: Request) {
     return this.content.list(kindOf(kind), q, caller(u, req));
   }
 
-  @RequirePermissions('content.read')
   @Get('content/:kind/:id')
   get(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
     return this.content.detail(kindOf(kind), id, caller(u, req));
   }
 
-  /** Per-action permissions are checked in the service (submit needs content.update, the rest content.publish). */
-  @RequirePermissions('content.read')
+  /** Each content type has its own read/update/publish permissions (content-registry.ts); the service checks them. */
   @Post('content/:kind/:id/transition')
   transition(
     @Param('kind') kind: string,
@@ -70,13 +67,11 @@ export class ContentAdminController {
     return this.content.transition(kindOf(kind), id, dto, caller(u, req));
   }
 
-  @RequirePermissions('content.read')
   @Get('content/:kind/:id/versions')
-  versions(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.content.versions(kindOf(kind), id);
+  versions(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+    return this.content.versions(kindOf(kind), id, caller(u, req));
   }
 
-  @RequirePermissions('content.update')
   @Post('content/:kind/:id/versions/:versionId/restore')
   restore(
     @Param('kind') kind: string,

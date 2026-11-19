@@ -3,19 +3,20 @@ import type { ContentStatus } from '@prisma/client';
 /**
  * Content lifecycle (CLAUDE.md): DRAFT → REVIEW → APPROVED → PUBLISHED → ARCHIVED.
  * Learners only ever see PUBLISHED. Each action lists the statuses it may
- * start from, the status it ends in, and the permission it needs.
+ * start from, the status it ends in, and which of the content type's
+ * permissions it needs (`update` or `publish`, see content-registry.ts).
  */
 export const WORKFLOW = {
-  submit: { from: ['DRAFT'], to: 'REVIEW', permission: 'content.update' },
-  approve: { from: ['REVIEW'], to: 'APPROVED', permission: 'content.publish' },
-  reject: { from: ['REVIEW', 'APPROVED'], to: 'DRAFT', permission: 'content.publish' },
-  publish: { from: ['APPROVED'], to: 'PUBLISHED', permission: 'content.publish' },
-  schedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'content.publish' },
-  unschedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'content.publish' },
-  unpublish: { from: ['PUBLISHED'], to: 'APPROVED', permission: 'content.publish' },
-  archive: { from: ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED'], to: 'ARCHIVED', permission: 'content.publish' },
-  restore: { from: ['ARCHIVED'], to: 'DRAFT', permission: 'content.update' },
-} as const satisfies Record<string, { from: ContentStatus[]; to: ContentStatus; permission: string }>;
+  submit: { from: ['DRAFT'], to: 'REVIEW', permission: 'update' },
+  approve: { from: ['REVIEW'], to: 'APPROVED', permission: 'publish' },
+  reject: { from: ['REVIEW', 'APPROVED'], to: 'DRAFT', permission: 'publish' },
+  publish: { from: ['APPROVED'], to: 'PUBLISHED', permission: 'publish' },
+  schedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'publish' },
+  unschedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'publish' },
+  unpublish: { from: ['PUBLISHED'], to: 'APPROVED', permission: 'publish' },
+  archive: { from: ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED'], to: 'ARCHIVED', permission: 'publish' },
+  restore: { from: ['ARCHIVED'], to: 'DRAFT', permission: 'update' },
+} as const satisfies Record<string, { from: ContentStatus[]; to: ContentStatus; permission: 'update' | 'publish' }>;
 
 export type WorkflowAction = keyof typeof WORKFLOW;
 export const WORKFLOW_ACTIONS = Object.keys(WORKFLOW) as WorkflowAction[];
@@ -27,7 +28,7 @@ export function canTransition(action: WorkflowAction, from: ContentStatus): bool
 /** Actions open to someone with these permissions on an item in this status. */
 export function availableActions(
   status: ContentStatus,
-  can: (permission: string) => boolean,
+  can: (permission: 'update' | 'publish') => boolean,
   scheduled: boolean,
 ): WorkflowAction[] {
   return WORKFLOW_ACTIONS.filter(

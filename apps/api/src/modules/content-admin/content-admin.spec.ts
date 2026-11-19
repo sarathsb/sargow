@@ -19,6 +19,9 @@ function make(row: Record<string, unknown> | null, count = 1) {
     blog,
     studyMaterial: blog,
     feedItem: { ...blog, findMany: jest.fn().mockResolvedValue([]) },
+    quiz: { ...blog, findMany: jest.fn().mockResolvedValue([]) },
+    mockTest: { ...blog, findMany: jest.fn().mockResolvedValue([]) },
+    catalogCourse: { ...blog, findMany: jest.fn().mockResolvedValue([]) },
     auditLog: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     materialVersion: { findFirst: jest.fn(), create: jest.fn() },
@@ -36,7 +39,7 @@ describe('content workflow rules', () => {
   });
 
   it('offers only actions the caller may take', () => {
-    const has = (p: string) => editor.permissions.includes(p);
+    const has = (p: 'update' | 'publish') => editor.permissions.includes(`content.${p}`);
     expect(availableActions('DRAFT', has, false)).toEqual(['submit']);
     expect(availableActions('REVIEW', has, false)).toEqual([]);
     const all = () => true;

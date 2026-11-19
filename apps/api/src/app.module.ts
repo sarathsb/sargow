@@ -8,6 +8,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ContentAdminModule } from './modules/content-admin/content-admin.module';
+import { AssessmentsModule } from './modules/assessments/assessments.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BlogsModule } from './modules/blogs/blogs.module';
 import { ExamsModule } from './modules/exams/exams.module';
@@ -56,6 +57,7 @@ import { PrismaModule } from './prisma/prisma.module';
     QueueModule,
     AuditModule,
     ContentAdminModule,
+    AssessmentsModule,
     AuthModule,
     UsersModule,
     HomeModule,

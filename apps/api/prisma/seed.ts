@@ -24,6 +24,8 @@ const PERMISSIONS = [
   'user.suspend',
   'user.roles',
   'user.export',
+  'leaderboard.manage',
+  'catalogCourse.manage',
   'subscription.read',
   'analytics.read',
   'coupon.manage',

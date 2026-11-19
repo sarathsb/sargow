@@ -50,6 +50,25 @@ const LIST_SELECT: Record<ContentKind, Record<string, unknown>> = {
     id: true, kind: true, category: true, title: true, status: true, isHighlight: true,
     publishedAt: true, scheduledAt: true, updatedAt: true,
   },
+  quizzes: {
+    id: true, slug: true, title: true, status: true, quizType: true, isDaily: true, isPremium: true,
+    durationSec: true, totalMarks: true, opensAt: true, closesAt: true,
+    publishedAt: true, scheduledAt: true, updatedAt: true,
+    exam: { select: { id: true, name: true } },
+    _count: { select: { questions: true, attempts: true } },
+  },
+  mocks: {
+    id: true, slug: true, title: true, status: true, isPremium: true, durationSec: true, totalMarks: true,
+    opensAt: true, closesAt: true, publishedAt: true, scheduledAt: true, updatedAt: true,
+    exam: { select: { id: true, name: true } },
+    _count: { select: { questions: true, attempts: true } },
+  },
+  courses: {
+    id: true, slug: true, title: true, status: true, priceInPaise: true, includedInPlanIds: true,
+    publishedAt: true, scheduledAt: true, updatedAt: true,
+    exam: { select: { id: true, name: true } },
+    _count: { select: { modules: true, enrollments: true, cohorts: true } },
+  },
 };
 
 export function can(caller: Caller, permission: string) {
@@ -68,6 +87,9 @@ export class ContentAdminService {
       materials: this.prisma.studyMaterial,
       blogs: this.prisma.blog,
       feed: this.prisma.feedItem,
+      quizzes: this.prisma.quiz,
+      mocks: this.prisma.mockTest,
+      courses: this.prisma.catalogCourse,
     };
     return map[kind] as unknown as ContentDelegate;
   }
@@ -76,17 +98,18 @@ export class ContentAdminService {
     const def = CONTENT[kind];
     const { skip, take, page, limit } = paginate(q.page, q.limit);
     const sort = parseSort(q.sort, def.sortable, { field: 'updatedAt', dir: 'desc' });
-    const where: Record<string, unknown> = { deletedAt: null };
+    this.assertRead(kind, caller);
+    const where: Record<string, unknown> = { deletedAt: null, ...def.baseWhere };
     if (q.status) where.status = q.status;
-    if (q.locale && kind !== 'feed') where.locale = q.locale;
-    if (q.examId && kind !== 'feed') where.examId = q.examId;
-    if (q.type && kind !== 'blogs') where.kind = q.type;
+    if (q.locale && def.hasLocale) where.locale = q.locale;
+    if (q.examId && def.hasExam) where.examId = q.examId;
+    if (q.type && def.typeField) where[def.typeField] = q.type;
     if (q.scheduled) where.scheduledAt = { not: null };
     const search = q.search?.trim();
     if (search) {
       // Titles are JSON in three languages: match the text of any of them.
       const like = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      const slugClause = kind === 'feed' ? Prisma.empty : Prisma.sql`OR slug ILIKE ${like}`;
+      const slugClause = def.hasSlug ? Prisma.sql`OR slug ILIKE ${like}` : Prisma.empty;
       const ids = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM ${Prisma.raw(`"${def.table}"`)}
         WHERE deleted_at IS NULL AND (title::text ILIKE ${like} ${slugClause})
@@ -102,7 +125,7 @@ export class ContentAdminService {
       d.findMany({ where, skip, take, orderBy, select: LIST_SELECT[kind] }),
       d.count({ where }),
     ]);
-    const has = (p: string) => can(caller, p);
+    const has = (p: 'update' | 'publish') => can(caller, def.perms[p]);
     return {
       items: rows.map((r) => ({
         ...r,
@@ -112,14 +135,21 @@ export class ContentAdminService {
     };
   }
 
+  /** 403 unless the caller may read this content type. */
+  assertRead(kind: ContentKind, caller: Caller) {
+    const p = CONTENT[kind].perms.read;
+    if (!can(caller, p)) throw new ForbiddenException(`You need ${p}`);
+  }
+
   async get(kind: ContentKind, id: string) {
-    const row = await this.delegate(kind).findFirst({ where: { id, deletedAt: null } });
+    const row = await this.delegate(kind).findFirst({ where: { id, deletedAt: null, ...CONTENT[kind].baseWhere } });
     if (!row) throw new NotFoundException('Not found');
     return row;
   }
 
   /** One item for the editor; materials include their current body and file. */
   async detail(kind: ContentKind, id: string, caller: Caller) {
+    this.assertRead(kind, caller);
     const row = await this.get(kind, id);
     const extra =
       kind === 'materials'
@@ -137,7 +167,7 @@ export class ContentAdminService {
     return {
       ...row,
       ...extra,
-      actions: availableActions(row.status, (p) => can(caller, p), Boolean(row.scheduledAt)),
+      actions: availableActions(row.status, (p) => can(caller, CONTENT[kind].perms[p]), Boolean(row.scheduledAt)),
     };
   }
 
@@ -145,8 +175,9 @@ export class ContentAdminService {
   async transition(kind: ContentKind, id: string, dto: TransitionDto, caller: Caller) {
     const def = CONTENT[kind];
     const step = WORKFLOW[dto.action];
-    if (!can(caller, step.permission)) {
-      throw new ForbiddenException(`You need ${step.permission} to ${dto.action}`);
+    const needed = def.perms[step.permission];
+    if (!can(caller, needed)) {
+      throw new ForbiddenException(`You need ${needed} to ${dto.action}`);
     }
     const before = await this.get(kind, id);
     if (!canTransition(dto.action, before.status)) {
@@ -192,12 +223,13 @@ export class ContentAdminService {
       after: dto.note ? { ...after, note: dto.note.trim() } : after,
       ipAddress: caller.ip,
     });
-    return { ...after, actions: availableActions(after.status, (p) => can(caller, p), Boolean(after.scheduledAt)) };
+    return { ...after, actions: availableActions(after.status, (p) => can(caller, def.perms[p]), Boolean(after.scheduledAt)) };
   }
 
   /** Saved states of an item, newest first (from the audit log's after-snapshots). */
-  async versions(kind: ContentKind, id: string) {
+  async versions(kind: ContentKind, id: string, caller: Caller) {
     const def = CONTENT[kind];
+    this.assertRead(kind, caller);
     await this.get(kind, id);
     const rows = await this.prisma.auditLog.findMany({
       where: {
@@ -232,10 +264,10 @@ export class ContentAdminService {
   /** Copies a saved state back onto the item (as a new change, also audited). */
   async restoreVersion(kind: ContentKind, id: string, versionId: string, caller: Caller) {
     const def = CONTENT[kind];
-    if (!can(caller, 'content.update')) throw new ForbiddenException('You need content.update');
+    if (!can(caller, def.perms.update)) throw new ForbiddenException(`You need ${def.perms.update}`);
     const before = await this.get(kind, id);
-    if (before.status === ContentStatus.PUBLISHED && !can(caller, 'content.publish')) {
-      throw new ForbiddenException('Changing live content needs content.publish');
+    if (before.status === ContentStatus.PUBLISHED && !can(caller, def.perms.publish)) {
+      throw new ForbiddenException(`Changing live content needs ${def.perms.publish}`);
     }
     const version = await this.prisma.auditLog.findFirst({
       where: { id: versionId, entityType: def.entityType, entityId: id },
@@ -267,7 +299,14 @@ export class ContentAdminService {
             data.currentVersion = next;
           }
         }
-        const delegate = (kind === 'materials' ? tx.studyMaterial : kind === 'blogs' ? tx.blog : tx.feedItem) as unknown as ContentDelegate;
+        const delegate = {
+          materials: tx.studyMaterial,
+          blogs: tx.blog,
+          feed: tx.feedItem,
+          quizzes: tx.quiz,
+          mocks: tx.mockTest,
+          courses: tx.catalogCourse,
+        }[kind] as unknown as ContentDelegate;
         await delegate.update({ where: { id }, data: data as Record<string, unknown> });
       });
     } catch (e) {
