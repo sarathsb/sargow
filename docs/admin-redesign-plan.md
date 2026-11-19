@@ -235,15 +235,17 @@ Theme: `data-theme` on `<html>`, defaulting to the system setting and remembered
 
 ### 3.4 API contract for lists (applies to every admin list endpoint)
 
+This follows the convention the API already uses (`PaginationQueryDto` + `pageMeta`). Filters are flat, named query params, because the API's query parser and `forbidNonWhitelisted` reject `filter[x]` keys.
+
 Request:
 ```
-GET ...?page=1&pageSize=25&sort=createdAt:desc&q=...&filter[status]=ACTIVE&filter[plan]=PRO
+GET ...?page=1&limit=25&sort=createdAt:desc&search=...&status=ACTIVE&plan=PRO
 ```
 Response:
 ```
-→ { items, total, page, pageSize }
+→ { items, meta: { total, page, limit, totalPages } }
 ```
-Existing endpoints are adapted to this contract when their page is rebuilt.
+`sort` is checked against a per-endpoint whitelist. Existing endpoints are adapted to this contract when their page is rebuilt.
 
 ---
 

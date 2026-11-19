@@ -102,8 +102,21 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get('me')
-  me(@CurrentUser() user: { id: string }) {
-    return this.users.me(user.id);
+  async me(
+    @CurrentUser()
+    user: { id: string; roles?: string[]; permissions?: string[] },
+  ) {
+    const profile = await this.users.me(user.id);
+    // The admin console hides what the user can't do; the API still enforces it.
+    return profile
+      ? {
+          ...profile,
+          access: {
+            roles: user.roles ?? [],
+            permissions: user.permissions ?? [],
+          },
+        }
+      : profile;
   }
 
   @Patch('me')
