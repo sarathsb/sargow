@@ -6,13 +6,16 @@
   "workspaces": [
     "apps/api",
     "apps/admin",
+    "apps/website",
     "packages/*"
   ],
   "scripts": {
     "dev:api": "npm run start:dev -w @sargow/api",
     "dev:admin": "npm run dev -w @sargow/admin",
+    "dev:website": "npm run dev -w @sargow/website",
     "build:api": "npm run build -w @sargow/api",
     "build:admin": "npm run build -w @sargow/admin",
+    "build:website": "npm run build -w @sargow/website",
     "prisma:generate": "npm run prisma:generate -w @sargow/api",
     "prisma:migrate": "npm run prisma:migrate -w @sargow/api",
     "prisma:studio": "npm run prisma:studio -w @sargow/api",
@@ -24,7 +27,8 @@
     "start:worker": "npm run start:worker -w @sargow/api",
     "db:setup": "npm run prisma:generate -w @sargow/api && npm exec -w @sargow/api -- prisma migrate deploy && npm exec -w @sargow/api -- prisma db seed",
     "verify": "npm run test:api && npm run build:api && npm run build:admin && npm run test:admin",
-    "test:admin": "npm run test -w @sargow/admin"
+    "test:admin": "npm run test -w @sargow/admin",
+    "test:website": "npm run test -w @sargow/website"
   },
   "engines": {
     "node": ">=20"

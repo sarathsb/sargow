@@ -1,0 +1,10 @@
+// Static hosting of sargow.in on Cloudflare Workers (static assets only, see docs/website.md).
+// Build first (`npm run build:website` from the repo root), then run `npx wrangler deploy` from apps/website.
+{
+  "name": "sargow-website",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
