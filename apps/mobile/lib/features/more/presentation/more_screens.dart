@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/ads/ads.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
@@ -374,6 +376,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
+  /// Marks it read; campaign messages with a link open it and count as a click.
+  Future<void> _open(Map<String, dynamic> n) async {
+    final id = n['id']?.toString() ?? '';
+    final data = n['data'] is Map ? Map<String, dynamic>.from(n['data'] as Map) : const <String, dynamic>{};
+    final link = data['linkUrl'] as String?;
+    final campaignId = data['campaignId'] as String?;
+    if (!_presentation && data['type'] == 'MARKETING_CAMPAIGN' && campaignId != null && link != null) {
+      final uri = Uri.tryParse(link);
+      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+        ref.read(notificationsRepositoryProvider).campaignEvent(campaignId, 'clicked').ignore();
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    }
+    await _markRead(id);
+  }
+
   Future<void> _markAll() async {
     if (_presentation) {
       setState(() {
@@ -413,7 +431,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  onTap: id.isEmpty ? null : () => _markRead(id),
+                  onTap: id.isEmpty ? null : () => _open(n),
                   tileColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -458,6 +476,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool reminders = true;
   bool malayalam = false;
   bool parentShare = false;
+  int? birthYear;
   bool _loading = true;
   String? _message;
 
@@ -481,6 +500,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         reminders = data['streakReminders'] != false;
         malayalam = data['preferMalayalam'] == true;
         parentShare = data['parentShareEnabled'] == true;
+        birthYear = (data['birthYear'] as num?)?.toInt();
         _loading = false;
       });
       await ref
@@ -526,9 +546,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _pickBirthYear() async {
+    final s = ref.read(appStringsProvider);
+    final now = DateTime.now().year;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(s.t('Year you were born', 'ജനിച്ച വർഷം')),
+        children: [
+          SizedBox(
+            height: 320,
+            width: 280,
+            child: ListView(
+              children: [
+                for (var y = now - 3; y >= now - 80; y--)
+                  ListTile(
+                    title: Text('$y'),
+                    selected: y == birthYear,
+                    onTap: () => Navigator.pop(context, y),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || ref.read(sessionProvider).isDemo) return;
+    try {
+      await ref.read(apiClientProvider).patch('/users/me/preferences', data: {'birthYear': picked});
+      setState(() {
+        birthYear = picked;
+        _message = s.t('Saved', 'സേവ് ചെയ്തു');
+      });
+      // Ad settings depend on age.
+      ref.invalidate(adsConfigProvider);
+    } catch (_) {
+      setState(() => _message = s.t('Could not save', 'സേവ് ചെയ്യാനായില്ല'));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
+    final s = ref.watch(appStringsProvider);
     if (_loading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -577,6 +637,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Share progress with parent'),
             subtitle: const Text('Attendance, fees, weekly score'),
             activeThumbColor: VmColors.brand,
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: VmColors.line),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ListTile(
+            onTap: _pickBirthYear,
+            title: Text(s.t('Year of birth', 'ജനിച്ച വർഷം')),
+            subtitle: Text(
+              birthYear == null
+                  ? s.t('Not set. Learners under 18 get extra privacy protection.', 'നൽകിയിട്ടില്ല. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് അധിക സ്വകാര്യത സംരക്ഷണം.')
+                  : '$birthYear',
+            ),
+            trailing: const Icon(Icons.chevron_right),
             tileColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),

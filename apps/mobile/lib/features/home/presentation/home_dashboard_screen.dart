@@ -12,6 +12,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../notifications/data/notifications_repository.dart';
+import '../../../core/ads/ads.dart';
 
 class HomeDashboardScreen extends ConsumerStatefulWidget {
   const HomeDashboardScreen({super.key});
@@ -157,6 +158,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     ),
                   ],
                 ),
+                const AdBanner(AdKeys.homeBanner),
               ],
             ),
           ),

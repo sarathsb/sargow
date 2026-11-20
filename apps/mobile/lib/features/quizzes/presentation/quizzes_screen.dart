@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ads/ads.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/session/session_provider.dart';
@@ -180,6 +181,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                       ],
               ),
             ],
+            const AdBanner(AdKeys.practiceBanner),
             const SizedBox(height: 14),
             VmActionTile(
               icon: Icons.assignment_outlined,
