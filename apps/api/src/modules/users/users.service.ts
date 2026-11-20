@@ -22,6 +22,7 @@ export type UpdatePreferencesDto = {
   streakReminders?: boolean;
   parentShareEnabled?: boolean;
   instituteBatchHint?: string;
+  birthYear?: number;
 };
 
 export type CreateBookmarkDto = {
@@ -120,6 +121,7 @@ export class UsersService {
         ...(dto.instituteBatchHint !== undefined
           ? { instituteBatchHint: dto.instituteBatchHint }
           : {}),
+        ...(dto.birthYear !== undefined ? { birthYear: dto.birthYear } : {}),
       },
     });
   }

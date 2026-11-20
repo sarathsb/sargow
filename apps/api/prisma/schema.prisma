@@ -388,6 +388,7 @@ model User {
   roles                       UserRole[]
   sessions                    UserSession[]
   deviceTokens                DeviceToken[]
+  campaignDeliveries          CampaignDelivery[]
   otpChallenges               OtpChallenge[]
   attempts                    Attempt[]
   progress                    UserTopicProgress[]
@@ -502,6 +503,8 @@ model UserPreference {
   streakReminders     Boolean  @default(true) @map("streak_reminders")
   parentShareEnabled  Boolean  @default(false) @map("parent_share_enabled")
   instituteBatchHint  String?  @map("institute_batch_hint")
+  /// Learner's birth year, used for DPDP child protections (ads, leaderboards). Unknown is treated as under 18.
+  birthYear           Int?     @map("birth_year")
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -1603,23 +1606,125 @@ model MarketingCampaign {
   sentAt      DateTime? @map("sent_at")
   reachCount  Int       @default(0) @map("reach_count")
   openCount   Int       @default(0) @map("open_count")
+  /// PUSH, IN_APP and/or EMAIL. The old `channel` column is kept for legacy rows.
+  channels    String[]  @default([])
+  segmentId   String?   @map("segment_id") @db.Uuid
+  templateId  String?   @map("template_id") @db.Uuid
+  /// Localized { title: {en,ml,hi}, body: {en,ml,hi} }; {{name}} is replaced per learner.
+  content     Json?
+  linkUrl     String?   @map("link_url")
+  createdById String?   @map("created_by_id") @db.Uuid
+  lastError   String?   @map("last_error")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  segment    AudienceSegment?      @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  template   NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  deliveries CampaignDelivery[]
+
   @@index([status, scheduledAt])
   @@map("marketing_campaigns")
+}
+
+/// One row per learner per channel; makes sending resumable and powers delivery stats.
+model CampaignDelivery {
+  id         String    @id @default(uuid()) @db.Uuid
+  campaignId String    @map("campaign_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  channel    String
+  /// SENT, FAILED or SKIPPED
+  status     String
+  error      String?
+  openedAt   DateTime? @map("opened_at")
+  clickedAt  DateTime? @map("clicked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  campaign MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId, channel])
+  @@index([campaignId, channel, status])
+  @@index([channel, status, createdAt])
+  @@map("campaign_deliveries")
+}
+
+/// Saved audience rules (class level, exam, plan, language, activity, age group).
+model AudienceSegment {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  rules       Json
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  campaigns MarketingCampaign[]
+
+  @@map("audience_segments")
+}
+
+/// Reusable message text in en/ml/hi with {{name}} variables.
+model NotificationTemplate {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  title     Json
+  body      Json
+  linkUrl   String?   @map("link_url")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  campaigns MarketingCampaign[]
+
+  @@map("notification_templates")
+}
+
+/// AdMob placement configured from the panel. Free users only; premium learners never get ads.
+model AdPlacement {
+  id             String   @id @default(uuid()) @db.Uuid
+  key            String   @unique
+  name           String
+  screen         String
+  /// BANNER, NATIVE, INTERSTITIAL or REWARDED
+  format         String
+  androidUnitId  String   @map("android_unit_id")
+  iosUnitId      String?  @map("ios_unit_id")
+  /// Most times a learner sees it per day; null means no cap.
+  dailyCap       Int?     @map("daily_cap")
+  /// Minimum seconds between two showings (interstitials).
+  minIntervalSec Int?     @map("min_interval_sec")
+  isEnabled      Boolean  @default(false) @map("is_enabled")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("ad_placements")
+}
+
+model AffiliateClick {
+  id          String   @id @default(uuid()) @db.Uuid
+  affiliateId String   @map("affiliate_id") @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  affiliate AffiliateProduct @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+  @@map("affiliate_clicks")
 }
 
 model AffiliateProduct {
   id              String   @id @default(uuid()) @db.Uuid
   name            String
   url             String
+  partner         String?
   commissionPct   Decimal  @default(0) @map("commission_pct") @db.Decimal(5, 2)
   isActive        Boolean  @default(true) @map("is_active")
   clickCount      Int      @default(0) @map("click_count")
   conversionCount Int      @default(0) @map("conversion_count")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
+
+  clicks AffiliateClick[]
 
   @@map("affiliate_products")
 }
