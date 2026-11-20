@@ -1,12 +1,52 @@
 /**
- * Site copy in English and Malayalam. index.html carries the English text (so the page reads
- * without JavaScript and search engines index it); elements tagged data-i18n="key" are swapped
- * from here. i18n.test.ts checks that every key used in index.html exists in both languages.
+ * Site copy in English and Malayalam. index.html carries the English text; the build writes a
+ * pre-rendered Malayalam page to /ml/ (src/localize.ts), so both languages are real, indexable
+ * HTML. Elements tagged data-i18n="key" get their text from here. i18n.test.ts checks that every
+ * key used in index.html exists in both languages.
  */
 export type Lang = 'en' | 'ml';
 
 const en = {
   'meta.title': 'Sargow: your learning friend, from KG to PG · App coming soon',
+  'meta.description':
+    'Sargow means “friend of learning”. One app for KG to PG lessons, PSC and competitive exams, live classes and daily practice, in English and Malayalam. Coming soon on Android.',
+  'meta.ogTitle': 'Sargow: your learning friend, from KG to PG',
+  'meta.ogDescription':
+    'One learning app for Kerala, from KG to PG, PSC and beyond, in English and Malayalam. Coming soon. Join the early-access list.',
+  'nav.journey': 'Journey',
+  'hero.kicker': 'Made in Kerala · For every learner',
+  'hero.scroll': 'Scroll to explore',
+  'manifesto.label': 'Why Sargow',
+  'manifesto.text':
+    'From the first letter to the career exam, Sargow stays beside you, explains in your own language, and helps you rise.',
+  'journey.eyebrow': 'One app, every stage',
+  'journey.title': 'Grow with Sargow, from KG to PG and beyond',
+  'j1.title': 'Kindergarten',
+  'j1.text': 'Letters, numbers and rhymes, learned through play.',
+  'j2.title': 'Lower Primary · 1–4',
+  'j2.text': 'Strong basics in reading, maths and the world around you.',
+  'j3.title': 'Upper Primary · 5–7',
+  'j3.text': 'Chapter-wise notes and quizzes that make every subject click.',
+  'j4.title': 'High School · 8–10',
+  'j4.text': 'SSLC preparation with previous-year questions and practice.',
+  'j5.title': 'Plus Two · VHSE',
+  'j5.text': 'Board exam preparation and focused practice for every stream.',
+  'j6.title': 'College · UG & PG',
+  'j6.text': 'Semester notes, previous papers and doubt-clearing.',
+  'j7.title': 'PSC & competitive exams',
+  'j7.text': 'Mock tests, daily quizzes and current affairs.',
+  'j8.title': 'Skills & languages',
+  'j8.text': 'Spoken English and new skills for your career.',
+  's1': 'Mathematics',
+  's2': 'Physics',
+  's3': 'Chemistry',
+  's4': 'Biology',
+  's5': 'Malayalam',
+  's6': 'English',
+  's7': 'Hindi',
+  's8': 'Social Science',
+  's9': 'General Knowledge',
+  's10': 'Current Affairs',
   'nav.meaning': 'The name',
   'nav.features': "What's coming",
   'nav.join': 'Get early access',
@@ -120,6 +160,45 @@ export type MessageKey = keyof typeof en;
 
 const ml: Record<MessageKey, string> = {
   'meta.title': 'Sargow: KG മുതൽ PG വരെ നിങ്ങളുടെ പഠനക്കൂട്ടുകാരൻ · ആപ്പ് ഉടൻ',
+  'meta.description':
+    'Sargow എന്നാൽ “പഠനത്തിന്റെ കൂട്ടുകാരൻ”. KG മുതൽ PG വരെയുള്ള പാഠങ്ങൾ, PSC-യും മത്സരപ്പരീക്ഷകളും, ലൈവ് ക്ലാസുകൾ, ദിവസേനയുള്ള പരിശീലനം — ഇംഗ്ലീഷിലും മലയാളത്തിലും. ഉടൻ Android-ൽ.',
+  'meta.ogTitle': 'Sargow: KG മുതൽ PG വരെ നിങ്ങളുടെ പഠനക്കൂട്ടുകാരൻ',
+  'meta.ogDescription':
+    'KG മുതൽ PG വരെ, PSC-യും അതിനപ്പുറവും — കേരളത്തിനായി ഒരു പഠന ആപ്പ്, ഇംഗ്ലീഷിലും മലയാളത്തിലും. ഉടൻ വരുന്നു. നേരത്തേ ചേരൂ.',
+  'nav.journey': 'പഠനയാത്ര',
+  'hero.kicker': 'കേരളത്തിൽ നിർമ്മിച്ചത് · ഓരോ പഠിതാവിനും',
+  'hero.scroll': 'താഴേക്ക് സ്ക്രോൾ ചെയ്യൂ',
+  'manifesto.label': 'എന്തിന് Sargow',
+  'manifesto.text':
+    'ആദ്യാക്ഷരം മുതൽ ജോലി പരീക്ഷ വരെ, Sargow നിങ്ങളുടെ കൂടെ നിൽക്കുന്നു, നിങ്ങളുടെ ഭാഷയിൽ പറഞ്ഞുതരുന്നു, ഉയരാൻ സഹായിക്കുന്നു.',
+  'journey.eyebrow': 'ഒരു ആപ്പ്, എല്ലാ ഘട്ടവും',
+  'journey.title': 'KG മുതൽ PG-യും അതിനപ്പുറവും, Sargow-നൊപ്പം വളരാം',
+  'j1.title': 'കിന്റർഗാർട്ടൻ',
+  'j1.text': 'അക്ഷരങ്ങളും അക്കങ്ങളും പാട്ടുകളും, കളിയിലൂടെ.',
+  'j2.title': 'ലോവർ പ്രൈമറി · 1–4',
+  'j2.text': 'വായന, ഗണിതം, ചുറ്റുമുള്ള ലോകം — ശക്തമായ അടിത്തറ.',
+  'j3.title': 'അപ്പർ പ്രൈമറി · 5–7',
+  'j3.text': 'ഓരോ വിഷയവും എളുപ്പമാക്കുന്ന അധ്യായം തിരിച്ചുള്ള നോട്ടുകളും ക്വിസുകളും.',
+  'j4.title': 'ഹൈസ്കൂൾ · 8–10',
+  'j4.text': 'മുൻവർഷ ചോദ്യങ്ങളും പരിശീലനവുമായി SSLC തയ്യാറെടുപ്പ്.',
+  'j5.title': 'പ്ലസ് ടു · VHSE',
+  'j5.text': 'ഓരോ സ്ട്രീമിനും ബോർഡ് പരീക്ഷാ തയ്യാറെടുപ്പും പരിശീലനവും.',
+  'j6.title': 'കോളേജ് · UG, PG',
+  'j6.text': 'സെമസ്റ്റർ നോട്ടുകൾ, മുൻ ചോദ്യപേപ്പറുകൾ, സംശയനിവാരണം.',
+  'j7.title': 'PSC, മത്സരപ്പരീക്ഷകൾ',
+  'j7.text': 'മോക്ക് ടെസ്റ്റുകൾ, ദിവസ ക്വിസുകൾ, ആനുകാലികം.',
+  'j8.title': 'സ്കില്ലുകളും ഭാഷകളും',
+  'j8.text': 'സ്പോക്കൺ ഇംഗ്ലീഷും കരിയറിനുള്ള പുതിയ സ്കില്ലുകളും.',
+  's1': 'ഗണിതം',
+  's2': 'ഭൗതികശാസ്ത്രം',
+  's3': 'രസതന്ത്രം',
+  's4': 'ജീവശാസ്ത്രം',
+  's5': 'മലയാളം',
+  's6': 'ഇംഗ്ലീഷ്',
+  's7': 'ഹിന്ദി',
+  's8': 'സാമൂഹ്യശാസ്ത്രം',
+  's9': 'പൊതുവിജ്ഞാനം',
+  's10': 'ആനുകാലികം',
   'nav.meaning': 'പേര്',
   'nav.features': 'വരുന്നത്',
   'nav.join': 'നേരത്തേ ചേരൂ',

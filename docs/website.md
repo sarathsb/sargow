@@ -2,28 +2,64 @@
 
 `apps/website` is the public coming-soon site for **https://sargow.in**. People reach it from Instagram and Facebook videos. It says the app is coming, explains what the name Sargow means, and collects early-access sign-ups.
 
-It is a static page (Vite + TypeScript, no framework, about 8 KB of gzipped JS). It has no admin code, no login and no organization ID, and it only calls the endpoints listed below. It builds and deploys on its own, separately from the admin panel and the API.
+It is a static site: Vite + TypeScript with no UI framework, GSAP for scroll animation and Three.js for the 3D scene. It has no admin code, no login and no organization ID, and it only calls the endpoints listed below. It builds and deploys on its own, separately from the admin panel and the API.
 
 ```
-npm run dev:website      # http://localhost:5174
-npm run build:website    # tsc + vite build → apps/website/dist
-npm run test:website     # vitest: form validation, waitlist client, attribution, i18n keys
+npm run dev:website      # http://localhost:5174 (Malayalam page: /ml/)
+npm run build:website    # tsc + vite build → apps/website/dist (index.html + ml/index.html)
+npm run test:website     # vitest: form validation, waitlist client, attribution, i18n keys, /ml/ pre-render
 ```
 
 ## What's on the page
 
-| Section | Notes |
+| Section | What moves |
 |---|---|
-| Hero | "Your learning friend, from KG to PG", plus the Android-first coming-soon badge and the Malayalam tagline |
-| The name (`#meaning`) | "Sargow means 'friend of learning'" (pitch deck cover note), what the logo shows (star, two learners, open book), and the tagline |
-| What's coming (`#features`) | Seven planned features, labelled as planned. No mock screens or numbers presented as live. |
-| Made for | Students, parents, teachers, institutions |
-| Early access (`#join`) | Waitlist form, plus WhatsApp and social links when configured |
-| FAQ | Launch timing, phones, Malayalam, child safety |
+| Intro | Logo pops in, "SARGOW" scrambles into place, the curtain slides up (about 1.5 s) |
+| Hero | Headline rises letter by letter. The 3D glass star spins inside a ring of ice crystals. |
+| 01 Manifesto | Words light up from dim to bright as you scroll |
+| 02 The name (`#meaning`) | Pinned on desktop. The 3D logo assembles as you scroll: star → two learners rise → book opens. The copy steps through star / learners / book. |
+| 03 Journey (`#journey`) | Pinned horizontal scroll through 8 stages, KG → Skills, with a progress bar. Pages flip in the 3D book. |
+| Subjects marquee | Two rows. Speed, direction and skew follow your scroll. |
+| 04 What's coming (`#features`) | Cards rise in 3D. With a mouse they tilt and catch a glare. Labelled as planned, never as live. |
+| 05 Made for | Large rows slide in |
+| 06 Early access (`#join`) | Particles gather into a ring around the glowing logo behind the frosted form |
+| 07 FAQ, footer | Giant "SARGOW" wordmark rises letter by letter |
 
-- **Copy:** English and Malayalam in `src/i18n.ts`. `index.html` carries the English text so the page works without JS and can be indexed. Elements tagged `data-i18n="key"` are swapped at runtime.
-- **Language:** `?lang=ml` opens the page in Malayalam, which is handy for Malayalam posts. Otherwise the site uses the saved choice, then the browser language.
-- **Brand:** colours and type follow `docs/design/brand.md`. The logo is **not copied**: a small Vite plugin (`vite.config.ts`) serves `apps/admin/public/favicon.svg` at `/brand/sargow-mark.svg` and writes it into `dist/brand/`. When the designer's master SVG replaces that file, the site picks it up automatically.
+Also: smooth scrolling (ScrollSmoother, mouse only), a scroll progress bar, labels that scramble in, magnetic buttons, a custom cursor ring (mouse only) and a film-grain overlay. The 3D scene dims behind text-heavy sections.
+
+**Code:**
+- `src/scene/sargowScene.ts`: the Three.js scene, rebuilt from the logo's own SVG paths.
+- `src/motion.ts`: every GSAP / ScrollTrigger animation. Scroll animations only write numbers into the scene's `state`, and the scene eases toward them every frame.
+- `src/main.ts`: language routing, the form and analytics. It loads the scene and motion as separate chunks after the page is usable.
+
+### Performance and fallbacks
+
+| Situation | What the visitor gets |
+|---|---|
+| Desktop, 8+ cores | `high`: antialiasing, bloom, glass crystals with real transmission, 2,600 particles, pixel ratio up to 2 |
+| Phone, touch, small screen or ≤4 cores | `low`: no bloom or transmission, 900 particles, pixel ratio up to 1.5, native scrolling |
+| No WebGL2, under 2 GB memory, or Save-Data on | Same animations, static logo instead of 3D |
+| `prefers-reduced-motion` or Save-Data | No intro, no pinning, no smooth scroll: a normal readable page (`boot.js` leaves out `html.motion`) |
+| JavaScript off | Full content in plain HTML; the form needs JS |
+
+- **Bundle:** about 10 KB of gzipped JS loads first. GSAP (~58 KB) and Three.js (~155 KB) are lazy chunks, so the text paints before any of it.
+- **Slow loads:** a fail-safe in `boot.js` removes the loader after 4 s. If the animation chunks arrive after that, the hero appears without the intro.
+- **Layout:** the pinned name section only pins at 900 px and wider. On phones it scrubs while scrolling past, because the copy wouldn't fit one screen.
+
+## SEO
+
+- **Two real pages.** `/` (English) and `/ml/` (Malayalam). The Malayalam page is generated at build time from `index.html` by `src/localize.ts`, with its own title, description, canonical URL, `og:*` tags and `lang="ml"`. Both pages list each other with `hreflang` (`en-IN`, `ml-IN`, `x-default`), and so does `public/sitemap.xml`.
+- **Language switch.** The switch is a normal link. The site remembers the choice and sends returning visitors to their language. Old `?lang=ml` links redirect to `/ml/` and keep their UTM labels. Crawlers always get the page they asked for, because nothing auto-redirects on browser language.
+- **Structured data.** JSON-LD includes `Organization`, `WebSite` and `FAQPage`. The FAQ entries are in English on both pages.
+- **Social previews.** `public/brand/og-image.png` (1200×630) is used for `og:image` and `twitter:card=summary_large_image`. It also ships `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `site.webmanifest`.
+- **Crawlability.** All copy is in the HTML: animations only move it and never inject it. `robots.txt` points to the sitemap.
+
+**Regenerating the share image and icons.** Their sources are `og/og-card.html` and `og/icon.html`. Run `npm run dev:website`, open `/og/og-card.html` at 1200×630 and `/og/icon.html` at 512, 192 and 180 px, then screenshot each into `public/brand/`. They are renders of the master mark. The master SVG still lives only in `apps/admin/public/favicon.svg`.
+
+## Copy and brand
+
+- **Copy:** English and Malayalam in `src/i18n.ts`. Elements tagged `data-i18n="key"` get their text from there; `i18n.test.ts` checks that every key exists in both languages. Malayalam is split by words, never by characters, so conjuncts stay intact.
+- **Brand:** colours and type follow `docs/design/brand.md`, in a dark navy theme. The logo SVG is **not copied**: a Vite plugin serves `apps/admin/public/favicon.svg` at `/brand/sargow-mark.svg` and writes it into `dist/brand/`.
 
 ## Configuration (`apps/website/.env.example`)
 
@@ -125,6 +161,6 @@ Any other static host (Netlify, Vercel, S3 + CloudFront) works too. Upload `dist
 
 ## Still to do
 
-- A 1200×630 PNG share image (`og:image`) from the designer. Facebook and WhatsApp previews don't render SVG, so links show text-only cards until then.
+- Swap the generated share image for a designer-made one if you have it (same path and size).
 - A native Malayalam speaker should review `src/i18n.ts`.
 - A privacy policy page before the waitlist goes live.
