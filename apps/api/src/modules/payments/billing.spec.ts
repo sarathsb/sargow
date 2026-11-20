@@ -174,3 +174,30 @@ describe('auto-pay checkout', () => {
     expect(out).toEqual(expect.objectContaining({ mode: 'AUTOPAY', providerSubscriptionId: 'sub_rp' }));
   });
 });
+
+describe('learner auto-pay and payment history', () => {
+  it('stopping a never-charged mandate cancels it now; a paid one keeps its time', async () => {
+    const update = jest.fn().mockResolvedValue({});
+    const cancel = jest.fn().mockResolvedValue({});
+    const make = (status: string) =>
+      new SubscriptionsService(
+        { subscription: { findFirst: jest.fn().mockResolvedValue({ id: 's', status, providerSubscriptionId: 'sub_rp' }), update } } as never,
+        { cancelSubscription: cancel } as never,
+        {} as never,
+      );
+    await make('PENDING').cancelAutopay('u1');
+    expect(cancel).toHaveBeenLastCalledWith('sub_rp', false);
+    expect(update.mock.calls[0][0].data.status).toBe('CANCELLED');
+    await make('ACTIVE').cancelAutopay('u1');
+    expect(cancel).toHaveBeenLastCalledWith('sub_rp', true);
+    expect(update.mock.calls[1][0].data.status).toBeUndefined();
+  });
+
+  it('payment history lists only the learner’s own platform payments', async () => {
+    const { svc, prisma } = make({ payment: { findMany: jest.fn().mockResolvedValue([]) } });
+    await svc.myPayments('u1');
+    const where = (prisma.payment as unknown as { findMany: jest.Mock }).findMany.mock.calls[0][0].where;
+    expect(where.userId).toBe('u1');
+    expect(where.purpose).toEqual({ not: 'INSTITUTE_FEE' });
+  });
+});

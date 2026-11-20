@@ -18,7 +18,8 @@ import { CurrentUser, RequirePermissions } from '../../common/decorators/auth.de
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { type Caller, ContentAdminService } from './content-admin.service';
 import { CONTENT_KINDS, type ContentKind } from './content-registry';
-import { ContentListQueryDto, MediaListQueryDto, TaxonomyOrderDto, TransitionDto } from './dto';
+import { AppCatalogService } from './app-catalog.service';
+import { AppClassesDto, ContentListQueryDto, MediaListQueryDto, TaxonomyOrderDto, TransitionDto } from './dto';
 import { MediaLibraryService } from './media-library.service';
 
 type User = { id: string; roles?: string[]; permissions?: string[] };
@@ -43,6 +44,7 @@ export class ContentAdminController {
   constructor(
     private readonly content: ContentAdminService,
     private readonly media: MediaLibraryService,
+    private readonly catalog: AppCatalogService,
   ) {}
 
   @Get('content/:kind')
@@ -99,5 +101,18 @@ export class ContentAdminController {
   @Put('taxonomy/order')
   reorder(@Body() dto: TaxonomyOrderDto, @CurrentUser() u: User, @Req() req: Request) {
     return this.media.reorderTaxonomy(dto, caller(u, req));
+  }
+
+  /** The classes the learner app knows (LKG to PG, skills) and whether each exists yet. */
+  @RequirePermissions('question.read')
+  @Get('taxonomy/catalog')
+  appClasses(@CurrentUser() u: User, @Req() req: Request) {
+    return this.catalog.status(caller(u, req));
+  }
+
+  @RequirePermissions('question.create')
+  @Post('taxonomy/catalog')
+  createAppClasses(@Body() dto: AppClassesDto, @CurrentUser() u: User, @Req() req: Request) {
+    return this.catalog.create(dto.slugs, caller(u, req));
   }
 }

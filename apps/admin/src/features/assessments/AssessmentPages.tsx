@@ -110,6 +110,7 @@ const schema = z
     slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Lowercase words joined by dashes').max(120),
     tax: z.object({ examId: z.string(), subjectId: z.string(), topicId: z.string() }),
     quizType: z.string(),
+    dailyDate: z.string(),
     isPremium: z.boolean(),
     durationMin: z.string().regex(/^\d{0,3}$/, 'Minutes as a number'),
     negativeMark: z.string().regex(/^(\d(\.\d{1,2})?)?$/, 'e.g. 0.33'),
@@ -122,6 +123,7 @@ const schema = z
     if (v.kind === 'mocks' && !v.tax.examId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose the exam' });
     if (v.kind === 'mocks' && !v.durationMin) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: 'A mock test needs a time limit' });
     if (v.durationMin && Number(v.durationMin) < 1) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: 'At least 1 minute' });
+    if (v.kind === 'quizzes' && v.quizType === 'DAILY' && !v.dailyDate) ctx.addIssue({ code: 'custom', path: ['dailyDate'], message: 'Choose the day this quiz is for' });
     if (v.opensAt && v.closesAt && v.opensAt >= v.closesAt) ctx.addIssue({ code: 'custom', path: ['closesAt'], message: 'Must be after it opens' });
   });
 type Values = z.infer<typeof schema>;
@@ -140,7 +142,7 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
   const canEdit = usePermission('quiz.create');
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { title: full(null), description: full(null), slug: '', tax: { examId: '', subjectId: '', topicId: '' }, quizType: 'TOPIC', isPremium: kind === 'mocks', durationMin: '', negativeMark: '', maxAttempts: '', opensAt: '', closesAt: '', kind },
+    defaultValues: { title: full(null), description: full(null), slug: '', tax: { examId: '', subjectId: '', topicId: '' }, quizType: 'TOPIC', dailyDate: '', isPremium: kind === 'mocks', durationMin: '', negativeMark: '', maxAttempts: '', opensAt: '', closesAt: '', kind },
   });
   const { errors } = form.formState;
   const exams = useQuery({ queryKey: ['admin', 'taxonomy', 'exams'], queryFn: taxonomy.exams, staleTime: 300_000, enabled: kind === 'mocks' });
@@ -154,6 +156,7 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
       slug: d.slug,
       tax: { examId: d.examId ?? '', subjectId: d.subjectId ?? '', topicId: d.topicId ?? '' },
       quizType: d.quizType ?? 'TOPIC',
+      dailyDate: d.dailyDate ? d.dailyDate.slice(0, 10) : '',
       isPremium: d.isPremium,
       durationMin: d.durationSec ? String(Math.round(d.durationSec / 60)) : '',
       negativeMark: d.negativeMark ? String(Number(d.negativeMark)) : '',
@@ -182,7 +185,7 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
       opensAt: v.opensAt ? new Date(v.opensAt).toISOString() : null,
       closesAt: v.closesAt ? new Date(v.closesAt).toISOString() : null,
     };
-    if (kind === 'quizzes') Object.assign(body, { subjectId: v.tax.subjectId || null, topicId: v.tax.topicId || null, quizType: v.quizType, isDaily: v.quizType === 'DAILY' });
+    if (kind === 'quizzes') Object.assign(body, { subjectId: v.tax.subjectId || null, topicId: v.tax.topicId || null, quizType: v.quizType, isDaily: v.quizType === 'DAILY', dailyDate: v.quizType === 'DAILY' ? v.dailyDate : null });
     if (!id) Object.keys(body).forEach((k) => body[k] === null && delete body[k]);
     try {
       const saved = await save.mutateAsync({ id, body });
@@ -258,6 +261,13 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
                   </Select>
                 )} />
               </div>
+              {w.quizType === 'DAILY' ? (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="dailyDate">Quiz date</Label>
+                  <Input id="dailyDate" type="date" aria-invalid={Boolean(errors.dailyDate)} {...form.register('dailyDate')} />
+                  {errors.dailyDate ? <p className="text-xs text-destructive">{errors.dailyDate.message}</p> : <p className="text-xs text-muted-foreground">The app shows it as the daily quiz on this day only.</p>}
+                </div>
+              ) : null}
               <Controller control={form.control} name="tax" render={({ field }) => <TaxonomyPicker value={field.value} onChange={field.onChange} error={errors.tax?.message} />} />
             </>
           ) : (

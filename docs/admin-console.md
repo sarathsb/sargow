@@ -152,3 +152,8 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
   - Staff: `GET admin/payments/:id/receipt.pdf`. Learners: `GET payments/:id/receipt.pdf`, own payments only (anything else is a 404).
 - **Flat coupons.** The API reads a flat value under 1000 as rupees and anything larger as paise, so the admin only accepts ₹1–₹999.
 - **End-to-end tests** run one at a time (`workers: 1`) because they share one seeded database.
+
+## App classes (Classes & exams page)
+The learner app's class list (LKG–Class 10 in English and Malayalam medium, Plus One/Two streams, UG, PG, skills) is hardcoded in `apps/mobile/lib/core/catalog/education_catalog.dart` and mirrored in `apps/api/src/modules/content-admin/app-catalog.ts` (`app-catalog.spec.ts` fails if they drift). The "App classes" card calls `GET /admin/taxonomy/catalog` to show each class as Missing / Draft / No subjects / Live, and `POST /admin/taxonomy/catalog {slugs}` creates missing ones as DRAFT exams. A class shows in the app only when its exam is PUBLISHED and has subjects.
+
+Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as the daily quiz on that day only, and past daily quizzes then appear in the normal quiz list.

@@ -9,7 +9,7 @@ Feature flows with diagrams: `docs/feature-flows/index.html` (published at https
 
 Bottom tabs: **Home · Learn · Practice · Classes · Me**. **Institute** appears only for users linked to an organization (`hasInstituteProvider`).
 
-Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderboard`, `/mock`, `/progress`, `/planner`, `/bookmarks`, `/settings`, `/premium`.
+Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderboard`, `/mock`, `/progress`, `/planner`, `/bookmarks`, `/settings`, `/premium`, `/premium/payments`.
 
 ## How a class connects to content
 
@@ -63,3 +63,26 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
 
 - **Streak:** one study day counts once. Days roll over at midnight IST. An attempt with every question skipped doesn't count. A stored streak shows as 0 once a full day has been missed (`displayStreak`).
 - **Topic progress:** answered questions only, per the question's topic. Focus areas list topics under 70% on Home and under 60% on Progress.
+
+## Premium and payments
+
+- **Plans.** `/premium` lists plans from `GET /subscription/plans`.
+  - Each plan's features come as on/off flags (`{ premiumQuizzes: true, … }`). `planFeatures()` in `features/premium/data/billing_api.dart` turns them into English or Malayalam lines. Older plans that send a plain list still work.
+  - The price shows with its period: month, 3 months or year.
+- **Pay once:** `POST /subscription/create` with `mode: ONE_TIME`, plus an optional coupon.
+  - On a test server (`stub: true`), the app completes a test payment straight away.
+  - On a live server, the app says that UPI and card payment inside the app comes in the next update: the Razorpay SDK isn't in the app yet.
+- **Auto-pay:** offered only when the plan allows it and is synced to Razorpay. `mode: AUTOPAY` opens Razorpay's approval link (`shortUrl`) in the browser.
+  - Premium starts on the first charge, which the server handles by webhook.
+  - Test servers never charge, so an auto-pay mandate stays "waiting" there.
+  - Learners can stop auto-pay themselves (`POST /subscription/autopay/cancel`). They keep the time they've already paid for.
+- **Payments.** `/premium/payments` (`GET /payments/mine`) lists the learner's own payments and refunds. Tapping a receipt downloads `GET /payments/:id/receipt.pdf` and opens the share sheet.
+- **Tests that are closed.** Quizzes and mock tests outside their open window can't be started. The server's message ("This test opens on … IST") is shown as-is.
+- **Checking it on the web.** Release builds refuse a non-HTTPS API, so build in profile mode:
+
+  ```bash
+  flutter build web --profile --dart-define=API_BASE_URL=http://localhost:3100/api/v1
+  ```
+
+## Practice tab
+Shows today's daily quiz (`GET /quizzes/daily`, India date), then every published platform quiz (`GET /quizzes`, newest first, incl. past daily quizzes), then Mock tests and Leaderboard. Each quiz opens `/quiz/:id`.

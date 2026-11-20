@@ -97,6 +97,11 @@ export class AdminBillingController {
 export class ReceiptsController {
   constructor(private readonly billing: BillingService) {}
 
+  @Get('mine')
+  mine(@CurrentUser() u: User) {
+    return this.billing.myPayments(u.id);
+  }
+
   @Get(':id/receipt.pdf')
   async receipt(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request, @Res() res: Response) {
     sendPdf(res, await this.billing.receipt(id, caller(u, req), false));

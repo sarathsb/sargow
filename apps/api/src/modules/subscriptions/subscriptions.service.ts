@@ -19,8 +19,9 @@ export class SubscriptionsService {
     });
   }
 
+  /** The running subscription, or an auto-pay mandate still waiting for its first charge. */
   async getMine(userId: string) {
-    return this.prisma.subscription.findFirst({
+    const active = await this.prisma.subscription.findFirst({
       where: {
         userId,
         status: { in: ['ACTIVE', 'TRIAL', 'PAST_DUE'] },
@@ -28,6 +29,33 @@ export class SubscriptionsService {
       },
       include: { plan: true },
       orderBy: { endsAt: 'desc' },
+    });
+    if (active) return active;
+    return this.prisma.subscription.findFirst({
+      where: { userId, status: 'PENDING', mode: 'AUTOPAY', autoRenew: true },
+      include: { plan: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Learner stops auto-pay. Paid time is kept; a mandate that was never
+   * charged is simply cancelled.
+   */
+  async cancelAutopay(userId: string) {
+    const sub = await this.prisma.subscription.findFirst({
+      where: { userId, mode: 'AUTOPAY', autoRenew: true, status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!sub) throw new NotFoundException('No auto-pay to stop');
+    const pending = sub.status === 'PENDING';
+    if (sub.providerSubscriptionId) {
+      await this.razorpay.cancelSubscription(sub.providerSubscriptionId, !pending);
+    }
+    return this.prisma.subscription.update({
+      where: { id: sub.id },
+      data: { autoRenew: false, cancelledAt: new Date(), ...(pending ? { status: 'CANCELLED' } : {}) },
+      include: { plan: true },
     });
   }
 

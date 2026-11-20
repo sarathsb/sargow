@@ -75,6 +75,9 @@ export class AssessmentsService {
       buildRules: dto.buildRules as Prisma.InputJsonValue | undefined,
     };
     if (kind === 'quizzes') {
+      // The app shows a daily quiz only on its date, so a daily quiz without one is never seen.
+      if (dto.isDaily === true && !dto.dailyDate) throw new BadRequestException('A daily quiz needs its date');
+      if (dto.isDaily === false && dto.dailyDate === undefined) dto.dailyDate = null;
       Object.assign(data, {
         subjectId: dto.subjectId,
         topicId: dto.topicId,

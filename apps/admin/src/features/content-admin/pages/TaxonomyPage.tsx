@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { usePermission } from '@/lib/session';
 import { cn, localized } from '@/lib/utils';
 import { taxonomy } from '../../content/api';
+import { AppClassesPanel } from '../components/AppClassesPanel';
 
 type Level = 'exams' | 'subjects' | 'topics';
 type Node = { id: string; name: unknown; status: string; _count?: { questions?: number; subjects?: number; topics?: number } };
@@ -226,6 +227,7 @@ export function TaxonomyPage() {
   return (
     <PermissionGate permission="question.read" page>
       <PageHeader title="Classes & exams" description="The content tree learners browse. Use the arrows to set the order they see." />
+      <AppClassesPanel onOpen={(id) => { setExamId(id); setSubjectId(undefined); }} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Column title="Classes & exams" level="exams" items={exams.data as Node[] | undefined} isPending={exams.isPending} error={exams.error} selected={examId} onSelect={(id) => { setExamId(id); setSubjectId(undefined); }} />
         <Column title="Subjects" level="subjects" items={subjects.data as Node[] | undefined} isPending={subjects.isPending} error={subjects.error} selected={subjectId} onSelect={setSubjectId} parentId={examId} disabled={!examId} />

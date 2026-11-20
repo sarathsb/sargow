@@ -27,6 +27,7 @@ export type Assessment = ContentItem & {
   topicId?: string | null;
   quizType?: string;
   isDaily?: boolean;
+  dailyDate?: string | null;
   isPremium: boolean;
   durationSec: number | null;
   totalMarks: number;
