@@ -8,6 +8,8 @@ import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
 import { SubscriptionsPage, TransactionsPage } from './features/revenue/PaymentsPages';
 import { CouponsPage, PlansPage } from './features/revenue/PlansCouponsPages';
+import { CampaignEditorPage, CampaignsPage } from './features/engage/CampaignPages';
+import { AdsPage, AffiliatesPage, BannersPage, SegmentsPage, TemplatesPage } from './features/engage/EngagePages';
 import { BlogEditorPage, BlogListPage } from './features/content-admin/pages/BlogPages';
 import { FeedEditorPage, FeedListPage } from './features/content-admin/pages/FeedPages';
 import { MaterialEditorPage, MaterialListPage } from './features/content-admin/pages/MaterialPages';
@@ -37,8 +39,6 @@ import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPag
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
 import {
   AnalyticsPage,
-  MarketingPage,
-  MonetizationPage,
   ParentPortalPage,
   RolesPage,
   SystemPage,
@@ -68,6 +68,14 @@ export default function App() {
         <Route path="revenue/coupons" element={<CouponsPage />} />
         <Route path="revenue/transactions" element={<TransactionsPage />} />
         <Route path="revenue/subscriptions" element={<SubscriptionsPage />} />
+        <Route path="engage/campaigns" element={<CampaignsPage />} />
+        <Route path="engage/campaigns/new" element={<CampaignEditorPage />} />
+        <Route path="engage/campaigns/:id" element={<CampaignEditorPage key="edit" />} />
+        <Route path="engage/segments" element={<SegmentsPage />} />
+        <Route path="engage/templates" element={<TemplatesPage />} />
+        <Route path="engage/ads" element={<AdsPage />} />
+        <Route path="engage/banners" element={<BannersPage />} />
+        <Route path="engage/affiliates" element={<AffiliatesPage />} />
         <Route path="assessments/quizzes" element={<AssessmentListPage kind="quizzes" />} />
         <Route path="assessments/quizzes/new" element={<AssessmentEditorPage key="qn" kind="quizzes" />} />
         <Route path="assessments/quizzes/:id" element={<AssessmentEditorPage key="qe" kind="quizzes" />} />
@@ -110,7 +118,7 @@ export default function App() {
             <Route path="parents" element={<ParentPortalPage />} />
             <Route path="leads" element={<LeadsPage />} />
           </Route>
-          <Route path="marketing" element={<MarketingPage />} />
+          <Route path="marketing" element={<Navigate to="/engage/campaigns" replace />} />
           <Route path="content/questions/import" element={<QuestionImportPage />} />
           <Route path="content/questions/:id" element={<QuestionPreviewPage />} />
           <Route path="content/questions/:id/review" element={<QuestionReviewPage />} />
@@ -119,7 +127,7 @@ export default function App() {
           <Route path="live/classes" element={<LiveClassesPage />} />
           <Route path="live/teachers" element={<TeachersPage />} />
           <Route path="roles" element={<RolesPage />} />
-          <Route path="monetization" element={<MonetizationPage />} />
+          <Route path="monetization" element={<Navigate to="/engage/banners" replace />} />
           <Route path="system" element={<SystemPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

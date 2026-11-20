@@ -1,4 +1,9 @@
 import {
+  BadgeDollarSignIcon,
+  FileTextIcon,
+  ImageIcon,
+  LinkIcon,
+  UsersRoundIcon,
   BarChart3Icon,
   BookOpenIcon,
   BuildingIcon,
@@ -110,8 +115,12 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'engage',
     label: 'Engagement',
     items: [
-      { to: '/marketing', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage' },
-      { to: '/monetization', label: 'Banners & affiliates', icon: MegaphoneIcon, permission: 'banner.manage' },
+      { to: '/engage/campaigns', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage', keywords: ['push', 'email', 'notification', 'broadcast'] },
+      { to: '/engage/segments', label: 'Segments', icon: UsersRoundIcon, permission: 'campaign.manage', keywords: ['audience'] },
+      { to: '/engage/templates', label: 'Templates', icon: FileTextIcon, permission: 'campaign.manage', keywords: ['message'] },
+      { to: '/engage/banners', label: 'Banners', icon: ImageIcon, permission: 'banner.manage', keywords: ['promo'] },
+      { to: '/engage/ads', label: 'Ads', icon: BadgeDollarSignIcon, permission: 'ads.manage', keywords: ['admob', 'monetization'] },
+      { to: '/engage/affiliates', label: 'Affiliates', icon: LinkIcon, permission: 'affiliate.manage', keywords: ['partner', 'clicks'] },
     ],
   },
   {
