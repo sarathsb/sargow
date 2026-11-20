@@ -32,8 +32,7 @@ export class QuizzesService {
   ) {}
 
   async getDaily(examId?: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = indiaToday();
     return this.prisma.quiz.findFirst({
       where: {
         isDaily: true,
@@ -58,7 +57,8 @@ export class QuizzesService {
     return this.prisma.quiz.findMany({
       where: {
         organizationId: null,
-        isDaily: false,
+        // Past daily quizzes stay open for practice; today's and future ones are not listed here.
+        OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
         ...(filter.examId ? { examId: filter.examId } : {}),
@@ -75,6 +75,7 @@ export class QuizzesService {
         durationSec: true,
         totalMarks: true,
         isPremium: true,
+        exam: { select: { id: true, slug: true, name: true } },
         _count: { select: { questions: true } },
       },
     });
@@ -573,4 +574,10 @@ export class QuizzesService {
       options: q.question.options,
     }));
   }
+}
+
+/** Today's date in India as a UTC-midnight Date, matching a @db.Date column. */
+export function indiaToday(now = new Date()): Date {
+  const day = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  return new Date(day + 'T00:00:00.000Z');
 }

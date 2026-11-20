@@ -79,6 +79,11 @@ describe('assessment builder', () => {
     const { svc } = builder();
     await expect(svc.create('mocks', { title: { en: 'Mock 1' }, slug: 'mock-1' }, editor)).rejects.toThrow(BadRequestException);
   });
+
+  it('daily quizzes need their date', async () => {
+    const { svc } = builder();
+    await expect(svc.create('quizzes', { title: { en: 'Daily' }, slug: 'daily-1', isDaily: true }, editor)).rejects.toThrow(/needs its date/);
+  });
 });
 
 describe('attempt window', () => {

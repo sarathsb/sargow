@@ -51,6 +51,13 @@ class LearnRepository {
     return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
+  /// All published platform quizzes (newest first), for the Practice tab.
+  Future<List<Map<String, dynamic>>> allQuizzes() async {
+    if (_isDemo) return const [];
+    final rows = await _api().getList('/quizzes');
+    return rows.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<List<Map<String, dynamic>>> chapterQuizzes(String topicId) async {
     if (_isDemo) return const [];
     final rows = await _api().getList('/quizzes', query: {'topicId': topicId});

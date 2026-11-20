@@ -83,3 +83,6 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
   ```bash
   flutter build web --profile --dart-define=API_BASE_URL=http://localhost:3100/api/v1
   ```
+
+## Practice tab
+Shows today's daily quiz (`GET /quizzes/daily`, India date), then every published platform quiz (`GET /quizzes`, newest first, incl. past daily quizzes), then Mock tests and Leaderboard. Each quiz opens `/quiz/:id`.
