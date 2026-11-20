@@ -30,6 +30,7 @@ apps/admin    React 19 + Vite + react-router 7 + Tailwind v4/shadcn + TanStack Q
   src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable; pages/FeaturePages.tsx + styles/legacy.css are legacy
 apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
   lib/features/<feature>/{data,application,presentation}
+apps/website  Public coming-soon site for sargow.in: static Vite + TS, no admin/tenant code, waitlist via VITE_WAITLIST_ENDPOINT; see docs/website.md
 packages/shared  TS constants (currently unused)
 infra/        docker-compose.yml (postgres, redis, mailpit, api, worker), Dockerfile.api
 docs/         domain docs (multi-tenancy, fees, notifications, question-bank, quiz-player, leads, mobile-app, ...)
@@ -42,7 +43,8 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 66 suites / 397 tests; the queue Redis e2e suite needs Docker running
+npm run dev:website          # http://localhost:5174 (build:website, test:website)
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 67 suites / 423 tests; the queue Redis e2e suite needs Docker running
 npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 19 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
@@ -56,6 +58,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Responses are wrapped by `ResponseInterceptor`: `{ success, data, requestId }`; errors go through `AllExceptionsFilter`.
 - Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
 - Online classes and teacher booking: `modules/live-classes` (rules in `live-rules.ts`, overlap blocked by a DB exclusion constraint); see `docs/live-classes.md`.
+- Public waitlist (sargow.in early-access form): `modules/waitlist`, `POST /public/waitlist` (public, throttled, no org) + `/admin/waitlist` (`waitlist.read`/`waitlist.manage`); behind a proxy set `TRUST_PROXY` so per-IP throttles see real visitors. See `docs/website.md`.
 - Super admin cross-institute reads live in `modules/admin/admin-institutes.*` (`/admin/institutes/*`, permission `organization.read`); the panel's All institutes page is `features/platform`, and one-institute pages sit behind `InstituteRoute`.
 - Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
