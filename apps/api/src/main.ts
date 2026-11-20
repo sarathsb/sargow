@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -10,12 +11,18 @@ import {
 } from './config/production-config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     rawBody: true,
   });
   const config = app.get(ConfigService);
   assertSafeRuntimeConfig(config);
+
+  // Behind a load balancer (Render, Cloudflare), set TRUST_PROXY to the number of proxy hops so
+  // req.ip is the visitor's address. Otherwise per-IP throttles (e.g. the public waitlist) count
+  // every visitor as one client. Leave unset when the API is reached directly.
+  const trustProxy = Number(config.get<string>('TRUST_PROXY') ?? 0);
+  if (Number.isInteger(trustProxy) && trustProxy > 0) app.set('trust proxy', trustProxy);
 
   const prefix = config.get<string>('API_PREFIX', 'api/v1');
   app.setGlobalPrefix(prefix);

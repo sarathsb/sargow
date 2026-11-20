@@ -114,6 +114,8 @@ const PERMISSIONS = [
   'report.export',
   'timetable.read',
   'timetable.manage',
+  'waitlist.read',
+  'waitlist.manage',
 ];
 
 async function main() {

@@ -2778,3 +2778,37 @@ model PaymentRefund {
   @@index([status, createdAt])
   @@map("payment_refunds")
 }
+
+/// Early-access sign-ups from the public website (sargow.in). Platform-level, no organization.
+/// One row per contact: a repeat sign-up updates it (see modules/waitlist, docs/website.md).
+model WaitlistSignup {
+  id             String    @id @default(uuid()) @db.Uuid
+  name           String
+  /// E.164 (+91XXXXXXXXXX). Exactly one of phone / email is set by the public endpoint.
+  phone          String?   @unique
+  email          String?   @unique
+  /// student | parent | teacher | institution
+  role           String
+  /// school | higher-secondary | college | competitive | skills
+  interest       String?
+  language       String    @default("en")
+  /// Version of the consent text the person agreed to, and when.
+  consentVersion String    @map("consent_version")
+  consentAt      DateTime  @map("consent_at")
+  /// First-touch campaign of the first sign-up; later sign-ups don't overwrite it.
+  utmSource      String?   @map("utm_source")
+  utmMedium      String?   @map("utm_medium")
+  utmCampaign    String?   @map("utm_campaign")
+  utmContent     String?   @map("utm_content")
+  referrerHost   String?   @map("referrer_host")
+  landingPath    String?   @map("landing_path")
+  signupCount    Int       @default(1) @map("signup_count")
+  contactedAt    DateTime? @map("contacted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@index([utmSource, createdAt])
+  @@index([role, createdAt])
+  @@map("waitlist_signups")
+}

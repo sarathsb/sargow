@@ -42,6 +42,7 @@ import { StudyMaterialsModule } from './modules/study-materials/study-materials.
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { UsersModule } from './modules/users/users.module';
+import { WaitlistModule } from './modules/waitlist/waitlist.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -89,6 +90,7 @@ import { PrismaModule } from './prisma/prisma.module';
     GrowthModule,
     FeedModule,
     LeadsModule,
+    WaitlistModule,
     AdminModule,
   ],
   controllers: [HealthController],
