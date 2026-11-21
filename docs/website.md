@@ -12,18 +12,27 @@ npm run test:website     # vitest: form validation, waitlist client, attribution
 
 ## What's on the page
 
-| Section | What moves |
-|---|---|
-| Intro | Logo pops in, "SARGOW" scrambles into place, the curtain slides up (about 1.5 s) |
-| Hero | Headline rises letter by letter. The 3D glass star spins inside a ring of ice crystals. |
-| 01 Manifesto | Words light up from dim to bright as you scroll |
-| 02 The name (`#meaning`) | Pinned on desktop. The 3D logo assembles as you scroll: star → two learners rise → book opens. The copy steps through star / learners / book. |
-| 03 Journey (`#journey`) | Pinned horizontal scroll through 8 stages, KG → Skills, with a progress bar. Pages flip in the 3D book. |
-| Subjects marquee | Two rows. Speed, direction and skew follow your scroll. |
-| 04 What's coming (`#features`) | Cards rise in 3D. With a mouse they tilt and catch a glare. Labelled as planned, never as live. |
-| 05 Made for | Large rows slide in |
-| 06 Early access (`#join`) | Particles gather into a ring around the glowing logo behind the frosted form |
-| 07 FAQ, footer | Giant "SARGOW" wordmark rises letter by letter |
+Messaging follows the **"Sargow – Product & Business Plan"** doc (Nov 2026): Kerala's learning network that connects student, parent, tuition teacher and centre in one daily loop; launch on **1 January 2027** (Android); closed beta for tuition centres 1–25 December 2026. Only launch-scope features are presented as launching; later ones carry a "Later in 2027" label. Prices are not shown (the plan says they are still being tested).
+
+| Section | What it says | What moves |
+|---|---|---|
+| Intro | | Logo pops in, "SARGOW" scrambles in, curtain slides up (~1.5 s) |
+| Hero | "Your teacher, your parents and you. On the same page." + launch badge | Headline rises letter by letter; 3D glass star; **live countdown to 1 Jan 2027 IST** (hidden without JS and after launch) |
+| 01 Why | Free videos are everywhere; what is missing is one place that ties teacher, parents and practice | Words light up as you scroll |
+| 02 The name (`#meaning`) | "Sargow means friend of learning" + reading the logo | Pinned on desktop; the 3D logo assembles |
+| 03 How it works (`#how`) | The daily loop (teacher assigns → student practises → parent sees → teacher adjusts) + the four roles at launch | A ring draws itself and lights steps 1–4 |
+| 04 Journey | KG → PG and beyond | Pinned horizontal scroll |
+| Subjects marquee | | Speed and skew follow scrolling |
+| 05 Why different | Own teacher, Pravasi parent view, English/Malayalam (Manglish later), free centre tools, syllabus-mapped, textbook scan (later) | 3D tilt cards |
+| 06 Study partner | Pencho, Deepu, Vezhu, Kiran; launch bond features; AI-safety line | Emblems bob gently; cards rise |
+| 07 Sargow Care | The six launch Care features + Sunday Care Report | Cards rise |
+| 08 Live & Arcade | 8 PM live quiz, Study Squads, the three launch games, 15-minute cap | Pulsing live badge; tilt cards |
+| 09 For centres (`#centres`) | Free forever centre tools; December beta; **"Bring your centre" button preselects "Tuition centre" in the form** | Chips rise |
+| 10 Promises | No pressure calls, no loans/EMIs, prices upfront, real scores, no ads for children, data in parents' control | Checklist rises |
+| 11 Early access (`#join`) | Waitlist form (roles: student, parent, tuition teacher, tuition centre) | Particles gather behind the form |
+| 12 FAQ | Launch date, phones (2 GB RAM), free?, parents abroad, Malayalam, child safety, centres joining | |
+
+The partner emblems are simple original line drawings in `index.html`; swap in the brand kit's partner artwork when it exists.
 
 Also: a scroll progress bar, labels that scramble in, magnetic buttons, a custom cursor ring (mouse only) and a static film-grain overlay. The 3D scene dims behind text-heavy sections. Smoothed scrolling (ScrollSmoother) runs only on `high` devices with a mouse; everywhere else the browser scrolls natively, which stays smooth on weak phones.
 
@@ -51,7 +60,7 @@ Also: a scroll progress bar, labels that scramble in, magnetic buttons, a custom
 ## SEO
 
 - **Two real pages.** `/` (English) and `/ml/` (Malayalam). The Malayalam page is generated at build time from `index.html` by `src/localize.ts`, with its own title, description, canonical URL, `og:*` tags and `lang="ml"`. Both pages list each other with `hreflang` (`en-IN`, `ml-IN`, `x-default`), and so does `public/sitemap.xml`.
-- **Language switch.** The switch is a normal link. The site remembers the choice and sends returning visitors to their language. Old `?lang=ml` links redirect to `/ml/` and keep their UTM labels. Crawlers always get the page they asked for, because nothing auto-redirects on browser language.
+- **Language switch.** The switch is a normal link. A saved choice only redirects the home page `/`; an explicit `/ml/` link always opens in Malayalam. Old `?lang=ml` links redirect to `/ml/` and keep their UTM labels. Crawlers always get the page they asked for, because nothing auto-redirects on browser language.
 - **Structured data.** JSON-LD includes `Organization`, `WebSite` and `FAQPage`. The FAQ entries are in English on both pages.
 - **Social previews.** `public/brand/og-image.png` (1200×630) is used for `og:image` and `twitter:card=summary_large_image`. It also ships `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `site.webmanifest`.
 - **Crawlability.** All copy is in the HTML: animations only move it and never inject it. `robots.txt` points to the sitemap.

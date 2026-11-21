@@ -196,11 +196,12 @@ const journey = (scene: SargowScene | undefined, mm: gsap.MatchMedia) => {
     if (scene) {
       gsap.to(scene.state, {
         groupX: window.innerWidth >= 900 ? 4.3 : 0,
-        groupY: window.innerWidth >= 900 ? 2.1 : 2.6,
+        groupY: window.innerWidth >= 900 ? 2.1 : 4.4, // phones: out of the way above the ring
         groupScale: 0.5,
         speed: 0.9,
         turn: Math.PI * 2.5,
-        scrollTrigger: { trigger: section, start: 'top bottom', end: 'top top', scrub: true },
+        // Starts before the daily loop, so the logo is small and top-right while the ring draws.
+        scrollTrigger: { trigger: '.loop', start: 'top bottom', end: 'top 30%', scrub: true },
       });
     }
   });
@@ -242,26 +243,49 @@ const marquee = () => {
   });
 };
 
-const featureCards = () => {
-  const cards = $$('.feature-grid .card');
-  ScrollTrigger.batch(cards, {
+/** Card groups rise into place in batches as they enter (transform + opacity only). */
+const cardReveals = () => {
+  ScrollTrigger.batch($$('.feature-grid .card, .game-list .card'), {
     start: 'top 90%',
     once: true,
     onEnter: (batch) =>
-      gsap.from(batch, { y: 80, rotateX: -35, opacity: 0, transformOrigin: '50% 100%', duration: 1.1, ease: 'expo.out', stagger: 0.08 }),
+      gsap.from(batch, { y: 70, rotateX: -30, opacity: 0, transformOrigin: '50% 100%', duration: 1, ease: 'expo.out', stagger: 0.08 }),
+  });
+  ScrollTrigger.batch($$('.role-card, .partner-card, .bond-grid li, .care-grid li, .promise-list li, .chip-list li'), {
+    start: 'top 92%',
+    once: true,
+    onEnter: (batch) => gsap.from(batch, { y: 40, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.06 }),
   });
 };
 
-const whoRows = () => {
-  $$('.who-list li').forEach((li) => {
-    gsap.from(li, {
-      xPercent: -8,
-      opacity: 0,
-      duration: 1,
-      ease: 'expo.out',
-      scrollTrigger: { trigger: li, start: 'top 90%', once: true },
-    });
-  });
+/** The daily loop: the ring draws itself and lights steps 1 → 4 as you scroll through. */
+const dailyLoop = () => {
+  const section = $('.loop');
+  const ring = $('.ring-progress');
+  const steps = $$('.loop-step');
+  const nodes = $$('.ring-node');
+  if (!section || !ring || steps.length !== 4) return;
+  const light = (progress: number) => {
+    const active = progress <= 0 ? -1 : Math.min(3, Math.floor(progress * 4));
+    steps.forEach((s, i) => s.classList.toggle('is-active', i === active));
+    nodes.forEach((n, i) => n.classList.toggle('is-active', i <= active));
+  };
+  gsap.fromTo(
+    ring,
+    { strokeDashoffset: 1 },
+    {
+      strokeDashoffset: 0,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '.loop-grid',
+        start: 'top 75%',
+        end: 'bottom 35%',
+        scrub: 0.6,
+        onUpdate: (self) => light(self.progress),
+      },
+    },
+  );
+  gsap.to('.ring-mark', { rotate: 360, ease: 'none', scrollTrigger: { trigger: '.loop-grid', start: 'top bottom', end: 'bottom top', scrub: 1 } });
 };
 
 const joinSection = (scene: SargowScene | undefined, mm: gsap.MatchMedia) => {
@@ -291,7 +315,18 @@ const sceneDimmer = () => {
     const opacity = active.size ? Math.min(...active.values()) : 1;
     gsap.to(canvas, { opacity, duration: 0.6, overwrite: true });
   };
-  ([['.manifesto', 0.55], ['.features', 0.28], ['.who', 0.4], ['.faq', 0.55], ['.footer', 0.3]] as const).forEach(
+  ([
+    ['.manifesto', 0.55],
+    ['.loop', 0.3],
+    ['.features', 0.28],
+    ['.partner', 0.3],
+    ['.care', 0.28],
+    ['.live', 0.4],
+    ['.centres', 0.35],
+    ['.promises', 0.4],
+    ['.faq', 0.55],
+    ['.footer', 0.3],
+  ] as const).forEach(
     ([sel, opacity]) =>
       ScrollTrigger.create({
         trigger: sel,
@@ -414,9 +449,9 @@ export const initMotion = (scene: SargowScene | undefined, strongDevice: boolean
   manifesto();
   nameSection(scene, mm);
   journey(scene, mm);
+  dailyLoop();
   marquee();
-  featureCards();
-  whoRows();
+  cardReveals();
   joinSection(scene, mm);
   sceneDimmer();
   footerWord();

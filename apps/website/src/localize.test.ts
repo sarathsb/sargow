@@ -41,6 +41,6 @@ describe('localizeHtml (the /ml/ page)', () => {
       expect(m[2]).toBe(messages.ml[key].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
     }
     expect(ml).toContain(messages.ml['hero.title']);
-    expect(ml).not.toContain('>Your learning friend, from KG to PG.<');
+    expect(ml).not.toContain('>Your teacher, your parents and you. On the same page.<');
   });
 });

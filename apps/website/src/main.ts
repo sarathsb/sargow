@@ -22,7 +22,10 @@ try {
 } catch {
   // Storage blocked.
 }
-const goTo = wanted === 'ml' || wanted === 'en' ? wanted : savedLang;
+// An explicit link (/ml/ or ?lang=) always wins; a saved choice only redirects the home page, so a
+// Malayalam link shared on Instagram opens in Malayalam even for someone who once picked English.
+const onHome = location.pathname === PAGE_PATH.en || location.pathname === '/index.html';
+const goTo = wanted === 'ml' || wanted === 'en' ? wanted : onHome ? savedLang : null;
 if ((goTo === 'ml' || goTo === 'en') && goTo !== lang) {
   params.delete('lang');
   const query = params.toString();
@@ -90,6 +93,41 @@ if (contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
 const year = document.getElementById('year');
 if (year) year.textContent = String(new Date().getFullYear());
 
+// ---------- Launch countdown (1 January 2027, IST) ----------
+// Hidden without JavaScript (the badge already states the date) and once the launch has passed.
+const countdown = document.getElementById('countdown');
+const launchAt = Date.parse(countdown?.dataset.launch ?? '');
+if (countdown && Number.isFinite(launchAt) && launchAt > Date.now()) {
+  const cells = Object.fromEntries(
+    Array.from(countdown.querySelectorAll<HTMLElement>('[data-cd]')).map((el) => [el.dataset.cd, el]),
+  );
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const render = () => {
+    const left = Math.max(0, launchAt - Date.now());
+    if (left === 0) {
+      countdown.hidden = true;
+      clearInterval(timer);
+      return;
+    }
+    const s = Math.floor(left / 1000);
+    if (cells.d) cells.d.textContent = String(Math.floor(s / 86400));
+    if (cells.h) cells.h.textContent = pad(Math.floor((s % 86400) / 3600));
+    if (cells.m) cells.m.textContent = pad(Math.floor((s % 3600) / 60));
+    if (cells.s) cells.s.textContent = pad(s % 60);
+  };
+  const timer = window.setInterval(render, 1000);
+  render();
+  countdown.hidden = false;
+}
+
+// "Bring your centre" buttons choose the matching role in the form.
+document.addEventListener('click', (event) => {
+  const link = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-role]');
+  const role = link?.dataset.role;
+  const select = document.getElementById('f-role') as HTMLSelectElement | null;
+  if (role && select && Array.from(select.options).some((o) => o.value === role)) select.value = role;
+});
+
 track('website_page_view', { lang });
 
 // ---------- 3D scene + scroll animations ----------
@@ -121,6 +159,7 @@ const startExperience = async () => {
         scene = undefined; // WebGL failed: the static logo stays.
       }
     }
+    if (import.meta.env.DEV) (window as unknown as { __sargowScene?: unknown }).__sargowScene = scene; // dev debugging only
     const hero = initMotion(scene, quality === 'high');
     // Slow load: boot.js's fail-safe already removed the loader, so skip the intro.
     if (root.classList.contains('loaded')) hero.play();
