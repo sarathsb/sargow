@@ -35,6 +35,24 @@ describe('localizeHtml (the /ml/ page)', () => {
     expect(toggle).toContain(`aria-label="${messages.ml['lang.switchLabel']}"`);
   });
 
+  it('keeps internal page links in Malayalam', () => {
+    expect(ml).toContain('href="/ml/sslc/"');
+    expect(ml).toContain('href="/ml/psc/"');
+    expect(ml).toContain('href="/ml/#how"');
+    expect(ml).not.toMatch(/<a [^>]*href="\/sslc\/"(?![^>]*lang-toggle)/);
+  });
+
+  it.each(['sslc', 'psc'] as const)('builds the Malayalam %s page', (page) => {
+    const source = readFileSync(new URL(`../${page}/index.html`, import.meta.url), 'utf8');
+    const out = localizeHtml(source, 'ml', page);
+    expect(out).toContain('<html lang="ml"');
+    expect(out).toContain(`<title>${messages.ml[`${page}.meta.title`]}</title>`);
+    expect(out).toContain(`<link rel="canonical" href="https://sargow.in/ml/${page}/"`);
+    const toggle = out.match(/<a [^>]*id="lang-toggle"[^>]*>/)?.[0] ?? '';
+    expect(toggle).toContain(`href="/${page}/"`);
+    expect(out).toContain(messages.ml[`${page}.title`]);
+  });
+
   it('translates every tagged element', () => {
     for (const m of ml.matchAll(/data-i18n="([^"]+)"[^>]*>([^<]*)</g)) {
       const key = m[1] as keyof typeof messages.ml;

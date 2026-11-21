@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { localizeHtml } from './src/localize';
+import { localizeHtml, PAGES, type PageId } from './src/localize';
 
 /**
  * The approved Sargow mark lives once, in apps/admin/public (docs/design/brand.md). This plugin
@@ -30,21 +30,24 @@ const brandAssets = (): Plugin => ({
   },
 });
 
+const pageIds = Object.keys(PAGES) as PageId[];
+const sourceOf = (page: PageId) => fileURLToPath(new URL(`./${PAGES[page].file}`, import.meta.url));
+
 /**
- * Writes the Malayalam page to /ml/index.html from the built English page (src/localize.ts), and
- * serves it at /ml/ in dev. Both languages are then real HTML for search engines and link previews.
+ * Writes each page's Malayalam twin (/ml/, /ml/sslc/, /ml/psc/) from the built English page
+ * (src/localize.ts), and serves them in dev. Every language is real HTML for search engines.
  */
-const malayalamPage = (): Plugin => ({
-  name: 'sargow-ml-page',
-  // Run after Vite has emitted the built index.html.
+const malayalamPages = (): Plugin => ({
+  name: 'sargow-ml-pages',
+  // Run after Vite has emitted the built HTML pages.
   enforce: 'post',
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
-      const path = (req.url ?? '').split('?')[0];
-      if (path !== '/ml' && path !== '/ml/' && path !== '/ml/index.html') return next();
+      const path = (req.url ?? '').split('?')[0].replace(/index\.html$/, '');
+      const page = pageIds.find((id) => path === `/ml${PAGES[id].path}` || `${path}/` === `/ml${PAGES[id].path}`);
+      if (!page) return next();
       try {
-        const source = readFileSync(fileURLToPath(new URL('./index.html', import.meta.url)), 'utf8');
-        const html = await server.transformIndexHtml('/ml/', localizeHtml(source, 'ml'));
+        const html = await server.transformIndexHtml(`/ml${PAGES[page].path}`, localizeHtml(readFileSync(sourceOf(page), 'utf8'), 'ml', page));
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.end(html);
       } catch (err) {
@@ -53,16 +56,24 @@ const malayalamPage = (): Plugin => ({
     });
   },
   generateBundle(_options, bundle) {
-    const page = bundle['index.html'];
-    if (!page || page.type !== 'asset') return;
-    this.emitFile({ type: 'asset', fileName: 'ml/index.html', source: localizeHtml(String(page.source), 'ml') });
+    for (const page of pageIds) {
+      const built = bundle[PAGES[page].file];
+      if (!built || built.type !== 'asset') continue;
+      this.emitFile({ type: 'asset', fileName: `ml/${PAGES[page].file}`, source: localizeHtml(String(built.source), 'ml', page) });
+    }
   },
 });
 
 export default defineConfig({
-  plugins: [brandAssets(), malayalamPage()],
+  plugins: [brandAssets(), malayalamPages()],
   server: { port: 5174 },
   preview: { port: 4174 },
-  build: { target: 'es2020', chunkSizeWarningLimit: 800 },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      input: Object.fromEntries(pageIds.map((id) => [id, sourceOf(id)])),
+    },
+  },
   test: { include: ['src/**/*.test.ts'], environment: 'node' },
 });

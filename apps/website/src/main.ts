@@ -3,7 +3,7 @@ import { createAnalytics } from './analytics';
 import { firstTouchAttribution } from './attribution';
 import { initWaitlistForm } from './form';
 import type { Lang } from './i18n';
-import { PAGE_PATH } from './localize';
+import { counterpartPath } from './localize';
 import { createWaitlistClient } from './waitlist';
 
 const env = import.meta.env;
@@ -12,8 +12,8 @@ const root = document.documentElement;
 const lang: Lang = root.lang === 'ml' ? 'ml' : 'en';
 
 // ---------- Language routing ----------
-// Each language is its own pre-rendered page ("/" and "/ml/"). Old links with ?lang=ml, or a saved
-// choice, go to the right page; crawlers (no saved choice) always get the page they asked for.
+// Each page exists in both languages ("/sslc/" and "/ml/sslc/"). Old links with ?lang=ml, or a
+// saved choice, go to the right one; crawlers (no saved choice) always get the page they asked for.
 const params = new URLSearchParams(location.search);
 const wanted = params.get('lang');
 let savedLang: string | null = null;
@@ -24,12 +24,12 @@ try {
 }
 // An explicit link (/ml/ or ?lang=) always wins; a saved choice only redirects the home page, so a
 // Malayalam link shared on Instagram opens in Malayalam even for someone who once picked English.
-const onHome = location.pathname === PAGE_PATH.en || location.pathname === '/index.html';
+const onHome = location.pathname === '/' || location.pathname === '/index.html';
 const goTo = wanted === 'ml' || wanted === 'en' ? wanted : onHome ? savedLang : null;
 if ((goTo === 'ml' || goTo === 'en') && goTo !== lang) {
   params.delete('lang');
   const query = params.toString();
-  location.replace(`${PAGE_PATH[goTo]}${query ? `?${query}` : ''}${location.hash}`);
+  location.replace(`${counterpartPath(location.pathname.replace(/index\.html$/, ''), lang)}${query ? `?${query}` : ''}${location.hash}`);
 }
 
 document.getElementById('lang-toggle')?.addEventListener('click', (e) => {
@@ -48,6 +48,14 @@ document.getElementById('lang-toggle')?.addEventListener('click', (e) => {
 const attribution = firstTouchAttribution();
 const track = createAnalytics(env.VITE_ANALYTICS_ENDPOINT, attribution);
 initWaitlistForm({ lang, waitlist: createWaitlistClient(env.VITE_WAITLIST_ENDPOINT), attribution, track });
+
+// Exam landing pages preselect their exam in the form (data-default-interest on the form).
+const waitlistForm = document.getElementById('waitlist-form') as HTMLFormElement | null;
+const defaultInterest = waitlistForm?.dataset.defaultInterest;
+const interestSelect = document.getElementById('f-interest') as HTMLSelectElement | null;
+if (defaultInterest && interestSelect && Array.from(interestSelect.options).some((o) => o.value === defaultInterest)) {
+  interestSelect.value = defaultInterest;
+}
 
 document.addEventListener('click', (event) => {
   const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-track]');

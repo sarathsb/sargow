@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Sargow: your teacher, your parents and you, on the same page · Launching 1 January 2027</title>
-    <meta name="description" content="Sargow is Kerala's learning network: one app for students, parents, tuition teachers and centres, in English and Malayalam. Launching on Android on 1 January 2027." />
+    <title>Sargow: SSLC &amp; Kerala PSC preparation app in Malayalam and English · Launching 1 January 2027</title>
+    <meta name="description" content="Sargow is Kerala's learning network, starting with SSLC and Kerala PSC: notes, previous-year questions, mock tests and daily quizzes in Malayalam and English, with your tuition teacher and parents in the loop. Launching on Android on 1 January 2027." />
     <meta name="theme-color" content="#071B35" />
     <meta name="color-scheme" content="dark" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -46,8 +46,9 @@
             "url": "https://sargow.in/",
             "logo": "https://sargow.in/brand/icon-512.png",
             "slogan": "Where Minds Grow Bright",
-            "description": "Sargow is Kerala's learning network: one app for students, parents, tuition teachers and centres, in English and Malayalam.",
-            "areaServed": { "@type": "State", "name": "Kerala" }
+            "description": "Sargow is Kerala's learning network: one app for students, parents, tuition teachers and centres, in English and Malayalam, starting with SSLC and Kerala PSC preparation.",
+            "areaServed": { "@type": "State", "name": "Kerala" },
+            "knowsAbout": ["Kerala SSLC", "Kerala PSC", "SCERT Kerala textbooks", "Malayalam-medium education"]
           },
           {
             "@type": "WebSite",
@@ -60,6 +61,7 @@
           {
             "@type": "FAQPage",
             "mainEntity": [
+              { "@type": "Question", "name": "Which exams does Sargow start with?", "acceptedAnswer": { "@type": "Answer", "text": "SSLC (Class 10, Kerala board) and Kerala PSC. Other classes and exams follow." } },
               { "@type": "Question", "name": "What does Sargow mean?", "acceptedAnswer": { "@type": "Answer", "text": "Sargow means “friend of learning”." } },
               { "@type": "Question", "name": "When does the app launch?", "acceptedAnswer": { "@type": "Answer", "text": "On 1 January 2027, on Android. Tuition centres in our closed beta use it from 1 December." } },
               { "@type": "Question", "name": "Which phones will it work on?", "acceptedAnswer": { "@type": "Answer", "text": "Any Android phone with 2 GB of RAM or more, even on slow data. iPhone comes later." } },
@@ -98,7 +100,8 @@
           <span>SARGOW</span>
         </a>
         <nav class="topnav" aria-label="Sections">
-          <a href="#meaning" data-i18n="nav.meaning">The name</a>
+          <a href="/sslc/" data-i18n="nav.sslc">SSLC</a>
+          <a href="/psc/" data-i18n="nav.psc">Kerala PSC</a>
           <a href="#how" data-i18n="nav.loop">How it works</a>
           <a href="#centres" data-i18n="nav.centres">For centres</a>
         </nav>
@@ -115,7 +118,7 @@
           <!-- Hero -->
           <section class="hero" id="top">
             <div class="wrap hero-inner">
-              <p class="label hero-kicker" data-scramble data-i18n="hero.kicker">Kerala's learning network</p>
+              <p class="label hero-kicker" data-scramble data-i18n="hero.kicker">Starting with SSLC and Kerala PSC</p>
               <p class="badge"><span class="dot" aria-hidden="true"></span><span data-i18n="hero.badge">Launching 1 January 2027 · Android</span></p>
               <h1 class="hero-title" data-split="hero" data-i18n="hero.title">Your teacher, your parents and you. On the same page.</h1>
               <p class="lead" data-reveal data-i18n="hero.lead">Sargow connects students, parents, tuition teachers and centres in one daily loop, in English and Malayalam.</p>
@@ -146,11 +149,34 @@
             </div>
           </section>
 
+          <!-- Focus: SSLC and Kerala PSC first, linking to their landing pages -->
+          <section class="focus" id="focus" aria-labelledby="focus-title">
+            <div class="wrap">
+              <p class="label"><span class="idx">02</span><span data-scramble data-i18n="focus.eyebrow">Where we start</span></p>
+              <h2 id="focus-title" data-split data-i18n="focus.title">First, SSLC and Kerala PSC</h2>
+              <p class="section-note" data-reveal data-i18n="focus.note">Two exams that shape careers in Kerala. Other classes and exams follow.</p>
+              <div class="focus-grid">
+                <a class="focus-card focus-sslc" href="/sslc/" data-tilt data-track="focus_sslc">
+                  <span class="focus-code" aria-hidden="true">SSLC</span>
+                  <h3 data-i18n="focus.sslcTitle">SSLC · Class 10</h3>
+                  <p data-i18n="focus.sslcText">Chapter notes that follow the SCERT textbooks, previous-year questions, quizzes and timed mock tests.</p>
+                  <span class="focus-more"><span data-i18n="focus.more">See what you get</span> →</span>
+                </a>
+                <a class="focus-card focus-psc" href="/psc/" data-tilt data-track="focus_psc">
+                  <span class="focus-code" aria-hidden="true">PSC</span>
+                  <h3 data-i18n="focus.pscTitle">Kerala PSC</h3>
+                  <p data-i18n="focus.pscText">Daily quizzes, mock tests, previous-year questions and current affairs, in Malayalam and English.</p>
+                  <span class="focus-more"><span data-i18n="focus.more">See what you get</span> →</span>
+                </a>
+              </div>
+            </div>
+          </section>
+
           <!-- 02 · The name: pinned; the 3D logo assembles step by step -->
           <section class="name" id="meaning" aria-labelledby="meaning-title">
             <div class="wrap name-inner">
               <div class="name-copy">
-                <p class="label"><span class="idx">02</span><span data-scramble data-i18n="meaning.eyebrow">The name</span></p>
+                <p class="label"><span class="idx">03</span><span data-scramble data-i18n="meaning.eyebrow">The name</span></p>
                 <h2 id="meaning-title" data-split data-i18n="meaning.title">What does Sargow mean?</h2>
                 <p class="meaning-big" data-i18n="meaning.big">Sargow means “friend of learning”.</p>
                 <p class="meaning-body" data-i18n="meaning.body">A friend who stays with you from your first letters to your career exam, explains things in your own language, and keeps your teacher and your family close.</p>
@@ -183,7 +209,7 @@
           <!-- 03 · How it works: the daily loop draws itself as you scroll -->
           <section class="loop" id="how" aria-labelledby="loop-title">
             <div class="wrap">
-              <p class="label"><span class="idx">03</span><span data-scramble data-i18n="loop.eyebrow">One app, four roles</span></p>
+              <p class="label"><span class="idx">04</span><span data-scramble data-i18n="loop.eyebrow">One app, four roles</span></p>
               <h2 id="loop-title" data-split data-i18n="loop.title">One daily loop that keeps everyone together</h2>
               <div class="loop-grid">
                 <ol class="loop-steps">
@@ -222,18 +248,19 @@
           <!-- 04 · Journey: pinned horizontal scroll KG → PG -->
           <section class="journey" id="journey" aria-labelledby="journey-title">
             <div class="wrap journey-head">
-              <p class="label"><span class="idx">04</span><span data-scramble data-i18n="journey.eyebrow">One app, every stage</span></p>
+              <p class="label"><span class="idx">05</span><span data-scramble data-i18n="journey.eyebrow">One app, every stage</span></p>
               <h2 id="journey-title" data-split data-i18n="journey.title">Grow with Sargow, from KG to PG and beyond</h2>
+              <p class="section-note" data-reveal data-i18n="journey.note">We start with SSLC and Kerala PSC; the other stages follow.</p>
             </div>
             <div class="journey-viewport">
               <ol class="journey-track">
                 <li class="jcard"><span class="jcode">KG</span><h3 data-i18n="j1.title">Kindergarten</h3><p data-i18n="j1.text">Letters, numbers and rhymes, learned through play.</p><span class="jnum">01 / 08</span></li>
                 <li class="jcard"><span class="jcode">LP</span><h3 data-i18n="j2.title">Lower Primary · 1–4</h3><p data-i18n="j2.text">Strong basics in reading, maths and the world around you.</p><span class="jnum">02 / 08</span></li>
                 <li class="jcard"><span class="jcode">UP</span><h3 data-i18n="j3.title">Upper Primary · 5–7</h3><p data-i18n="j3.text">Chapter-wise notes and quizzes that make every subject click.</p><span class="jnum">03 / 08</span></li>
-                <li class="jcard"><span class="jcode">HS</span><h3 data-i18n="j4.title">High School · 8–10</h3><p data-i18n="j4.text">SSLC preparation with previous-year questions and practice.</p><span class="jnum">04 / 08</span></li>
+                <li class="jcard jcard-first"><span class="chip-first" data-i18n="first">First</span><span class="jcode">HS</span><h3 data-i18n="j4.title">High School · 8–10</h3><p data-i18n="j4.text">SSLC preparation with previous-year questions and practice.</p><span class="jnum">04 / 08</span></li>
                 <li class="jcard"><span class="jcode">HSS</span><h3 data-i18n="j5.title">Plus Two · VHSE</h3><p data-i18n="j5.text">Board exam preparation and focused practice for every stream.</p><span class="jnum">05 / 08</span></li>
                 <li class="jcard"><span class="jcode">UG·PG</span><h3 data-i18n="j6.title">College · UG &amp; PG</h3><p data-i18n="j6.text">Semester notes, previous papers and doubt-clearing.</p><span class="jnum">06 / 08</span></li>
-                <li class="jcard"><span class="jcode">PSC</span><h3 data-i18n="j7.title">PSC &amp; competitive exams</h3><p data-i18n="j7.text">Mock tests, daily quizzes and current affairs.</p><span class="jnum">07 / 08</span></li>
+                <li class="jcard jcard-first"><span class="chip-first" data-i18n="first">First</span><span class="jcode">PSC</span><h3 data-i18n="j7.title">PSC &amp; competitive exams</h3><p data-i18n="j7.text">Mock tests, daily quizzes and current affairs.</p><span class="jnum">07 / 08</span></li>
                 <li class="jcard"><span class="jcode">SKILLS</span><h3 data-i18n="j8.title">Skills &amp; languages</h3><p data-i18n="j8.text">Spoken English and new skills for your career.</p><span class="jnum">08 / 08</span></li>
               </ol>
             </div>
@@ -249,7 +276,7 @@
           <!-- 05 · Why different: 3D tilt cards -->
           <section class="features" id="different" aria-labelledby="diff-title">
             <div class="wrap">
-              <p class="label"><span class="idx">05</span><span data-scramble data-i18n="diff.eyebrow">Why Sargow is different</span></p>
+              <p class="label"><span class="idx">06</span><span data-scramble data-i18n="diff.eyebrow">Why Sargow is different</span></p>
               <h2 id="diff-title" data-split data-i18n="diff.title">Built for Kerala, around your own teacher</h2>
               <p class="section-note" data-reveal data-i18n="diff.note">National apps replace the local teacher. Sargow makes them stronger.</p>
               <ul class="feature-grid">
@@ -291,7 +318,7 @@
           <!-- 06 · Study partner -->
           <section class="partner" id="partner" aria-labelledby="partner-title">
             <div class="wrap">
-              <p class="label"><span class="idx">06</span><span data-scramble data-i18n="partner.eyebrow">Your study partner</span></p>
+              <p class="label"><span class="idx">07</span><span data-scramble data-i18n="partner.eyebrow">Your study partner</span></p>
               <h2 id="partner-title" data-split data-i18n="partner.title">Pick a partner. Give it a name.</h2>
               <p class="section-note" data-reveal data-i18n="partner.body">On day one, every student picks a study partner and names it. It reminds, cheers and grows as they study. New looks come from studying, never from paying.</p>
               <ul class="partner-grid">
@@ -328,7 +355,7 @@
           <!-- 07 · Sargow Care -->
           <section class="care" id="care" aria-labelledby="care-title">
             <div class="wrap">
-              <p class="label"><span class="idx">07</span><span data-scramble data-i18n="care.eyebrow">Sargow Care</span></p>
+              <p class="label"><span class="idx">08</span><span data-scramble data-i18n="care.eyebrow">Sargow Care</span></p>
               <h2 id="care-title" data-split data-i18n="care.title">Care for eyes, sleep, focus and safety</h2>
               <p class="section-note" data-reveal data-i18n="care.body">Features that look after your child, not just their marks. Every Sunday, parents get a Care Report.</p>
               <ul class="care-grid">
@@ -346,7 +373,7 @@
           <section class="live" id="live" aria-labelledby="live-title">
             <div class="wrap live-grid">
               <div>
-                <p class="label"><span class="idx">08</span><span data-scramble data-i18n="live.eyebrow">Sargow Live &amp; Arcade</span></p>
+                <p class="label"><span class="idx">09</span><span data-scramble data-i18n="live.eyebrow">Sargow Live &amp; Arcade</span></p>
                 <h2 id="live-title" data-split data-i18n="live.title">Every night at 8 PM, Kerala plays together</h2>
                 <p class="section-note" data-reveal data-i18n="live.body">A live quiz at 8 PM, Study Squads that keep streaks alive with friends, and games that build real thinking, capped at 15 minutes a day.</p>
                 <p class="live-clock" data-reveal><span class="live-dot" aria-hidden="true"></span><span data-i18n="live.time">Live at 8:00 PM</span></p>
@@ -363,7 +390,7 @@
           <section class="centres" id="centres" aria-labelledby="centres-title">
             <div class="wrap">
               <div class="centres-card">
-                <p class="label"><span class="idx">09</span><span data-scramble data-i18n="centres.eyebrow">For tuition centres</span></p>
+                <p class="label"><span class="idx">10</span><span data-scramble data-i18n="centres.eyebrow">For tuition centres</span></p>
                 <h2 id="centres-title" data-split data-i18n="centres.title">Run your centre on Sargow, free forever</h2>
                 <p class="section-note" data-reveal data-i18n="centres.body">Your students and parents join through you, and your teachers stay at the centre of their learning.</p>
                 <ul class="chip-list">
@@ -384,7 +411,7 @@
           <!-- 10 · Promises -->
           <section class="promises" aria-labelledby="promise-title">
             <div class="wrap">
-              <p class="label"><span class="idx">10</span><span data-scramble data-i18n="promise.eyebrow">Our promises</span></p>
+              <p class="label"><span class="idx">11</span><span data-scramble data-i18n="promise.eyebrow">Our promises</span></p>
               <h2 id="promise-title" data-split data-i18n="promise.title">Honest, by design</h2>
               <ul class="promise-list">
                 <li data-i18n="pr1">No pressure sales calls</li>
@@ -401,7 +428,7 @@
           <section class="join" id="join" aria-labelledby="join-title">
             <div class="wrap join-grid">
               <div class="join-copy">
-                <p class="label"><span class="idx">11</span><span data-scramble data-i18n="join.eyebrow">Early access</span></p>
+                <p class="label"><span class="idx">12</span><span data-scramble data-i18n="join.eyebrow">Early access</span></p>
                 <h2 id="join-title" data-split data-i18n="join.title">Be ready for 1 January</h2>
                 <p class="join-body" data-reveal data-i18n="join.body">Join the list. We'll tell you the moment Sargow opens, and invite tuition centres to the December beta.</p>
                 <div class="channels">
@@ -474,8 +501,12 @@
           <!-- 12 · FAQ -->
           <section class="faq" aria-labelledby="faq-title">
             <div class="wrap narrow">
-              <p class="label"><span class="idx">12</span><span data-scramble data-i18n="faq.title">Questions</span></p>
+              <p class="label"><span class="idx">13</span><span data-scramble data-i18n="faq.title">Questions</span></p>
               <h2 id="faq-title" class="visually-hidden" data-i18n="faq.title">Questions</h2>
+              <details>
+                <summary data-i18n="faq.q0">Which exams does Sargow start with?</summary>
+                <p data-i18n="faq.a0">SSLC (Class 10, Kerala board) and Kerala PSC. Other classes and exams follow.</p>
+              </details>
               <details>
                 <summary data-i18n="meaning.title">What does Sargow mean?</summary>
                 <p data-i18n="meaning.big">Sargow means “friend of learning”.</p>
@@ -522,6 +553,13 @@
                 <small>Where Minds Grow Bright</small>
               </div>
             </div>
+            <nav class="footer-links" aria-label="Pages">
+              <a href="/sslc/" data-i18n="nav.sslc">SSLC</a>
+              <a href="/psc/" data-i18n="nav.psc">Kerala PSC</a>
+              <a href="/#how" data-i18n="nav.loop">How it works</a>
+              <a href="/#centres" data-i18n="nav.centres">For centres</a>
+              <a href="/#meaning" data-i18n="nav.meaning">The name</a>
+            </nav>
             <p class="footer-privacy" data-i18n="footer.privacy">We only use what you type in the form to tell you about the launch. No ad trackers.</p>
             <p class="footer-meta">
               <span id="contact-wrap" hidden><span data-i18n="footer.contact">Contact</span>: <a id="contact-link" href="#"></a> · </span>© <span id="year">2026</span> Sargow · sargow.in

@@ -5,9 +5,9 @@
 It is a static site: Vite + TypeScript with no UI framework, GSAP for scroll animation and Three.js for the 3D scene. It has no admin code, no login and no organization ID, and it only calls the endpoints listed below. It builds and deploys on its own, separately from the admin panel and the API.
 
 ```
-npm run dev:website      # http://localhost:5174 (Malayalam page: /ml/)
-npm run build:website    # tsc + vite build → apps/website/dist (index.html + ml/index.html)
-npm run test:website     # vitest: form validation, waitlist client, attribution, i18n keys, /ml/ pre-render
+npm run dev:website      # http://localhost:5174 (also /sslc/, /psc/ and their /ml/ twins)
+npm run build:website    # tsc + vite build → apps/website/dist (6 pages: 3 English + 3 Malayalam)
+npm run test:website     # vitest: form validation, waitlist client, attribution, i18n keys, Malayalam pre-render
 ```
 
 ## What's on the page
@@ -59,9 +59,30 @@ Also: a scroll progress bar, labels that scramble in, magnetic buttons, a custom
 
 ## SEO
 
-- **Two real pages.** `/` (English) and `/ml/` (Malayalam). The Malayalam page is generated at build time from `index.html` by `src/localize.ts`, with its own title, description, canonical URL, `og:*` tags and `lang="ml"`. Both pages list each other with `hreflang` (`en-IN`, `ml-IN`, `x-default`), and so does `public/sitemap.xml`.
+- **Focus keywords.** Sargow starts with **SSLC** (Class 10, Kerala board) and **Kerala PSC**, so those are the search terms the site targets. Each has its own page, because one homepage can't rank for both.
+- **Six real pages.**
+
+  | English | Malayalam | Targets |
+  |---|---|---|
+  | `/` | `/ml/` | Brand, "SSLC & Kerala PSC preparation app" |
+  | `/sslc/` | `/ml/sslc/` | "Kerala SSLC preparation", SCERT notes, previous-year questions, mock tests |
+  | `/psc/` | `/ml/psc/` | "Kerala PSC preparation app in Malayalam", daily quizzes, current affairs |
+
+  Malayalam pages are generated at build time by `src/localize.ts` (`PAGES` lists the pages), each with its own title, description, canonical URL, `og:*` tags and `lang="ml"`, and internal links that stay in Malayalam. Every pair lists the other with `hreflang` (`en-IN`, `ml-IN`, `x-default`), and so does `public/sitemap.xml`.
+- **Internal links.** The navbar and footer on every page link to SSLC, Kerala PSC, How it works and For centres. The homepage's "First, SSLC and Kerala PSC" cards link to both exam pages, and each exam page has a breadcrumb back to the home page.
 - **Language switch.** The switch is a normal link. A saved choice only redirects the home page `/`; an explicit `/ml/` link always opens in Malayalam. Old `?lang=ml` links redirect to `/ml/` and keep their UTM labels. Crawlers always get the page they asked for, because nothing auto-redirects on browser language.
-- **Structured data.** JSON-LD includes `Organization`, `WebSite` and `FAQPage`. The FAQ entries are in English on both pages.
+- **Structured data.** The homepage has `Organization` (with `knowsAbout`: Kerala SSLC, Kerala PSC), `WebSite` and `FAQPage`. Exam pages have `WebPage`, `BreadcrumbList` and their own `FAQPage`. FAQ JSON-LD is in English on both language versions.
+
+### Exam pages
+
+`sslc/index.html` and `psc/index.html` are plain HTML. Their header, sign-up form and footer match `index.html`, so change all three pages together. Their forms carry `data-default-interest` (`school` / `competitive`), which preselects the exam. Copy lives in `src/i18n.ts` under `sslc.*`, `psc.*`, `h.*`, `pp*`, `sq*`/`sa*` and `pq*`/`pa*`; page meta under `sslc.meta.*` and `psc.meta.*`. To add another exam page: add it to `PAGES` in `src/localize.ts`, create `<id>/index.html`, add its keys, and add both URLs to the sitemap.
+
+### Helping the pages rank (outside the code)
+
+1. Verify `sargow.in` in Google Search Console and submit `https://sargow.in/sitemap.xml`. Then use **URL inspection → Request indexing** for `/sslc/`, `/psc/`, `/ml/sslc/` and `/ml/psc/`.
+2. Link to the exam pages, not only the homepage. Use `sargow.in/sslc/` in SSLC reels and `sargow.in/ml/psc/` in Malayalam PSC posts, with UTM tags as above.
+3. Ask partner tuition centres to link to Sargow from their own sites or Google Business profiles. Local links from Kerala education sites count most.
+4. After launch, add the Play Store link and real screenshots. New content (an SSLC exam guide or PSC current-affairs posts) gives Google more pages to rank, but only publish what you can keep up to date.
 - **Social previews.** `public/brand/og-image.png` (1200×630) is used for `og:image` and `twitter:card=summary_large_image`. It also ships `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `site.webmanifest`.
 - **Crawlability.** All copy is in the HTML: animations only move it and never inject it. `robots.txt` points to the sitemap.
 

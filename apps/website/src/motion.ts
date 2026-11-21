@@ -245,7 +245,7 @@ const marquee = () => {
 
 /** Card groups rise into place in batches as they enter (transform + opacity only). */
 const cardReveals = () => {
-  ScrollTrigger.batch($$('.feature-grid .card, .game-list .card'), {
+  ScrollTrigger.batch($('.feature-grid .card, .game-list .card, .focus-card'), {
     start: 'top 90%',
     once: true,
     onEnter: (batch) =>
@@ -317,6 +317,7 @@ const sceneDimmer = () => {
   };
   ([
     ['.manifesto', 0.55],
+    ['.focus', 0.35],
     ['.loop', 0.3],
     ['.features', 0.28],
     ['.partner', 0.3],
