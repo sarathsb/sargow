@@ -54,8 +54,8 @@ const en = {
   'meaning.learnersText': 'A student and the people who help them: parents, teachers and friends.',
   'meaning.book': 'The open book',
   'meaning.bookText': 'The learning they rise from, together.',
-  'meaning.tagline': 'Learn Today · Lead Tomorrow',
-  'meaning.taglineText': 'What you learn today shapes the person who leads tomorrow.',
+  'meaning.tagline': 'Where Minds Grow Bright',
+  'meaning.taglineText': 'Like the star in our logo, every learner’s mind can shine. Sargow helps it grow, day by day.',
 
   'loop.eyebrow': 'One app, four roles',
   'loop.title': 'One daily loop that keeps everyone together',
@@ -301,8 +301,8 @@ const ml: Record<MessageKey, string> = {
   'meaning.learnersText': 'വിദ്യാർത്ഥിയും അവരെ സഹായിക്കുന്നവരും: മാതാപിതാക്കൾ, അധ്യാപകർ, കൂട്ടുകാർ.',
   'meaning.book': 'തുറന്ന പുസ്തകം',
   'meaning.bookText': 'ഒരുമിച്ച് ഉയരാനുള്ള അറിവിന്റെ അടിത്തറ.',
-  'meaning.tagline': 'ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം',
-  'meaning.taglineText': 'ഇന്ന് പഠിക്കുന്നതാണ് നാളെ നയിക്കുന്ന നിങ്ങളെ രൂപപ്പെടുത്തുന്നത്.',
+  'meaning.tagline': 'മനസ്സുകൾ തെളിയുന്നിടം',
+  'meaning.taglineText': 'ഞങ്ങളുടെ ലോഗോയിലെ നക്ഷത്രം പോലെ, ഓരോ പഠിതാവിന്റെയും മനസ്സിന് തിളങ്ങാനാകും. ദിവസേന അത് വളരാൻ Sargow സഹായിക്കുന്നു.',
 
   'loop.eyebrow': 'ഒരു ആപ്പ്, നാല് റോളുകൾ',
   'loop.title': 'എല്ലാവരെയും ഒന്നിപ്പിക്കുന്ന ഒരു ദിവസേനയുള്ള ചക്രം',

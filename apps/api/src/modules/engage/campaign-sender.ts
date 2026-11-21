@@ -217,5 +217,5 @@ export function emailHtml(title: string, body: string, link: string | null) {
   const button = link
     ? `<p><a href="${esc(link)}" style="display:inline-block;background:#1255A5;color:#fff;padding:10px 18px;border-radius:12px;text-decoration:none;font-weight:600">Open in Sargow</a></p>`
     : '';
-  return `<div style="font-family:Montserrat,Arial,sans-serif;color:#071B35;max-width:560px;margin:auto;padding:24px"><h2 style="margin:0 0 16px">${esc(title)}</h2>${paragraphs}${button}<p style="color:#667;font-size:12px;margin-top:24px">Sargow · Learn Today · Lead Tomorrow</p></div>`;
+  return `<div style="font-family:Montserrat,Arial,sans-serif;color:#071B35;max-width:560px;margin:auto;padding:24px"><h2 style="margin:0 0 16px">${esc(title)}</h2>${paragraphs}${button}<p style="color:#667;font-size:12px;margin-top:24px">Sargow · Where Minds Grow Bright</p></div>`;
 }

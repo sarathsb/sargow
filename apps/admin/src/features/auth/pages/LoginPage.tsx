@@ -57,7 +57,7 @@ export function LoginPage() {
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <BrandMark size={44} onDark={document.documentElement.dataset.theme === 'dark'} />
           <h1 className="text-xl font-bold">Sign in to Sargow Admin</h1>
-          <p className="text-sm text-muted-foreground">Learn Today · Lead Tomorrow</p>
+          <p className="text-sm text-muted-foreground">Where Minds Grow Bright</p>
         </div>
         <Card className="p-6">
           <form className="grid gap-4" onSubmit={onSubmit} noValidate>

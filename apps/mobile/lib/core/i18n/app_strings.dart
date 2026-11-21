@@ -14,7 +14,7 @@ class AppStrings {
   /// The brand name stays in Latin script in both languages.
   static const appName = 'Sargow';
   String get tagline =>
-      t('Learn Today · Lead Tomorrow', 'ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം');
+      t('Where Minds Grow Bright', 'മനസ്സുകൾ തെളിയുന്നിടം');
 
   String get timetable => t('Timetable', 'ടൈംടേബിൾ');
   String get timetableTitle => t("This week's classes", 'ഈ ആഴ്ചയുടെ ക്ലാസുകൾ');
