@@ -219,7 +219,15 @@ const particleMaterial = (pixelRatio: number) =>
     `,
   });
 
-export const createSargowScene = (canvas: HTMLCanvasElement, quality: Quality): SargowScene => {
+/**
+ * @param onTooSlow called once if the device still can't keep up after every downgrade; the
+ *   caller should hide the canvas and show the static logo. The scene stops rendering after it.
+ */
+export const createSargowScene = (
+  canvas: HTMLCanvasElement,
+  quality: Quality,
+  onTooSlow: () => void = () => {},
+): SargowScene => {
   const high = quality === 'high';
   const renderer = new WebGLRenderer({
     canvas,
@@ -227,7 +235,7 @@ export const createSargowScene = (canvas: HTMLCanvasElement, quality: Quality): 
     alpha: false,
     powerPreference: high ? 'high-performance' : 'low-power',
   });
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 2 : 1.25);
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -373,11 +381,22 @@ export const createSargowScene = (canvas: HTMLCanvasElement, quality: Quality): 
     scale: 0.4 + Math.random() * 1.4,
     spin: new Vector3(Math.random(), Math.random(), Math.random()),
   }));
+  // Matrices are written once; each frame only the ring group turns (cheap on weak phones).
+  const dummy = new Object3D();
+  crystalData.forEach((c, i) => {
+    dummy.position.set(Math.cos(c.angle) * c.radius, c.y, Math.sin(c.angle) * c.radius);
+    dummy.rotation.set(c.spin.x * 6, c.spin.y * 6, c.spin.z * 6);
+    dummy.scale.setScalar(c.scale);
+    dummy.updateMatrix();
+    crystals.setMatrixAt(i, dummy.matrix);
+  });
+  crystals.instanceMatrix.needsUpdate = true;
+  const ringSpin = new Group();
+  ringSpin.add(crystals);
   const ring = new Group();
   ring.rotation.set(1.15, 0, 0.25);
-  ring.add(crystals);
+  ring.add(ringSpin);
   scene.add(ring);
-  const dummy = new Object3D();
 
   // ---------- Particles ----------
   const count = high ? 2600 : 900;
@@ -456,7 +475,50 @@ export const createSargowScene = (canvas: HTMLCanvasElement, quality: Quality): 
   };
   const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+  // ---------- Frame-rate governor ----------
+  // Every 1.5 s, if the page ran under ~45 fps, step down one level:
+  // 1 bloom off → 2 resolution 1x → 3 half the particles and crystals → 4 stop (static logo).
+  let level = 0;
+  let stopped = false;
+  let windowMs = 0;
+  let windowFrames = 0;
+  let warmedUp = false;
+  const degrade = () => {
+    level += 1;
+    if (level === 1) {
+      composer = undefined;
+      bloom = undefined;
+    } else if (level === 2) {
+      renderer.setPixelRatio(1);
+      pMat.uniforms.uPixelRatio.value = 1;
+      resize();
+    } else if (level === 3) {
+      pGeo.setDrawRange(0, Math.floor(count / 2));
+      crystals.count = Math.floor(crystalCount / 2);
+    } else {
+      stopped = true;
+      onTooSlow();
+    }
+  };
+  const govern = (deltaMs: number) => {
+    // Ignore gaps from background tabs or long pauses.
+    if (deltaMs > 250) return;
+    windowMs += deltaMs;
+    windowFrames += 1;
+    if (windowMs < 1500) return;
+    const fps = (windowFrames * 1000) / windowMs;
+    windowMs = 0;
+    windowFrames = 0;
+    if (!warmedUp) {
+      warmedUp = true; // first window includes shader compiling
+      return;
+    }
+    if (fps < 45) degrade();
+  };
+
   const tick = (time: number, deltaMs: number) => {
+    if (stopped) return;
+    govern(deltaMs);
     const dt = Math.min(deltaMs / 1000, 0.05);
     const k = 1 - Math.exp(-dt * 5);
     (Object.keys(state) as Array<keyof SceneState>).forEach((key) => {
@@ -515,15 +577,8 @@ export const createSargowScene = (canvas: HTMLCanvasElement, quality: Quality): 
     ring.position.copy(logo.position);
     ring.scale.setScalar(live.groupScale * (1 + (1 - live.assemble) * 0.15));
     ring.rotation.z = 0.25 + pointerLive.x * 0.1;
-    crystalData.forEach((c, i) => {
-      const a = c.angle + time * 0.12;
-      dummy.position.set(Math.cos(a) * c.radius, c.y + Math.sin(time + i) * 0.05, Math.sin(a) * c.radius);
-      dummy.rotation.set(c.spin.x * time, c.spin.y * time, c.spin.z);
-      dummy.scale.setScalar(c.scale * (1 - live.converge * 0.4));
-      dummy.updateMatrix();
-      crystals.setMatrixAt(i, dummy.matrix);
-    });
-    crystals.instanceMatrix.needsUpdate = true;
+    ringSpin.rotation.y = time * 0.12;
+    ringSpin.scale.setScalar(1 - live.converge * 0.25);
 
     pMat.uniforms.uTime.value = time;
     pMat.uniforms.uSpeed.value = live.speed;

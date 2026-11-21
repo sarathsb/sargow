@@ -110,13 +110,18 @@ const startExperience = async () => {
     const canvas = document.getElementById('scene') as HTMLCanvasElement | null;
     if (quality && canvas) {
       try {
-        scene = sceneModule.createSargowScene(canvas, quality);
+        // If the device can't keep a smooth frame rate even after every downgrade, drop the 3D
+        // scene and show the static logo; scrolling stays smooth.
+        scene = sceneModule.createSargowScene(canvas, quality, () => {
+          root.classList.remove('has-3d');
+          root.classList.add('no-3d-slow');
+        });
         root.classList.add('has-3d', `q-${quality}`);
       } catch {
         scene = undefined; // WebGL failed: the static logo stays.
       }
     }
-    const hero = initMotion(scene);
+    const hero = initMotion(scene, quality === 'high');
     // Slow load: boot.js's fail-safe already removed the loader, so skip the intro.
     if (root.classList.contains('loaded')) hero.play();
     else await playIntro(() => hero.play());

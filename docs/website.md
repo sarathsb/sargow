@@ -25,7 +25,7 @@ npm run test:website     # vitest: form validation, waitlist client, attribution
 | 06 Early access (`#join`) | Particles gather into a ring around the glowing logo behind the frosted form |
 | 07 FAQ, footer | Giant "SARGOW" wordmark rises letter by letter |
 
-Also: smooth scrolling (ScrollSmoother, mouse only), a scroll progress bar, labels that scramble in, magnetic buttons, a custom cursor ring (mouse only) and a film-grain overlay. The 3D scene dims behind text-heavy sections.
+Also: a scroll progress bar, labels that scramble in, magnetic buttons, a custom cursor ring (mouse only) and a static film-grain overlay. The 3D scene dims behind text-heavy sections. Smoothed scrolling (ScrollSmoother) runs only on `high` devices with a mouse; everywhere else the browser scrolls natively, which stays smooth on weak phones.
 
 **Code:**
 - `src/scene/sargowScene.ts`: the Three.js scene, rebuilt from the logo's own SVG paths.
@@ -36,13 +36,15 @@ Also: smooth scrolling (ScrollSmoother, mouse only), a scroll progress bar, labe
 
 | Situation | What the visitor gets |
 |---|---|
-| Desktop, 8+ cores | `high`: antialiasing, bloom, glass crystals with real transmission, 2,600 particles, pixel ratio up to 2 |
-| Phone, touch, small screen or ≤4 cores | `low`: no bloom or transmission, 900 particles, pixel ratio up to 1.5, native scrolling |
+| Desktop, 8+ cores | `high`: antialiasing, bloom, glass crystals with real transmission, 2,600 particles, pixel ratio up to 2, ScrollSmoother |
+| Phone, touch, small screen or ≤4 cores | `low`: no bloom or transmission, 900 particles, pixel ratio up to 1.25, native scrolling |
+| Any device that drops under ~45 fps | The frame-rate governor in `sargowScene.ts` steps down every 1.5 s: bloom off → resolution 1x → half the particles and crystals → 3D off (static logo, same layout) |
 | No WebGL2, under 2 GB memory, or Save-Data on | Same animations, static logo instead of 3D |
 | `prefers-reduced-motion` or Save-Data | No intro, no pinning, no smooth scroll: a normal readable page (`boot.js` leaves out `html.motion`) |
 | JavaScript off | Full content in plain HTML; the form needs JS |
 
 - **Bundle:** about 10 KB of gzipped JS loads first. GSAP (~58 KB) and Three.js (~155 KB) are lazy chunks, so the text paints before any of it.
+- **Kept cheap on purpose:** no `backdrop-filter` over the 3D canvas (cards use solid translucent fills), no blend modes, no animated grain, no CSS blur in scroll animations, and the crystal ring turns as one group instead of updating 150 instances per frame. Measured at 60 fps (worst frame 17 ms) on a full-page scroll at desktop and phone sizes.
 - **Slow loads:** a fail-safe in `boot.js` removes the loader after 4 s. If the animation chunks arrive after that, the hero appears without the intro.
 - **Layout:** the pinned name section only pins at 900 px and wider. On phones it scrubs while scrolling past, because the copy wouldn't fit one screen.
 

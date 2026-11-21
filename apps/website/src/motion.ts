@@ -109,12 +109,12 @@ const manifesto = () => {
   const el = $('[data-words]');
   if (!el) return;
   const split = SplitText.create(el, { type: 'words' });
+  // Opacity only: a CSS blur per word repaints every frame and stutters on phones.
   gsap.fromTo(
     split.words,
-    { opacity: 0.12, filter: 'blur(4px)' },
+    { opacity: 0.15 },
     {
       opacity: 1,
-      filter: 'blur(0px)',
       stagger: 0.12,
       ease: 'none',
       scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom 35%', scrub: true },
@@ -218,15 +218,25 @@ const marquee = () => {
     const loop = gsap
       .timeline({ repeat: -1, defaults: { ease: 'none' } })
       .fromTo([inner, clone], { xPercent: dir < 0 ? 0 : -100 }, { xPercent: dir < 0 ? -100 : 0, duration: 28 + i * 4 });
+    // One reusable eased setter per row (no new tween per scroll event); settles back when idle.
     const skew = gsap.quickTo(row, 'skewX', { duration: 0.5, ease: 'power3' });
+    const speed = { v: 1 };
+    const setSpeed = gsap.quickTo(speed, 'v', { duration: 0.4, ease: 'power2', onUpdate: () => void loop.timeScale(speed.v) });
+    let settle: gsap.core.Tween | undefined;
     ScrollTrigger.create({
       trigger: row,
       start: 'top bottom',
       end: 'bottom top',
       onUpdate: (self) => {
         const v = self.getVelocity();
-        gsap.to(loop, { timeScale: (self.direction || 1) * (1 + Math.min(Math.abs(v) / 400, 5)), duration: 0.2, overwrite: true });
-        skew(gsap.utils.clamp(-8, 8, v / -250));
+        const dirSign = self.direction || 1;
+        setSpeed(dirSign * (1 + Math.min(Math.abs(v) / 500, 4)));
+        skew(gsap.utils.clamp(-6, 6, v / -300));
+        settle?.kill();
+        settle = gsap.delayedCall(0.15, () => {
+          setSpeed(dirSign);
+          skew(0);
+        });
       },
     });
   });
@@ -274,14 +284,25 @@ const joinSection = (scene: SargowScene | undefined, mm: gsap.MatchMedia) => {
 const sceneDimmer = () => {
   const canvas = $<HTMLCanvasElement>('#scene');
   if (!canvas) return;
-  const dimTo = (opacity: number) => gsap.to(canvas, { opacity, duration: 0.8, overwrite: true });
-  [['.manifesto', 0.55], ['.features', 0.28], ['.who', 0.4], ['.faq', 0.55], ['.footer', 0.3]].forEach(([sel, opacity]) =>
-    ScrollTrigger.create({
-      trigger: sel as string,
-      start: 'top 60%',
-      end: 'bottom 40%',
-      onToggle: (self) => dimTo(self.isActive ? (opacity as number) : 1),
-    }),
+  // Track which dimmed sections are on screen and apply the dimmest; handovers between
+  // neighbouring sections can fire in either order, so never act on a single toggle alone.
+  const active = new Map<string, number>();
+  const apply = () => {
+    const opacity = active.size ? Math.min(...active.values()) : 1;
+    gsap.to(canvas, { opacity, duration: 0.6, overwrite: true });
+  };
+  ([['.manifesto', 0.55], ['.features', 0.28], ['.who', 0.4], ['.faq', 0.55], ['.footer', 0.3]] as const).forEach(
+    ([sel, opacity]) =>
+      ScrollTrigger.create({
+        trigger: sel,
+        start: 'top 60%',
+        end: 'bottom 40%',
+        onToggle: (self) => {
+          if (self.isActive) active.set(sel, opacity);
+          else active.delete(sel);
+          apply();
+        },
+      }),
   );
 };
 
@@ -358,16 +379,21 @@ const pointerFx = (scene: SargowScene | undefined) => {
 // ---------- Entry ----------
 
 /** Sets up every scroll animation; returns the paused hero entrance for the intro to start. */
-export const initMotion = (scene: SargowScene | undefined): gsap.core.Timeline => {
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  smoother = ScrollSmoother.create({
-    wrapper: '#smooth-wrapper',
-    content: '#smooth-content',
-    smooth: touch ? 0 : 1.15,
-    smoothTouch: false,
-    effects: true,
-    normalizeScroll: false,
-  });
+export const initMotion = (scene: SargowScene | undefined, strongDevice: boolean): gsap.core.Timeline => {
+  // Phone address bars resizing the viewport must not re-measure (and jump) every scroll.
+  ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
+  // Smoothed (transform) scrolling only on strong desktops with a mouse. Everywhere else the
+  // browser's own scrolling runs on the compositor and stays smooth even when JS is busy.
+  const mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (mouse && strongDevice) {
+    smoother = ScrollSmoother.create({
+      wrapper: '#smooth-wrapper',
+      content: '#smooth-content',
+      smooth: 0.9,
+      smoothTouch: false,
+      effects: false,
+    });
+  }
 
   if (scene) {
     gsap.ticker.add((time, delta) => scene.tick(time, delta));
