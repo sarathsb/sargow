@@ -265,3 +265,13 @@ class FamilyApi {
 final familyApiProvider = Provider<FamilyApi>((ref) {
   return FamilyApi(ref.watch(apiClientProvider));
 });
+
+const kInviteCodeLength = 8;
+final _inviteCodeChars = RegExp(r'^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$');
+
+/// The invite code in upper case if it is exactly 8 characters from the
+/// server's alphabet (no I, L, O, 0, 1); otherwise null.
+String? normalizeInviteCode(String raw) {
+  final code = raw.trim().toUpperCase();
+  return _inviteCodeChars.hasMatch(code) ? code : null;
+}

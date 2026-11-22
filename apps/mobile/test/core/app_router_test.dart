@@ -118,6 +118,75 @@ void main() {
       expect(container.read(pendingJoinCodeProvider), isNull);
     });
   });
+
+  group('malformed invite links', () {
+    Future<ProviderContainer> open(
+      WidgetTester tester,
+      String path,
+      Map<String, String> stored,
+    ) async {
+      FlutterSecureStorage.setMockInitialValues(stored);
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      final api = FakeFamilyApi();
+      final container = ProviderContainer(
+        overrides: [
+          familyApiProvider.overrideWithValue(api),
+          rolesProvider.overrideWith((ref) async => api.roles),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const _App()),
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    for (final path in [
+      '/join/',
+      '/join/a%2Fb',
+      '/join/%3Fx',
+      '/join/ABCD234O',
+      '/join/ABCD2345/extra',
+    ]) {
+      testWidgets('$path signed out: nothing stored, ends on login', (
+        tester,
+      ) async {
+        final container = await open(tester, path, {});
+        expect(container.read(pendingJoinCodeProvider), isNull);
+        expect(find.byType(JoinFamilyScreen), findsNothing);
+        expect(find.byType(LoginScreen), findsOneWidget);
+      });
+    }
+
+    testWidgets('a bad link while signed in is dropped, not replayed', (
+      tester,
+    ) async {
+      final container = await open(tester, '/join/a%2Fb', {
+        'access_token': 't',
+      });
+      expect(container.read(pendingJoinCodeProvider), isNull);
+      expect(find.byType(JoinFamilyScreen), findsNothing);
+      final router = container.read(routerProvider);
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
+
+    testWidgets('a lower-case code is stored upper-cased and joins', (
+      tester,
+    ) async {
+      final container = await open(tester, '/join/abcd2345', {});
+      expect(container.read(pendingJoinCodeProvider), 'ABCD2345');
+      await container
+          .read(sessionProvider.notifier)
+          .setAuthenticated(accessToken: 'a', refreshToken: 'r');
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinFamilyScreen), findsOneWidget);
+      expect(container.read(pendingJoinCodeProvider), isNull);
+    });
+  });
 }
 
 /// Secure storage whose reads wait, so the session stays `unknown`.

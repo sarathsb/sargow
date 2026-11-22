@@ -6,6 +6,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
 import '../../features/classes/presentation/classes_screen.dart';
 import '../../features/family/application/roles_provider.dart';
+import '../../features/family/data/family_api.dart' show normalizeInviteCode;
 import '../../features/family/presentation/family_screen.dart';
 import '../../features/family/presentation/join_family_screen.dart';
 import '../../features/family/presentation/role_home_placeholders.dart';
@@ -57,22 +58,37 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       final loggingIn = loc == '/login';
 
+      // Only well-formed invite codes are kept or followed; anything else
+      // under /join goes home (or to login) so a bad link never strands anyone.
+      final path = state.uri.path;
+      final isJoin = path == '/join' || path.startsWith('/join/');
+      String? joinCode;
+      if (isJoin) {
+        final segments = state.uri.pathSegments;
+        joinCode = segments.length == 2
+            ? normalizeInviteCode(segments[1])
+            : null;
+        if (joinCode == null) {
+          return status == AppSessionStatus.unauthenticated
+              ? '/login'
+              : '/home';
+        }
+      }
+
       // An invite link must survive the cold-start session check, so keep its
       // code before the session is known and while signed out. Redirects can
       // run while the tree builds, so the write happens after the frame.
-      if (status != AppSessionStatus.authenticated &&
-          status != AppSessionStatus.demo &&
-          loc.startsWith('/join/')) {
-        final segments = state.uri.pathSegments;
-        final code = segments.length > 1 ? segments[1] : null;
+      if (joinCode != null &&
+          status != AppSessionStatus.authenticated &&
+          status != AppSessionStatus.demo) {
         Future.microtask(
-          () => ref.read(pendingJoinCodeProvider.notifier).state = code,
+          () => ref.read(pendingJoinCodeProvider.notifier).state = joinCode,
         );
       }
 
       // Hold invite links on a neutral screen until the session is known.
       if (status == AppSessionStatus.unknown) {
-        return loc.startsWith('/join/') ? '/splash' : null;
+        return joinCode != null ? '/splash' : null;
       }
 
       if (status == AppSessionStatus.unauthenticated) {
@@ -85,7 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loggingIn || loc == '/home') {
         final code = ref.read(pendingJoinCodeProvider);
         if (code != null) {
-          return '/join/$code';
+          return '/join/${Uri.encodeComponent(code)}';
         }
       }
       if (loggingIn) return '/home';
@@ -122,9 +138,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // TEMPORARY placeholders; Tasks 13 and 14 replace these two routes.
       GoRoute(
         path: '/parent',
-        builder: (context, state) => RoleHomePlaceholder(
-          title: ref.read(appStringsProvider).roleParent,
-        ),
+        builder: (context, state) =>
+            RoleHomePlaceholder(title: ref.read(appStringsProvider).roleParent),
       ),
       GoRoute(
         path: '/teach-today',

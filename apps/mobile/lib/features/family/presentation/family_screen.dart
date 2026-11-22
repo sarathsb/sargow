@@ -12,12 +12,6 @@ import '../application/roles_provider.dart';
 import '../data/family_api.dart';
 import 'consent_block.dart';
 
-/// 8 characters from the server's invite alphabet (no I, L, O, 0, 1).
-const kInviteCodeLength = 8;
-final _inviteCodeChars = RegExp(r'^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$');
-
-bool isValidInviteCode(String code) => _inviteCodeChars.hasMatch(code);
-
 class FamilyOverview {
   const FamilyOverview({
     required this.myUserId,
@@ -142,8 +136,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
   }
 
   void _openCode() {
-    final code = _code.text.trim().toUpperCase();
-    if (!isValidInviteCode(code)) {
+    final code = normalizeInviteCode(_code.text);
+    if (code == null) {
       final s = ref.read(appStringsProvider);
       setState(() => _error = s.familyFailure(FamilyFailure.notFound));
       return;
