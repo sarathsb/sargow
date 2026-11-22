@@ -9,7 +9,8 @@ import '../../features/family/application/roles_provider.dart';
 import '../../features/family/data/family_api.dart' show normalizeInviteCode;
 import '../../features/family/presentation/family_screen.dart';
 import '../../features/family/presentation/join_family_screen.dart';
-import '../../features/family/presentation/role_home_placeholders.dart';
+import '../../features/teach_today/presentation/batch_detail_screen.dart';
+import '../../features/teach_today/presentation/teach_today_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/home/presentation/home_dashboard_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
@@ -42,7 +43,6 @@ import '../../features/quizzes/presentation/quiz_review_screen.dart';
 import '../../features/quizzes/presentation/quizzes_screen.dart';
 import '../../features/study_material/presentation/material_detail_screen.dart';
 import '../../features/study_material/presentation/study_material_screen.dart';
-import '../i18n/app_strings.dart';
 import '../session/session_provider.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -169,12 +169,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // TEMPORARY placeholder; Task 14 replaces this route.
       GoRoute(
         path: '/teach-today',
-        builder: (context, state) => RoleHomePlaceholder(
-          title: ref.read(appStringsProvider).roleTeacher,
-        ),
+        builder: (context, state) => const TeachTodayScreen(),
+        routes: [
+          GoRoute(
+            path: ':orgId/batch/:batchId',
+            builder: (context, state) => BatchDetailScreen(
+              orgId: state.pathParameters['orgId']!,
+              batchId: state.pathParameters['batchId']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(path: '/blogs', builder: (context, state) => const BlogsScreen()),
       GoRoute(

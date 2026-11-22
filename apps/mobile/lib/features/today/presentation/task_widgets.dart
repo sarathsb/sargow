@@ -45,6 +45,7 @@ class TaskStatusChip extends StatelessWidget {
         VmColors.tealText,
       ),
       'OVERDUE' => (s.taskOverdue, VmColors.alertTint, const Color(0xFFB42318)),
+      'STUCK' => (s.taskStuck, const Color(0xFFFFF1D6), const Color(0xFF8A5A00)),
       _ => (s.taskTodo, VmColors.sand, VmColors.inkSoft),
     };
     return Container(

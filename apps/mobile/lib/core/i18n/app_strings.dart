@@ -69,6 +69,94 @@ class AppStrings {
   String get taskInProgress => t('In progress', 'തുടരുന്നു');
   String get taskDone => t('Done', 'പൂർത്തിയായി');
   String get taskOverdue => t('Overdue', 'വൈകി');
+  String get taskStuck => t('Stuck', 'കുടുങ്ങി');
+
+  // Teacher Today, batch detail and quick quiz
+  String teachCounts(int done, int notStarted, int stuck) => t(
+        '$done done · $notStarted not started · $stuck stuck',
+        '$done പൂർത്തിയായി · $notStarted തുടങ്ങിയില്ല · $stuck കുടുങ്ങി',
+      );
+  String get teachAssignQuiz => t('Assign quick quiz', 'ക്വിക്ക് ക്വിസ് നൽകുക');
+  String get teachNoTasks =>
+      t('No tasks for today yet', 'ഇന്നത്തേക്ക് ടാസ്കുകളൊന്നുമില്ല');
+  String get teachNoBatches => t(
+        'You have no batches yet. Ask your centre to add you to one.',
+        'നിങ്ങൾക്ക് ബാച്ചുകളൊന്നുമില്ല. സെന്ററിനോട് ചേർക്കാൻ ആവശ്യപ്പെടുക.',
+      );
+  String get teachLoadError => t(
+        "Couldn't load your batches.",
+        'ബാച്ചുകൾ ലോഡ് ചെയ്യാനായില്ല.',
+      );
+  String get teachRetry => t('Try again', 'വീണ്ടും ശ്രമിക്കുക');
+  String get teachNotFound =>
+      t('This batch was not found', 'ഈ ബാച്ച് കണ്ടെത്തിയില്ല');
+  String get teachNotFoundBody => t(
+        'It may have been removed, or you may not teach it any more.',
+        'ഇത് നീക്കം ചെയ്തിരിക്കാം, അല്ലെങ്കിൽ നിങ്ങൾ ഇത് പഠിപ്പിക്കുന്നില്ല.',
+      );
+  String teachGroup(String status, int count) {
+    final label = switch (status) {
+      'STUCK' => taskStuck,
+      'NOT_STARTED' => t('Not started', 'തുടങ്ങിയില്ല'),
+      'IN_PROGRESS' => taskInProgress,
+      _ => taskDone,
+    };
+    return '$label ($count)';
+  }
+
+  String get teachNudge => t('Nudge', 'ഓർമ്മിപ്പിക്കുക');
+  String teachNudgeCount(int n) =>
+      t('Nudge $n selected', 'തിരഞ്ഞെടുത്ത $n പേരെ ഓർമ്മിപ്പിക്കുക');
+  String teachNudgeResult(int sent, int skipped) =>
+      t('Sent $sent, skipped $skipped', '$sent അയച്ചു, $skipped ഒഴിവാക്കി');
+  String get teachQuietHours =>
+      t('Nudges pause from 10 PM to 7 AM', 'രാത്രി 10 മുതൽ രാവിലെ 7 വരെ ഓർമ്മപ്പെടുത്തലുകൾ ഇല്ല');
+  String get teachNudgeFailed => t(
+        "Couldn't send nudges. Try again.",
+        'ഓർമ്മപ്പെടുത്തലുകൾ അയക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+      );
+  String get teachNoStudents =>
+      t('No students in this batch yet', 'ഈ ബാച്ചിൽ വിദ്യാർത്ഥികളില്ല');
+  String get teachNoOneToNudge =>
+      t('Everyone has finished', 'എല്ലാവരും പൂർത്തിയാക്കി');
+  String get quizTitle => t('Assign a quick quiz', 'ക്വിക്ക് ക്വിസ് നൽകുക');
+  String get quizPickChapter => t('Pick a chapter', 'അധ്യായം തിരഞ്ഞെടുക്കുക');
+  String get quizSearch => t('Search chapters', 'അധ്യായങ്ങൾ തിരയുക');
+  String get quizAllChapters =>
+      t('Choose from all chapters', 'എല്ലാ അധ്യായങ്ങളിൽ നിന്നും തിരഞ്ഞെടുക്കുക');
+  String get quizNoMatches => t('No chapters match', 'അധ്യായങ്ങളൊന്നും കിട്ടിയില്ല');
+  String get quizBack => t('Back', 'പിന്നോട്ട്');
+  String get quizChapter => t('Chapter', 'അധ്യായം');
+  String get quizQuestions => t('Questions', 'ചോദ്യങ്ങൾ');
+  String get quizDue => t('Due', 'സമയപരിധി');
+  String get quizTonight => t('Tonight 9 PM', 'ഇന്ന് രാത്രി 9');
+  String get quizTomorrow => t('Tomorrow 9 AM', 'നാളെ രാവിലെ 9');
+  String get quizCustom => t('Pick date and time', 'തീയതിയും സമയവും');
+  String get quizAssign => t('Assign', 'നൽകുക');
+  String quizAssigned(String batch) =>
+      t('Quiz assigned to $batch', '$batch ബാച്ചിന് ക്വിസ് നൽകി');
+  String get quizNotEnough => t(
+        'This chapter does not have enough published questions yet. Choose another chapter.',
+        'ഈ അധ്യായത്തിൽ ആവശ്യത്തിന് പ്രസിദ്ധീകരിച്ച ചോദ്യങ്ങളില്ല. മറ്റൊരു അധ്യായം തിരഞ്ഞെടുക്കുക.',
+      );
+  String get quizDuePast => t(
+        'That time has passed. Pick a later time.',
+        'ആ സമയം കഴിഞ്ഞു. പിന്നീടുള്ള സമയം തിരഞ്ഞെടുക്കുക.',
+      );
+  String get quizDueTooFar => t(
+        'Pick a time within the next 14 days.',
+        'അടുത്ത 14 ദിവസത്തിനുള്ളിലെ സമയം തിരഞ്ഞെടുക്കുക.',
+      );
+  String get quizNoAccess => t(
+        "You can't assign to this batch.",
+        'ഈ ബാച്ചിന് ക്വിസ് നൽകാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.',
+      );
+  String get quizFailed => t(
+        "Couldn't assign the quiz. Try again.",
+        'ക്വിസ് നൽകാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+      );
+  String get quizTreeError =>
+      t("Couldn't load chapters.", 'അധ്യായങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.');
   String suggestedQuestions(String topic) =>
       t('10 questions: $topic', '$topic — 10 ചോദ്യങ്ങൾ');
 
