@@ -25,6 +25,7 @@ class TeachTodayScreen extends ConsumerStatefulWidget {
 class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     with WidgetsBindingObserver {
   String? _switchingTo;
+  bool _switchFailed = false;
 
   @override
   void initState() {
@@ -52,8 +53,15 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     _switchingTo = orgId;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await ref.read(activeOrganizationIdProvider.notifier).setOrganizationId(orgId);
-      if (mounted && _switchingTo == orgId) _switchingTo = null;
+      try {
+        await ref
+            .read(activeOrganizationIdProvider.notifier)
+            .setOrganizationId(orgId);
+      } catch (_) {
+        if (mounted) setState(() => _switchFailed = true);
+      } finally {
+        if (mounted && _switchingTo == orgId) _switchingTo = null;
+      }
     });
   }
 
@@ -71,7 +79,10 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     final roles = ref.watch(rolesProvider);
     final data = roles.valueOrNull;
     final centres = data?.teacherIn ?? const <TeacherIn>[];
-    final centre = resolveTeachOrg(ref.watch(selectedTeachOrgProvider), centres);
+    final centre = resolveTeachOrg(
+      ref.watch(selectedTeachOrgProvider),
+      centres,
+    );
     final active = ref.watch(activeOrganizationIdProvider);
 
     Widget body;
@@ -85,7 +96,7 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     } else if (centre == null) {
       body = _Message(text: s.teachNoBatches);
     } else {
-      if (active != centre.orgId) _activate(centre.orgId);
+      if (active != centre.orgId && !_switchFailed) _activate(centre.orgId);
       body = RefreshIndicator(
         onRefresh: () => _refresh(centre.orgId),
         child: ListView(
@@ -104,15 +115,22 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
                       key: Key('teach-org-chip-${c.orgId}'),
                       label: Text(c.orgName),
                       selected: c.orgId == centre.orgId,
-                      onSelected: (_) =>
-                          ref.read(selectedTeachOrgProvider.notifier).state =
-                              c.orgId,
+                      onSelected: (_) {
+                        setState(() => _switchFailed = false);
+                        ref.read(selectedTeachOrgProvider.notifier).state =
+                            c.orgId;
+                      },
                     ),
                 ],
               ),
               const SizedBox(height: 12),
             ],
-            if (active != centre.orgId)
+            if (active != centre.orgId && _switchFailed)
+              _ErrorRow(
+                message: s.teachLoadError,
+                onRetry: () => setState(() => _switchFailed = false),
+              )
+            else if (active != centre.orgId)
               const Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),

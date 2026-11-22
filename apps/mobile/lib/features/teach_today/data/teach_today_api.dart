@@ -213,7 +213,14 @@ class QuickQuizResult {
 }
 
 /// Why a teacher call failed, in terms the screen can explain.
-enum TeachFailure { quietHours, notEnoughQuestions, badDueTime, noAccess, other }
+enum TeachFailure {
+  quietHours,
+  notEnoughQuestions,
+  badDueTime,
+  chapterNotFound,
+  noAccess,
+  other,
+}
 
 TeachFailure teachFailureFrom(Object error) {
   if (error is! DioException) return TeachFailure.other;
@@ -228,6 +235,7 @@ TeachFailure teachFailureFrom(Object error) {
     422 when message == kNotEnoughQuestionsMessage =>
       TeachFailure.notEnoughQuestions,
     400 => TeachFailure.badDueTime,
+    404 when message == 'Chapter not found' => TeachFailure.chapterNotFound,
     403 || 404 => TeachFailure.noAccess,
     _ => TeachFailure.other,
   };

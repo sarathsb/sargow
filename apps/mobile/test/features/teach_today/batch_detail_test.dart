@@ -115,14 +115,56 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(api.nudges, [(orgA, taskT1, null)]);
-    expect(find.text('Sent 2, skipped 1'), findsOneWidget);
-    // Usable again afterwards.
+    expect(find.text('Sent 2, skipped 1'), findsWidgets);
+    // Off for this task after a successful nudge.
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('nudge-button')))
           .onPressed,
-      isNotNull,
+      isNull,
     );
+  });
+
+  testWidgets('nudge is back on after switching task or refreshing', (
+    tester,
+  ) async {
+    final api = apiWithOneTask()
+      ..today[orgA] = TeacherToday(
+        batches: [
+          TeacherBatchToday(
+            id: batchA1,
+            name: 'Class 8 A',
+            tasks: [task(taskT1, 'Fractions quiz'), task(taskT2, 'Homework')],
+          ),
+        ],
+      )
+      ..rosters[batchA1] = BatchRoster(
+        students: [
+          student('p1', 'Dina', {taskT1: 'STUCK', taskT2: 'STUCK'}),
+        ],
+      );
+    await show(tester, api);
+    bool enabled() =>
+        tester
+            .widget<FilledButton>(find.byKey(const Key('nudge-button')))
+            .onPressed !=
+        null;
+    await tester.tap(find.byKey(const Key('nudge-button')));
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    await tester.tap(find.byKey(Key('task-chip-$taskT2')));
+    await tester.pump(const Duration(seconds: 6)); // snackbar times out
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
+    await tester.tap(find.byKey(const Key('nudge-button')));
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    // Pull to refresh reloads the roster and re-enables it.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
   });
 
   testWidgets('nudge goes only to the ticked students', (tester) async {

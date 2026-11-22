@@ -50,6 +50,7 @@ Future<void> show(
 }
 
 void main() {
+  failedSwitchTest();
   testWidgets('lists every batch, with counts, even ones with no tasks', (
     tester,
   ) async {
@@ -144,4 +145,38 @@ void main() {
 class _FailingApi extends FakeTeachApi {
   @override
   Future<TeacherToday> fetchToday(String orgId) => Future.error(apiError(500));
+}
+
+class _ThrowingOrg extends ActiveOrganizationNotifier {
+  _ThrowingOrg() : super(const FlutterSecureStorage());
+  @override
+  Future<void> setOrganizationId(String? id) async =>
+      throw StateError('storage unavailable');
+}
+
+void failedSwitchTest() {
+  testWidgets('a failed org switch shows an error with retry, no spinner', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final api = twoCentres();
+    final c = ProviderContainer(
+      overrides: [
+        teachTodayApiProvider.overrideWithValue(api),
+        rolesProvider.overrideWith((ref) async => teacherRoles()),
+        activeOrganizationIdProvider.overrideWith((ref) => _ThrowingOrg()),
+      ],
+    );
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: const MaterialApp(home: TeachTodayScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('teach-retry')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(api.todayCalls, isEmpty);
+  });
 }

@@ -194,3 +194,9 @@ class FakeLearn extends LearnRepository {
   @override
   Future<List<Map<String, dynamic>>> competitiveExams() async => const [];
 }
+
+/// A content tree whose track has no subjects.
+class EmptyTrackLearn extends FakeLearn {
+  @override
+  Future<Map<String, dynamic>?> track(String slug) async => null;
+}

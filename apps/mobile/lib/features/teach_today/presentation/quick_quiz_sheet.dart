@@ -52,17 +52,24 @@ DueProblem? validateDue(DateTime due, DateTime now) {
   return null;
 }
 
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
-];
-
-String dueLabel(DateTime due) {
+/// "22 Nov, 9:00 PM IST" in English; Malayalam month and part of day.
+String dueLabel(DateTime due, AppStrings s) {
   final w = _istWall(due);
-  final hour12 = w.hour % 12 == 0 ? 12 : w.hour % 12;
   final minute = w.minute.toString().padLeft(2, '0');
-  final ampm = w.hour < 12 ? 'AM' : 'PM';
-  return '${w.day} ${_months[w.month - 1]}, $hour12:$minute $ampm IST';
+  if (!s.ml) {
+    final hour12 = w.hour % 12 == 0 ? 12 : w.hour % 12;
+    final ampm = w.hour < 12 ? 'AM' : 'PM';
+    return '${w.day} ${s.monthShort(w.month)}, $hour12:$minute $ampm IST';
+  }
+  final hour12 = w.hour % 12 == 0 ? 12 : w.hour % 12;
+  final period = w.hour < 12
+      ? 'രാവിലെ'
+      : w.hour < 16
+      ? 'ഉച്ചയ്ക്ക്'
+      : w.hour < 19
+      ? 'വൈകുന്നേരം'
+      : 'രാത്രി';
+  return '${w.day} ${s.monthShort(w.month)}, $period $hour12:$minute (IST)';
 }
 
 /// Opens the sheet; completes with true once the quiz was assigned.
@@ -149,7 +156,9 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
       initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
     );
     if (time == null || !mounted) return;
-    _setDue(_istInstant(date.year, date.month, date.day, time.hour, time.minute));
+    _setDue(
+      _istInstant(date.year, date.month, date.day, time.hour, time.minute),
+    );
   }
 
   Future<void> _assign() async {
@@ -183,7 +192,8 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
         _busy = false;
         _error = switch (teachFailureFrom(e)) {
           TeachFailure.notEnoughQuestions => s.quizNotEnough,
-          TeachFailure.badDueTime => s.quizDuePast,
+          TeachFailure.badDueTime => s.quizDueRange,
+          TeachFailure.chapterNotFound => s.quizChapterGone,
           TeachFailure.noAccess => s.quizNoAccess,
           _ => s.quizFailed,
         };
@@ -202,59 +212,66 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     final height = MediaQuery.sizeOf(context).height * 0.85;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SizedBox(
-        height: height,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${s.quizTitle} · ${widget.batchName}',
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: VmColors.navy,
+    return PopScope(
+      canPop: !_busy,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SizedBox(
+          height: height,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${s.quizTitle} · ${widget.batchName}',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: VmColors.navy,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _chapter == null
-                  ? _ChapterStep(
-                      orgId: widget.orgId,
-                      batchId: widget.batchId,
-                      onPick: (c) => setState(() => _chapter = c),
-                    )
-                  : _SettingsStep(
-                      chapter: _chapter!,
-                      count: _count,
-                      due: _due,
-                      now: widget.clock(),
-                      busy: _busy,
-                      error: _error,
-                      onChangeChapter: () => setState(() {
-                        _chapter = null;
-                        _error = null;
-                      }),
-                      onCount: (n) => setState(() => _count = n),
-                      onDue: _setDue,
-                      onCustom: _pickCustom,
-                      onAssign: _assign,
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
-            ),
-          ],
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _chapter == null
+                    ? _ChapterStep(
+                        orgId: widget.orgId,
+                        batchId: widget.batchId,
+                        onPick: (c) => setState(() => _chapter = c),
+                      )
+                    : _SettingsStep(
+                        chapter: _chapter!,
+                        count: _count,
+                        due: _due,
+                        now: widget.clock(),
+                        busy: _busy,
+                        error: _error,
+                        onChangeChapter: () => setState(() {
+                          _chapter = null;
+                          _error = null;
+                        }),
+                        onCount: (n) => setState(() => _count = n),
+                        onDue: _setDue,
+                        onCustom: _pickCustom,
+                        onAssign: _assign,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -389,7 +406,7 @@ class _SettingsStep extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          dueLabel(due),
+          dueLabel(due, s),
           key: const Key('qq-due-label'),
           style: const TextStyle(color: VmColors.muted, fontSize: 13),
         ),
@@ -454,7 +471,9 @@ class _ChapterStep extends ConsumerWidget {
               subjects: data.subjects,
               onPick: (id, name) => onPick(_Chapter(id, name)),
             )
-          : _ContentTreePicker(onPick: (id, name) => onPick(_Chapter(id, name))),
+          : _ContentTreePicker(
+              onPick: (id, name) => onPick(_Chapter(id, name)),
+            ),
     );
   }
 }
@@ -526,8 +545,7 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
               ListTile(
                 key: Key('topic-${t.id}'),
                 title: Text(vmLocalized(t.name, ml: s.ml)),
-                onTap: () =>
-                    widget.onPick(t.id, vmLocalized(t.name, ml: s.ml)),
+                onTap: () => widget.onPick(t.id, vmLocalized(t.name, ml: s.ml)),
               ),
           ],
         ),
@@ -548,7 +566,13 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
         ),
         Expanded(
           child: rows.isEmpty
-              ? Center(child: Text(s.quizNoMatches))
+              ? Center(
+                  child: Text(
+                    widget.subjects.any((x) => x.topics.isNotEmpty)
+                        ? s.quizNoMatches
+                        : s.quizTrackEmpty,
+                  ),
+                )
               : ListView(children: rows),
         ),
       ],
@@ -591,7 +615,8 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
     });
     if (!level.dynamicExams) {
       setState(
-        () => _tracks = [for (final t in level.tracks) (t.slug, s.t(t.en, t.ml))],
+        () =>
+            _tracks = [for (final t in level.tracks) (t.slug, s.t(t.en, t.ml))],
       );
       return;
     }

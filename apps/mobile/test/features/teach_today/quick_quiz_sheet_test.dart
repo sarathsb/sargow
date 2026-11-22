@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/i18n/app_strings.dart';
 import 'package:sargow/features/learn/data/learn_repository.dart';
 import 'package:sargow/features/teach_today/data/teach_today_api.dart';
 import 'package:sargow/features/teach_today/presentation/quick_quiz_sheet.dart';
@@ -272,6 +273,99 @@ void main() {
       await tester.tap(find.byKey(const Key('qq-assign')), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(api.assigns, hasLength(1));
+    });
+  });
+
+  group('error and edge cases', () {
+    Future<void> pickFractions(WidgetTester tester) async {
+      await tester.tap(find.text('Maths'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fractions'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> assignWith(WidgetTester tester, Object error) async {
+      final api = FakeTeachApi()
+        ..syllabi[batchA1] = syllabusOf()
+        ..assignError = error;
+      await open(tester, api);
+      await pickFractions(tester);
+      await tester.tap(find.byKey(const Key('qq-assign')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('400 gives a neutral time-range message', (tester) async {
+      await assignWith(tester, apiError(400));
+      expect(
+        find.text('Pick a time between now and 14 days from now'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('has passed'), findsNothing);
+    });
+
+    testWidgets('404 for the chapter is not a batch access problem', (
+      tester,
+    ) async {
+      await assignWith(tester, apiError(404, message: 'Chapter not found'));
+      expect(
+        find.text("That chapter isn't available yet — pick another"),
+        findsOneWidget,
+      );
+      expect(find.textContaining("can't assign"), findsNothing);
+    });
+
+    testWidgets('404 for the batch keeps the batch message', (tester) async {
+      await assignWith(tester, apiError(404, message: 'Batch not found'));
+      expect(find.text("You can't assign to this batch."), findsOneWidget);
+    });
+
+    testWidgets('the sheet cannot be dismissed while a request is in flight', (
+      tester,
+    ) async {
+      final api = FakeTeachApi()
+        ..syllabi[batchA1] = syllabusOf()
+        ..delay = const Duration(milliseconds: 300);
+      await open(tester, api);
+      await pickFractions(tester);
+      await tester.tap(find.byKey(const Key('qq-assign')));
+      await tester.pump();
+      await tester.tapAt(const Offset(10, 10)); // the scrim
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(QuickQuizSheet), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(api.assigns, hasLength(1));
+      expect(find.byType(QuickQuizSheet), findsNothing);
+    });
+
+    testWidgets('an empty track says so, unlike an empty search', (
+      tester,
+    ) async {
+      await open(tester, FakeTeachApi(), learn: EmptyTrackLearn());
+      await tester.tap(find.text('Kindergarten'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('LKG').first);
+      await tester.pumpAndSettle();
+      expect(find.text('No chapters in this track yet'), findsOneWidget);
+      expect(find.text('No chapters match'), findsNothing);
+    });
+
+    testWidgets('a search with no hits says no chapters match', (tester) async {
+      final api = FakeTeachApi()..syllabi[batchA1] = syllabusOf();
+      await open(tester, api);
+      await tester.enterText(find.byKey(const Key('quiz-search')), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No chapters match'), findsOneWidget);
+      expect(find.text('No chapters in this track yet'), findsNothing);
+    });
+
+    test('due label is localised', () {
+      final due = DateTime.utc(2026, 11, 22, 15, 30);
+      expect(dueLabel(due, const AppStrings(ml: false)), '22 Nov, 9:00 PM IST');
+      final ml = dueLabel(due, const AppStrings(ml: true));
+      expect(ml, contains('നവം'));
+      expect(ml, contains('രാത്രി'));
+      expect(ml, isNot(contains('PM')));
+      expect(ml, isNot(contains('Nov')));
     });
   });
 }

@@ -147,6 +147,24 @@ class AppStrings {
         'Pick a time within the next 14 days.',
         'അടുത്ത 14 ദിവസത്തിനുള്ളിലെ സമയം തിരഞ്ഞെടുക്കുക.',
       );
+  String get quizDueRange => t(
+        'Pick a time between now and 14 days from now',
+        'ഇപ്പോൾ മുതൽ 14 ദിവസത്തിനുള്ളിലെ ഒരു സമയം തിരഞ്ഞെടുക്കുക',
+      );
+  String get quizChapterGone => t(
+        "That chapter isn't available yet — pick another",
+        'ആ അധ്യായം ഇതുവരെ ലഭ്യമല്ല — മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക',
+      );
+  String get quizTrackEmpty =>
+      t('No chapters in this track yet', 'ഈ ട്രാക്കിൽ ഇതുവരെ അധ്യായങ്ങളില്ല');
+  String monthShort(int month) {
+    const en = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const mlNames = [
+      'ജനു', 'ഫെബ്രു', 'മാർ', 'ഏപ്രി', 'മേയ്', 'ജൂൺ',
+      'ജൂലൈ', 'ഓഗ', 'സെപ്റ്റം', 'ഒക്ടോ', 'നവം', 'ഡിസം', //
+    ];
+    return (ml ? mlNames : en)[month - 1];
+  }
   String get quizNoAccess => t(
         "You can't assign to this batch.",
         'ഈ ബാച്ചിന് ക്വിസ് നൽകാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.',

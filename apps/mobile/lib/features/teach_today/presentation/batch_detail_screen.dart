@@ -94,10 +94,18 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
   bool _busy = false;
   bool _quiet = false;
 
+  /// Task already nudged (with the result text) until the selection changes
+  /// or the roster is reloaded.
+  String? _nudgedTask;
+  String? _nudgeResult;
+
   (String, String) get _key => (widget.orgId, widget.batch.id);
 
   Future<void> _refresh() async {
-    setState(() => _quiet = false);
+    setState(() {
+      _quiet = false;
+      _nudgedTask = null;
+    });
     ref.invalidate(teacherTodayProvider(widget.orgId));
     ref.invalidate(batchRosterProvider(_key));
     await Future.wait([
@@ -121,8 +129,16 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
             taskId,
             studentProfileIds: targets.isEmpty ? null : targets,
           );
+      if (mounted) {
+        setState(() {
+          _nudgedTask = taskId;
+          _nudgeResult = s.teachNudgeResult(result.sent, result.skipped);
+        });
+      }
       messenger.showSnackBar(
-        SnackBar(content: Text(s.teachNudgeResult(result.sent, result.skipped))),
+        SnackBar(
+          content: Text(s.teachNudgeResult(result.sent, result.skipped)),
+        ),
       );
     } catch (e) {
       if (teachFailureFrom(e) == TeachFailure.quietHours) {
@@ -180,6 +196,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                       onSelected: (_) => setState(() {
                         _taskId = t.id;
                         _picked.clear();
+                        _nudgedTask = null;
                       }),
                     ),
                 ],
@@ -198,7 +215,10 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                 ),
               ),
             if (selected == null)
-              Text(s.teachNoTasks, style: const TextStyle(color: VmColors.muted))
+              Text(
+                s.teachNoTasks,
+                style: const TextStyle(color: VmColors.muted),
+              )
             else
               ..._students(s, rosterData, selected),
           ],
@@ -250,9 +270,15 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
   Widget _nudgeButton(AppStrings s, BatchRoster roster, String taskId) {
     final pending = _notDone(roster, taskId);
     final ids = {for (final st in pending) st.studentProfileId};
-    final targets = [for (final id in _picked) if (ids.contains(id)) id];
+    final targets = [
+      for (final id in _picked)
+        if (ids.contains(id)) id,
+    ];
+    final nudged = _nudgedTask == taskId;
     final label = _quiet
         ? s.teachQuietHours
+        : nudged
+        ? (_nudgeResult ?? s.teachNudge)
         : pending.isEmpty
         ? s.teachNoOneToNudge
         : targets.isEmpty
@@ -260,7 +286,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
         : s.teachNudgeCount(targets.length);
     return FilledButton(
       key: const Key('nudge-button'),
-      onPressed: _busy || _quiet || pending.isEmpty
+      onPressed: _busy || _quiet || nudged || pending.isEmpty
           ? null
           : () => _nudge(taskId, targets),
       child: Text(label),
@@ -269,7 +295,9 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
 
   List<Widget> _students(AppStrings s, BatchRoster roster, String taskId) {
     if (roster.students.isEmpty) {
-      return [Text(s.teachNoStudents, style: const TextStyle(color: VmColors.muted))];
+      return [
+        Text(s.teachNoStudents, style: const TextStyle(color: VmColors.muted)),
+      ];
     }
     final byGroup = {for (final g in _groupOrder) g: <RosterStudent>[]};
     for (final st in roster.students) {
