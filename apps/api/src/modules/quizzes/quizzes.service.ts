@@ -426,6 +426,7 @@ export class QuizzesService {
         userId,
         submittedAt,
         timeTakenSec,
+        scheduledAssessmentId: attempt.scheduledAssessmentId ?? undefined,
         answers: scored.rows.map((r) => ({
           topicId: topicByQuestion.get(r.questionId) ?? null,
           isCorrect: r.isCorrect,

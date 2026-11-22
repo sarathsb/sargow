@@ -131,6 +131,7 @@ describe('recordAttemptTracking', () => {
   function fakeTx() {
     return {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       userStreak: {
         findUnique: jest.fn().mockResolvedValue(null),
         upsert: jest.fn().mockResolvedValue({}),
@@ -161,6 +162,7 @@ describe('recordAttemptTracking', () => {
     });
     expect(tx.userStreak.upsert).not.toHaveBeenCalled();
     expect(tx.userTopicProgress.upsert).not.toHaveBeenCalled();
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('counts answered questions per topic and ignores skipped ones', async () => {

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { upsertDailyLog } from '../daily-loop/study-log';
 
 /** Study days roll over at midnight IST: every launch market is in India. */
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -90,6 +91,39 @@ export function attemptSeconds(attempt: {
     : Math.min(elapsed, attempt.durationSec);
 }
 
+/** The single streak writer: locks the row, then moves the streak for the IST day of `at`. */
+async function advanceStreak(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  at: Date,
+) {
+  await tx.$queryRaw`SELECT user_id FROM user_streaks WHERE user_id = ${userId}::uuid FOR UPDATE`;
+  const streak = await tx.userStreak.findUnique({ where: { userId } });
+  const next = nextStreak(streak, studyDay(at));
+  await tx.userStreak.upsert({
+    where: { userId },
+    create: { userId, ...next },
+    update: next,
+  });
+}
+
+/**
+ * Records a non-quiz study event (a submitted homework): advances the streak
+ * and adds a done task to the day's log. Call it inside the transaction that
+ * writes the event, and only on the first transition to submitted.
+ */
+export async function recordStudyEvent(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; submittedAt: Date; kind: 'HOMEWORK' },
+) {
+  await advanceStreak(tx, input.userId, input.submittedAt);
+  await upsertDailyLog(tx, {
+    userId: input.userId,
+    at: input.submittedAt,
+    tasksDone: 1,
+  });
+}
+
 /**
  * Updates streak and per-topic progress for a just-submitted attempt. Call it
  * inside the transaction that claims the attempt, so a retried submit can't
@@ -102,6 +136,8 @@ export async function recordAttemptTracking(
     submittedAt: Date;
     timeTakenSec: number;
     answers: TrackedAnswer[];
+    /** Set for a centre test: finishing it also completes that task for the day. */
+    scheduledAssessmentId?: string;
   },
 ) {
   const answered = input.answers.filter((a) => a.isCorrect !== null);
@@ -109,14 +145,7 @@ export async function recordAttemptTracking(
   if (answered.length === 0) return;
 
   const { userId } = input;
-  await tx.$queryRaw`SELECT user_id FROM user_streaks WHERE user_id = ${userId}::uuid FOR UPDATE`;
-  const streak = await tx.userStreak.findUnique({ where: { userId } });
-  const next = nextStreak(streak, studyDay(input.submittedAt));
-  await tx.userStreak.upsert({
-    where: { userId },
-    create: { userId, ...next },
-    update: next,
-  });
+  await advanceStreak(tx, userId, input.submittedAt);
 
   const byTopic = new Map<string, { correct: number; wrong: number }>();
   for (const answer of answered) {
@@ -126,6 +155,21 @@ export async function recordAttemptTracking(
     else entry.wrong += 1;
     byTopic.set(answer.topicId, entry);
   }
+
+  const weakTopicIds = [...byTopic.entries()]
+    .filter(([, { correct, wrong }]) => correct / (correct + wrong) < 0.5)
+    .map(([topicId]) => topicId);
+  await upsertDailyLog(tx, {
+    userId,
+    at: input.submittedAt,
+    activeSeconds: input.timeTakenSec,
+    quizzesDone: 1,
+    questionsAnswered: answered.length,
+    correctCount: answered.filter((a) => a.isCorrect).length,
+    tasksDone: input.scheduledAssessmentId ? 1 : 0,
+    topicIds: [...byTopic.keys()].sort(),
+    weakTopicIds: weakTopicIds.sort(),
+  });
 
   // Sorted so two concurrent submits lock rows in the same order.
   for (const topicId of [...byTopic.keys()].sort()) {
