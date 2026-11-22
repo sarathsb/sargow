@@ -20,6 +20,7 @@ import '../../features/institute/presentation/institute_hub_screen.dart';
 import '../../features/institute/presentation/institute_inbox_screen.dart';
 import '../../features/institute/presentation/institute_timetable_screen.dart';
 import '../../features/institute/presentation/parent_portal_screen.dart';
+import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
 import '../../features/learn/presentation/learn_screens.dart';
@@ -105,13 +106,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
       }
       if (loggingIn) return '/home';
-      if (loc == '/home') {
-        // A parent or teacher who is not also a student lands on their own home.
-        final role = ref.read(effectiveRoleProvider);
-        final roles = ref.read(rolesProvider).valueOrNull;
-        if (role != null && role != AppRole.student && roles != null) {
+      // Authenticated users wait on the splash until their roles are known, so
+      // a parent-only user never sees the student home flash by. A failed
+      // roles call counts as resolved and falls back to /home.
+      final rolesState = ref.read(rolesProvider);
+      final rolesPending =
+          status == AppSessionStatus.authenticated &&
+          rolesState.isLoading &&
+          !rolesState.hasValue &&
+          !rolesState.hasError;
+      if (loc == '/home' && rolesPending) return '/splash';
+      final onSplash = loc == '/splash' && joinCode == null;
+      if (onSplash && rolesPending) return null;
+      if (loc == '/home' || onSplash) {
+        // A parent or teacher who is not also a student lands on their own
+        // home; everyone else (and a failed roles call) gets /home. Derived
+        // from the roles payload itself: effectiveRoleProvider can still hold
+        // its pre-load value while a roles listener fires.
+        final roles = rolesState.valueOrNull;
+        final role = roles == null
+            ? null
+            : resolveActiveRole(
+                ref.read(activeRoleProvider),
+                roles.availableRoles,
+              );
+        if (roles != null && role != null && role != AppRole.student) {
           return roles.homeRouteFor(role);
         }
+        if (onSplash) return '/home';
       }
       return null;
     },
@@ -135,12 +157,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             JoinFamilyScreen(code: state.pathParameters['code']!),
       ),
-      // TEMPORARY placeholders; Tasks 13 and 14 replace these two routes.
       GoRoute(
         path: '/parent',
-        builder: (context, state) =>
-            RoleHomePlaceholder(title: ref.read(appStringsProvider).roleParent),
+        builder: (context, state) => const ParentHomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'child/:id',
+            builder: (context, state) =>
+                ParentHomeScreen(initialChildId: state.pathParameters['id']),
+          ),
+        ],
       ),
+      // TEMPORARY placeholder; Task 14 replaces this route.
       GoRoute(
         path: '/teach-today',
         builder: (context, state) => RoleHomePlaceholder(
@@ -388,6 +416,9 @@ class _SessionListenable extends ChangeNotifier {
     });
     // Re-run the redirect once roles load or the chosen role changes.
     ref.listen<AppRole?>(effectiveRoleProvider, (_, next) {
+      notifyListeners();
+    });
+    ref.listen(rolesProvider, (_, next) {
       notifyListeners();
     });
   }

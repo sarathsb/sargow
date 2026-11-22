@@ -261,7 +261,7 @@ class _TaskRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            _StatusChip(status: task.status, s: s),
+            TaskStatusChip(status: task.status, s: s),
           ],
         ),
       ),
@@ -269,8 +269,8 @@ class _TaskRow extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status, required this.s});
+class TaskStatusChip extends StatelessWidget {
+  const TaskStatusChip({super.key, required this.status, required this.s});
   final String status;
   final AppStrings s;
 

@@ -72,6 +72,53 @@ class AppStrings {
   String suggestedQuestions(String topic) =>
       t('10 questions: $topic', '$topic — 10 ചോദ്യങ്ങൾ');
 
+  // Parent home
+  String get parentNoStudy => t('No study today', 'ഇന്ന് പഠനമില്ല');
+  String parentMinutesToday(int n) => t('$n min today', 'ഇന്ന് $n മിനിറ്റ്');
+  String parentTasksFraction(int done, int due) =>
+      t('$done/$due tasks', '$done/$due ജോലികൾ');
+  String get parentTasksTitle => t("Today's tasks", 'ഇന്നത്തെ ജോലികൾ');
+  String get parentPendingHomework =>
+      t('Pending homework', 'ബാക്കിയുള്ള ഹോംവർക്ക്');
+  String get parentNeedsPractice =>
+      t('Needs practice', 'കൂടുതൽ പരിശീലനം വേണം');
+  String get parentWeekTitle => t('This week', 'ഈ ആഴ്ച');
+  String get dueToday => t('due today', 'ഇന്ന് സമർപ്പിക്കണം');
+  String get dueTomorrow => t('due tomorrow', 'നാളെ സമർപ്പിക്കണം');
+  String dueInDays(int n) =>
+      t('due in $n days', '$n ദിവസത്തിനുള്ളിൽ സമർപ്പിക്കണം');
+  String overdueDays(int n) => n == 1
+      ? t('overdue 1 day', '1 ദിവസം വൈകി')
+      : t('overdue $n days', '$n ദിവസം വൈകി');
+  String weekCellLabel(String day, int minutes) =>
+      t('$day: $minutes min', '$day: $minutes മിനിറ്റ്');
+
+  /// Weekday initial for DateTime.weekday (1 = Monday ... 7 = Sunday).
+  String weekdayInitial(int weekday) {
+    const enInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const mlInitials = ['തി', 'ചൊ', 'ബു', 'വ്യാ', 'വെ', 'ശ', 'ഞാ'];
+    return (ml ? mlInitials : enInitials)[weekday - 1];
+  }
+
+  String get parentEmptyTitle =>
+      t('No child linked yet', 'ഇതുവരെ കുട്ടിയെ ലിങ്ക് ചെയ്തിട്ടില്ല');
+  String get parentEmptyBody => t(
+        "Enter the code from your child's Sargow app to see how they are doing.",
+        'കുട്ടിയുടെ പഠന പുരോഗതി കാണാൻ അവരുടെ സർഗോ ആപ്പിലെ കോഡ് നൽകുക.',
+      );
+  String get parentEnterCode => t('Enter a code', 'കോഡ് നൽകുക');
+  String get parentLinkRemoved =>
+      t('This link was removed', 'ഈ ലിങ്ക് നീക്കം ചെയ്തു');
+  String get parentLinkRemovedBody => t(
+        'You can no longer see this child. Refresh to update your list.',
+        'ഈ കുട്ടിയെ ഇനി കാണാനാകില്ല. പട്ടിക പുതുക്കാൻ റിഫ്രഷ് ചെയ്യുക.',
+      );
+  String get parentRefresh => t('Refresh', 'റിഫ്രഷ് ചെയ്യുക');
+  String get parentLoadError => t(
+        "Couldn't load your child's day.",
+        'കുട്ടിയുടെ ഇന്നത്തെ വിവരം ലോഡ് ചെയ്യാനായില്ല.',
+      );
+
   // Roles, onboarding and the role switcher
   String get roleStudent => t('Student', 'വിദ്യാർത്ഥി');
   String get roleParent => t('Parent', 'രക്ഷിതാവ്');
