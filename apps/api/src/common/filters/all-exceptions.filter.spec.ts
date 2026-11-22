@@ -1,4 +1,8 @@
-import { HttpStatus, type ArgumentsHost } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpStatus,
+  type ArgumentsHost,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
@@ -39,5 +43,22 @@ describe('AllExceptionsFilter', () => {
     );
     expect(code).toBe(HttpStatus.INTERNAL_SERVER_ERROR);
     expect(JSON.stringify(body)).not.toContain('secret detail');
+  });
+});
+
+describe('AllExceptionsFilter custom codes', () => {
+  it('keeps a code thrown on a 403 instead of the generic FORBIDDEN', () => {
+    const { code, body } = run(
+      new ForbiddenException({
+        code: 'PARENTAL_CONSENT_REQUIRED',
+        message: 'x',
+      }),
+    );
+    expect(code).toBe(403);
+    expect(body.error.code).toBe('PARENTAL_CONSENT_REQUIRED');
+  });
+
+  it('still reports plain 403s as FORBIDDEN', () => {
+    expect(run(new ForbiddenException('no')).body.error.code).toBe('FORBIDDEN');
   });
 });

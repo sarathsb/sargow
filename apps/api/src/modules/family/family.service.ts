@@ -75,12 +75,20 @@ export class FamilyService {
     if (!invite) throw new NotFoundException('Invite not found');
     this.assertInviteUsable(invite);
 
+    const { displayName, className } = await this.describeStudent(
+      invite.studentUserId,
+    );
+    return { childDisplayName: displayName, className };
+  }
+
+  /** Display name and class (first preferred exam's English name) shown to a parent. */
+  async describeStudent(studentUserId: string) {
     const student = await this.prisma.user.findUnique({
-      where: { id: invite.studentUserId },
+      where: { id: studentUserId },
       select: { displayName: true },
     });
     const prefs = await this.prisma.userPreference.findUnique({
-      where: { userId: invite.studentUserId },
+      where: { userId: studentUserId },
       select: { preferredExamIds: true },
     });
     const examId = prefs?.preferredExamIds?.[0];
@@ -92,7 +100,7 @@ export class FamilyService {
       : null;
     const name = exam?.name as Localized | undefined;
     return {
-      childDisplayName: student?.displayName ?? null,
+      displayName: student?.displayName ?? null,
       className: name?.en ?? null,
     };
   }
