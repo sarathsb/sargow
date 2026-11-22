@@ -57,3 +57,21 @@ export async function upsertDailyLog(
         EXCLUDED.last_activity_at)
   `;
 }
+
+/**
+ * Sets (not adds) the day's `tasksDue`, creating the row if needed. Idempotent,
+ * so every Today load can call it with the freshly computed count.
+ */
+export async function setTasksDue(
+  tx: Pick<Prisma.TransactionClient, '$executeRaw'>,
+  userId: string,
+  at: Date,
+  tasksDue: number,
+): Promise<void> {
+  const day = studyDay(at).toISOString().slice(0, 10);
+  await tx.$executeRaw`
+    INSERT INTO daily_study_logs (id, user_id, date, tasks_due)
+    VALUES (gen_random_uuid(), ${userId}::uuid, ${day}::date, ${tasksDue}::int)
+    ON CONFLICT (user_id, date) DO UPDATE SET tasks_due = EXCLUDED.tasks_due
+  `;
+}
