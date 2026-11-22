@@ -337,6 +337,29 @@ void main() {
       expect(find.byType(QuickQuizSheet), findsNothing);
     });
 
+    testWidgets('dragging the sheet down mid-request does not close it', (
+      tester,
+    ) async {
+      final api = FakeTeachApi()
+        ..syllabi[batchA1] = syllabusOf()
+        ..delay = const Duration(milliseconds: 500);
+      await open(tester, api);
+      await pickFractions(tester);
+      await tester.tap(find.byKey(const Key('qq-assign')));
+      await tester.pump();
+      await tester.fling(
+        find.textContaining('Assign a quick quiz'),
+        const Offset(0, 500),
+        2000,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(QuickQuizSheet), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(api.assigns, hasLength(1));
+      expect(find.byType(QuickQuizSheet), findsNothing);
+      expect(find.text('Quiz assigned to Class 8 A'), findsOneWidget);
+    });
+
     testWidgets('an empty track says so, unlike an empty search', (
       tester,
     ) async {

@@ -167,6 +167,41 @@ void main() {
     expect(enabled(), isTrue);
   });
 
+  testWidgets('re-tapping the selected task keeps Nudge off', (tester) async {
+    final api = apiWithOneTask()
+      ..today[orgA] = TeacherToday(
+        batches: [
+          TeacherBatchToday(
+            id: batchA1,
+            name: 'Class 8 A',
+            tasks: [task(taskT1, 'Fractions quiz'), task(taskT2, 'Homework')],
+          ),
+        ],
+      )
+      ..rosters[batchA1] = BatchRoster(
+        students: [
+          student('p1', 'Dina', {taskT1: 'STUCK', taskT2: 'STUCK'}),
+        ],
+      );
+    await show(tester, api);
+    bool enabled() =>
+        tester
+            .widget<FilledButton>(find.byKey(const Key('nudge-button')))
+            .onPressed !=
+        null;
+    await tester.tap(find.byKey(const Key('nudge-button')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    await tester.tap(find.byKey(Key('task-chip-$taskT1')));
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    await tester.tap(find.byKey(Key('task-chip-$taskT2')));
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
+  });
+
   testWidgets('nudge goes only to the ticked students', (tester) async {
     final api = apiWithOneTask();
     await show(tester, api);

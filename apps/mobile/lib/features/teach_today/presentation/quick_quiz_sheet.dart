@@ -83,6 +83,7 @@ Future<bool?> showQuickQuizSheet(
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    enableDrag: false,
     useSafeArea: true,
     builder: (_) => QuickQuizSheet(
       orgId: orgId,

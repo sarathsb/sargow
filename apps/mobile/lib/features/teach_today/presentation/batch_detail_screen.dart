@@ -193,11 +193,14 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                       key: Key('task-chip-${t.id}'),
                       label: Text(t.title),
                       selected: t.id == selected,
-                      onSelected: (_) => setState(() {
-                        _taskId = t.id;
-                        _picked.clear();
-                        _nudgedTask = null;
-                      }),
+                      onSelected: (_) {
+                        if (t.id == selected) return;
+                        setState(() {
+                          _taskId = t.id;
+                          _picked.clear();
+                          _nudgedTask = null;
+                        });
+                      },
                     ),
                 ],
               ),
