@@ -11,9 +11,9 @@
 export type Lang = 'en' | 'ml';
 
 const en = {
-  'meta.title': 'Sargow: SSLC & Kerala PSC preparation app in Malayalam and English · Launching 1 January 2027',
+  'meta.title': "Sargow: Kerala's learning app for SSLC, Kerala PSC and every class · Launching 1 January 2027",
   'meta.description':
-    "Sargow is Kerala's learning network, starting with SSLC and Kerala PSC: notes, previous-year questions, mock tests and daily quizzes in Malayalam and English, with your tuition teacher and parents in the loop. Launching on Android on 1 January 2027.",
+    "Sargow is Kerala's learning network for students, parents, tuition teachers and centres, from KG to PG, with SSLC and Kerala PSC first. Notes, previous-year questions, mock tests and daily quizzes in Malayalam and English. Launching on Android on 1 January 2027.",
   'meta.ogTitle': 'Sargow: your teacher, your parents and you, on the same page',
   'meta.ogDescription':
     "Kerala's learning network for students, parents, tuition teachers and centres, in English and Malayalam. Launching 1 January 2027. Join the early-access list.",
@@ -24,7 +24,8 @@ const en = {
   'lang.switch': 'മലയാളം',
   'lang.switchLabel': 'Read this page in Malayalam',
 
-  'hero.kicker': 'Starting with SSLC and Kerala PSC',
+  'hero.kicker': "Kerala's learning network",
+  'hero.first': 'First up',
   'hero.badge': 'Launching 1 January 2027 · Android',
   'hero.title': 'Your teacher, your parents and you. On the same page.',
   'hero.lead':
@@ -259,13 +260,13 @@ const en = {
   "nav.psc": "Kerala PSC",
   "focus.eyebrow": "Where we start",
   "focus.title": "First, SSLC and Kerala PSC",
-  "focus.note": "Two exams that shape careers in Kerala. Other classes and exams follow.",
+  "focus.note": "Sargow is for every class and exam. These two come first.",
   "focus.sslcTitle": "SSLC · Class 10",
   "focus.sslcText": "Chapter notes that follow the SCERT textbooks, previous-year questions, quizzes and timed mock tests.",
   "focus.pscTitle": "Kerala PSC",
   "focus.pscText": "Daily quizzes, mock tests, previous-year questions and current affairs, in Malayalam and English.",
   "focus.more": "See what you get",
-  "journey.note": "We start with SSLC and Kerala PSC; the other stages follow.",
+  "journey.note": "Every stage is on its way. SSLC and Kerala PSC come first.",
   "first": "First",
   "faq.q0": "Which exams does Sargow start with?",
   "faq.a0": "SSLC (Class 10, Kerala board) and Kerala PSC. Other classes and exams follow.",
@@ -344,9 +345,9 @@ const en = {
 export type MessageKey = keyof typeof en;
 
 const ml: Record<MessageKey, string> = {
-  'meta.title': 'Sargow: SSLC, കേരള PSC പഠന ആപ്പ്, മലയാളത്തിലും ഇംഗ്ലീഷിലും · 2027 ജനുവരി 1-ന്',
+  'meta.title': 'Sargow: SSLC, കേരള PSC, എല്ലാ ക്ലാസുകൾക്കുമുള്ള കേരളത്തിന്റെ പഠന ആപ്പ് · 2027 ജനുവരി 1-ന്',
   'meta.description':
-    'Sargow കേരളത്തിന്റെ പഠന നെറ്റ്‌വർക്ക്, SSLC-യും കേരള PSC-യും ആദ്യം: നോട്ടുകൾ, മുൻവർഷ ചോദ്യങ്ങൾ, മോക്ക് ടെസ്റ്റുകൾ, ദിവസ ക്വിസുകൾ — മലയാളത്തിലും ഇംഗ്ലീഷിലും, ട്യൂഷൻ ടീച്ചറും മാതാപിതാക്കളും കൂടെ. 2027 ജനുവരി 1-ന് Android-ൽ.',
+    'വിദ്യാർത്ഥികൾക്കും മാതാപിതാക്കൾക്കും ട്യൂഷൻ ടീച്ചർമാർക്കും സെന്ററുകൾക്കുമായി KG മുതൽ PG വരെ കേരളത്തിന്റെ പഠന നെറ്റ്‌വർക്ക്, SSLC-യും കേരള PSC-യും ആദ്യം. നോട്ടുകൾ, മുൻവർഷ ചോദ്യങ്ങൾ, മോക്ക് ടെസ്റ്റുകൾ, ദിവസ ക്വിസുകൾ — മലയാളത്തിലും ഇംഗ്ലീഷിലും. 2027 ജനുവരി 1-ന് Android-ൽ.',
   'meta.ogTitle': 'Sargow: നിങ്ങളുടെ ടീച്ചറും മാതാപിതാക്കളും നിങ്ങളും ഒരേ പേജിൽ',
   'meta.ogDescription':
     'വിദ്യാർത്ഥികൾക്കും മാതാപിതാക്കൾക്കും ട്യൂഷൻ ടീച്ചർമാർക്കും സെന്ററുകൾക്കുമായി കേരളത്തിന്റെ പഠന നെറ്റ്‌വർക്ക്. 2027 ജനുവരി 1-ന്. നേരത്തേ ചേരൂ.',
@@ -357,7 +358,8 @@ const ml: Record<MessageKey, string> = {
   'lang.switch': 'English',
   'lang.switchLabel': 'ഈ പേജ് ഇംഗ്ലീഷിൽ വായിക്കാം',
 
-  'hero.kicker': 'SSLC-യും കേരള PSC-യും ആദ്യം',
+  'hero.kicker': 'കേരളത്തിന്റെ പഠന നെറ്റ്‌വർക്ക്',
+  'hero.first': 'ആദ്യം',
   'hero.badge': '2027 ജനുവരി 1-ന് · Android-ൽ',
   'hero.title': 'നിങ്ങളുടെ ടീച്ചറും മാതാപിതാക്കളും നിങ്ങളും. ഒരേ പേജിൽ.',
   'hero.lead':
@@ -591,13 +593,13 @@ const ml: Record<MessageKey, string> = {
   "nav.psc": "കേരള PSC",
   "focus.eyebrow": "ഞങ്ങൾ തുടങ്ങുന്നത്",
   "focus.title": "ആദ്യം SSLC-യും കേരള PSC-യും",
-  "focus.note": "കേരളത്തിലെ ഭാവി രൂപപ്പെടുത്തുന്ന രണ്ട് പരീക്ഷകൾ. മറ്റ് ക്ലാസുകളും പരീക്ഷകളും പിന്നാലെ.",
+  "focus.note": "Sargow എല്ലാ ക്ലാസുകൾക്കും പരീക്ഷകൾക്കുമുള്ളതാണ്. ഇവ രണ്ടും ആദ്യം.",
   "focus.sslcTitle": "SSLC · പത്താം ക്ലാസ്",
   "focus.sslcText": "SCERT പാഠപുസ്തകങ്ങളെ പിന്തുടരുന്ന അധ്യായ നോട്ടുകൾ, മുൻവർഷ ചോദ്യങ്ങൾ, ക്വിസുകൾ, സമയബന്ധിത മോക്ക് ടെസ്റ്റുകൾ.",
   "focus.pscTitle": "കേരള PSC",
   "focus.pscText": "ദിവസ ക്വിസുകൾ, മോക്ക് ടെസ്റ്റുകൾ, മുൻവർഷ ചോദ്യങ്ങൾ, ആനുകാലികം — മലയാളത്തിലും ഇംഗ്ലീഷിലും.",
   "focus.more": "എന്തൊക്കെ ലഭിക്കും എന്ന് കാണൂ",
-  "journey.note": "ഞങ്ങൾ SSLC-യും കേരള PSC-യും കൊണ്ട് തുടങ്ങുന്നു; മറ്റ് ഘട്ടങ്ങൾ പിന്നാലെ.",
+  "journey.note": "എല്ലാ ഘട്ടങ്ങളും വരുന്നു. SSLC-യും കേരള PSC-യും ആദ്യം.",
   "first": "ആദ്യം",
   "faq.q0": "Sargow ഏതൊക്കെ പരീക്ഷകളിൽ തുടങ്ങുന്നു?",
   "faq.a0": "SSLC (പത്താം ക്ലാസ്, കേരള ബോർഡ്), കേരള PSC. മറ്റ് ക്ലാസുകളും പരീക്ഷകളും പിന്നാലെ.",
