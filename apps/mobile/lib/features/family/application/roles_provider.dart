@@ -15,7 +15,11 @@ const kActiveRoleKey = 'active_role';
 final rolesProvider = FutureProvider<MyRoles>((ref) async {
   final status = ref.watch(sessionProvider.select((s) => s.status));
   if (status != AppSessionStatus.authenticated) return const MyRoles();
-  return ref.watch(familyApiProvider).myRoles();
+  // Read, not watch: /me/roles is platform-level, so switching the active
+  // organisation (which rebuilds the API client) must not reload roles and
+  // push the router back onto the splash. Session changes and invalidate()
+  // still rebuild this provider with the current client.
+  return ref.read(familyApiProvider).myRoles();
 });
 
 final availableRolesProvider = Provider<List<AppRole>>((ref) {

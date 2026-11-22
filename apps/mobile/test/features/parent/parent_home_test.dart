@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sargow/core/config/app_router.dart';
 import 'package:sargow/core/i18n/app_strings.dart';
+import 'package:sargow/core/org/org_context.dart';
+import 'package:sargow/features/institute/presentation/institute_exams_screen.dart';
 import 'package:sargow/core/session/session_provider.dart';
 import 'package:sargow/features/family/application/roles_provider.dart';
 import 'package:sargow/features/family/data/family_api.dart';
@@ -22,7 +24,9 @@ import 'package:sargow/features/today/presentation/task_widgets.dart';
 import '../family/fakes.dart';
 
 const _en = AppStrings(ml: false);
-final _now = DateTime(2026, 11, 22, 21);
+// 21:00 IST on 22 Nov, as a UTC instant so the tests do not depend on the
+// device's time zone.
+final _now = DateTime.utc(2026, 11, 22, 15, 30);
 
 ChildToday childToday({
   String name = 'Anu',
@@ -234,11 +238,11 @@ void main() {
         childCard(
           childToday(
             homework: [
-              hw('Today hw', DateTime(2026, 11, 22, 23)),
-              hw('Tomorrow hw', DateTime(2026, 11, 23, 8)),
-              hw('Later hw', DateTime(2026, 11, 26, 8)),
-              hw('Late hw', DateTime(2026, 11, 20, 8)),
-              hw('Yesterday hw', DateTime(2026, 11, 21, 8)),
+              hw('Today hw', DateTime.utc(2026, 11, 22, 17, 30)),
+              hw('Tomorrow hw', DateTime.utc(2026, 11, 23, 2, 30)),
+              hw('Later hw', DateTime.utc(2026, 11, 26, 2, 30)),
+              hw('Late hw', DateTime.utc(2026, 11, 20, 2, 30)),
+              hw('Yesterday hw', DateTime.utc(2026, 11, 21, 2, 30)),
               hw('Open hw', null),
             ],
           ),
@@ -602,7 +606,12 @@ void main() {
       final parent = FakeParentApi()..today['s1'] = childToday(minutes: 7);
       final container = ProviderContainer(
         overrides: [
-          familyApiProvider.overrideWithValue(api),
+          // Like the real chain (familyApi -> apiClient -> dio), the client
+          // depends on the active organisation.
+          familyApiProvider.overrideWith((ref) {
+            ref.watch(activeOrganizationIdProvider);
+            return api;
+          }),
           parentApiProvider.overrideWithValue(parent),
         ],
       );
@@ -690,6 +699,37 @@ void main() {
       expect(path(c), '/home');
       expect(find.byType(HomeShell), findsOneWidget);
       expect(find.byType(ParentHomeScreen), findsNothing);
+    });
+
+    testWidgets('switching the organisation on /home does not show the splash', (
+      tester,
+    ) async {
+      final c = await boot(tester, GatedFamilyApi());
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+
+      await c.read(activeOrganizationIdProvider.notifier).setOrganizationId('o1');
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(path(c), '/home');
+      // Let the dashboard's real (failing) HTTP calls time out.
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets('set org then push /institute/exams ends on the institute route', (
+      tester,
+    ) async {
+      final c = await boot(tester, GatedFamilyApi());
+      await tester.pumpAndSettle();
+      await c.read(activeOrganizationIdProvider.notifier).setOrganizationId('o1');
+      c.read(routerProvider).push('/institute/exams');
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+      expect(find.byType(InstituteExamsScreen), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
     });
 
     testWidgets('a manual roles refresh on /home does not show the splash', (
