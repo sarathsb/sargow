@@ -1,30 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import {
-  AttemptStatus,
-  FamilyLinkStatus,
-  NotificationKind,
-  PlannerItemStatus,
-  SubmissionStatus,
-} from '@prisma/client';
+import { FamilyLinkStatus, NotificationKind } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import {
   type NotificationRows,
   NotificationsService,
 } from '../notifications/notifications.service';
-import { lastStudyDays, studyDay } from '../progress/learner-tracking';
+import { lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
 import { type ChildDay, type ParentCard, buildParentCard } from './parent-card';
 import { isQuietHour } from './quiet-hours';
 import { istDay } from './today-tasks';
 import { TodayService } from './today.service';
 
 const PAGE = 200;
-const DAY_MS = 86_400_000;
 const CARD_ENTITY = 'ParentCard';
 
 @Injectable()
 export class DailyLoopScheduler {
   private readonly logger = new Logger(DailyLoopScheduler.name);
+  /** Wall clock for the per-push quiet-hours check; tests replace it. */
+  clock: () => Date = () => new Date();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -66,8 +61,10 @@ export class DailyLoopScheduler {
       });
       if (page.length === 0) break;
       const parentIds = page.map((p) => p.parentUserId);
-      sent += await this.cardsForParents(parentIds, now);
+      const result = await this.cardsForParents(parentIds, now);
+      sent += result.sent;
       processed += parentIds.length;
+      if (result.stopped) break;
       after = parentIds[parentIds.length - 1];
       if (page.length < PAGE) break;
     }
@@ -75,7 +72,10 @@ export class DailyLoopScheduler {
     return { processed, sent };
   }
 
-  private async cardsForParents(parentIds: string[], now: Date) {
+  private async cardsForParents(
+    parentIds: string[],
+    now: Date,
+  ): Promise<{ sent: number; stopped: boolean }> {
     const links = await this.prisma.familyLink.findMany({
       where: {
         status: FamilyLinkStatus.ACTIVE,
@@ -101,10 +101,10 @@ export class DailyLoopScheduler {
       prefs.filter((p) => p.preferMalayalam).map((p) => p.userId),
     );
 
-    // Computed fresh: the stored tasksDue is only a copy from the child's last Today load.
-    const due = new Map<string, number>();
+    // One task list per child: due and done always come from the same source.
+    const counts = new Map<string, { due: number; done: number }>();
     for (const id of childIds) {
-      due.set(id, await this.today.dueCountFor(id, now));
+      counts.set(id, await this.today.taskCountsFor(id, now));
     }
 
     const childDay = (id: string, name: string): ChildDay | null => {
@@ -117,13 +117,13 @@ export class DailyLoopScheduler {
           l.questionsAnswered > 0 ||
           l.tasksDone > 0,
       );
-      const tasksDue = due.get(id) ?? 0;
-      if (tasksDue === 0 && !recentlyActive) return null;
+      const { due, done } = counts.get(id) ?? { due: 0, done: 0 };
+      if (due === 0 && !recentlyActive) return null;
       return {
         name,
         activeMinutes: Math.floor((row?.activeSeconds ?? 0) / 60),
-        tasksDone: row?.tasksDone ?? 0,
-        tasksDue,
+        tasksDone: done,
+        tasksDue: due,
       };
     };
 
@@ -134,6 +134,10 @@ export class DailyLoopScheduler {
         .map((l) => childDay(l.studentUserId, l.studentUser?.displayName ?? ''))
         .filter((c): c is ChildDay => c !== null);
       if (children.length === 0) continue;
+      if (isQuietHour(this.clock())) {
+        this.logger.log('Parent cards stopped: quiet hours began');
+        return { sent, stopped: true };
+      }
       const card = buildParentCard(
         children,
         malayalam.has(parentId) ? 'ml' : 'en',
@@ -149,7 +153,7 @@ export class DailyLoopScheduler {
         );
       }
     }
-    return sent;
+    return { sent, stopped: false };
   }
 
   /**
@@ -186,100 +190,43 @@ export class DailyLoopScheduler {
     });
   }
 
-  /** Finalises yesterday's logs: fresh tasksDue/tasksDone, then closedAt. Nothing else is touched. */
+  /**
+   * Finalises yesterday's logs, and any older ones a missed run left open: fresh
+   * tasksDue/tasksDone for each row's own IST day, then closedAt. Nothing else is touched.
+   */
   async closeYesterday(now: Date = new Date()) {
-    const yesterday = new Date(studyDay(now).getTime() - DAY_MS);
-    const { date, start, end } = istDay(
-      new Date(yesterday.getTime() + 12 * 3_600_000),
-    );
-    const at = new Date(start.getTime() + 12 * 3_600_000);
+    const yesterday = lastStudyDays(2, now)[0];
     let processed = 0;
     let after: string | undefined;
     for (;;) {
       const rows = await this.prisma.dailyStudyLog.findMany({
         where: {
-          date: yesterday,
+          date: { lte: yesterday },
           closedAt: null,
           ...(after ? { id: { gt: after } } : {}),
         },
         orderBy: { id: 'asc' },
         take: PAGE,
-        select: { id: true, userId: true },
+        select: { id: true, userId: true, date: true },
       });
       if (rows.length === 0) break;
-      const done = await this.tasksDoneBetween(
-        rows.map((r) => r.userId),
-        start,
-        end,
-      );
       for (const row of rows) {
-        const tasksDue = await this.today.dueCountFor(row.userId, at);
+        const { due, done } = await this.today.taskCountsFor(
+          row.userId,
+          studyDayBounds(row.date).start,
+        );
         await this.prisma.dailyStudyLog.update({
           where: { id: row.id },
-          data: {
-            tasksDue,
-            tasksDone: done.get(row.userId) ?? 0,
-            closedAt: now,
-          },
+          data: { tasksDue: due, tasksDone: done, closedAt: now },
         });
         processed += 1;
       }
       after = rows[rows.length - 1].id;
       if (rows.length < PAGE) break;
     }
-    this.logger.log(`Closed ${processed} study logs for ${date}`);
+    this.logger.log(
+      `Closed ${processed} study logs up to ${yesterday.toISOString().slice(0, 10)}`,
+    );
     return { processed };
-  }
-
-  /** Centre tests (one per assessment), submitted homework and done planner items of the window. */
-  private async tasksDoneBetween(userIds: string[], start: Date, end: Date) {
-    const [attempts, submissions, planner] = await Promise.all([
-      this.prisma.attempt.findMany({
-        where: {
-          userId: { in: userIds },
-          scheduledAssessmentId: { not: null },
-          status: {
-            in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
-          },
-          submittedAt: { gte: start, lt: end },
-        },
-        select: { userId: true, scheduledAssessmentId: true },
-      }),
-      this.prisma.assignmentSubmission.findMany({
-        where: {
-          studentProfile: { userId: { in: userIds } },
-          status: { not: SubmissionStatus.NOT_STARTED },
-          submittedAt: { gte: start, lt: end },
-        },
-        select: {
-          assignmentId: true,
-          studentProfile: { select: { userId: true } },
-        },
-      }),
-      this.prisma.plannerItem.findMany({
-        where: {
-          userId: { in: userIds },
-          status: PlannerItemStatus.DONE,
-          scheduledAt: { gte: start, lt: end },
-        },
-        select: { userId: true },
-      }),
-    ]);
-    const seen = new Set<string>();
-    const counts = new Map<string, number>();
-    const add = (userId: string, key: string) => {
-      if (seen.has(key)) return;
-      seen.add(key);
-      counts.set(userId, (counts.get(userId) ?? 0) + 1);
-    };
-    for (const a of attempts) {
-      add(a.userId, `T:${a.userId}:${a.scheduledAssessmentId}`);
-    }
-    for (const s of submissions) {
-      const userId = s.studentProfile.userId;
-      add(userId, `H:${userId}:${s.assignmentId}`);
-    }
-    planner.forEach((p, i) => add(p.userId, `P:${p.userId}:${i}`));
-    return counts;
   }
 }

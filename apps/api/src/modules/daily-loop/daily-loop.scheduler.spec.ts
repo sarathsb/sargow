@@ -30,6 +30,7 @@ function build(opts: {
   links: Link[];
   logs?: Log[];
   due?: Record<string, number>;
+  done?: Record<string, number>;
   ml?: string[];
 }) {
   const stored: any[] = [];
@@ -130,8 +131,11 @@ function build(opts: {
     pushForRows: jest.fn().mockResolvedValue({}),
   };
   const today: any = {
-    dueCountFor: jest.fn((userId: string) =>
-      Promise.resolve(opts.due?.[userId] ?? 0),
+    taskCountsFor: jest.fn((userId: string) =>
+      Promise.resolve({
+        due: opts.due?.[userId] ?? 0,
+        done: opts.done?.[userId] ?? 0,
+      }),
     ),
   };
   return {
@@ -139,7 +143,10 @@ function build(opts: {
     notifications,
     today,
     logs,
-    scheduler: new DailyLoopScheduler(prisma, notifications, today),
+    scheduler: Object.assign(
+      new DailyLoopScheduler(prisma, notifications, today),
+      { clock: () => NOW },
+    ),
   };
 }
 
@@ -153,8 +160,9 @@ describe('DailyLoopScheduler.sendParentCards', () => {
   it('sends one card with the honest numbers of the day', async () => {
     const t = build({
       links: [active('p1', 's1', 'Sana')],
-      logs: [{ userId: 's1', date: TODAY, activeSeconds: 2519, tasksDone: 2 }],
+      logs: [{ userId: 's1', date: TODAY, activeSeconds: 2519, tasksDone: 9 }],
       due: { s1: 3 },
+      done: { s1: 2 }, // the card uses the one task list, not the live counter
     });
     expect(await t.scheduler.sendParentCards(NOW)).toEqual({
       processed: 1,
@@ -276,6 +284,20 @@ describe('DailyLoopScheduler.sendParentCards', () => {
     expect(args.body).toBe('Sana: 10 മിനിറ്റ്, 0/1 ടാസ്ക്');
   });
 
+  it('stops mid-run when the clock turns quiet', async () => {
+    const t = build({
+      links: [active('p1', 's1', 'Sana'), active('p2', 's2', 'Arun')],
+      due: { s1: 1, s2: 1 },
+    });
+    let calls = 0;
+    t.scheduler.clock = () => (calls++ === 0 ? NOW : QUIET);
+    expect(await t.scheduler.sendParentCards(NOW)).toEqual({
+      processed: 2,
+      sent: 1,
+    });
+    expect(t.notifications.pushForRows).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing in quiet hours', async () => {
     const t = build({
       links: [active('p1', 's1')],
@@ -325,15 +347,8 @@ describe('DailyLoopScheduler.closeYesterday', () => {
         { userId: 's3', date: TODAY },
       ],
       due: { s1: 4 },
+      done: { s1: 3 },
     });
-    t.prisma.attempt.findMany.mockResolvedValue([
-      { userId: 's1', scheduledAssessmentId: 'a1' },
-      { userId: 's1', scheduledAssessmentId: 'a1' },
-    ]);
-    t.prisma.assignmentSubmission.findMany.mockResolvedValue([
-      { studentProfile: { userId: 's1' }, assignmentId: 'h1' },
-    ]);
-    t.prisma.plannerItem.findMany.mockResolvedValue([{ userId: 's1' }]);
 
     expect(await t.scheduler.closeYesterday(nowAfterMidnight)).toEqual({
       processed: 1,
@@ -346,7 +361,12 @@ describe('DailyLoopScheduler.closeYesterday', () => {
       'tasksDue',
     ]);
     expect(call.data.tasksDue).toBe(4);
-    expect(call.data.tasksDone).toBe(3); // 1 distinct test + 1 homework + 1 planner
+    expect(call.data.tasksDone).toBe(3);
+    // counted for yesterday's IST day, from the one shared task list
+    expect(t.today.taskCountsFor).toHaveBeenCalledWith(
+      's1',
+      new Date('2026-11-20T18:30:00.000Z'),
+    );
     expect(call.data.closedAt).toEqual(nowAfterMidnight);
     const s1 = t.logs.find((l) => l.userId === 's1')!;
     expect(s1.activeSeconds).toBe(900);
@@ -368,5 +388,27 @@ describe('DailyLoopScheduler.closeYesterday', () => {
       (c: any) => c[0].take,
     );
     expect(takes).toEqual([200, 200, 200]);
+  });
+
+  it('also closes older open rows left by a missed run, each on its own day', async () => {
+    const t = build({
+      links: [],
+      logs: [
+        { userId: 's1', date: new Date('2026-11-19T00:00:00.000Z') },
+        { userId: 's2', date: YESTERDAY },
+        { userId: 's3', date: TODAY },
+      ],
+    });
+    expect(await t.scheduler.closeYesterday(nowAfterMidnight)).toEqual({
+      processed: 2,
+    });
+    const days = t.today.taskCountsFor.mock.calls.map((c: any) =>
+      c[1].toISOString(),
+    );
+    expect(days).toEqual([
+      '2026-11-18T18:30:00.000Z',
+      '2026-11-20T18:30:00.000Z',
+    ]);
+    expect(t.logs.find((l) => l.userId === 's3')!.closedAt).toBeNull();
   });
 });

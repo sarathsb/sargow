@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   AssignmentStatus,
+  AttemptStatus,
+  SubmissionStatus,
   BatchAssignmentStatus,
   ContentStatus,
   PlannerItemStatus,
@@ -49,12 +51,147 @@ export class TodayService {
   }
 
   /**
-   * How many tasks are due on the IST day of `at`, by the same rules as Today
-   * (without the suggested filler task). Read-only; used by the day-close and
-   * evening-card jobs.
+   * What was due and what got done on the IST day of `at`, from ONE task list
+   * (so done never exceeds due). Due: tests live that day, homework due that day,
+   * overdue-window homework not submitted before the day began, planner items.
+   * Done: those same tasks completed within the day (an attempt needs at least
+   * one answered question). No suggested filler task. Read-only.
    */
-  async dueCountFor(userId: string, at: Date): Promise<number> {
-    return (await this.build(userId, at, false)).dueCount;
+  async taskCountsFor(
+    userId: string,
+    at: Date,
+  ): Promise<{ due: number; done: number }> {
+    const { start, end } = istDay(at);
+    const batchIds = (
+      await this.prisma.batchEnrollment.findMany({
+        where: {
+          status: BatchAssignmentStatus.ACTIVE,
+          student: { userId },
+          batch: { deletedAt: null },
+        },
+        select: { batchId: true },
+      })
+    ).map((e) => e.batchId);
+
+    const [tests, homework, planner] = await Promise.all([
+      this.testCounts(userId, batchIds, start, end),
+      this.homeworkCounts(userId, batchIds, start, end),
+      this.plannerCounts(userId, start, end),
+    ]);
+    return {
+      due: tests.due + homework.due + planner.due,
+      done: tests.done + homework.done + planner.done,
+    };
+  }
+
+  private async testCounts(
+    userId: string,
+    batchIds: string[],
+    start: Date,
+    end: Date,
+  ) {
+    if (batchIds.length === 0) return { due: 0, done: 0 };
+    const assessments = await this.prisma.scheduledAssessment.findMany({
+      where: {
+        batchId: { in: batchIds },
+        deletedAt: null,
+        status: {
+          in: [
+            ScheduledAssessmentStatus.SCHEDULED,
+            ScheduledAssessmentStatus.LIVE,
+            ScheduledAssessmentStatus.COMPLETED,
+          ],
+        },
+        startsAt: { lt: end },
+        endsAt: { gte: start },
+      },
+      select: { id: true },
+    });
+    if (assessments.length === 0) return { due: 0, done: 0 };
+    const submitted = await this.prisma.attempt.findMany({
+      where: {
+        userId,
+        scheduledAssessmentId: { in: assessments.map((a) => a.id) },
+        status: {
+          in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
+        },
+        submittedAt: { gte: start, lt: end },
+        // An attempt that timed out untouched is not study activity.
+        answers: { some: { isCorrect: { not: null } } },
+      },
+      select: { scheduledAssessmentId: true },
+    });
+    return {
+      due: assessments.length,
+      done: new Set(submitted.map((a) => a.scheduledAssessmentId)).size,
+    };
+  }
+
+  private async homeworkCounts(
+    userId: string,
+    batchIds: string[],
+    start: Date,
+    end: Date,
+  ) {
+    if (batchIds.length === 0) return { due: 0, done: 0 };
+    const mine = { studentProfile: { userId } };
+    const base = {
+      batchId: { in: batchIds },
+      status: AssignmentStatus.PUBLISHED,
+      deletedAt: null,
+    };
+    const select = {
+      id: true,
+      submissions: {
+        where: mine,
+        select: { status: true, submittedAt: true },
+      },
+    } as const;
+    const [dueToday, overdue] = await Promise.all([
+      this.prisma.assignment.findMany({
+        where: { ...base, dueAt: { gte: start, lt: end } },
+        select,
+      }),
+      this.prisma.assignment.findMany({
+        where: {
+          ...base,
+          dueAt: { gte: overdueWindowStart(start), lt: start },
+          // Submitted during the day still counts as due-and-done for it.
+          submissions: {
+            none: {
+              ...mine,
+              status: { not: SubmissionStatus.NOT_STARTED },
+              submittedAt: { lt: start },
+            },
+          },
+        },
+        orderBy: { dueAt: 'desc' },
+        take: MAX_OVERDUE_HOMEWORK,
+        select,
+      }),
+    ]);
+    const all = [...overdue, ...dueToday];
+    const done = all.filter((a) =>
+      a.submissions.some(
+        (s) =>
+          s.status !== SubmissionStatus.NOT_STARTED &&
+          s.submittedAt !== null &&
+          s.submittedAt >= start &&
+          s.submittedAt < end,
+      ),
+    );
+    return { due: all.length, done: done.length };
+  }
+
+  private async plannerCounts(userId: string, start: Date, end: Date) {
+    const items = await this.prisma.plannerItem.findMany({
+      where: { userId, scheduledAt: { gte: start, lt: end } },
+      select: { status: true },
+    });
+    return {
+      due: items.length,
+      done: items.filter((p) => p.status === PlannerItemStatus.DONE).length,
+    };
   }
 
   /** The same view for a parent. Read-only: never writes the child's log. */

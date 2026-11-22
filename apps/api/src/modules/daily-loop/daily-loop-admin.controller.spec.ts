@@ -50,4 +50,47 @@ describe('DailyLoopAdminController', () => {
       processed: 5,
     });
   });
+
+  describe('parent-cards before 21:00 IST in production', () => {
+    const env = process.env.NODE_ENV;
+    afterEach(() => {
+      jest.useRealTimers();
+      process.env.NODE_ENV = env;
+    });
+    const make = () => {
+      const scheduler: any = {
+        sendParentCards: jest.fn().mockResolvedValue({ processed: 1, sent: 1 }),
+        closeYesterday: jest.fn().mockResolvedValue({ processed: 1 }),
+      };
+      return { scheduler, controller: new DailyLoopAdminController(scheduler) };
+    };
+
+    it('is refused with TOO_EARLY', async () => {
+      process.env.NODE_ENV = 'production';
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-22T06:30:00.000Z')); // 12:00 IST
+      const { scheduler, controller } = make();
+      await expect(
+        controller.run({ job: 'parent-cards' }),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: expect.objectContaining({ code: 'TOO_EARLY' }),
+      });
+      expect(scheduler.sendParentCards).not.toHaveBeenCalled();
+      await expect(controller.run({ job: 'close-day' })).resolves.toBeDefined();
+    });
+
+    it('is allowed at 21:00 IST in production, and any time outside it', async () => {
+      const { controller } = make();
+      process.env.NODE_ENV = 'production';
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-22T15:30:00.000Z'));
+      await expect(
+        controller.run({ job: 'parent-cards' }),
+      ).resolves.toBeDefined();
+      process.env.NODE_ENV = 'development';
+      jest.setSystemTime(new Date('2026-11-22T06:30:00.000Z'));
+      await expect(
+        controller.run({ job: 'parent-cards' }),
+      ).resolves.toBeDefined();
+    });
+  });
 });

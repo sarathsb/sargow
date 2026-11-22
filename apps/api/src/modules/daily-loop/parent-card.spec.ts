@@ -41,4 +41,21 @@ describe('buildParentCard', () => {
       route: '/parent',
     });
   });
+
+  it('omits the task fragment when nothing was due', () => {
+    const c = { name: 'Sana', activeMinutes: 12, tasksDone: 0, tasksDue: 0 };
+    expect(buildParentCard([c], 'en').body).toBe('Sana: 12 min');
+    expect(buildParentCard([c], 'ml').body).toBe('Sana: 12 മിനിറ്റ്');
+  });
+
+  it('falls back to a generic name when the display name is blank', () => {
+    const blank = { name: '  ', activeMinutes: 5, tasksDone: 1, tasksDue: 1 };
+    expect(buildParentCard([blank], 'en').body).toBe(
+      'Your child: 5 min, 1/1 tasks',
+    );
+    expect(
+      buildParentCard([{ ...blank, activeMinutes: 0, tasksDone: 0 }], 'ml')
+        .body,
+    ).toBe('നിങ്ങളുടെ കുട്ടി: ഇന്ന് പഠനമില്ല');
+  });
 });
