@@ -73,3 +73,8 @@ class StudyTimeTracker with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
   }
 }
+
+/// True while [context]'s route is the visible top route (no quiz or viewer
+/// pushed over it); false once unmounted.
+bool isRouteCurrent(BuildContext context) =>
+    context.mounted && (ModalRoute.of(context)?.isCurrent ?? true);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/core/i18n/app_strings.dart';
+import 'package:sargow/core/org/org_context.dart';
 import 'package:sargow/features/today/application/today_provider.dart';
 import 'package:sargow/features/today/data/today_api.dart';
 import 'package:sargow/features/today/presentation/today_card.dart';
@@ -13,12 +14,14 @@ TodayTask task(
   String status, {
   String? title,
   String route = '/planner',
+  String? orgId,
 }) => TodayTask(
   id: id,
   kind: kind,
   title: title ?? 'Task $id',
   status: status,
   route: route,
+  orgId: orgId,
 );
 
 DailyLog log({int due = 0, int done = 0, int minutes = 0}) =>
@@ -28,13 +31,20 @@ Widget app(
   Future<TodayData> Function() loader, {
   bool ml = false,
   void Function(String route)? onOpen,
+  List<String>? events,
 }) {
   FlutterSecureStorage.setMockInitialValues({
     if (ml) kPreferMalayalamKey: '1',
   });
   return ProviderScope(
     key: UniqueKey(),
-    overrides: [todayProvider.overrideWith((ref) => loader())],
+    overrides: [
+      todayProvider.overrideWith((ref) => loader()),
+      if (events != null)
+        activeOrganizationIdProvider.overrideWith(
+          (ref) => RecordingOrg(events),
+        ),
+    ],
     child: MaterialApp(
       home: Scaffold(body: TodayCard(onOpenRoute: onOpen)),
     ),
@@ -42,6 +52,7 @@ Widget app(
 }
 
 void main() {
+  orgNavigationTests();
   testWidgets('today card renders tasks with status chips and streak', (
     tester,
   ) async {
@@ -183,5 +194,65 @@ void main() {
     expect(resolveTaskRoute('/institute'), '/institute');
     expect(resolveTaskRoute('/planner'), '/planner');
     expect(resolveTaskRoute('/nonsense/x'), '/learn');
+  });
+}
+
+class RecordingOrg extends ActiveOrganizationNotifier {
+  RecordingOrg(this.events) : super(const FlutterSecureStorage());
+  final List<String> events;
+
+  @override
+  Future<void> setOrganizationId(String? id) async {
+    events.add('org:$id');
+    await super.setOrganizationId(id);
+  }
+}
+
+void orgNavigationTests() {
+  Future<List<String>> tap(
+    WidgetTester tester,
+    TodayTask t,
+  ) async {
+    final events = <String>[];
+    final data = TodayData(
+      date: 'd',
+      streak: 0,
+      log: log(due: 1),
+      tasks: [t],
+    );
+    await tester.pumpWidget(
+      app(() async => data, events: events, onOpen: (r) => events.add('push:$r')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.title));
+    await tester.pumpAndSettle();
+    return events;
+  }
+
+  testWidgets('institute task switches to its org before pushing', (
+    tester,
+  ) async {
+    final events = await tap(
+      tester,
+      task('a', 'HOMEWORK', 'TODO',
+          title: 'HW', route: '/institute', orgId: 'org-2'),
+    );
+    expect(events, ['org:org-2', 'push:/institute']);
+  });
+
+  testWidgets('no org change without orgId or for non-institute routes', (
+    tester,
+  ) async {
+    var events = await tap(
+      tester,
+      task('a', 'HOMEWORK', 'TODO', title: 'HW', route: '/institute/exams'),
+    );
+    expect(events, ['push:/institute/exams']);
+    events = await tap(
+      tester,
+      task('b', 'PLANNER', 'TODO',
+          title: 'Plan', route: '/planner', orgId: 'org-2'),
+    );
+    expect(events, ['push:/planner']);
   });
 }

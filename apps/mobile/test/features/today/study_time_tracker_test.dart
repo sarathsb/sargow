@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/features/today/application/study_time_tracker.dart';
 
@@ -19,6 +19,7 @@ class Harness {
 const minute = Duration(minutes: 1);
 
 void main() {
+  routeTests();
   testWidgets('tracker posts one 60s tick per minute while resumed', (
     tester,
   ) async {
@@ -83,5 +84,31 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     expect(h.sent.length, 2);
     h.tracker.dispose();
+  });
+}
+
+void routeTests() {
+  testWidgets('route is not current while another route is pushed over it', (
+    tester,
+  ) async {
+    final key = GlobalKey<NavigatorState>();
+    late BuildContext inner;
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: key,
+        home: Builder(
+          builder: (c) {
+            inner = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(isRouteCurrent(inner), isTrue);
+    key.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+    );
+    await tester.pumpAndSettle();
+    expect(isRouteCurrent(inner), isFalse);
   });
 }

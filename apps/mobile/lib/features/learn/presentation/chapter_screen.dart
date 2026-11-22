@@ -43,7 +43,8 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     _tracker = StudyTimeTracker(
       topicId: widget.topicId,
       isEligible: () =>
-          ref.read(sessionProvider).status == AppSessionStatus.authenticated,
+          ref.read(sessionProvider).status == AppSessionStatus.authenticated &&
+          isRouteCurrent(context),
       send: (seconds, topicId) => ref
           .read(todayApiProvider)
           .postStudyTime(seconds, topicId: topicId),

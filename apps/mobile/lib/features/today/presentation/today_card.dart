@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_strings.dart';
+import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/today_provider.dart';
@@ -64,6 +65,11 @@ class _TodayCardState extends ConsumerState<TodayCard>
 
   Future<void> _open(TodayTask task) async {
     final route = resolveTaskRoute(task.route);
+    final orgId = task.orgId;
+    if (orgId != null && orgId.isNotEmpty && route.startsWith('/institute')) {
+      await ref.read(activeOrganizationIdProvider.notifier).setOrganizationId(orgId);
+      if (!mounted) return;
+    }
     final custom = widget.onOpenRoute;
     if (custom != null) {
       custom(route);
