@@ -57,18 +57,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       final loggingIn = loc == '/login';
 
-      if (status == AppSessionStatus.unknown) return null;
+      // An invite link must survive the cold-start session check, so keep its
+      // code before the session is known and while signed out. Redirects can
+      // run while the tree builds, so the write happens after the frame.
+      if (status != AppSessionStatus.authenticated &&
+          status != AppSessionStatus.demo &&
+          loc.startsWith('/join/')) {
+        final segments = state.uri.pathSegments;
+        final code = segments.length > 1 ? segments[1] : null;
+        Future.microtask(
+          () => ref.read(pendingJoinCodeProvider.notifier).state = code,
+        );
+      }
+
+      // Hold invite links on a neutral screen until the session is known.
+      if (status == AppSessionStatus.unknown) {
+        return loc.startsWith('/join/') ? '/splash' : null;
+      }
 
       if (status == AppSessionStatus.unauthenticated) {
-        // Keep an invite link opened while signed out and resume after login.
-        if (loc.startsWith('/join/')) {
-          // Redirects can run while the tree builds, so write after the frame.
-          final segments = state.uri.pathSegments;
-          final code = segments.length > 1 ? segments[1] : null;
-          Future.microtask(
-            () => ref.read(pendingJoinCodeProvider.notifier).state = code,
-          );
-        }
         return loggingIn ? null : '/login';
       }
 
@@ -93,6 +100,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/onboarding',
