@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -19,6 +20,7 @@ import {
 } from '@prisma/client';
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
+import { canPurchase } from '../family/minor-rules';
 import { RazorpayClient } from '../payments/razorpay.client';
 import {
   AdminBookingQueryDto,
@@ -106,6 +108,7 @@ export class LiveClassesService {
     });
     if (!offering) throw new NotFoundException('Session type not found');
     const teacher = offering.teacher;
+    if (offering.priceInPaise > 0) await this.assertCanPurchase(studentId);
     if (teacher.userId === studentId) {
       throw new BadRequestException("You can't book your own session");
     }
@@ -203,6 +206,7 @@ export class LiveClassesService {
       }
       if (session.endsAt <= new Date())
         throw new BadRequestException('This class has ended');
+      if (session.priceInPaise > 0) await this.assertCanPurchase(studentId);
       await this.expireHolds(tx, session.hostUserId);
 
       const existing = await tx.liveBooking.findUnique({
@@ -259,6 +263,7 @@ export class LiveClassesService {
     const booking = await this.bookingFor(studentId, bookingId);
     if (booking.status !== LiveBookingStatus.HOLD)
       return { booking, checkout: null };
+    await this.assertCanPurchase(studentId);
     if (booking.holdExpiresAt && booking.holdExpiresAt <= new Date()) {
       throw new ConflictException(
         'Your hold on this class expired. Please book again.',
@@ -937,6 +942,20 @@ export class LiveClassesService {
   }
 
   // ─── Housekeeping ─────────────────────────────────────────────────────────
+
+  /** Paid bookings start a platform purchase, which minors cannot make (DPDP). */
+  private async assertCanPurchase(studentId: string) {
+    const pref = await this.prisma.userPreference.findUnique({
+      where: { userId: studentId },
+      select: { birthYear: true },
+    });
+    if (!canPurchase({ birthYear: pref?.birthYear ?? null })) {
+      throw new ForbiddenException({
+        code: 'MINOR_PURCHASE_BLOCKED',
+        message: 'Paid sessions are not available for users under 18.',
+      });
+    }
+  }
 
   private async bookingFor(studentId: string, bookingId: string) {
     const booking = await this.prisma.liveBooking.findFirst({

@@ -10,3 +10,29 @@ describe('LeaderboardsService.periodKey', () => {
     expect(service.periodKey('all_time', at)).toBe('all');
   });
 });
+
+describe('LeaderboardsService.listWithUsers', () => {
+  it('only shows users who are not in limited mode, filtered in the query', async () => {
+    const prisma: any = {
+      leaderboardEntry: {
+        findMany: jest.fn().mockResolvedValue([
+          { userId: 'adult', rank: 1 },
+          { userId: 'kid', rank: 2 },
+        ]),
+      },
+      user: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'adult', displayName: 'A' }]),
+      },
+    };
+    const service = new LeaderboardsService(prisma);
+    const out = await service.listWithUsers({ period: 'all_time' });
+    expect(out.map((r) => r.userId)).toEqual(['adult']);
+    const where = prisma.user.findMany.mock.calls[0][0].where;
+    const year = new Date().getFullYear();
+    expect(where.AND ?? where).toBeDefined();
+    expect(JSON.stringify(where)).toContain('parentalConsentAt');
+    expect(JSON.stringify(where)).toContain(String(year - 18));
+  });
+});

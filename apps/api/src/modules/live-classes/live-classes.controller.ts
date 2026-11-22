@@ -13,6 +13,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
+import { AdultOnly } from '../../common/decorators/requires-consent.decorator';
 import {
   AddTimeOffDto,
   BookSlotDto,
@@ -100,6 +101,7 @@ export class LiveClassesController {
     return this.live.bookingDetail(user.id, id);
   }
 
+  @AdultOnly()
   @Post('bookings/:id/checkout')
   checkout(
     @CurrentUser() user: AuthUser,

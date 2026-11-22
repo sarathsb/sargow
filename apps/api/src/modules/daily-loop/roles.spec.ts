@@ -85,3 +85,28 @@ describe('RolesService.getRoles', () => {
     expect(r.student).toBe(true);
   });
 });
+
+describe('RolesService.getRoles query filters', () => {
+  it('queries parent links with ACTIVE and PENDING only', async () => {
+    const { prisma, service } = build({ birthYear: 1985 });
+    await service.getRoles('u1');
+    const where = prisma.familyLink.findMany.mock.calls[0][0].where;
+    expect(where.parentUserId).toBe('u1');
+    expect(where.status).toEqual({ in: ['ACTIVE', 'PENDING'] });
+  });
+
+  it('restricts teacher orgs to ACTIVE organizations and ACTIVE batch assignments', async () => {
+    const { prisma, service } = build({ birthYear: 1985 });
+    await service.getRoles('u1');
+    const q = prisma.organizationMembership.findMany.mock.calls[0][0];
+    expect(q.where).toMatchObject({
+      userId: 'u1',
+      role: 'TEACHER',
+      status: 'ACTIVE',
+      organization: { status: 'ACTIVE' },
+    });
+    expect(q.select.staffProfile.select.batchAssignments.where).toEqual({
+      status: 'ACTIVE',
+    });
+  });
+});

@@ -90,7 +90,18 @@ export class UsersService {
   }
 
   async updatePreferences(userId: string, dto: UpdatePreferencesDto) {
-    await this.getOrCreatePreferences(userId);
+    const existing = await this.getOrCreatePreferences(userId);
+    // Write-once: a child must not be able to flip to an adult birth year.
+    if (
+      dto.birthYear !== undefined &&
+      existing.birthYear != null &&
+      existing.birthYear !== dto.birthYear
+    ) {
+      throw new ConflictException({
+        code: 'BIRTH_YEAR_LOCKED',
+        message: 'Birth year cannot be changed once set.',
+      });
+    }
     return this.prisma.userPreference.update({
       where: { userId },
       data: {
