@@ -15,6 +15,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.module';
+import { isQuietHour } from '../daily-loop/quiet-hours';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { batchScopeWhere } from '../organizations/tenant-scope';
@@ -186,12 +187,15 @@ export class QuickQuizService {
       after: { batchId: batch.id, topicId: topic.id, questions: picked.length },
     });
 
-    await this.notifyBatch(
-      organizationId,
-      batch.id,
-      created.assessmentId,
-      title,
-    );
+    // No pushes from 22:00 to 06:59 IST; the quiz still shows in students' Today.
+    if (!isQuietHour(now)) {
+      await this.notifyBatch(
+        organizationId,
+        batch.id,
+        created.assessmentId,
+        title,
+      );
+    }
 
     return {
       scheduledAssessmentId: created.assessmentId,

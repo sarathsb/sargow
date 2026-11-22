@@ -1,5 +1,13 @@
 import { lastStudyDays, studyDay, studyDayBounds } from '../progress/learner-tracking';
 
+/** Homework due this many IST days back still shows up as overdue. */
+export const OVERDUE_WINDOW_DAYS = 7;
+
+/** UTC start of the oldest IST day whose overdue homework still shows. */
+export function overdueWindowStart(now: Date): Date {
+  return studyDayBounds(lastStudyDays(OVERDUE_WINDOW_DAYS + 1, now)[0]).start;
+}
+
 export type TodayTask = {
   id: string;
   kind: 'TEST' | 'HOMEWORK' | 'PLANNER' | 'SUGGESTED';

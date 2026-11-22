@@ -7,7 +7,7 @@ import {
   ScheduledAssessmentStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import { displayStreak, lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
+import { displayStreak } from '../progress/learner-tracking';
 import { setTasksDue } from './study-log';
 import {
   type DailyLogView,
@@ -15,6 +15,7 @@ import {
   homeworkStatus,
   istDay,
   lastSevenDays,
+  overdueWindowStart,
   testStatus,
   toLogView,
 } from './today-tasks';
@@ -22,7 +23,6 @@ import {
 type Localized = { en?: string; ml?: string } | null;
 const SUGGESTED_QUESTIONS = 10;
 const MAX_OVERDUE_HOMEWORK = 20;
-const OVERDUE_WINDOW_DAYS = 7;
 
 const pickName = (name: unknown): string => {
   const n = name as Localized;
@@ -218,9 +218,7 @@ export class TodayService {
       submissions: { where: mine, select: { status: true } },
     } as const;
     // Today's homework is queried on its own so old overdue items can never crowd it out.
-    const overdueStart = studyDayBounds(
-      lastStudyDays(OVERDUE_WINDOW_DAYS + 1, now)[0],
-    ).start;
+    const overdueStart = overdueWindowStart(now);
     const [dueToday, overdue] = await Promise.all([
       this.prisma.assignment.findMany({
         where: { ...base, dueAt: { gte: start, lt: end } },

@@ -53,6 +53,7 @@ function build(
     batch?: unknown;
     topic?: unknown;
     notifyFails?: boolean;
+    now?: Date;
   } = {},
 ) {
   const created: { quiz?: any; assessment?: any } = {};
@@ -117,7 +118,12 @@ function build(
       : jest.fn().mockResolvedValue({ created: 2 }),
   };
   const audit: any = { log: jest.fn().mockResolvedValue(undefined) };
-  const service = new QuickQuizService(prisma, audit, notifications, () => NOW);
+  const service = new QuickQuizService(
+    prisma,
+    audit,
+    notifications,
+    () => o.now ?? NOW,
+  );
   return { service, prisma, tx, created, notifications };
 }
 
@@ -225,6 +231,23 @@ describe('QuickQuizService.create', () => {
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it('skips the push during quiet hours but still creates the quiz', async () => {
+    const quiet = new Date('2026-11-22T17:00:00.000Z'); // 22:30 IST
+    const { service, notifications } = build({ now: quiet });
+    const res = await service.create(
+      ORG,
+      {
+        batchId: BATCH,
+        topicId: TOPIC,
+        dueAt: new Date(quiet.getTime() + DAY).toISOString(),
+      },
+      'teacher-1',
+      tenant(),
+    );
+    expect(res.scheduledAssessmentId).toBe('sa-1');
+    expect(notifications.notifyUsers).not.toHaveBeenCalled();
   });
 
   it('rejects dueAt in the past or more than 14 days ahead (400)', async () => {
