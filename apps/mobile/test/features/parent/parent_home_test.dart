@@ -11,11 +11,13 @@ import 'package:sargow/core/session/session_provider.dart';
 import 'package:sargow/features/family/application/roles_provider.dart';
 import 'package:sargow/features/family/data/family_api.dart';
 import 'package:sargow/features/home/presentation/home_shell.dart';
+import 'package:sargow/features/parent/application/parent_providers.dart';
 import 'package:sargow/features/parent/data/parent_api.dart';
 import 'package:sargow/features/parent/presentation/child_day_card.dart';
 import 'package:sargow/features/parent/presentation/parent_home_screen.dart';
 import 'package:sargow/features/parent/presentation/week_strip.dart';
 import 'package:sargow/features/today/data/today_api.dart';
+import 'package:sargow/features/today/presentation/task_widgets.dart';
 
 import '../family/fakes.dart';
 
@@ -104,13 +106,78 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        childCard(childToday(streak: 4, minutes: 25, due: 3, done: 2)),
+        childCard(
+          childToday(
+            streak: 4,
+            minutes: 25,
+            tasks: [
+              for (final (i, st) in ['DONE', 'DONE', 'TODO'].indexed)
+                TodayTask(
+                  id: '$i',
+                  kind: 'HOMEWORK',
+                  title: 'T$i',
+                  status: st,
+                  route: '/planner',
+                ),
+            ],
+          ),
+        ),
       );
       expect(find.text('Anu'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('25 min today'), findsOneWidget);
       expect(find.text('2/3 tasks'), findsOneWidget);
       expect(find.text('No study today'), findsNothing);
+    });
+
+    testWidgets('fraction comes from the tasks list, not the log counters', (
+      tester,
+    ) async {
+      TodayTask task(String id, String status, {String kind = 'HOMEWORK'}) =>
+          TodayTask(
+            id: id,
+            kind: kind,
+            title: 'T$id',
+            status: status,
+            route: '/planner',
+          );
+      // The log says 2 done of 1 due; the list says 1 of 3.
+      await tester.pumpWidget(
+        childCard(
+          childToday(
+            minutes: 5,
+            due: 1,
+            done: 2,
+            tasks: [
+              task('a', 'DONE'),
+              task('b', 'TODO'),
+              task('c', 'OVERDUE'),
+              task('d', 'TODO', kind: 'SUGGESTED'),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('1/3 tasks'), findsOneWidget);
+      expect(find.text('2/1 tasks'), findsNothing);
+    });
+
+    test('taskProgress counts non-suggested tasks; done never exceeds due', () {
+      TodayTask task(String status, String kind) => TodayTask(
+        id: status + kind,
+        kind: kind,
+        title: 't',
+        status: status,
+        route: '',
+      );
+      final p = taskProgress([
+        task('DONE', 'TEST'),
+        task('DONE', 'PLANNER'),
+        task('TODO', 'HOMEWORK'),
+        task('DONE', 'SUGGESTED'),
+      ]);
+      expect(p.due, 3);
+      expect(p.done, 2);
+      expect(taskProgress(const []).due, 0);
     });
 
     testWidgets('hides the fraction when nothing is due', (tester) async {
@@ -152,9 +219,12 @@ void main() {
       expect(find.text('Unit test'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
       expect(find.text('Overdue'), findsOneWidget);
-      for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
-        expect(w.onTap, isNull);
-      }
+      expect(
+        tester
+            .widgetList<InkWell>(find.byType(InkWell))
+            .where((w) => w.onTap != null),
+        isEmpty,
+      );
     });
 
     testWidgets('pending homework has relative due labels', (tester) async {
@@ -181,6 +251,38 @@ void main() {
       expect(find.text('overdue 2 days'), findsOneWidget);
       expect(find.text('overdue 1 day'), findsOneWidget);
       expect(find.text('Open hw'), findsOneWidget);
+    });
+
+    testWidgets('due days are counted on the IST calendar, not the device calendar', (
+      tester,
+    ) async {
+      // 19:00 UTC on 22 Nov is 00:30 IST on 23 Nov (a parent in Dubai or the
+      // US still sees 22 Nov locally).
+      final nowUtc = DateTime.utc(2026, 11, 22, 19);
+      PendingHomework hw(String t, String due) =>
+          PendingHomework(id: t, title: t, dueAt: due);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ChildDayCard(
+                data: childToday(
+                  homework: [
+                    hw('A', '2026-11-23T10:00:00+05:30'), // IST 23rd: today
+                    hw('B', '2026-11-24T10:00:00+05:30'), // tomorrow
+                    hw('C', '2026-11-22T20:00:00+05:30'), // IST 22nd: overdue
+                  ],
+                ),
+                s: _en,
+                now: nowUtc,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('due today'), findsOneWidget);
+      expect(find.text('due tomorrow'), findsOneWidget);
+      expect(find.text('overdue 1 day'), findsOneWidget);
     });
 
     testWidgets('weak chapters show as "Needs practice" chips', (tester) async {
@@ -290,6 +392,56 @@ void main() {
       expect(find.text('20 min today'), findsNothing);
       expect(parent.todayCalls, ['s1', 's2']);
       expect(find.byKey(const Key('week-strip')), findsOneWidget);
+    });
+
+    testWidgets('initialChildId focuses a linked child', (tester) async {
+      final parent = FakeParentApi()
+        ..today['s1'] = childToday(name: 'Anu', minutes: 20)
+        ..today['s2'] = childToday(name: 'Binu', minutes: 45);
+      final family = FakeFamilyApi(
+        roles: MyRoles(
+          student: false,
+          parentOf: [kid('s1', 'Anu'), kid('s2', 'Binu')],
+        ),
+      );
+      final router = GoRouter(
+        initialLocation: '/parent/child/s2',
+        routes: [
+          GoRoute(
+            path: '/parent/child/:id',
+            builder: (_, state) =>
+                ParentHomeScreen(initialChildId: state.pathParameters['id']),
+          ),
+        ],
+      );
+      await tester.pumpWidget(screen(parent, family, router: router));
+      await tester.pumpAndSettle();
+      expect(find.text('45 min today'), findsOneWidget);
+      expect(parent.todayCalls, ['s2']);
+    });
+
+    testWidgets('an unlinked initialChildId never reaches the API', (
+      tester,
+    ) async {
+      final parent = FakeParentApi()..today['s1'] = childToday(minutes: 20);
+      final family = FakeFamilyApi(
+        roles: MyRoles(student: false, parentOf: [kid('s1', 'Anu')]),
+      );
+      final router = GoRouter(
+        initialLocation: '/parent/child/stranger',
+        routes: [
+          GoRoute(
+            path: '/parent/child/:id',
+            builder: (_, state) =>
+                ParentHomeScreen(initialChildId: state.pathParameters['id']),
+          ),
+        ],
+      );
+      await tester.pumpWidget(screen(parent, family, router: router));
+      await tester.pumpAndSettle();
+      expect(find.text('20 min today'), findsOneWidget);
+      expect(parent.todayCalls, ['s1']);
+      expect(parent.weekCalls, ['s1']);
     });
 
     testWidgets('one child shows no chips', (tester) async {
@@ -429,26 +581,32 @@ void main() {
     });
   });
 
-  group('router', () {
-    testWidgets('parent-only user never renders HomeShell', (tester) async {
-      final gate = Completer<void>();
-      final family = FakeFamilyApi(
-        roles: MyRoles(student: false, parentOf: [kid('s1', 'Anu')]),
-      );
-      final parent = FakeParentApi()..today['s1'] = childToday(minutes: 7);
+  test('the selected child is forgotten on sign-out', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container
+        .read(sessionProvider.notifier)
+        .setAuthenticated(accessToken: 'a', refreshToken: 'r');
+    container.read(selectedChildIdProvider.notifier).state = 's2';
+    await container.read(sessionProvider.notifier).signOut();
+    expect(container.read(selectedChildIdProvider), isNull);
+  });
+
+  group('router (real rolesProvider)', () {
+    Future<ProviderContainer> boot(
+      WidgetTester tester,
+      GatedFamilyApi api,
+    ) async {
       FlutterSecureStorage.setMockInitialValues({});
+      final parent = FakeParentApi()..today['s1'] = childToday(minutes: 7);
       final container = ProviderContainer(
         overrides: [
-          familyApiProvider.overrideWithValue(family),
+          familyApiProvider.overrideWithValue(api),
           parentApiProvider.overrideWithValue(parent),
-          rolesProvider.overrideWith((ref) async {
-            await gate.future;
-            return family.roles;
-          }),
         ],
       );
       addTearDown(container.dispose);
-      var sawShell = false;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -462,13 +620,31 @@ void main() {
       await container
           .read(sessionProvider.notifier)
           .setAuthenticated(accessToken: 'a', refreshToken: 'r');
-      await tester.pump();
-      await tester.pump();
-      sawShell |= find.byType(HomeShell).evaluate().isNotEmpty;
+      return container;
+    }
+
+    String path(ProviderContainer c) =>
+        c.read(routerProvider).routeInformationProvider.value.uri.path;
+
+    testWidgets('parent-only: splash while roles load, never HomeShell', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final api = GatedFamilyApi(
+        roles: MyRoles(student: false, parentOf: [kid('s1', 'Anu')]),
+      )..gate = gate.future;
+      await boot(tester, api);
+      var sawShell = false;
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+        sawShell |= find.byType(HomeShell).evaluate().isNotEmpty;
+      }
+      expect(sawShell, isFalse);
       expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(ParentHomeScreen), findsNothing);
 
       gate.complete();
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await tester.pump();
         sawShell |= find.byType(HomeShell).evaluate().isNotEmpty;
       }
@@ -478,33 +654,73 @@ void main() {
       expect(find.text('7 min today'), findsOneWidget);
     });
 
+    testWidgets('student-only: waits on splash, then lands on /home', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final api = GatedFamilyApi()..gate = gate.future;
+      final c = await boot(tester, api);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(find.byType(HomeShell), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(path(c), '/home');
+    });
+
+    testWidgets('a student who is also a parent is not bounced', (
+      tester,
+    ) async {
+      final api = GatedFamilyApi(
+        roles: MyRoles(parentOf: [kid('s1', 'Anu')]),
+      );
+      final c = await boot(tester, api);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(find.byType(ParentHomeScreen), findsNothing);
+      expect(path(c), '/home');
+    });
+
     testWidgets('a roles load error falls back to /home', (tester) async {
-      final family = FakeFamilyApi();
-      FlutterSecureStorage.setMockInitialValues({});
-      final container = ProviderContainer(
-        overrides: [
-          familyApiProvider.overrideWithValue(family),
-          rolesProvider.overrideWith((ref) async => throw dioError(500)),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: Consumer(
-            builder: (context, ref, _) =>
-                MaterialApp.router(routerConfig: ref.watch(routerProvider)),
-          ),
-        ),
-      );
+      final api = GatedFamilyApi()..rolesError = dioError(500);
+      final c = await boot(tester, api);
       await tester.pumpAndSettle();
-      await container
-          .read(sessionProvider.notifier)
-          .setAuthenticated(accessToken: 'a', refreshToken: 'r');
-      await tester.pumpAndSettle();
-      final router = container.read(routerProvider);
-      expect(router.routeInformationProvider.value.uri.path, '/home');
+      expect(path(c), '/home');
+      expect(find.byType(HomeShell), findsOneWidget);
       expect(find.byType(ParentHomeScreen), findsNothing);
     });
+
+    testWidgets('a manual roles refresh on /home does not show the splash', (
+      tester,
+    ) async {
+      final api = GatedFamilyApi();
+      final c = await boot(tester, api);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+
+      api.gate = Completer<void>().future; // the refresh never finishes
+      c.invalidate(rolesProvider);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(path(c), '/home');
+    });
   });
+}
+
+/// FakeFamilyApi whose roles call waits on [gate] and can fail.
+class GatedFamilyApi extends FakeFamilyApi {
+  GatedFamilyApi({super.roles});
+  Future<void> gate = Future<void>.value();
+  Object? rolesError;
+
+  @override
+  Future<MyRoles> myRoles() async {
+    await gate;
+    if (rolesError != null) throw rolesError!;
+    return roles;
+  }
 }

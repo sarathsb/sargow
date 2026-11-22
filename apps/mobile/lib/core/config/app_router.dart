@@ -89,7 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Hold invite links on a neutral screen until the session is known.
       if (status == AppSessionStatus.unknown) {
-        return joinCode != null ? '/splash' : null;
+        return joinCode != null || loc == '/home' ? '/splash' : null;
       }
 
       if (status == AppSessionStatus.unauthenticated) {
@@ -107,14 +107,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (loggingIn) return '/home';
       // Authenticated users wait on the splash until their roles are known, so
-      // a parent-only user never sees the student home flash by. A failed
-      // roles call counts as resolved and falls back to /home.
+      // a parent-only user never sees the student home flash by. After sign-in
+      // rolesProvider reloads (isLoading with the stale pre-login value kept),
+      // which must wait; a manual refresh (isRefreshing) must not bounce a
+      // student off /home. A failed roles call counts as resolved: /home.
       final rolesState = ref.read(rolesProvider);
       final rolesPending =
           status == AppSessionStatus.authenticated &&
           rolesState.isLoading &&
-          !rolesState.hasValue &&
-          !rolesState.hasError;
+          !rolesState.isRefreshing;
       if (loc == '/home' && rolesPending) return '/splash';
       final onSplash = loc == '/splash' && joinCode == null;
       if (onSplash && rolesPending) return null;

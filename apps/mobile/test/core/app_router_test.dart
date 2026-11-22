@@ -11,6 +11,7 @@ import 'package:sargow/features/auth/presentation/login_screen.dart';
 import 'package:sargow/features/family/application/roles_provider.dart';
 import 'package:sargow/features/family/data/family_api.dart';
 import 'package:sargow/features/family/presentation/join_family_screen.dart';
+import 'package:sargow/features/home/presentation/home_shell.dart';
 
 import '../features/family/fakes.dart';
 
@@ -117,6 +118,31 @@ void main() {
       expect(api.previewCalls, 1);
       expect(container.read(pendingJoinCodeProvider), isNull);
     });
+  });
+
+  testWidgets('a cold start on /home holds on the splash until the session is known', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'access_token': 't'});
+    final gate = Completer<void>();
+    final api = FakeFamilyApi(
+      roles: const MyRoles(student: false, parentOf: [
+        ParentOf(studentUserId: 's1', displayName: 'Anu'),
+      ]),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(_GatedStorage(gate.future)),
+        familyApiProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const _App()),
+    );
+    await tester.pump();
+    expect(find.byType(HomeShell), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
   group('malformed invite links', () {

@@ -3,20 +3,25 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
-import '../../today/presentation/today_card.dart'
-    show TaskStatusChip, taskTitle;
+import '../../today/presentation/task_widgets.dart';
 import '../data/parent_api.dart';
 
-/// "due today", "overdue 2 days"... by calendar day, in the device's zone.
-/// Null when the homework has no (parsable) due date.
-int? dueInDaysFrom(String? dueAt, DateTime now) {
-  final due = dueAt == null ? null : DateTime.tryParse(dueAt)?.toLocal();
-  if (due == null) return null;
-  return DateTime(due.year, due.month, due.day)
-      .difference(DateTime(now.year, now.month, now.day))
-      .inDays;
+/// The calendar day of an instant in IST (UTC+5:30, no DST). Sargow's day
+/// boundary is IST for every parent, including ones abroad.
+DateTime istDay(DateTime instant) {
+  final ist = instant.toUtc().add(const Duration(hours: 5, minutes: 30));
+  return DateTime.utc(ist.year, ist.month, ist.day);
 }
 
+/// Whole IST calendar days from [now] to the due date; null without a date.
+int? dueInDaysFrom(String? dueAt, DateTime now) {
+  final due = dueAt == null ? null : DateTime.tryParse(dueAt);
+  if (due == null) return null;
+  return istDay(due).difference(istDay(now)).inDays;
+}
+
+/// "due today", "overdue 2 days"... by IST calendar day. Null when the
+/// homework has no (parsable) due date.
 String? dueLabel(AppStrings s, String? dueAt, DateTime now) {
   final days = dueInDaysFrom(dueAt, now);
   if (days == null) return null;
@@ -53,7 +58,8 @@ class ChildDayCard extends StatelessWidget {
         : (fallbackName ?? '');
     final tasks = data.tasks.where((t) => !t.isSuggested).toList();
     final today = now ?? DateTime.now();
-    final noStudy = log.tasksDue == 0 && log.activeMinutes == 0;
+    final progress = taskProgress(data.tasks);
+    final noStudy = progress.due == 0 && log.activeMinutes == 0;
     return VmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,9 +117,9 @@ class ChildDayCard extends StatelessWidget {
                       color: VmColors.inkSoft,
                     ),
                   ),
-                if (log.tasksDue > 0)
+                if (progress.due > 0)
                   Text(
-                    s.parentTasksFraction(log.tasksDone, log.tasksDue),
+                    s.parentTasksFraction(progress.done, progress.due),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

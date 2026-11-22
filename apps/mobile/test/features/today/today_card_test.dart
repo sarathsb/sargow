@@ -53,6 +53,24 @@ Widget app(
 
 void main() {
   orgNavigationTests();
+  testWidgets('progress counts the tasks list, not the log counters', (
+    tester,
+  ) async {
+    final data = TodayData(
+      date: '2026-11-22',
+      streak: 1,
+      log: log(due: 1, done: 2, minutes: 12),
+      tasks: [
+        task('a', 'TEST', 'DONE'),
+        task('b', 'HOMEWORK', 'TODO'),
+        task('c', 'HOMEWORK', 'OVERDUE'),
+      ],
+    );
+    await tester.pumpWidget(app(() async => data));
+    await tester.pumpAndSettle();
+    expect(find.text('1/3 tasks · 12 min'), findsOneWidget);
+  });
+
   testWidgets('today card renders tasks with status chips and streak', (
     tester,
   ) async {
@@ -73,7 +91,7 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.byKey(const Key('today-streak')), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
-    expect(find.text('1/3 tasks · 12 min'), findsOneWidget);
+    expect(find.text('1/4 tasks · 12 min'), findsOneWidget);
     expect(find.text('Unit test'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Overdue'), findsOneWidget);
