@@ -274,7 +274,7 @@ describe('FamilyService.confirmLink', () => {
 
 describe('FamilyService.revokeLink', () => {
   it.each(['parent', 'child'])(
-    'sets REVOKED and revokedAt when %s revokes',
+    'sets REVOKED, revokedAt and clears consent when %s revokes',
     async (who) => {
       const { service, prisma } = build();
       prisma.familyLink.findFirst.mockResolvedValue({
@@ -293,6 +293,8 @@ describe('FamilyService.revokeLink', () => {
         data: {
           status: FamilyLinkStatus.REVOKED,
           revokedAt: expect.any(Date),
+          consentAt: null,
+          consentVersion: null,
         },
       });
     },

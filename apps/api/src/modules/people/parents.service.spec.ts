@@ -54,7 +54,7 @@ describe('ParentsService.link family mirror', () => {
     expect(tx.familyLink.update).not.toHaveBeenCalled();
   });
 
-  it('reactivates a REVOKED link without consent fields', async () => {
+  it('re-link of a REVOKED link goes to PENDING with consent cleared', async () => {
     const { tx, service } = build({
       id: 'f-1',
       status: FamilyLinkStatus.REVOKED,
@@ -62,7 +62,12 @@ describe('ParentsService.link family mirror', () => {
     await service.link('org-1', dto, 'actor');
     expect(tx.familyLink.update).toHaveBeenCalledWith({
       where: { id: 'f-1' },
-      data: { status: FamilyLinkStatus.ACTIVE, revokedAt: null },
+      data: {
+        status: FamilyLinkStatus.PENDING,
+        revokedAt: null,
+        consentAt: null,
+        consentVersion: null,
+      },
     });
   });
 });

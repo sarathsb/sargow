@@ -219,7 +219,12 @@ export class FamilyService {
     if (link.status === FamilyLinkStatus.REVOKED) return link;
     return this.prisma.familyLink.update({
       where: { id: link.id },
-      data: { status: FamilyLinkStatus.REVOKED, revokedAt: new Date() },
+      data: {
+        status: FamilyLinkStatus.REVOKED,
+        revokedAt: new Date(),
+        consentAt: null,
+        consentVersion: null,
+      },
     });
   }
 

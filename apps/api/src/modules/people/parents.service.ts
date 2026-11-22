@@ -112,7 +112,12 @@ export class ParentsService {
       } else if (family.status === FamilyLinkStatus.REVOKED) {
         await tx.familyLink.update({
           where: { id: family.id },
-          data: { status: FamilyLinkStatus.ACTIVE, revokedAt: null },
+          data: {
+            status: FamilyLinkStatus.PENDING,
+            revokedAt: null,
+            consentAt: null,
+            consentVersion: null,
+          },
         });
       }
 
