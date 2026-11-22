@@ -159,7 +159,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
                     : _locked
                     ? () => Navigator.of(context).pop()
                     : _save,
-                child: Text(_locked ? 'OK' : s.birthYearSave),
+                child: Text(_locked ? s.ok : s.birthYearSave),
               ),
             ),
           ],

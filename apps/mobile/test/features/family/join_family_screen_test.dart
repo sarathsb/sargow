@@ -36,7 +36,8 @@ class _FailingPreview extends FakeFamilyApi {
 }
 
 void main() {
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  // A stored access token means the session hydrates as signed in.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({'access_token': 't'}));
 
   testWidgets(
     'shows the child from the preview and posts accept with the consent version',
@@ -92,5 +93,28 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('parent home'), findsNothing);
+  });
+
+  testWidgets('a double tap on Accept sends one request', (tester) async {
+    final api = FakeFamilyApi(delay: const Duration(milliseconds: 200));
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('join-consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('join-accept')));
+    await tester.tap(find.byKey(const Key('join-accept')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(api.accepted, hasLength(1));
+  });
+
+  testWidgets('does not preview the code until the session is signed in', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final api = FakeFamilyApi();
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+    expect(api.previewCalls, 0);
+    expect(find.text(const AppStrings(ml: false).joinChecking), findsOneWidget);
   });
 }

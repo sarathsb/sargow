@@ -76,6 +76,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     return Scaffold(
       backgroundColor: VmColors.surface,
       appBar: AppBar(title: const Text('Get started')),
@@ -93,7 +94,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 20),
           Text(
-            ref.watch(appStringsProvider).onboardingRoleTitle,
+            s.onboardingRoleTitle,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -103,7 +104,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               for (final role in AppRole.values)
                 ChoiceChip(
                   key: Key('onboarding-role-${role.name}'),
-                  label: Text(roleLabel(ref.watch(appStringsProvider), role)),
+                  label: Text(roleLabel(s, role)),
                   selected: _role == role,
                   onSelected: (_) => setState(() => _role = role),
                   selectedColor: VmColors.brandSoft,
@@ -113,8 +114,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           if (_teacherWithoutCentre) ...[
             const SizedBox(height: 8),
             Text(
-              '${ref.watch(appStringsProvider).teacherNeedsCentre}. '
-              '${ref.watch(appStringsProvider).teacherContinuesAsStudent}',
+              s.teacherNeedsCentreNotice,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],

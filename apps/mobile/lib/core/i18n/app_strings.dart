@@ -55,14 +55,11 @@ class AppStrings {
   String get roleParent => t('Parent', 'രക്ഷിതാവ്');
   String get roleTeacher => t('Teacher', 'അധ്യാപകൻ');
   String get onboardingRoleTitle => t('I am a…', 'ഞാൻ ഒരു…');
-  String get teacherNeedsCentre => t(
-        'Ask your centre to add you as a teacher',
-        'അധ്യാപകനായി ചേർക്കാൻ നിങ്ങളുടെ സെന്ററിനോട് ആവശ്യപ്പെടുക',
+  String get teacherNeedsCentreNotice => t(
+        'Ask your centre to add you as a teacher. For now you will continue as a student.',
+        'അധ്യാപകനായി ചേർക്കാൻ നിങ്ങളുടെ സെന്ററിനോട് ആവശ്യപ്പെടുക. തൽക്കാലം വിദ്യാർത്ഥിയായി തുടരാം.',
       );
-  String get teacherContinuesAsStudent => t(
-        'For now you will continue as a student.',
-        'തൽക്കാലം വിദ്യാർത്ഥിയായി തുടരാം.',
-      );
+  String get ok => t('OK', 'ശരി');
   String get comingInThisBuild =>
       t('Coming in this build', 'ഈ പതിപ്പിൽ ഉടൻ വരുന്നു');
 

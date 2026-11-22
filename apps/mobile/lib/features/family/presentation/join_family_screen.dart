@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_strings.dart';
+import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
+import 'consent_block.dart';
 
 final invitePreviewProvider = FutureProvider.autoDispose
     .family<InvitePreview, String>((ref, code) {
@@ -27,16 +29,28 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
   bool _busy = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    // The invite is now open, so it no longer needs resuming after login.
+    Future.microtask(() {
+      if (mounted) ref.read(pendingJoinCodeProvider.notifier).state = null;
+    });
+  }
+
   String get _code => widget.code.trim().toUpperCase();
 
   Future<void> _accept() async {
+    if (_busy) return;
     final s = ref.read(appStringsProvider);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await ref.read(familyApiProvider).acceptInvite(_code, familyConsentVersion);
+      await ref
+          .read(familyApiProvider)
+          .acceptInvite(_code, familyConsentVersion);
       ref.invalidate(rolesProvider);
       await ref.read(activeRoleProvider.notifier).set(AppRole.parent);
       if (mounted) context.go('/parent');
@@ -52,69 +66,80 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
-    final preview = ref.watch(invitePreviewProvider(_code));
+    // A link opened from a cold start waits for the session before calling the API.
+    final signedIn = ref.watch(
+      sessionProvider.select((x) => x.status == AppSessionStatus.authenticated),
+    );
+    final preview = signedIn ? ref.watch(invitePreviewProvider(_code)) : null;
     return Scaffold(
       backgroundColor: VmColors.surface,
       appBar: AppBar(
         title: Text(s.joinTitle),
         leading: BackButton(
-          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/home'),
         ),
       ),
-      body: preview.when(
-        loading: () => Center(child: Text(s.joinChecking)),
-        error: (e, _) {
-          final failure = familyFailureFrom(e);
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      body: preview == null
+          ? Center(child: Text(s.joinChecking))
+          : preview.when(
+              loading: () => Center(child: Text(s.joinChecking)),
+              error: (e, _) {
+                final failure = familyFailureFrom(e);
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          s.familyFailure(failure),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (failure == FamilyFailure.other) ...[
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: () =>
+                                ref.invalidate(invitePreviewProvider(_code)),
+                            child: Text(s.retry),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+              data: (p) => ListView(
+                padding: const EdgeInsets.all(20),
                 children: [
-                  Text(s.familyFailure(failure), textAlign: TextAlign.center),
-                  if (failure == FamilyFailure.other) ...[
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => ref.invalidate(invitePreviewProvider(_code)),
-                      child: Text(s.retry),
+                  Text(
+                    s.joinSummary(p.childDisplayName, p.className),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  ConsentBlock(
+                    checkboxKey: const Key('join-consent'),
+                    checked: _consented,
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _consented = v),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: const TextStyle(color: VmColors.danger),
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    key: const Key('join-accept'),
+                    onPressed: _consented && !_busy ? _accept : null,
+                    child: Text(s.joinAccept),
+                  ),
                 ],
               ),
             ),
-          );
-        },
-        data: (p) => ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              s.joinSummary(p.childDisplayName, p.className),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Text(s.familyConsentBody),
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              key: const Key('join-consent'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _consented,
-              onChanged: _busy ? null : (v) => setState(() => _consented = v ?? false),
-              title: Text(s.familyConsentCheckbox),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: VmColors.danger)),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('join-accept'),
-              onPressed: _consented && !_busy ? _accept : null,
-              child: Text(s.joinAccept),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

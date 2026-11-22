@@ -62,13 +62,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (status == AppSessionStatus.unauthenticated) {
         // Keep an invite link opened while signed out and resume after login.
         if (loc.startsWith('/join/')) {
-          ref.read(pendingJoinCodeProvider.notifier).state =
-              state.pathParameters['code'];
+          // Redirects can run while the tree builds, so write after the frame.
+          final segments = state.uri.pathSegments;
+          final code = segments.length > 1 ? segments[1] : null;
+          Future.microtask(
+            () => ref.read(pendingJoinCodeProvider.notifier).state = code,
+          );
         }
         return loggingIn ? null : '/login';
       }
 
-      if (loggingIn) return _afterLogin(ref);
+      // The router is rebuilt on every session change and restarts at /home,
+      // so a pending invite is resumed whenever a signed-in user lands on
+      // /login or /home (the join screen clears it).
+      if (loggingIn || loc == '/home') {
+        final code = ref.read(pendingJoinCodeProvider);
+        if (code != null) {
+          return '/join/$code';
+        }
+      }
+      if (loggingIn) return '/home';
       if (loc == '/home') {
         // A parent or teacher who is not also a student lands on their own home.
         final role = ref.read(effectiveRoleProvider);
@@ -340,14 +353,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-/// Where to go after signing in: a pending invite link, else the home.
-String _afterLogin(Ref ref) {
-  final code = ref.read(pendingJoinCodeProvider);
-  if (code == null) return '/home';
-  ref.read(pendingJoinCodeProvider.notifier).state = null;
-  return '/join/$code';
-}
 
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(this.ref) {

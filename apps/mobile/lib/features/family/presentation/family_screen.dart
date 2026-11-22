@@ -10,6 +10,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
+import 'consent_block.dart';
 
 /// 8 characters from the server's invite alphabet (no I, L, O, 0, 1).
 const kInviteCodeLength = 8;
@@ -84,7 +85,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       ref.invalidate(familyOverviewProvider);
       if (mounted) setState(() => _created = invite);
     } catch (e) {
-      if (mounted) setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      if (mounted) {
+        setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      }
     } finally {
       if (mounted) setState(() => _creating = false);
     }
@@ -132,7 +135,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       await action();
       ref.invalidate(familyOverviewProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      if (mounted) {
+        setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      }
     }
   }
 
@@ -159,7 +164,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       appBar: AppBar(title: Text(s.familyTitle)),
       body: AsyncStateView(
         loading: overview.isLoading && !overview.hasValue,
-        error: overview.hasError && !overview.hasValue ? s.familyLoadError : null,
+        error: overview.hasError && !overview.hasValue
+            ? s.familyLoadError
+            : null,
         onRetry: () => ref.invalidate(familyOverviewProvider),
         child: RefreshIndicator(
           onRefresh: () async {
@@ -178,7 +185,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               _Heading(s.shareWithParent),
               Text(s.shareWithParentHint),
               const SizedBox(height: 12),
-              if (_created != null) _InviteCode(invite: _created!, onShare: _share),
+              if (_created != null)
+                _InviteCode(invite: _created!, onShare: _share),
               FilledButton.icon(
                 key: const Key('family-create-invite'),
                 onPressed: _creating ? null : _create,
@@ -192,7 +200,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               const SizedBox(height: 20),
               _Heading(s.openInvites),
               if (overview.valueOrNull?.invites.isEmpty ?? true)
-                Text(s.noOpenInvites, style: const TextStyle(color: VmColors.muted))
+                Text(
+                  s.noOpenInvites,
+                  style: const TextStyle(color: VmColors.muted),
+                )
               else
                 for (final invite in overview.value!.invites)
                   ListTile(
@@ -223,7 +234,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               const SizedBox(height: 20),
               _Heading(s.linkedParents),
               if (overview.valueOrNull?.parents.isEmpty ?? true)
-                Text(s.noLinkedParents, style: const TextStyle(color: VmColors.muted))
+                Text(
+                  s.noLinkedParents,
+                  style: const TextStyle(color: VmColors.muted),
+                )
               else
                 for (final link in overview.value!.parents)
                   _LinkTile(
@@ -234,7 +248,9 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               if (overview.valueOrNull?.children.isNotEmpty ?? false) ...[
                 const SizedBox(height: 20),
                 _Heading(s.linkedChildren),
-                for (final link in overview.value!.children.where((l) => !l.isPending))
+                for (final link in overview.value!.children.where(
+                  (l) => !l.isPending,
+                ))
                   _LinkTile(
                     name: link.studentName,
                     actionLabel: s.revoke,
@@ -262,7 +278,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  FilledButton(onPressed: _openCode, child: Text(s.continueLabel)),
+                  FilledButton(
+                    onPressed: _openCode,
+                    child: Text(s.continueLabel),
+                  ),
                 ],
               ),
             ],
@@ -275,8 +294,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
 
 class UpperCaseTextFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue next) =>
-      next.copyWith(text: next.text.toUpperCase());
+  TextEditingValue formatEditUpdate(
+    TextEditingValue old,
+    TextEditingValue next,
+  ) => next.copyWith(text: next.text.toUpperCase());
 }
 
 class _Heading extends StatelessWidget {
@@ -359,20 +380,26 @@ class PendingConfirmationsCard extends ConsumerStatefulWidget {
 class _PendingConfirmationsCardState
     extends ConsumerState<PendingConfirmationsCard> {
   String? _busyId;
+  bool _consented = false;
   String? _error;
 
   Future<void> _confirm(PendingConfirmation p) async {
+    if (_busyId != null) return;
     final s = ref.read(appStringsProvider);
     setState(() {
       _busyId = p.linkId;
       _error = null;
     });
     try {
-      await ref.read(familyApiProvider).confirmLink(p.linkId, familyConsentVersion);
+      await ref
+          .read(familyApiProvider)
+          .confirmLink(p.linkId, familyConsentVersion);
       ref.invalidate(rolesProvider);
       ref.invalidate(familyOverviewProvider);
     } catch (e) {
-      if (mounted) setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      if (mounted) {
+        setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+      }
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -392,14 +419,22 @@ class _PendingConfirmationsCardState
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 4),
-          Text(s.familyConsentBody, style: Theme.of(context).textTheme.bodySmall),
+          ConsentBlock(
+            checkboxKey: const Key('consent-checkbox'),
+            checked: _consented,
+            onChanged: _busyId == null
+                ? (v) => setState(() => _consented = v)
+                : null,
+          ),
           for (final p in widget.pending)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(s.pendingConfirmationFor(p.studentDisplayName)),
               trailing: FilledButton(
                 key: Key('confirm-${p.linkId}'),
-                onPressed: _busyId == null ? () => _confirm(p) : null,
+                onPressed: _consented && _busyId == null
+                    ? () => _confirm(p)
+                    : null,
                 child: Text(s.confirmLink),
               ),
             ),

@@ -43,6 +43,11 @@ class ActiveRoleNotifier extends StateNotifier<AppRole?> {
     }
   }
 
+  Future<void> clear() async {
+    state = null;
+    await _storage.delete(key: kActiveRoleKey);
+  }
+
   Future<void> set(AppRole role) async {
     state = role;
     await _storage.write(key: kActiveRoleKey, value: role.name);
@@ -51,7 +56,15 @@ class ActiveRoleNotifier extends StateNotifier<AppRole?> {
 
 final activeRoleProvider =
     StateNotifierProvider<ActiveRoleNotifier, AppRole?>((ref) {
-  return ActiveRoleNotifier(ref.watch(secureStorageProvider));
+  final notifier = ActiveRoleNotifier(ref.watch(secureStorageProvider));
+  // Roles belong to an account: forget the choice when the user signs out.
+  ref.listen(sessionProvider.select((s) => s.status), (prev, next) {
+    if (prev == AppSessionStatus.authenticated &&
+        next != AppSessionStatus.authenticated) {
+      notifier.clear();
+    }
+  });
+  return notifier;
 });
 
 /// The stored choice if the user still has that role, else the first role

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/core/i18n/app_strings.dart';
+import 'package:sargow/core/session/session_provider.dart';
 import 'package:sargow/features/family/application/roles_provider.dart';
 import 'package:sargow/features/family/data/family_api.dart';
 import 'package:sargow/features/family/presentation/birth_year_sheet.dart';
@@ -105,6 +106,18 @@ void main() {
       expect(container.read(activeRoleProvider), AppRole.teacher);
       const storage = FlutterSecureStorage();
       expect(await storage.read(key: kActiveRoleKey), 'teacher');
+    });
+
+    test('is cleared on sign-out', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final session = container.read(sessionProvider.notifier);
+      await session.setAuthenticated(accessToken: 'a', refreshToken: 'r');
+      await container.read(activeRoleProvider.notifier).set(AppRole.parent);
+      await session.signOut();
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(activeRoleProvider), isNull);
+      expect(await const FlutterSecureStorage().read(key: kActiveRoleKey), isNull);
     });
   });
 

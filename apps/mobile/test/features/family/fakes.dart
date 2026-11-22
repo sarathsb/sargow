@@ -27,12 +27,18 @@ class FakeFamilyApi implements FamilyApi {
     ),
     this.acceptError,
     this.birthYearError,
+    this.delay = Duration.zero,
   });
 
   MyRoles roles;
   InvitePreview preview;
   Object? acceptError;
   Object? birthYearError;
+
+  /// Makes accept/confirm slow enough to double-tap.
+  Duration delay;
+  int previewCalls = 0;
+  final confirmed = <(String, String)>[];
   final accepted = <(String, String)>[];
   final birthYears = <int>[];
 
@@ -40,10 +46,14 @@ class FakeFamilyApi implements FamilyApi {
   Future<MyRoles> myRoles() async => roles;
 
   @override
-  Future<InvitePreview> previewInvite(String code) async => preview;
+  Future<InvitePreview> previewInvite(String code) async {
+    previewCalls++;
+    return preview;
+  }
 
   @override
   Future<void> acceptInvite(String code, String consentVersion) async {
+    await Future<void>.delayed(delay);
     if (acceptError != null) throw acceptError!;
     accepted.add((code, consentVersion));
   }
@@ -78,5 +88,8 @@ class FakeFamilyApi implements FamilyApi {
   Future<void> revokeLink(String id) async {}
 
   @override
-  Future<void> confirmLink(String id, String consentVersion) async {}
+  Future<void> confirmLink(String id, String consentVersion) async {
+    await Future<void>.delayed(delay);
+    confirmed.add((id, consentVersion));
+  }
 }
