@@ -73,6 +73,8 @@ function build(
     nudged?: string[];
   } = {},
 ) {
+  const committed: string[] = [];
+  let lock: Promise<void> = Promise.resolve();
   const enrollments = ['s1', 's2', 's3'].map((s, i) => ({
     batchId: B1,
     studentProfileId: s,
@@ -97,6 +99,10 @@ function build(
       findMany: jest.fn(async () => [assessment]),
       findFirst: jest.fn(async ({ where }: any) => {
         if (where.id !== A1) return null;
+        if (where.organizationId !== ORG || where.deletedAt !== null) return null;
+        if (!where.status.in.includes('LIVE')) return null;
+        if (where.endsAt.gte.getTime() > assessment.endsAt.getTime()) return null;
+        if (where.startsAt.lt.getTime() <= NOW.getTime() - 86_400_000) return null;
         const b = BATCHES.find((x) => x.id === B1)!;
         return matches(b, { AND: where.batch.AND }) ? assessment : null;
       }),
@@ -105,7 +111,12 @@ function build(
       findMany: jest.fn(async () => [
         { id: H1, batchId: B1, title: 'Worksheet', dueAt: IN_1H, maxMarks: 100 },
       ]),
-      findFirst: jest.fn(async () => null),
+      findFirst: jest.fn(async ({ where }: any) => {
+        if (where.id !== H1 || where.organizationId !== ORG) return null;
+        if (where.dueAt.lt.getTime() <= IN_1H.getTime()) return null;
+        if (where.dueAt.gte.getTime() > IN_1H.getTime()) return null;
+        return { batchId: B1, title: 'Worksheet', dueAt: IN_1H, maxMarks: 100 };
+      }),
     },
     attempt: { findMany: jest.fn(async () => o.attempts ?? []) },
     assignmentSubmission: {
@@ -115,12 +126,34 @@ function build(
     },
     notification: {
       findMany: jest.fn(async () =>
-        (o.nudged ?? []).map((key) => ({ data: { nudgeKey: key } })),
+        [...(o.nudged ?? []), ...committed].map((key) => ({ data: { nudgeKey: key } })),
       ),
     },
+    // Serialises transactions like the advisory lock; rows are visible only once committed.
+    $transaction: jest.fn(async (fn: any) => {
+      const run = lock.then(async () => {
+        const pending: string[] = [];
+        const tx = {
+          $queryRaw: jest.fn().mockResolvedValue([]),
+          notification: {
+            findMany: prisma.notification.findMany,
+            pending,
+          },
+        };
+        const out = await fn(tx);
+        committed.push(...pending);
+        return out;
+      });
+      lock = run.then(() => undefined, () => undefined);
+      return run;
+    }),
   };
   const notifications: any = {
-    notifyUsers: jest.fn().mockResolvedValue({ created: 1 }),
+    createNotificationRows: jest.fn(async (tx: any, p: any) => {
+      tx.notification.pending.push(p.data.nudgeKey);
+      return { userIds: p.userIds, title: p.title, body: p.body, data: p.data };
+    }),
+    pushForRows: jest.fn().mockResolvedValue(undefined),
   };
   return {
     prisma,
@@ -300,7 +333,7 @@ describe('TeacherTodayService.nudge', () => {
     });
     const res = await service.nudge(ORG, { taskId: `TEST:${A1}` }, tenant(), NOW);
     expect(res).toEqual({ sent: 2, skipped: 0 });
-    const calls = notifications.notifyUsers.mock.calls.map((c: any) => c[0]);
+    const calls = notifications.createNotificationRows.mock.calls.map((c: any) => c[1]);
     expect(calls.map((c: any) => c.userIds)).toEqual([['u2'], ['u3']]);
     expect(calls[0].organizationId).toBe(ORG);
     expect(calls[0].data.nudgeKey).toBe(nudgeKey(`TEST:${A1}`, 's2', NOW));
@@ -317,7 +350,7 @@ describe('TeacherTodayService.nudge', () => {
       NOW,
     );
     expect(res).toEqual({ sent: 0, skipped: 2 });
-    expect(notifications.notifyUsers).not.toHaveBeenCalled();
+    expect(notifications.createNotificationRows).not.toHaveBeenCalled();
   });
 
   it('explicit ids outside the batch are skipped, not nudged', async () => {
@@ -329,7 +362,7 @@ describe('TeacherTodayService.nudge', () => {
       NOW,
     );
     expect(res).toEqual({ sent: 1, skipped: 1 });
-    expect(notifications.notifyUsers.mock.calls[0][0].userIds).toEqual(['u1']);
+    expect(notifications.createNotificationRows.mock.calls[0][1].userIds).toEqual(['u1']);
   });
 
   it('at 22:30 IST -> 409 QUIET_HOURS and nothing is sent', async () => {
@@ -339,7 +372,7 @@ describe('TeacherTodayService.nudge', () => {
       .catch((e) => e);
     expect(err).toBeInstanceOf(ConflictException);
     expect(err.getResponse()).toMatchObject({ code: 'QUIET_HOURS' });
-    expect(notifications.notifyUsers).not.toHaveBeenCalled();
+    expect(notifications.createNotificationRows).not.toHaveBeenCalled();
   });
 
   it('a task in a batch outside scope, or a malformed id -> 404', async () => {
@@ -350,6 +383,71 @@ describe('TeacherTodayService.nudge', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       service.nudge(ORG, { taskId: 'garbage' }, tenant(), NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('two concurrent nudges send once; the second reports skipped', async () => {
+    const { service, notifications } = build();
+    const task = { taskId: `TEST:${A1}` };
+    const [a, b] = await Promise.all([
+      service.nudge(ORG, task, tenant(), NOW),
+      service.nudge(ORG, task, tenant(), NOW),
+    ]);
+    expect([a, b]).toEqual(
+      expect.arrayContaining([
+        { sent: 3, skipped: 0 },
+        { sent: 0, skipped: 3 },
+      ]),
+    );
+    expect(notifications.createNotificationRows).toHaveBeenCalledTimes(3);
+    expect(notifications.pushForRows).toHaveBeenCalledTimes(3);
+  });
+
+  it('looks up today dedupe rows scoped by org, entity, key path and day', async () => {
+    const { service, prisma } = build();
+    const taskId = `TEST:${A1}`;
+    await service.nudge(ORG, { taskId }, tenant(), NOW);
+    const where = prisma.notification.findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({
+      organizationId: ORG,
+      relatedEntityType: 'DailyNudge',
+      relatedEntityId: taskId,
+      createdAt: { gte: new Date('2026-11-21T18:30:00.000Z') },
+    });
+    expect(where.OR[0]).toEqual({
+      data: { path: ['nudgeKey'], equals: nudgeKey(taskId, 's1', NOW) },
+    });
+  });
+
+  it('only today tasks in an active state can be nudged', async () => {
+    const { service, prisma } = build();
+    await service.nudge(ORG, { taskId: `TEST:${A1}` }, tenant(), NOW);
+    const where = prisma.scheduledAssessment.findFirst.mock.calls[0][0].where;
+    expect(where.status.in).toEqual(['SCHEDULED', 'LIVE', 'COMPLETED']);
+    const later = new Date(IN_1H.getTime() + 3 * 86_400_000);
+    await expect(
+      service.nudge(ORG, { taskId: `TEST:${A1}` }, tenant(), later),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('a task id from another organization -> 404', async () => {
+    const other = '99999999-9999-9999-9999-999999999999';
+    const { service } = build();
+    await expect(
+      service.nudge(
+        other,
+        { taskId: `TEST:${A1}` },
+        tenant({ organizationId: other }),
+        NOW,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('homework due long ago is not nudgeable', async () => {
+    const { service } = build();
+    const later = new Date(IN_1H.getTime() + 10 * 86_400_000);
+    await expect(
+      service.nudge(ORG, { taskId: `HOMEWORK:${H1}` }, tenant(), later),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

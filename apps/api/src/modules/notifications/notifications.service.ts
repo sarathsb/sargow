@@ -23,6 +23,36 @@ import { FcmClient } from './fcm.client';
 
 type Localized = { en: string };
 
+export type NotifyUsersParams = {
+  organizationId?: string;
+  userIds: string[];
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  announcementId?: string;
+  relatedEntityType?: string;
+  relatedEntityId?: string;
+  data?: Record<string, string>;
+  channel?: NotificationChannel;
+};
+
+/** What a push needs after the in-app rows exist. */
+export type NotificationRows = {
+  userIds: string[];
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+};
+
+const EMPTY_PUSH = {
+  successCount: 0,
+  failureCount: 0,
+  stub: false,
+  configured: false,
+  delivered: false,
+  invalidTokens: [] as string[],
+};
+
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -272,62 +302,57 @@ export class NotificationsService {
     return this.notifyUsers(payload);
   }
 
-  async notifyUsers(params: {
-    organizationId?: string;
-    userIds: string[];
-    kind: NotificationKind;
-    title: string;
-    body: string;
-    announcementId?: string;
-    relatedEntityType?: string;
-    relatedEntityId?: string;
-    data?: Record<string, string>;
-    channel?: NotificationChannel;
-  }) {
-    const unique = [...new Set(params.userIds.filter(Boolean))];
-    if (!unique.length) {
-      return {
-        created: 0,
-        push: {
-          successCount: 0,
-          failureCount: 0,
-          stub: false,
-          configured: false,
-          delivered: false,
-          invalidTokens: [],
-        },
-      };
-    }
+  async notifyUsers(params: NotifyUsersParams) {
+    const rows = await this.createNotificationRows(this.prisma, params);
+    if (!rows.userIds.length) return { created: 0, push: EMPTY_PUSH };
+    const push = await this.pushForRows(rows);
+    return { created: rows.userIds.length, push };
+  }
 
-    const titleJson: Localized = { en: params.title };
-    const bodyJson: Localized = { en: params.body };
+  /** Writes the in-app rows only (no push), so callers can do it inside their own transaction. */
+  async createNotificationRows(
+    db: { notification: Pick<PrismaService['notification'], 'createMany'> },
+    params: NotifyUsersParams,
+  ): Promise<NotificationRows> {
+    const userIds = [...new Set(params.userIds.filter(Boolean))];
+    const rows: NotificationRows = {
+      userIds,
+      title: params.title,
+      body: params.body,
+      data: params.data,
+    };
+    if (!userIds.length) return rows;
+
     const now = new Date();
-
-    await this.prisma.notification.createMany({
-      data: unique.map((userId) => ({
+    await db.notification.createMany({
+      data: userIds.map((userId) => ({
         userId,
         organizationId: params.organizationId,
         announcementId: params.announcementId,
         kind: params.kind,
         channel: params.channel ?? NotificationChannel.IN_APP,
-        title: titleJson,
-        body: bodyJson,
+        title: { en: params.title } as Localized,
+        body: { en: params.body } as Localized,
         data: params.data ?? {},
         relatedEntityType: params.relatedEntityType,
         relatedEntityId: params.relatedEntityId,
         sentAt: now,
       })),
     });
+    return rows;
+  }
 
+  /** Delivers the FCM push for rows already created; call after the creating transaction commits. */
+  async pushForRows(rows: NotificationRows) {
     const tokens = await this.prisma.deviceToken.findMany({
-      where: { userId: { in: unique }, isActive: true },
+      where: { userId: { in: rows.userIds }, isActive: true },
       select: { token: true },
     });
     const push = await this.fcm.sendToTokens({
       tokens: tokens.map((t) => t.token),
-      title: params.title,
-      body: params.body,
-      data: params.data,
+      title: rows.title,
+      body: rows.body,
+      data: rows.data,
     });
     if (push.invalidTokens.length) {
       await this.prisma.deviceToken.updateMany({
@@ -335,8 +360,7 @@ export class NotificationsService {
         data: { isActive: false },
       });
     }
-
-    return { created: unique.length, push };
+    return push;
   }
 
   async resolveAudienceUserIds(announcement: {

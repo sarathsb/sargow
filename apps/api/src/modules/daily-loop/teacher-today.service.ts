@@ -11,7 +11,10 @@ import {
   ScheduledAssessmentStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import { NotificationsService } from '../notifications/notifications.service';
+import {
+  type NotificationRows,
+  NotificationsService,
+} from '../notifications/notifications.service';
 import { batchScopeWhere } from '../organizations/tenant-scope';
 import type { TenantContext } from '../organizations/tenant.service';
 import {
@@ -46,6 +49,11 @@ type Cell = { status: StudentTaskStatus; scorePct: number | null };
 
 const SUBMITTED = ['SUBMITTED', 'AUTO_SUBMITTED'];
 const NUDGE_ENTITY = 'DailyNudge';
+const TEST_STATUSES = [
+  ScheduledAssessmentStatus.SCHEDULED,
+  ScheduledAssessmentStatus.LIVE,
+  ScheduledAssessmentStatus.COMPLETED,
+];
 
 @Injectable()
 export class TeacherTodayService {
@@ -144,7 +152,7 @@ export class TeacherTodayService {
     tenant: TenantContext,
     now: Date = new Date(),
   ) {
-    const task = await this.scopedTask(organizationId, dto.taskId, tenant);
+    const task = await this.scopedTask(organizationId, dto.taskId, tenant, now);
 
     if (isQuietHour(now)) {
       throw new ConflictException({
@@ -172,51 +180,63 @@ export class TeacherTodayService {
     const targets = requested.filter((id) => eligible.has(id));
     let skipped = requested.length - targets.length;
 
-    const keys = targets.map((id) => nudgeKey(task.taskId, id, now));
-    const done = keys.length
-      ? await this.prisma.notification.findMany({
-          where: {
+    // The advisory lock serialises nudges of one task, so the dedupe check and the
+    // row inserts are atomic; pushes go out after commit, never inside the lock.
+    const keyOf = (id: string) => nudgeKey(task.taskId, id, now);
+    const inserted: NotificationRows[] = [];
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${task.taskId}))`;
+      const done = targets.length
+        ? await tx.notification.findMany({
+            where: {
+              organizationId,
+              relatedEntityType: NUDGE_ENTITY,
+              relatedEntityId: task.taskId,
+              createdAt: { gte: istDay(now).start },
+              OR: targets.map((id) => ({
+                data: { path: ['nudgeKey'], equals: keyOf(id) },
+              })),
+            },
+            select: { data: true },
+          })
+        : [];
+      const already = new Set(
+        done.map((n) => (n.data as { nudgeKey?: string } | null)?.nudgeKey),
+      );
+      let fresh = 0;
+      for (const id of targets) {
+        if (already.has(keyOf(id))) continue;
+        inserted.push(
+          await this.notifications.createNotificationRows(tx, {
             organizationId,
+            userIds: [(eligible.get(id) as Student).userId],
+            kind:
+              task.kind === 'TEST'
+                ? NotificationKind.EXAM_REMINDER
+                : NotificationKind.GENERAL,
+            title: task.title,
+            body:
+              task.kind === 'TEST'
+                ? 'Your teacher is waiting for you to take this test.'
+                : 'Your teacher is waiting for your homework.',
             relatedEntityType: NUDGE_ENTITY,
             relatedEntityId: task.taskId,
-            OR: keys.map((k) => ({ data: { path: ['nudgeKey'], equals: k } })),
-          },
-          select: { data: true },
-        })
-      : [];
-    const alreadySent = new Set(
-      done.map((n) => (n.data as { nudgeKey?: string } | null)?.nudgeKey),
-    );
-
-    let sent = 0;
-    for (const id of targets) {
-      const key = nudgeKey(task.taskId, id, now);
-      if (alreadySent.has(key)) {
-        skipped += 1;
-        continue;
+            data: { type: 'nudge', taskId: task.taskId, nudgeKey: keyOf(id) },
+          }),
+        );
+        fresh += 1;
       }
+      return fresh;
+    });
+    const sent = created;
+    skipped += targets.length - created;
+
+    for (const rows of inserted) {
       try {
-        await this.notifications.notifyUsers({
-          organizationId,
-          userIds: [(eligible.get(id) as Student).userId],
-          kind:
-            task.kind === 'TEST'
-              ? NotificationKind.EXAM_REMINDER
-              : NotificationKind.GENERAL,
-          title: task.title,
-          body:
-            task.kind === 'TEST'
-              ? 'Your teacher is waiting for you to take this test.'
-              : 'Your teacher is waiting for your homework.',
-          relatedEntityType: NUDGE_ENTITY,
-          relatedEntityId: task.taskId,
-          data: { type: 'nudge', taskId: task.taskId, nudgeKey: key },
-        });
-        sent += 1;
+        await this.notifications.pushForRows(rows);
       } catch (err) {
-        skipped += 1;
         this.logger.warn(
-          `Nudge failed for ${task.taskId}/${id}: ${(err as Error).message}`,
+          `Nudge push failed for ${task.taskId}: ${(err as Error).message}`,
         );
       }
     }
@@ -245,14 +265,24 @@ export class TeacherTodayService {
     organizationId: string,
     taskId: string,
     tenant: TenantContext,
+    now: Date,
   ): Promise<TaskDef> {
+    const { start, end } = istDay(now);
     const parsed = parseTaskId(taskId);
     if (!parsed) throw new NotFoundException('Task not found');
     const batch = { AND: [batchScopeWhere(tenant)], deletedAt: null };
 
     if (parsed.kind === 'TEST') {
       const a = await this.prisma.scheduledAssessment.findFirst({
-        where: { id: parsed.id, organizationId, deletedAt: null, batch },
+        where: {
+          id: parsed.id,
+          organizationId,
+          deletedAt: null,
+          status: { in: TEST_STATUSES },
+          startsAt: { lt: end },
+          endsAt: { gte: start },
+          batch,
+        },
         select: { batchId: true, title: true, endsAt: true },
       });
       if (!a) throw new NotFoundException('Task not found');
@@ -270,6 +300,7 @@ export class TeacherTodayService {
         organizationId,
         deletedAt: null,
         status: AssignmentStatus.PUBLISHED,
+        dueAt: { gte: overdueWindowStart(now), lt: end },
         batch,
       },
       select: { batchId: true, title: true, dueAt: true, maxMarks: true },
@@ -298,13 +329,7 @@ export class TeacherTodayService {
           organizationId,
           batchId: { in: batchIds },
           deletedAt: null,
-          status: {
-            in: [
-              ScheduledAssessmentStatus.SCHEDULED,
-              ScheduledAssessmentStatus.LIVE,
-              ScheduledAssessmentStatus.COMPLETED,
-            ],
-          },
+          status: { in: TEST_STATUSES },
           startsAt: { lt: end },
           endsAt: { gte: start },
         },
