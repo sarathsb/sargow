@@ -273,7 +273,7 @@ export class NotificationsService {
   }
 
   async notifyUsers(params: {
-    organizationId: string;
+    organizationId?: string;
     userIds: string[];
     kind: NotificationKind;
     title: string;

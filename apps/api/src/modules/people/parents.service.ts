@@ -3,7 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrganizationMemberRole, ParentLinkStatus } from '@prisma/client';
+import {
+  FamilyLinkSource,
+  FamilyLinkStatus,
+  OrganizationMemberRole,
+  ParentLinkStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
@@ -84,6 +89,32 @@ export class ParentsService {
         userId: parent.id,
         role: OrganizationMemberRole.PARENT,
       });
+
+      // Mirror the centre link into the platform-level family graph (no consent).
+      const familyKey = {
+        parentUserId_studentUserId: {
+          parentUserId: parent.id,
+          studentUserId: student.userId,
+        },
+      };
+      const family = await tx.familyLink.findUnique({ where: familyKey });
+      if (!family) {
+        await tx.familyLink.create({
+          data: {
+            parentUserId: parent.id,
+            studentUserId: student.userId,
+            relationship: dto.relationship?.trim(),
+            status: FamilyLinkStatus.ACTIVE,
+            source: FamilyLinkSource.CENTRE,
+            sourceOrganizationId: organizationId,
+          },
+        });
+      } else if (family.status === FamilyLinkStatus.REVOKED) {
+        await tx.familyLink.update({
+          where: { id: family.id },
+          data: { status: FamilyLinkStatus.ACTIVE, revokedAt: null },
+        });
+      }
 
       return tx.parentStudentLink.upsert({
         where: {

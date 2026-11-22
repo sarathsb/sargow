@@ -33,6 +33,7 @@ import { LmsModule } from './modules/lms/lms.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { FamilyModule } from './modules/family/family.module';
 import { PeopleModule } from './modules/people/people.module';
 import { PlannerModule } from './modules/planner/planner.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -68,6 +69,7 @@ import { PrismaModule } from './prisma/prisma.module';
     QuestionsModule,
     OrganizationsModule,
     AcademicModule,
+    FamilyModule,
     PeopleModule,
     StorageModule,
     LmsModule,
