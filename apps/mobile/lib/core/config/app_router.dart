@@ -5,6 +5,10 @@ import '../../features/ai/presentation/ai_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
 import '../../features/classes/presentation/classes_screen.dart';
+import '../../features/family/application/roles_provider.dart';
+import '../../features/family/presentation/family_screen.dart';
+import '../../features/family/presentation/join_family_screen.dart';
+import '../../features/family/presentation/role_home_placeholders.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/home/presentation/home_dashboard_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
@@ -36,6 +40,7 @@ import '../../features/quizzes/presentation/quiz_review_screen.dart';
 import '../../features/quizzes/presentation/quizzes_screen.dart';
 import '../../features/study_material/presentation/material_detail_screen.dart';
 import '../../features/study_material/presentation/study_material_screen.dart';
+import '../i18n/app_strings.dart';
 import '../session/session_provider.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -51,16 +56,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       final status = session.status;
       final loc = state.matchedLocation;
       final loggingIn = loc == '/login';
-      final onboarding = loc == '/onboarding';
 
       if (status == AppSessionStatus.unknown) return null;
 
       if (status == AppSessionStatus.unauthenticated) {
+        // Keep an invite link opened while signed out and resume after login.
+        if (loc.startsWith('/join/')) {
+          ref.read(pendingJoinCodeProvider.notifier).state =
+              state.pathParameters['code'];
+        }
         return loggingIn ? null : '/login';
       }
 
-      if (loggingIn) return '/home';
-      if (onboarding) return null;
+      if (loggingIn) return _afterLogin(ref);
+      if (loc == '/home') {
+        // A parent or teacher who is not also a student lands on their own home.
+        final role = ref.read(effectiveRoleProvider);
+        final roles = ref.read(rolesProvider).valueOrNull;
+        if (role != null && role != AppRole.student && roles != null) {
+          return roles.homeRouteFor(role);
+        }
+      }
       return null;
     },
     routes: [
@@ -68,6 +84,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/family',
+        builder: (context, state) => const FamilyScreen(),
+      ),
+      GoRoute(
+        path: '/join/:code',
+        builder: (context, state) =>
+            JoinFamilyScreen(code: state.pathParameters['code']!),
+      ),
+      // TEMPORARY placeholders; Tasks 13 and 14 replace these two routes.
+      GoRoute(
+        path: '/parent',
+        builder: (context, state) => RoleHomePlaceholder(
+          title: ref.read(appStringsProvider).roleParent,
+        ),
+      ),
+      GoRoute(
+        path: '/teach-today',
+        builder: (context, state) => RoleHomePlaceholder(
+          title: ref.read(appStringsProvider).roleTeacher,
+        ),
       ),
       GoRoute(path: '/blogs', builder: (context, state) => const BlogsScreen()),
       GoRoute(
@@ -303,9 +341,21 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
+/// Where to go after signing in: a pending invite link, else the home.
+String _afterLogin(Ref ref) {
+  final code = ref.read(pendingJoinCodeProvider);
+  if (code == null) return '/home';
+  ref.read(pendingJoinCodeProvider.notifier).state = null;
+  return '/join/$code';
+}
+
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(this.ref) {
     ref.listen<AppSession>(sessionProvider, (_, next) {
+      notifyListeners();
+    });
+    // Re-run the redirect once roles load or the chosen role changes.
+    ref.listen<AppRole?>(effectiveRoleProvider, (_, next) {
       notifyListeners();
     });
   }

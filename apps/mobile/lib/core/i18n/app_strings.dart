@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/app_config.dart';
+import '../../features/family/data/family_api.dart' show FamilyFailure;
 import '../network/api_client.dart';
 
 const kPreferMalayalamKey = 'vm_prefer_malayalam';
@@ -48,7 +49,143 @@ class AppStrings {
   String get demoMode => t('Demo mode', 'ഡെമോ മോഡ്');
   String get liveMode => t('Live data', 'ലൈവ് ഡാറ്റ');
   String get language => t('Language', 'ഭാഷ');
+
+  // Roles, onboarding and the role switcher
+  String get roleStudent => t('Student', 'വിദ്യാർത്ഥി');
+  String get roleParent => t('Parent', 'രക്ഷിതാവ്');
+  String get roleTeacher => t('Teacher', 'അധ്യാപകൻ');
+  String get onboardingRoleTitle => t('I am a…', 'ഞാൻ ഒരു…');
+  String get teacherNeedsCentre => t(
+        'Ask your centre to add you as a teacher',
+        'അധ്യാപകനായി ചേർക്കാൻ നിങ്ങളുടെ സെന്ററിനോട് ആവശ്യപ്പെടുക',
+      );
+  String get teacherContinuesAsStudent => t(
+        'For now you will continue as a student.',
+        'തൽക്കാലം വിദ്യാർത്ഥിയായി തുടരാം.',
+      );
+  String get comingInThisBuild =>
+      t('Coming in this build', 'ഈ പതിപ്പിൽ ഉടൻ വരുന്നു');
+
+  // Birth year sheet
+  String get birthYearTitle =>
+      t('When were you born?', 'നിങ്ങൾ ജനിച്ച വർഷം ഏതാണ്?');
+  String get birthYearLabel => t('Birth year', 'ജനന വർഷം');
+  String get birthYearWhy => t(
+        'Why we ask: it keeps children safe. Under-18s need a parent to join before they can use everything.',
+        'എന്തിനാണ് ചോദിക്കുന്നത്: കുട്ടികളുടെ സുരക്ഷയ്ക്കായി. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് എല്ലാം ഉപയോഗിക്കാൻ രക്ഷിതാവ് ചേരണം.',
+      );
+  String birthYearInvalid(int min, int max) => t(
+        'Enter a year between $min and $max.',
+        '$min നും $max നും ഇടയിലുള്ള വർഷം നൽകുക.',
+      );
+  String get birthYearSave => t('Save', 'സേവ് ചെയ്യുക');
+  String get birthYearLocked => t(
+        'Your birth year is already saved and cannot be changed here.',
+        'നിങ്ങളുടെ ജനന വർഷം നേരത്തേ സേവ് ചെയ്തിട്ടുണ്ട്; ഇവിടെ മാറ്റാനാകില്ല.',
+      );
+
+  // Family: invite, join, links
+  String get familyTitle => t('Family', 'കുടുംബം');
+  String get shareWithParent => t('Share with a parent', 'രക്ഷിതാവിനോട് പങ്കിടുക');
+  String get shareWithParentHint => t(
+        'Create a code and send it to your parent. They open it in Sargow to join you.',
+        'ഒരു കോഡ് ഉണ്ടാക്കി രക്ഷിതാവിന് അയയ്ക്കുക. Sargow-ൽ തുറന്ന് അവർക്ക് ചേരാം.',
+      );
+  String get createInvite => t('Create invite code', 'ക്ഷണ കോഡ് ഉണ്ടാക്കുക');
+  String get shareInvite => t('Share', 'പങ്കിടുക');
+  String inviteShareMessage(String url) => t(
+        'Join me on Sargow so you can follow my learning: $url',
+        'എന്റെ പഠനം അറിയാൻ Sargow-ൽ എന്നോടൊപ്പം ചേരൂ: $url',
+      );
+  String get openInvites => t('Open invites', 'തുറന്ന ക്ഷണങ്ങൾ');
+  String get noOpenInvites => t('No open invites', 'തുറന്ന ക്ഷണങ്ങളില്ല');
+  String get deleteInvite => t('Delete invite', 'ക്ഷണം ഒഴിവാക്കുക');
+  String get linkedParents => t('Linked parents', 'ബന്ധിപ്പിച്ച രക്ഷിതാക്കൾ');
+  String get noLinkedParents =>
+      t('No parent has joined yet', 'ഇതുവരെ രക്ഷിതാവ് ചേർന്നിട്ടില്ല');
+  String get linkedChildren => t('Your children', 'നിങ്ങളുടെ കുട്ടികൾ');
+  String get revoke => t('Remove', 'നീക്കം ചെയ്യുക');
+  String get revokeTitle => t('Remove this link?', 'ഈ ബന്ധം നീക്കം ചെയ്യണോ?');
+  String get revokeBody => t(
+        'They will stop seeing the learner\'s progress. You can invite them again later.',
+        'അവർക്ക് ഇനി പഠിതാവിന്റെ പുരോഗതി കാണാനാകില്ല. പിന്നീട് വീണ്ടും ക്ഷണിക്കാം.',
+      );
+  String get cancel => t('Cancel', 'റദ്ദാക്കുക');
+  String get retry => t('Retry', 'വീണ്ടും ശ്രമിക്കുക');
+  String get familyLoadError =>
+      t('Could not load family details.', 'കുടുംബ വിവരങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.');
+  String get haveACode => t('Have a code?', 'കോഡ് ഉണ്ടോ?');
+  String get enterCodeHint => t(
+        'Parents: enter the 8-character code your child shared.',
+        'രക്ഷിതാക്കൾ: കുട്ടി പങ്കിട്ട 8 അക്ഷര കോഡ് നൽകുക.',
+      );
+  String get codeLabel => t('Invite code', 'ക്ഷണ കോഡ്');
+  String get continueLabel => t('Continue', 'തുടരുക');
+  String get pendingConfirmationsTitle =>
+      t('Waiting for your confirmation', 'നിങ്ങളുടെ സ്ഥിരീകരണത്തിന് കാത്തിരിക്കുന്നു');
+  String pendingConfirmationFor(String name) => t(
+        'Confirm you are the parent of $name',
+        '$name-ന്റെ രക്ഷിതാവ് നിങ്ങളാണെന്ന് സ്ഥിരീകരിക്കുക',
+      );
+  String get confirmLink => t('Confirm', 'സ്ഥിരീകരിക്കുക');
+  String get limitedBanner => t('Ask a parent to join', 'രക്ഷിതാവിനോട് ചേരാൻ പറയൂ');
+  String get limitedBannerHint => t(
+        'Some features unlock once a parent joins you.',
+        'രക്ഷിതാവ് ചേർന്നാൽ ചില സവിശേഷതകൾ തുറക്കും.',
+      );
+
+  // Join flow
+  String get joinTitle => t('Join your child on Sargow', 'Sargow-ൽ കുട്ടിയോടൊപ്പം ചേരുക');
+  String joinSummary(String child, String? className) => className == null
+      ? t('$child invited you.', '$child നിങ്ങളെ ക്ഷണിച്ചു.')
+      : t('$child ($className) invited you.', '$child ($className) നിങ്ങളെ ക്ഷണിച്ചു.');
+  String get joinAccept => t('Accept and join', 'സ്വീകരിച്ച് ചേരുക');
+  String get joinChecking => t('Checking the code…', 'കോഡ് പരിശോധിക്കുന്നു…');
+
+  /// PLACEHOLDER consent text (version [familyConsentVersion]). The owner
+  /// supplies the final legal wording; replace these two getters and bump
+  /// the version constant, nothing else.
+  String get familyConsentCheckbox => t(
+        'I am this child\'s parent or guardian and I agree to the terms below.',
+        'ഞാൻ ഈ കുട്ടിയുടെ രക്ഷിതാവാണ്; താഴെയുള്ള വ്യവസ്ഥകൾ ഞാൻ അംഗീകരിക്കുന്നു.',
+      );
+  String get familyConsentBody => t(
+        '[Placeholder text] As parent or guardian I allow my child to use Sargow, '
+            'and I understand that I can see my child\'s learning progress and can '
+            'remove this link at any time.',
+        '[താൽക്കാലിക വാചകം] രക്ഷിതാവ് എന്ന നിലയിൽ എന്റെ കുട്ടി Sargow ഉപയോഗിക്കുന്നതിന് '
+            'ഞാൻ അനുമതി നൽകുന്നു; കുട്ടിയുടെ പഠന പുരോഗതി എനിക്ക് കാണാമെന്നും ഈ ബന്ധം '
+            'എപ്പോൾ വേണമെങ്കിലും നീക്കം ചെയ്യാമെന്നും ഞാൻ മനസ്സിലാക്കുന്നു.',
+      );
+
+  String familyFailure(FamilyFailure failure) => switch (failure) {
+        FamilyFailure.notFound => t(
+            'We could not find that code. Check it and try again.',
+            'ആ കോഡ് കണ്ടെത്താനായില്ല. പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+          ),
+        FamilyFailure.gone => t(
+            'This invite has expired or was already used. Ask for a new one.',
+            'ഈ ക്ഷണം കാലഹരണപ്പെട്ടു അല്ലെങ്കിൽ ഉപയോഗിച്ചുകഴിഞ്ഞു. പുതിയത് ചോദിക്കുക.',
+          ),
+        FamilyFailure.tooManyParents => t(
+            'This child already has the maximum number of parents linked.',
+            'ഈ കുട്ടിക്ക് അനുവദനീയമായ രക്ഷിതാക്കളുടെ എണ്ണം ഇതിനകം ബന്ധിപ്പിച്ചിട്ടുണ്ട്.',
+          ),
+        FamilyFailure.ownCode => t(
+            'You cannot use your own invite code. Share it with a parent.',
+            'സ്വന്തം ക്ഷണ കോഡ് ഉപയോഗിക്കാനാകില്ല. രക്ഷിതാവിന് പങ്കിടുക.',
+          ),
+        FamilyFailure.birthYearLocked => birthYearLocked,
+        FamilyFailure.other => t(
+            'Something went wrong. Please try again.',
+            'എന്തോ പിഴവ് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക.',
+          ),
+      };
 }
+
+/// Version recorded with every parental consent. Bump it when the consent
+/// text in [AppStrings.familyConsentBody] changes.
+const familyConsentVersion = '2026-11-draft';
 
 class LocaleController extends StateNotifier<bool> {
   LocaleController(this._storage)
