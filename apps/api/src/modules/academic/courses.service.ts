@@ -39,12 +39,24 @@ export class CoursesService {
     });
   }
 
+  private async assertSyllabus(examId: string) {
+    const exam = await this.prisma.exam.findFirst({
+      where: { id: examId, status: 'PUBLISHED', deletedAt: null },
+      select: { id: true },
+    });
+    if (!exam) {
+      throw new BadRequestException('Syllabus must be a published exam');
+    }
+  }
+
   async create(organizationId: string, dto: CreateCourseDto, actorId: string) {
     const code = dto.code.trim().toUpperCase();
     const existing = await this.prisma.course.findUnique({
       where: { organizationId_code: { organizationId, code } },
     });
     if (existing) throw new BadRequestException('Course code already exists');
+
+    if (dto.examId) await this.assertSyllabus(dto.examId);
 
     const course = await this.prisma.course.create({
       data: {
@@ -53,6 +65,7 @@ export class CoursesService {
         code,
         description: dto.description,
         duration: dto.duration,
+        examId: dto.examId ?? undefined,
         status: (dto.status as CourseStatus) ?? CourseStatus.ACTIVE,
       },
     });
@@ -79,12 +92,15 @@ export class CoursesService {
     });
     if (!existing) throw new NotFoundException('Course not found');
 
+    if (dto.examId) await this.assertSyllabus(dto.examId);
+
     const updated = await this.prisma.course.update({
       where: { id: courseId },
       data: {
         name: dto.name?.trim(),
         description: dto.description,
         duration: dto.duration,
+        examId: dto.examId,
         status: dto.status as CourseStatus | undefined,
       },
     });

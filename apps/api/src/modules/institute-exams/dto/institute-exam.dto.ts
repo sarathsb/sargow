@@ -138,6 +138,23 @@ export class AssessmentAnswerDto {
   markedForReview?: boolean;
 }
 
+export class CreateQuickQuizDto {
+  @IsUUID()
+  batchId!: string;
+
+  @IsUUID()
+  topicId!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(20)
+  questionCount?: number;
+
+  @IsDateString()
+  dueAt!: string;
+}
+
 export class AssessmentQueryDto {
   @ApiPropertyOptional()
   @IsOptional()

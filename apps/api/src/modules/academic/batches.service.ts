@@ -110,6 +110,48 @@ export class BatchesService {
     return batch;
   }
 
+  /** Subjects and chapters of the batch's course syllabus (PUBLISHED only). */
+  async syllabus(
+    organizationId: string,
+    batchId: string,
+    tenant: TenantContext,
+  ) {
+    const batch = await this.prisma.batch.findFirst({
+      where: {
+        AND: [{ id: batchId }, batchScopeWhere(tenant)],
+        organizationId,
+        deletedAt: null,
+      },
+      select: { course: { select: { examId: true } } },
+    });
+    if (!batch) throw new NotFoundException('Batch not found');
+    const examId = batch.course.examId;
+    if (!examId) return { examId: null, subjects: [] };
+
+    const subjects = await this.prisma.subject.findMany({
+      where: { examId, status: 'PUBLISHED', deletedAt: null },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        topics: {
+          where: { status: 'PUBLISHED', deletedAt: null },
+          orderBy: { sortOrder: 'asc' },
+        },
+      },
+    });
+    const label = (name: unknown) => {
+      const n = name as { en?: string; ml?: string } | null;
+      return n?.en ?? n?.ml ?? '';
+    };
+    return {
+      examId,
+      subjects: subjects.map((s) => ({
+        id: s.id,
+        name: label(s.name),
+        topics: s.topics.map((t) => ({ id: t.id, name: label(t.name) })),
+      })),
+    };
+  }
+
   private async assertRefs(
     organizationId: string,
     refs: { branchId: string; academicYearId: string; courseId: string },

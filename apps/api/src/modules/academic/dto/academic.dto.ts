@@ -34,6 +34,11 @@ export class CreateCourseDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  /** Syllabus (content-tree Exam). */
+  @IsOptional()
+  @IsUUID()
+  examId?: string | null;
 }
 
 export class UpdateCourseDto {
@@ -56,6 +61,11 @@ export class UpdateCourseDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  /** Syllabus (content-tree Exam); null clears it. */
+  @IsOptional()
+  @IsUUID()
+  examId?: string | null;
 }
 
 export class CreateBatchDto {
