@@ -48,6 +48,15 @@ export class TodayService {
     return this.respond(userId, now, built);
   }
 
+  /**
+   * How many tasks are due on the IST day of `at`, by the same rules as Today
+   * (without the suggested filler task). Read-only; used by the day-close and
+   * evening-card jobs.
+   */
+  async dueCountFor(userId: string, at: Date): Promise<number> {
+    return (await this.build(userId, at, false)).dueCount;
+  }
+
   /** The same view for a parent. Read-only: never writes the child's log. */
   async forChild(studentUserId: string, now: Date = new Date()) {
     const built = await this.build(studentUserId, now);
@@ -115,7 +124,11 @@ export class TodayService {
     return { date, tasks: built.tasks, log, streak: displayStreak(streak, now) };
   }
 
-  private async build(userId: string, now: Date): Promise<Built> {
+  private async build(
+    userId: string,
+    now: Date,
+    withSuggestion = true,
+  ): Promise<Built> {
     const { start, end } = istDay(now);
     const enrollments: Enrollment[] =
       await this.prisma.batchEnrollment.findMany({
@@ -139,7 +152,7 @@ export class TodayService {
     ]);
     const tasks = [...tests, ...homework, ...planner];
     const dueCount = tasks.length;
-    if (tasks.length === 0) {
+    if (withSuggestion && tasks.length === 0) {
       const suggested = await this.suggestedTask(userId, enrollments);
       if (suggested) tasks.push(suggested);
     }

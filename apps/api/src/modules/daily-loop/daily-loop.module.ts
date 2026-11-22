@@ -3,6 +3,8 @@ import { TenantGuard } from '../../common/guards/tenant.guard';
 import { FamilyModule } from '../family/family.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
+import { DailyLoopAdminController } from './daily-loop-admin.controller';
+import { DailyLoopScheduler } from './daily-loop.scheduler';
 import { ParentViewController } from './parent-view.controller';
 import { RolesController } from './roles.controller';
 import { RolesService } from './roles.service';
@@ -21,12 +23,14 @@ import { TodayService } from './today.service';
     TodayController,
     ParentViewController,
     TeacherTodayController,
+    DailyLoopAdminController,
   ],
   providers: [
     RolesService,
     StudyTimeService,
     TodayService,
     TeacherTodayService,
+    DailyLoopScheduler,
     TenantGuard,
   ],
 })
