@@ -50,6 +50,28 @@ class AppStrings {
   String get liveMode => t('Live data', 'ലൈവ് ഡാറ്റ');
   String get language => t('Language', 'ഭാഷ');
 
+  // Today card
+  String get todayTitle => t('Today', 'ഇന്ന്');
+  String todayProgress(int done, int due, int minutes) => t(
+        '$done/$due tasks · $minutes min',
+        '$done/$due ജോലികൾ · $minutes മിനിറ്റ്',
+      );
+  String get todayNothingDue => t(
+        "No tasks today — here's a suggestion",
+        'ഇന്ന് ജോലികളില്ല — ഒരു നിർദേശം ഇതാ',
+      );
+  String get todayLoadError => t(
+        "Couldn't load today's tasks.",
+        'ഇന്നത്തെ ജോലികൾ ലോഡ് ചെയ്യാനായില്ല.',
+      );
+  String get todayRetry => t('Retry', 'വീണ്ടും ശ്രമിക്കുക');
+  String get taskTodo => t('To do', 'ചെയ്യാനുള്ളത്');
+  String get taskInProgress => t('In progress', 'തുടരുന്നു');
+  String get taskDone => t('Done', 'പൂർത്തിയായി');
+  String get taskOverdue => t('Overdue', 'വൈകി');
+  String suggestedQuestions(String topic) =>
+      t('10 questions: $topic', '$topic — 10 ചോദ്യങ്ങൾ');
+
   // Roles, onboarding and the role switcher
   String get roleStudent => t('Student', 'വിദ്യാർത്ഥി');
   String get roleParent => t('Parent', 'രക്ഷിതാവ്');
