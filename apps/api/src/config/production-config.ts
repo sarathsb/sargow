@@ -75,9 +75,17 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
         'Production requires REDIS_URL (or set QUEUE_ENABLED=false)',
       );
     }
-    if (!config.get('FCM_SERVER_KEY')) {
+    if (
+      !config.get('FCM_PROJECT_ID') ||
+      !config.get('FCM_SERVICE_ACCOUNT_JSON')
+    ) {
+      if (config.get<string>('ALLOW_FCM_STUB') === 'false') {
+        throw new Error(
+          'Production requires FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON when ALLOW_FCM_STUB=false',
+        );
+      }
       logger.warn(
-        'FCM_SERVER_KEY missing — push delivery will report failure (in-app notifications still work)',
+        'FCM_PROJECT_ID / FCM_SERVICE_ACCOUNT_JSON missing — push delivery will report failure (in-app notifications still work)',
       );
     }
     const storageDriver = (

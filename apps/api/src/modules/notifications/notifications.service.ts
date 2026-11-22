@@ -95,7 +95,12 @@ export class NotificationsService {
     if (n.relatedEntityType === 'MarketingCampaign' && n.relatedEntityId) {
       // Counts as an open in the campaign's delivery stats.
       await this.prisma.campaignDelivery.updateMany({
-        where: { campaignId: n.relatedEntityId, userId, channel: 'IN_APP', openedAt: null },
+        where: {
+          campaignId: n.relatedEntityId,
+          userId,
+          channel: 'IN_APP',
+          openedAt: null,
+        },
         data: { openedAt: new Date() },
       });
     }
@@ -289,6 +294,7 @@ export class NotificationsService {
           stub: false,
           configured: false,
           delivered: false,
+          invalidTokens: [],
         },
       };
     }
@@ -323,6 +329,12 @@ export class NotificationsService {
       body: params.body,
       data: params.data,
     });
+    if (push.invalidTokens.length) {
+      await this.prisma.deviceToken.updateMany({
+        where: { token: { in: push.invalidTokens } },
+        data: { isActive: false },
+      });
+    }
 
     return { created: unique.length, push };
   }

@@ -12,7 +12,7 @@ Full compose with API + worker images:
 
 ```bash
 # Set secrets in env before production:
-# JWT_*, RAZORPAY_*, FCM_SERVER_KEY, STORAGE_DRIVER=s3 + S3_*
+# JWT_*, RAZORPAY_*, FCM_PROJECT_ID + FCM_SERVICE_ACCOUNT_JSON, STORAGE_DRIVER=s3 + S3_*
 npm run docker:up:stack
 ```
 
@@ -31,7 +31,7 @@ npm run docker:up:stack
 ## Production requirements (ops-owned)
 
 1. Real `RAZORPAY_*` + webhook secret; `ALLOW_PAYMENT_STUB=false`
-2. Real `FCM_SERVER_KEY` (or HTTP v1 later); `ALLOW_FCM_STUB=false`
+2. `FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON` (FCM HTTP v1); `ALLOW_FCM_STUB=false`
 3. `REDIS_URL` + `QUEUE_ENABLED=true`
 4. `STORAGE_DRIVER=s3` with credentials (or equivalent object store)
 5. HTTPS termination in front of API; Flutter release `API_BASE_URL=https://...`

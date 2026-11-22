@@ -31,7 +31,7 @@ Hourly cron (`@nestjs/schedule`) when `REMINDERS_CRON_ENABLED` is not `false`:
 - Exams starting within 2 days → batch students
 - Scheduled announcements with `publishAt <= now` → publish + deliver
 
-FCM uses `FCM_SERVER_KEY`; without it, push is stubbed and in-app rows are still created.
+FCM uses HTTP v1 (`FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`); tokens FCM reports as UNREGISTERED are set `isActive=false`. Without config, push is stubbed and in-app rows are still created.
 
 ## Admin
 

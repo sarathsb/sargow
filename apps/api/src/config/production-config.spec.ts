@@ -66,6 +66,35 @@ describe('production-config', () => {
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/REDIS_URL/);
   });
 
+  it('fails production startup without FCM config when ALLOW_FCM_STUB=false', () => {
+    const base = {
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      RAZORPAY_KEY_ID: 'rzp_live_x',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      REDIS_URL: 'redis://localhost:6379',
+    };
+    expect(() =>
+      assertSafeRuntimeConfig(
+        new ConfigService({ ...base, ALLOW_FCM_STUB: 'false' }),
+      ),
+    ).toThrow(/FCM_PROJECT_ID/);
+    expect(() =>
+      assertSafeRuntimeConfig(
+        new ConfigService({
+          ...base,
+          ALLOW_FCM_STUB: 'false',
+          FCM_PROJECT_ID: 'p',
+          FCM_SERVICE_ACCOUNT_JSON: '{}',
+        }),
+      ),
+    ).not.toThrow();
+  });
+
   it('allows development with placeholder secrets', () => {
     const config = new ConfigService({
       NODE_ENV: 'development',

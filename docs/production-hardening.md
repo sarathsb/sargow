@@ -21,7 +21,7 @@
 ## Still recommended before production
 
 1. Start Docker Desktop and run `npm run docker:up` then `npm run db:setup`
-2. Configure `RAZORPAY_*`, `FCM_SERVER_KEY`, production JWT secrets
+2. Configure `RAZORPAY_*`, `FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`, production JWT secrets
 3. Switch storage from local to S3/R2 (`STORAGE_DRIVER=s3` + `S3_*` credentials)
 4. Wire Redis/BullMQ for heavy notification fan-out
 5. Backups, monitoring/APM, structured log shipping
@@ -32,4 +32,4 @@
 | Env | Purpose |
 |---|---|
 | `REMINDERS_CRON_ENABLED` | Set `false` to disable hourly reminder cron |
-| `FCM_SERVER_KEY` | Push delivery (stub without key) |
+| `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON` | Push delivery via FCM HTTP v1 (stub without them) |
