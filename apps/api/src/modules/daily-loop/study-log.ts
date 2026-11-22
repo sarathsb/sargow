@@ -21,7 +21,7 @@ export type DailyLogInput = {
  * Adds to the student's DailyStudyLog for the IST day of `at`, creating the row
  * on first use. One atomic INSERT .. ON CONFLICT so concurrent submits and
  * heartbeats never race; counters add, arrays union, activeSeconds is capped
- * inside the statement. `tasksDue` is owned by the nightly job, not written here.
+ * inside the statement. `tasksDue` is not written here: Today sets it via `setTasksDue` and the nightly close job recomputes it with the same function.
  */
 export async function upsertDailyLog(
   tx: Pick<Prisma.TransactionClient, '$executeRaw'>,

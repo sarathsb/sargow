@@ -25,6 +25,18 @@ export function studyDay(at: Date): Date {
   return new Date(shifted.toISOString().slice(0, 10) + 'T00:00:00.000Z');
 }
 
+/** UTC instants of the IST day containing `at`: its midnight start and the next midnight. */
+export function studyDayBounds(at: Date): { start: Date; end: Date } {
+  const start = new Date(studyDay(at).getTime() - IST_OFFSET_MS);
+  return { start, end: new Date(start.getTime() + DAY_MS) };
+}
+
+/** The last `n` study days ending with the day of `at`, oldest first. */
+export function lastStudyDays(n: number, at: Date): Date[] {
+  const today = studyDay(at).getTime();
+  return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * DAY_MS));
+}
+
 export function nextStreak(
   previous: StreakState | null,
   day: Date,

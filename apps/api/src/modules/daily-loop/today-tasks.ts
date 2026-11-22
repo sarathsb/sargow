@@ -1,4 +1,4 @@
-import { studyDay } from '../progress/learner-tracking';
+import { lastStudyDays, studyDay, studyDayBounds } from '../progress/learner-tracking';
 
 export type TodayTask = {
   id: string;
@@ -33,27 +33,15 @@ export type DailyLogRow = {
   weakTopicIds: string[] | null;
 };
 
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** The IST day of `now`: its date string and the UTC instants it spans. */
 export function istDay(now: Date) {
   const day = studyDay(now);
-  const start = new Date(day.getTime() - IST_OFFSET_MS);
-  return {
-    date: day.toISOString().slice(0, 10),
-    day,
-    start,
-    end: new Date(start.getTime() + DAY_MS),
-  };
+  return { date: day.toISOString().slice(0, 10), day, ...studyDayBounds(now) };
 }
 
 /** The 7 IST day keys (YYYY-MM-DD) ending today, oldest first. */
 export function lastSevenDays(now: Date): string[] {
-  const today = studyDay(now).getTime();
-  return Array.from({ length: 7 }, (_, i) =>
-    new Date(today - (6 - i) * DAY_MS).toISOString().slice(0, 10),
-  );
+  return lastStudyDays(7, now).map((d) => d.toISOString().slice(0, 10));
 }
 
 export function toLogView(

@@ -32,7 +32,24 @@ function build(o: Opts = {}) {
       ),
     },
     attempt: { findMany: jest.fn().mockResolvedValue(o.attempts ?? []) },
-    assignment: { findMany: jest.fn().mockResolvedValue(o.assignments ?? []) },
+    assignment: {
+      findMany: jest.fn().mockImplementation(({ where, take }: any) => {
+        const all = o.assignments ?? [];
+        const due = where.dueAt;
+        const hit = all.filter(
+          (a) =>
+            (!due.gte || a.dueAt >= due.gte) &&
+            (!due.lt || a.dueAt < due.lt) &&
+            (!where.submissions || a.submissions.length === 0),
+        );
+        const sorted = hit.sort((a, b) =>
+          take
+            ? b.dueAt.getTime() - a.dueAt.getTime()
+            : a.dueAt.getTime() - b.dueAt.getTime(),
+        );
+        return Promise.resolve(take ? sorted.slice(0, take) : sorted);
+      }),
+    },
     plannerItem: { findMany: jest.fn().mockResolvedValue(o.planner ?? []) },
     dailyStudyLog: {
       findMany: jest.fn().mockResolvedValue(o.logs ?? []),
@@ -141,6 +158,32 @@ describe('TodayService.forStudent', () => {
     expect(hw.h1.status).toBe('OVERDUE');
     expect(hw.h2.status).toBe('DONE');
     expect(hw.h1).toMatchObject({ route: '/institute', orgId: 'o1' });
+  });
+
+  it('keeps today homework, caps overdue at 20 within the last 7 days', async () => {
+    const hw = (id: string, dueAt: Date) => ({
+      id,
+      organizationId: 'o1',
+      title: id,
+      dueAt,
+      submissions: [],
+    });
+    const overdue = Array.from({ length: 25 }, (_, i) =>
+      hw('old' + i, new Date(NOW.getTime() - 24 * HOUR - i * HOUR)),
+    );
+    const tooOld = hw('ancient', new Date(NOW.getTime() - 10 * 24 * HOUR));
+    const today = hw('today', new Date(NOW.getTime() + 2 * HOUR));
+    const { service } = build({
+      enrollments: [enrollment('b1')],
+      assignments: [...overdue, tooOld, today],
+    });
+    const r = await service.forStudent('u1', NOW);
+    const ids = r.tasks.filter((t) => t.kind === 'HOMEWORK').map((t) => t.id);
+    expect(ids).toContain('today');
+    expect(ids).not.toContain('ancient');
+    expect(ids.filter((i) => i.startsWith('old'))).toHaveLength(20);
+    expect(ids).toContain('old0');
+    expect(r.log.tasksDue).toBe(21);
   });
 
   it('planner items map done and todo', async () => {

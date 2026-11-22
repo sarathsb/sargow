@@ -7,7 +7,7 @@ import {
   ScheduledAssessmentStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import { displayStreak } from '../progress/learner-tracking';
+import { displayStreak, lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
 import { setTasksDue } from './study-log';
 import {
   type DailyLogView,
@@ -21,7 +21,8 @@ import {
 
 type Localized = { en?: string; ml?: string } | null;
 const SUGGESTED_QUESTIONS = 10;
-const MAX_HOMEWORK = 20;
+const MAX_OVERDUE_HOMEWORK = 20;
+const OVERDUE_WINDOW_DAYS = 7;
 
 const pickName = (name: unknown): string => {
   const n = name as Localized;
@@ -204,29 +205,40 @@ export class TodayService {
   ): Promise<TodayTask[]> {
     if (batchIds.length === 0) return [];
     const mine = { studentProfile: { userId } };
-    const assignments = await this.prisma.assignment.findMany({
-      where: {
-        batchId: { in: batchIds },
-        status: AssignmentStatus.PUBLISHED,
-        deletedAt: null,
-        OR: [
-          { dueAt: { gte: start, lt: end } },
-          {
-            dueAt: { lt: start },
-            submissions: { none: { ...mine, status: { not: 'NOT_STARTED' } } },
-          },
-        ],
-      },
-      orderBy: { dueAt: 'asc' },
-      take: MAX_HOMEWORK,
-      select: {
-        id: true,
-        organizationId: true,
-        title: true,
-        dueAt: true,
-        submissions: { where: mine, select: { status: true } },
-      },
-    });
+    const base = {
+      batchId: { in: batchIds },
+      status: AssignmentStatus.PUBLISHED,
+      deletedAt: null,
+    };
+    const select = {
+      id: true,
+      organizationId: true,
+      title: true,
+      dueAt: true,
+      submissions: { where: mine, select: { status: true } },
+    } as const;
+    // Today's homework is queried on its own so old overdue items can never crowd it out.
+    const overdueStart = studyDayBounds(
+      lastStudyDays(OVERDUE_WINDOW_DAYS + 1, now)[0],
+    ).start;
+    const [dueToday, overdue] = await Promise.all([
+      this.prisma.assignment.findMany({
+        where: { ...base, dueAt: { gte: start, lt: end } },
+        orderBy: { dueAt: 'asc' },
+        select,
+      }),
+      this.prisma.assignment.findMany({
+        where: {
+          ...base,
+          dueAt: { gte: overdueStart, lt: start },
+          submissions: { none: { ...mine, status: { not: 'NOT_STARTED' } } },
+        },
+        orderBy: { dueAt: 'desc' },
+        take: MAX_OVERDUE_HOMEWORK,
+        select,
+      }),
+    ]);
+    const assignments = [...overdue.reverse(), ...dueToday];
     return assignments.map((a) => ({
       id: a.id,
       kind: 'HOMEWORK' as const,

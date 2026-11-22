@@ -1,13 +1,20 @@
 import { NotFoundException } from '@nestjs/common';
 import { ParentViewController } from './parent-view.controller';
 
-function build(links: Array<{ studentUserId: string; status: string }>) {
+function build(
+  links: Array<{
+    parentUserId?: string;
+    studentUserId: string;
+    status: string;
+  }>,
+) {
   const prisma: any = {
     familyLink: {
       findFirst: jest.fn().mockImplementation(({ where }: any) =>
         Promise.resolve(
           links.find(
             (l) =>
+              (l.parentUserId ?? 'p1') === where.parentUserId &&
               l.studentUserId === where.studentUserId &&
               l.status === where.status,
           )
@@ -56,5 +63,15 @@ describe('ParentViewController', () => {
     );
     expect(today.forChild).toHaveBeenCalledTimes(1);
     expect(today.weekFor).toHaveBeenCalledTimes(1);
+  });
+
+  it('a different parent hitting an ACTIVE link gets 404', async () => {
+    const { today, controller } = build([
+      { parentUserId: 'p1', studentUserId: 'A', status: 'ACTIVE' },
+    ]);
+    await expect(controller.today({ id: 'p2' }, 'A')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(today.forChild).not.toHaveBeenCalled();
   });
 });
