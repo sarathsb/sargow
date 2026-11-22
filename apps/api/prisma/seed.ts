@@ -547,9 +547,10 @@ async function main() {
         code: 'PSC-DEG',
       },
     },
-    update: {},
+    update: { examId: exam.id },
     create: {
       organizationId: demoOrg.id,
+      examId: exam.id,
       name: 'Kerala PSC Degree Level',
       code: 'PSC-DEG',
       description: 'Demo course for institute academic structure',
@@ -656,6 +657,44 @@ async function main() {
       displayName: 'Demo Student',
       passwordHash: await bcrypt.hash('Student@12345', 10),
       emailVerified: true,
+    },
+  });
+
+  const parentUser = await prisma.user.upsert({
+    where: { email: 'parent@sargow.local' },
+    update: {},
+    create: {
+      email: 'parent@sargow.local',
+      displayName: 'Demo Parent',
+      passwordHash: await bcrypt.hash('Parent@12345', 10),
+      emailVerified: true,
+    },
+  });
+
+  const consentAt = new Date();
+  await prisma.familyLink.upsert({
+    where: {
+      parentUserId_studentUserId: {
+        parentUserId: parentUser.id,
+        studentUserId: studentUser.id,
+      },
+    },
+    update: {},
+    create: {
+      parentUserId: parentUser.id,
+      studentUserId: studentUser.id,
+      relationship: 'parent',
+      status: 'ACTIVE',
+      source: 'INVITE',
+      consentAt,
+      consentVersion: '2026-11-draft',
+    },
+  });
+  await prisma.user.update({
+    where: { id: studentUser.id },
+    data: {
+      parentalConsentAt: consentAt,
+      parentalConsentByUserId: parentUser.id,
     },
   });
 
@@ -986,6 +1025,7 @@ async function main() {
     console.log('Teacher: teacher@sargow.local / Teacher@12345');
     // eslint-disable-next-line no-console
     console.log('Student: student@sargow.local / Student@12345');
+    console.log('Parent: parent@sargow.local / Parent@12345');
   } else {
     // eslint-disable-next-line no-console
     console.log('Seed users created (credentials not printed in production).');
