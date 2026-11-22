@@ -156,9 +156,8 @@ export class FcmClient {
     try {
       const body = (await res.json()) as FcmErrorBody;
       return (
-        body.error?.status === 'NOT_FOUND' ||
         body.error?.details?.some((d) => d.errorCode === 'UNREGISTERED') ===
-          true
+        true
       );
     } catch {
       return false;

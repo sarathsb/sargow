@@ -128,6 +128,23 @@ describe('FcmClient', () => {
     expect(result.invalidTokens).toEqual([]);
   });
 
+  it('does not invalidate tokens on 404 NOT_FOUND without UNREGISTERED (wrong project id)', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(404, { error: { status: 'NOT_FOUND' } }),
+      ) as unknown as typeof fetch;
+    const client = new FcmClient(configured());
+    jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
+    const result = await client.sendToTokens({
+      tokens: ['t1'],
+      title: 'Hi',
+      body: 'There',
+    });
+    expect(result.failureCount).toBe(1);
+    expect(result.invalidTokens).toEqual([]);
+  });
+
   it('stays stub when unconfigured and ALLOW_FCM_STUB != false', async () => {
     const client = new FcmClient(
       new ConfigService({ NODE_ENV: 'development', ALLOW_FCM_STUB: 'true' }),
