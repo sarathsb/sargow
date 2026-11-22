@@ -67,3 +67,6 @@ uploads/
 apps/api/storage/
 .neon
 .superpowers/
+
+# Claude Code local files (session worktrees, preview config)
+.claude/

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ads/ads.dart';
 import '../application/quiz_session_notifier.dart';
 import 'widgets/quiz_widgets.dart';
 
@@ -130,7 +131,11 @@ class QuizResultScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: () => context.go(listPath),
+            onPressed: () {
+              // Free learners may see a full-screen ad between quizzes (panel-controlled, capped).
+              maybeShowInterstitial(ref, AdKeys.quizResultInterstitial);
+              context.go(listPath);
+            },
             child: Text(state.isMockAssessment ? 'Back to mocks' : 'Back to quizzes'),
           ),
         ],

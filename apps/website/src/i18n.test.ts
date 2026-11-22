@@ -2,13 +2,22 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isMessageKey, messages } from './i18n';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const pages = ['../index.html', '../sslc/index.html', '../psc/index.html'].map((p) => ({
+  file: p,
+  html: readFileSync(new URL(p, import.meta.url), 'utf8'),
+}));
 
 describe('site copy', () => {
-  it('has every key used in index.html', () => {
+  it.each(pages)('has every key used in $file', ({ html }) => {
     const used = [...html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map((m) => m[1]);
     expect(used.length).toBeGreaterThan(50);
     expect(used.filter((key) => !isMessageKey(key))).toEqual([]);
+  });
+
+  it.each(['sslc', 'psc'])('has page meta for %s', (page) => {
+    for (const name of ['title', 'description', 'ogTitle', 'ogDescription']) {
+      expect(isMessageKey(`${page}.meta.${name}`)).toBe(true);
+    }
   });
 
   it('has a Malayalam string for every English one', () => {

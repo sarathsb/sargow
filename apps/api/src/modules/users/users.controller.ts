@@ -77,6 +77,13 @@ class UpdatePreferencesDto {
   @IsOptional()
   @IsString()
   instituteBatchHint?: string;
+
+  /** For DPDP child protections; unknown is treated as under 18. */
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  birthYear?: number;
 }
 
 class CreateBookmarkDto {

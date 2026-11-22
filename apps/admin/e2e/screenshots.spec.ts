@@ -23,6 +23,11 @@ const pages = [
   { name: 'transactions', path: '/revenue/transactions' },
   { name: 'subscriptions', path: '/revenue/subscriptions' },
   { name: 'coupons', path: '/revenue/coupons' },
+  { name: 'campaigns', path: '/engage/campaigns' },
+  { name: 'campaign-new', path: '/engage/campaigns/new' },
+  { name: 'segments', path: '/engage/segments' },
+  { name: 'ads', path: '/engage/ads' },
+  { name: 'affiliates', path: '/engage/affiliates' },
 ];
 
 for (const theme of ['light', 'dark'] as const) {

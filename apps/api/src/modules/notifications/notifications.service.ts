@@ -92,6 +92,13 @@ export class NotificationsService {
     });
     if (!n) throw new NotFoundException('Notification not found');
     if (n.readAt) return n;
+    if (n.relatedEntityType === 'MarketingCampaign' && n.relatedEntityId) {
+      // Counts as an open in the campaign's delivery stats.
+      await this.prisma.campaignDelivery.updateMany({
+        where: { campaignId: n.relatedEntityId, userId, channel: 'IN_APP', openedAt: null },
+        data: { openedAt: new Date() },
+      });
+    }
     return this.prisma.notification.update({
       where: { id: notificationId },
       data: { readAt: new Date() },

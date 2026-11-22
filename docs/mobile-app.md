@@ -86,3 +86,8 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
 
 ## Practice tab
 Shows today's daily quiz (`GET /quizzes/daily`, India date), then every published platform quiz (`GET /quizzes`, newest first, incl. past daily quizzes), then Mock tests and Leaderboard. Each quiz opens `/quiz/:id`.
+
+## Ads (AdMob)
+`lib/core/ads/ads.dart` reads `GET /ads/config` and shows only what the panel switched on, never for premium learners or in demo mode, and only on Android/iOS. Placement keys the app uses: `home_banner` (Home), `practice_banner` (Practice tab), `quiz_result_interstitial` (leaving a quiz result). Daily cap and minimum gap are kept on the device. Under-18s and learners with no birth year get child-directed, non-personalised, G-rated requests. The AdMob app ID comes from `-PADMOB_APP_ID=...` at build time (default: Google's test app ID, which serves only test ads); iOS uses `GADApplicationIdentifier` in Info.plist. `google_mobile_ads` needs Android 7.0+ (minSdk 24).
+
+Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tapping a campaign notification with a link opens it and reports a click.

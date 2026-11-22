@@ -157,3 +157,6 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 The learner app's class list (LKG–Class 10 in English and Malayalam medium, Plus One/Two streams, UG, PG, skills) is hardcoded in `apps/mobile/lib/core/catalog/education_catalog.dart` and mirrored in `apps/api/src/modules/content-admin/app-catalog.ts` (`app-catalog.spec.ts` fails if they drift). The "App classes" card calls `GET /admin/taxonomy/catalog` to show each class as Missing / Draft / No subjects / Live, and `POST /admin/taxonomy/catalog {slugs}` creates missing ones as DRAFT exams. A class shows in the app only when its exam is PUBLISHED and has subjects.
 
 Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as the daily quiz on that day only, and past daily quizzes then appear in the normal quiz list.
+
+## P5: Engagement (`features/engage`)
+Campaigns (list + editor with live audience count, send now or schedule, delivery stats that refresh while sending), Segments (rule builder), Templates (en/ml/hi), Banners, Ads (AdMob placements, on/off toggle) and Affiliates (click chart per day). `/marketing` and `/monetization` now redirect here; the legacy pages are unused. API and rules: docs/notifications.md "Platform campaigns".

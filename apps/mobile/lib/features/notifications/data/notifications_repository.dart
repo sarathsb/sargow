@@ -37,6 +37,11 @@ class NotificationsRepository {
     await _api.patch('/users/me/notifications/$id/read');
   }
 
+  /// Tells the server the learner tapped a campaign (for delivery stats).
+  Future<void> campaignEvent(String campaignId, String type) async {
+    await _api.post('/campaigns/$campaignId/events', data: {'type': type});
+  }
+
   Future<void> markAllRead() async {
     await _api.post('/users/me/notifications/read-all');
   }

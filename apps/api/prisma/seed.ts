@@ -39,6 +39,7 @@ const PERMISSIONS = [
   'audit.read',
   'featureFlag.manage',
   'banner.manage',
+  'ads.manage',
   'review.moderate',
   'teacher.verify',
   'live.manage',

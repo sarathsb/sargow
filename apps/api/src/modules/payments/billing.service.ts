@@ -373,7 +373,7 @@ export class BillingService {
       filename: `${p.receiptNumber}.pdf`,
       pdf: receiptPdf([
         { text: 'Sargow', size: 22, bold: true, gap: 0 },
-        { text: 'Learn Today - Lead Tomorrow', size: 10, gap: 18 },
+        { text: 'Where Minds Grow Bright', size: 10, gap: 18 },
         { text: 'Payment receipt', size: 16, bold: true, gap: 40, right: p.receiptNumber },
         { text: '', gap: 18 },
         { text: 'Billed to', bold: true, gap: 22 },
