@@ -110,16 +110,24 @@ describe('static files', () => {
     expect(read('public/robots.txt')).not.toContain('/join');
   });
 
-  it('redirects /join/<code> to /join/?c=<code> with a 302 and never matches /join/ itself', () => {
+  it('redirects /join/<code> (with or without a trailing slash) to /join/?c=<code>, never the bare /join/', () => {
     const rules = read('public/_redirects')
       .split('\n')
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith('#'));
     expect(rules).toContain('/join/:code  /join/?c=:code  302');
-    const [from] = rules[0].split(/\s+/);
-    // a placeholder needs a non-empty segment, so '/join/' (empty) must not match
-    expect(from).toBe('/join/:code');
-    expect('/join/'.split('/').filter(Boolean)).toHaveLength(1);
+    expect(rules).toContain('/join/:code/  /join/?c=:code  302');
+    // ':placeholder' matches one non-empty segment
+    const matches = (pattern: string, path: string) =>
+      new RegExp('^' + pattern.replace(/:[a-z]+/g, '[^/]+') + '$').test(path);
+    const froms = rules.map((r) => r.split(/\s+/)[0]);
+    expect(froms.some((f) => matches(f, '/join/'))).toBe(false);
+    expect(froms.some((f) => matches(f, '/join/ABCD2345'))).toBe(true);
+    expect(froms.some((f) => matches(f, '/join/ABCD2345/'))).toBe(true);
+  });
+
+  it('the page and join.ts share one Play Store URL', () => {
+    expect(read('join/index.html')).toContain(`href="${PLAY_STORE_URL}"`);
   });
 
   it('assetlinks.json names the app package and a placeholder fingerprint', () => {
