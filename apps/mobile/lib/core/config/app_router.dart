@@ -32,6 +32,7 @@ import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
+import '../../features/auth/presentation/register_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/payments_screen.dart';
 import '../../features/premium/presentation/premium_screen.dart';
@@ -57,7 +58,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final status = session.status;
       final loc = state.matchedLocation;
-      final loggingIn = loc == '/login';
+      // Signed-out screens: sign in and create an account.
+      final loggingIn = loc == '/login' || loc == '/register';
 
       // Only well-formed invite codes are kept or followed; anything else
       // under /join goes home (or to login) so a bad link never strands anyone.
@@ -165,6 +167,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),

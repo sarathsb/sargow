@@ -117,8 +117,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           SafeArea(
-            child: Padding(
+            // Scrolls on short screens; the card still sits at the bottom on tall ones.
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight - 52),
+              child: IntrinsicHeight(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -140,6 +145,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: Colors.white.withValues(alpha: 0.82),
                         ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _loading ? null : () => context.go('/register'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Text(
+                      ref.watch(appStringsProvider).t(
+                            'New here? Create an account',
+                            'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കുക',
+                          ),
+                    ),
                   ),
                   const Spacer(),
                   Container(
@@ -206,6 +227,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
               ),
+            ),
+            ),
+            ),
             ),
           ),
         ],
