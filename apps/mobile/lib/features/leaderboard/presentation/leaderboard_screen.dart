@@ -85,12 +85,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         ];
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _rows = const [];
         _loading = false;
-        _error = strings.t(
+        _error = strings.ageBlockMessage(e) ?? strings.t(
           'Could not load the leaderboard.',
           'ലീഡർബോർഡ് ലോഡ് ചെയ്യാനായില്ല.',
         );

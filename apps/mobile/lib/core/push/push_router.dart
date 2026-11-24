@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 
 const _allowedPrefixes = [
   '/home',
-  '/today',
   '/family',
   '/parent',
   '/teach-today',

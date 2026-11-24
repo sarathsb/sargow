@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../family/application/roles_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../notifications/data/notifications_repository.dart';
 
@@ -548,6 +550,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _pickBirthYear() async {
     final s = ref.read(appStringsProvider);
+    // Write-once: the server refuses a different value, so do not offer one.
+    if (birthYear != null) {
+      setState(() => _message = s.birthYearLocked);
+      return;
+    }
     final now = DateTime.now().year;
     final picked = await showDialog<int>(
       context: context,
@@ -572,16 +579,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (picked == null || ref.read(sessionProvider).isDemo) return;
+    if (!mounted) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(s.birthYearConfirm(picked)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s.birthYearSave),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
     try {
       await ref.read(apiClientProvider).patch('/users/me/preferences', data: {'birthYear': picked});
       setState(() {
         birthYear = picked;
         _message = s.t('Saved', 'സേവ് ചെയ്തു');
       });
-      // Ad settings depend on age.
+      // Ad settings and the limited-mode banner depend on age.
       ref.invalidate(adsConfigProvider);
-    } catch (_) {
-      setState(() => _message = s.t('Could not save', 'സേവ് ചെയ്യാനായില്ല'));
+      ref.invalidate(rolesProvider);
+    } catch (e) {
+      final locked = e is DioException && e.response?.statusCode == 409;
+      setState(
+        () => _message = locked
+            ? s.birthYearLocked
+            : s.t('Could not save', 'സേവ് ചെയ്യാനായില്ല'),
+      );
     }
   }
 

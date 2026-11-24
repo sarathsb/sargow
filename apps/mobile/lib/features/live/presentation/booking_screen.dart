@@ -55,7 +55,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     try {
       await action();
     } catch (e) {
-      if (mounted) showMessage(context, apiMessage(e));
+      if (mounted) {
+        showMessage(
+          context,
+          ref.read(appStringsProvider).ageBlockMessage(e) ?? apiMessage(e),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

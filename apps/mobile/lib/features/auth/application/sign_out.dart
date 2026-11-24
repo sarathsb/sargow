@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/session/session_provider.dart';
 import '../../notifications/data/notifications_repository.dart';
+import '../../family/application/roles_provider.dart';
 
 /// How long sign-out waits for the server to forget this device's token.
 const kUnregisterDeviceTimeout = Duration(seconds: 3);
@@ -23,6 +24,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) {
         // Best effort only.
       }
     }
+    ref.read(onboardingNeededProvider.notifier).state = false;
     await ref.read(sessionProvider.notifier).signOut();
   };
 });

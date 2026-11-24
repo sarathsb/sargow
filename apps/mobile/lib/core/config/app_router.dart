@@ -105,6 +105,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           return '/join/${Uri.encodeComponent(code)}';
         }
       }
+      // Accounts that have not finished onboarding go there (an invite, handled
+      // above, comes first).
+      if (ref.read(onboardingNeededProvider) && (loggingIn || loc == '/home')) {
+        return '/onboarding';
+      }
       if (loggingIn) return '/home';
       // Authenticated users wait on the splash until their roles are known, so
       // a parent-only user never sees the student home flash by. After sign-in
@@ -438,6 +443,9 @@ class _SessionListenable extends ChangeNotifier {
     });
     // Re-run the redirect once roles load or the chosen role changes.
     ref.listen<AppRole?>(effectiveRoleProvider, (_, next) {
+      notifyListeners();
+    });
+    ref.listen<bool>(onboardingNeededProvider, (_, next) {
       notifyListeners();
     });
     ref.listen(rolesProvider, (_, next) {

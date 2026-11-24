@@ -51,6 +51,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
       await ref.read(activeRoleProvider.notifier).set(_effectiveRole);
       await ref.read(sessionProvider.notifier).markOnboardingDoneLocally();
+      ref.read(onboardingNeededProvider.notifier).state = false;
       if (mounted) context.go('/home');
     } catch (e) {
       setState(() => _error = 'Could not save preferences. Try again.');
