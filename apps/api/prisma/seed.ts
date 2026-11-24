@@ -660,43 +660,47 @@ async function main() {
     },
   });
 
-  const parentUser = await prisma.user.upsert({
-    where: { email: 'parent@sargow.local' },
-    update: {},
-    create: {
-      email: 'parent@sargow.local',
-      displayName: 'Demo Parent',
-      passwordHash: await bcrypt.hash('Parent@12345', 10),
-      emailVerified: true,
-    },
-  });
+  // Demo parent with a known password, its family link and the student's
+  // consent: never in production (a seeded login there would be a backdoor).
+  if (process.env.NODE_ENV !== 'production') {
+    const parentUser = await prisma.user.upsert({
+      where: { email: 'parent@sargow.local' },
+      update: {},
+      create: {
+        email: 'parent@sargow.local',
+        displayName: 'Demo Parent',
+        passwordHash: await bcrypt.hash('Parent@12345', 10),
+        emailVerified: true,
+      },
+    });
 
-  const consentAt = new Date();
-  await prisma.familyLink.upsert({
-    where: {
-      parentUserId_studentUserId: {
+    const consentAt = new Date();
+    await prisma.familyLink.upsert({
+      where: {
+        parentUserId_studentUserId: {
+          parentUserId: parentUser.id,
+          studentUserId: studentUser.id,
+        },
+      },
+      update: {},
+      create: {
         parentUserId: parentUser.id,
         studentUserId: studentUser.id,
+        relationship: 'parent',
+        status: 'ACTIVE',
+        source: 'INVITE',
+        consentAt,
+        consentVersion: '2026-11-draft',
       },
-    },
-    update: {},
-    create: {
-      parentUserId: parentUser.id,
-      studentUserId: studentUser.id,
-      relationship: 'parent',
-      status: 'ACTIVE',
-      source: 'INVITE',
-      consentAt,
-      consentVersion: '2026-11-draft',
-    },
-  });
-  await prisma.user.update({
-    where: { id: studentUser.id },
-    data: {
-      parentalConsentAt: consentAt,
-      parentalConsentByUserId: parentUser.id,
-    },
-  });
+    });
+    await prisma.user.update({
+      where: { id: studentUser.id },
+      data: {
+        parentalConsentAt: consentAt,
+        parentalConsentByUserId: parentUser.id,
+      },
+    });
+  }
 
   const studentMembership = await prisma.organizationMembership.upsert({
     where: {
