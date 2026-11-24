@@ -1,8 +1,12 @@
-// Free test hosting of the admin panel on Cloudflare (static assets only, see infra/DEPLOY.md).
-// Build first with VITE_API_BASE_URL set, then run `npx wrangler deploy` from apps/admin.
+// Admin panel on Cloudflare Workers (static assets only, see infra/DEPLOY.md), served at https://admin.sargow.in
+// in the Sargow Cloudflare account. Build first with VITE_API_BASE_URL set, then run `npx wrangler deploy` from apps/admin.
 {
   "name": "sargow-admin",
+  "account_id": "f12bca6338e50aedfdca06e5be0cfac6",
   "compatibility_date": "2026-11-10",
+  "routes": [
+    { "pattern": "admin.sargow.in", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
