@@ -33,6 +33,36 @@ function looksLikePlaceholder(value: string) {
 }
 
 /**
+ * Production push: both FCM settings are required unless ALLOW_FCM_STUB=true is
+ * set explicitly (then push reports failure and only in-app rows are written).
+ * The service account must parse; its content is never logged.
+ */
+function assertFcmConfig(config: ConfigService, logger: Logger) {
+  const projectId = config.get<string>('FCM_PROJECT_ID');
+  const account = config.get<string>('FCM_SERVICE_ACCOUNT_JSON');
+  if (!projectId || !account) {
+    if (config.get<string>('ALLOW_FCM_STUB') !== 'true') {
+      throw new Error(
+        'Production requires FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON (or ALLOW_FCM_STUB=true to run without push)',
+      );
+    }
+    logger.warn(
+      'ALLOW_FCM_STUB=true in production: FCM_PROJECT_ID / FCM_SERVICE_ACCOUNT_JSON missing, NO PUSH WILL BE DELIVERED (in-app notifications still work)',
+    );
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(account);
+  } catch {
+    throw new Error('FCM_SERVICE_ACCOUNT_JSON is not valid JSON');
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('FCM_SERVICE_ACCOUNT_JSON must be a JSON object');
+  }
+}
+
+/**
  * Fail-closed production startup checks.
  * Development remains usable without payment/FCM credentials.
  */
@@ -75,19 +105,7 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
         'Production requires REDIS_URL (or set QUEUE_ENABLED=false)',
       );
     }
-    if (
-      !config.get('FCM_PROJECT_ID') ||
-      !config.get('FCM_SERVICE_ACCOUNT_JSON')
-    ) {
-      if (config.get<string>('ALLOW_FCM_STUB') === 'false') {
-        throw new Error(
-          'Production requires FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON when ALLOW_FCM_STUB=false',
-        );
-      }
-      logger.warn(
-        'FCM_PROJECT_ID / FCM_SERVICE_ACCOUNT_JSON missing — push delivery will report failure (in-app notifications still work)',
-      );
-    }
+    assertFcmConfig(config, logger);
     const storageDriver = (
       config.get<string>('STORAGE_DRIVER') ?? 'local'
     ).toLowerCase();

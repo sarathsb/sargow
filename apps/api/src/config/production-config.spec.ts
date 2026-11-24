@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   allowFcmStub,
@@ -95,6 +96,78 @@ describe('production-config', () => {
     ).not.toThrow();
   });
 
+  describe('FCM in production', () => {
+    const prodBase = {
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      RAZORPAY_KEY_ID: 'rzp_live_x',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      REDIS_URL: 'redis://localhost:6379',
+    };
+    const check = (env: Record<string, string>) => () =>
+      assertSafeRuntimeConfig(new ConfigService({ ...prodBase, ...env }));
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('fails boot when FCM config is missing and the stub is not opted in', () => {
+      expect(check({})).toThrow(/FCM_PROJECT_ID/);
+      expect(check({ FCM_PROJECT_ID: 'p' })).toThrow(
+        /FCM_SERVICE_ACCOUNT_JSON/,
+      );
+    });
+
+    it('boots with a loud warning when ALLOW_FCM_STUB=true is set explicitly', () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      expect(check({ ALLOW_FCM_STUB: 'true' })).not.toThrow();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('ALLOW_FCM_STUB=true'),
+      );
+    });
+
+    it('boots with a valid service account', () => {
+      expect(
+        check({
+          FCM_PROJECT_ID: 'p',
+          FCM_SERVICE_ACCOUNT_JSON: '{"project_id":"p"}',
+        }),
+      ).not.toThrow();
+    });
+
+    it('fails boot on malformed service-account JSON without echoing it', () => {
+      const secret = '{"private_key":"SUPER-SECRET-KEY';
+      let message = '';
+      try {
+        check({ FCM_PROJECT_ID: 'p', FCM_SERVICE_ACCOUNT_JSON: secret })();
+      } catch (e) {
+        message = (e as Error).message;
+      }
+      expect(message).toMatch(/FCM_SERVICE_ACCOUNT_JSON/);
+      expect(message).not.toContain('SUPER-SECRET-KEY');
+      expect(
+        check({ FCM_PROJECT_ID: 'p', FCM_SERVICE_ACCOUNT_JSON: '"x"' }),
+      ).toThrow(/FCM_SERVICE_ACCOUNT_JSON/);
+    });
+
+    it('keeps the stub allowed outside production', () => {
+      expect(() =>
+        assertSafeRuntimeConfig(
+          new ConfigService({
+            NODE_ENV: 'development',
+            JWT_ACCESS_SECRET: 'a'.repeat(32),
+            JWT_REFRESH_SECRET: 'b'.repeat(32),
+            DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+          }),
+        ),
+      ).not.toThrow();
+    });
+  });
+
   it('allows development with placeholder secrets', () => {
     const config = new ConfigService({
       NODE_ENV: 'development',
@@ -116,6 +189,8 @@ describe('production-config', () => {
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
       LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
       REDIS_URL: 'redis://localhost:6379',
+      FCM_PROJECT_ID: 'p',
+      FCM_SERVICE_ACCOUNT_JSON: '{}',
       STORAGE_DRIVER: 's3',
     });
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/STORAGE_DRIVER=s3/);

@@ -17,7 +17,7 @@
 | `PAYMENT_PROVIDER` | Payment adapter key |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay Orders API (stub without keys in non-prod) |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC (required in production) |
-| `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON` | Push via FCM HTTP v1 (service-account JSON on one line; boot fails in production when `ALLOW_FCM_STUB=false` and either is missing) |
+| `FCM_PROJECT_ID`, `FCM_SERVICE_ACCOUNT_JSON` | Push via FCM HTTP v1 (service-account JSON on one line). In production boot fails when either is missing unless `ALLOW_FCM_STUB=true` is set explicitly (then no push is delivered and a warning is logged at boot), and when the JSON does not parse to an object (the content is never printed). Outside production the stub is on by default. |
 | `QUEUE_ENABLED` | `auto` / `true` / `false` |
 | `ALLOW_OTP_DEBUG` | Dev-only OTP `debugCode` response; ignored in production |
 | `REMINDERS_CRON_ENABLED` | Set `false` on API when a dedicated worker runs the cron |
