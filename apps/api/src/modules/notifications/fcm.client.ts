@@ -15,6 +15,7 @@ export type FcmSendResult = {
 
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+const SEND_CONCURRENCY = 10;
 
 type FcmErrorBody = {
   error?: {
@@ -112,34 +113,41 @@ export class FcmClient {
     }
 
     const url = `https://fcm.googleapis.com/v1/projects/${this.projectId}/messages:send`;
+    const sendOne = async (token: string): Promise<'ok' | 'invalid'> => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: {
+            token,
+            notification: { title: params.title, body: params.body },
+            data: params.data,
+          },
+        }),
+      });
+      if (res.ok) return 'ok';
+      if (await this.isUnregistered(res)) return 'invalid';
+      throw new Error(`FCM ${res.status}`);
+    };
+
     let successCount = 0;
     let failureCount = 0;
     const invalidTokens: string[] = [];
-    for (const token of tokens) {
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            message: {
-              token,
-              notification: { title: params.title, body: params.body },
-              data: params.data,
-            },
-          }),
-        });
-        if (res.ok) {
+    // Bounded fan-out: at most SEND_CONCURRENCY requests in flight.
+    for (let i = 0; i < tokens.length; i += SEND_CONCURRENCY) {
+      const chunk = tokens.slice(i, i + SEND_CONCURRENCY);
+      const results = await Promise.allSettled(chunk.map(sendOne));
+      results.forEach((r, j) => {
+        if (r.status === 'fulfilled' && r.value === 'ok') {
           successCount += 1;
-          continue;
+          return;
         }
         failureCount += 1;
-        if (await this.isUnregistered(res)) invalidTokens.push(token);
-      } catch {
-        failureCount += 1;
-      }
+        if (r.status === 'fulfilled') invalidTokens.push(chunk[j]);
+      });
     }
     return {
       ...base,

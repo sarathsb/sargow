@@ -186,4 +186,36 @@ describe('FcmClient', () => {
     expect(result.successCount).toBe(0);
     expect(result.invalidTokens).toEqual([]);
   });
+
+  it('sends in parallel with at most 10 requests in flight and keeps the counts', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const fetchMock = jest.fn(async (_url: string, init: RequestInit) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 2));
+      inFlight -= 1;
+      const token = JSON.parse(init.body as string).message.token as string;
+      if (token === 't3') return jsonResponse(500, {});
+      if (token === 't7')
+        return jsonResponse(404, {
+          error: { details: [{ errorCode: 'UNREGISTERED' }] },
+        });
+      if (token === 't9') throw new Error('network');
+      return jsonResponse(200, {});
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const client = new FcmClient(configured());
+    jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
+
+    const tokens = Array.from({ length: 25 }, (_, i) => `t${i}`);
+    const result = await client.sendToTokens({ tokens, title: 'a', body: 'b' });
+
+    expect(fetchMock).toHaveBeenCalledTimes(25);
+    expect(maxInFlight).toBe(10);
+    expect(result.successCount).toBe(22);
+    expect(result.failureCount).toBe(3);
+    expect(result.invalidTokens).toEqual(['t7']);
+    expect(result.delivered).toBe(true);
+  });
 });
