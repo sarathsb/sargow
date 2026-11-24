@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/partner_api.dart';
+import 'promise_text.dart';
 
 const kNicknameMax = 12;
 
@@ -20,6 +21,11 @@ class PartnerScreen extends ConsumerStatefulWidget {
 class _PartnerScreenState extends ConsumerState<PartnerScreen> {
   final _name = TextEditingController();
   PartnerKind? _kind;
+  String? _trigger;
+  int? _minutes;
+  bool _promiseLoaded = false;
+  bool _promiseBusy = false;
+  String? _promiseError;
   bool _loadedCurrent = false;
   bool _busy = false;
   String? _error;
@@ -81,10 +87,43 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
     }
   }
 
+  Future<void> _savePromise({required bool clear}) async {
+    if (_promiseBusy) return;
+    final s = ref.read(appStringsProvider);
+    if (!clear && (_trigger == null || _minutes == null)) {
+      setState(() => _promiseError = s.t('Pick when and for how long.', 'എപ്പോൾ, എത്ര നേരം എന്ന് തിരഞ്ഞെടുക്കൂ.'));
+      return;
+    }
+    setState(() {
+      _promiseBusy = true;
+      _promiseError = null;
+    });
+    try {
+      final api = ref.read(partnerApiProvider);
+      if (clear) {
+        await api.clearPromise();
+        _trigger = null;
+        _minutes = null;
+      } else {
+        await api.savePromise(_trigger!, _minutes!);
+      }
+      ref.invalidate(partnerProvider);
+    } catch (_) {
+      if (mounted) setState(() => _promiseError = _problemText(s, NicknameProblem.other));
+    } finally {
+      if (mounted) setState(() => _promiseBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     final current = ref.watch(partnerProvider);
+    if (!_promiseLoaded && current.hasValue) {
+      _promiseLoaded = true;
+      _trigger = current.value?.promise?.trigger;
+      _minutes = current.value?.promise?.minutes;
+    }
     // Start from the current partner once, so renaming keeps the choice.
     final loaded = current.valueOrNull?.partner;
     if (!_loadedCurrent && loaded != null) {
@@ -143,6 +182,67 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: const TextStyle(color: VmColors.danger)),
+            ],
+            const Divider(height: 36),
+            Text(s.t('My study promise', 'എന്റെ പഠന വാഗ്ദാനം'), style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              s.t(
+                'A plan that sticks: pick when, and for how long.',
+                'നിലനിൽക്കുന്ന ഒരു പദ്ധതി: എപ്പോൾ, എത്ര നേരം എന്ന് തിരഞ്ഞെടുക്കൂ.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in kPromiseTriggers)
+                  ChoiceChip(
+                    key: Key('promise-when-$t'),
+                    selected: _trigger == t,
+                    label: Text(promiseTriggerLabel(s, t)),
+                    onSelected: _promiseBusy ? null : (_) => setState(() => _trigger = t),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in kPromiseMinutes)
+                  ChoiceChip(
+                    key: Key('promise-min-$m'),
+                    selected: _minutes == m,
+                    label: Text(s.t('$m min', '$m മിനിറ്റ്')),
+                    onSelected: _promiseBusy ? null : (_) => setState(() => _minutes = m),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('promise-save'),
+                    onPressed: _promiseBusy ? null : () => _savePromise(clear: false),
+                    child: Text(s.t('Make my promise', 'വാഗ്ദാനം ചെയ്യുക')),
+                  ),
+                ),
+                if (current.valueOrNull?.promise != null) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    key: const Key('promise-clear'),
+                    onPressed: _promiseBusy ? null : () => _savePromise(clear: true),
+                    child: Text(s.t('Take back', 'പിൻവലിക്കുക')),
+                  ),
+                ],
+              ],
+            ),
+            if (_promiseError != null) ...[
+              const SizedBox(height: 12),
+              Text(_promiseError!, style: const TextStyle(color: VmColors.danger)),
             ],
           ],
         ),

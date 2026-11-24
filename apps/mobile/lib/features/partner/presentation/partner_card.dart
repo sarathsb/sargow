@@ -7,6 +7,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/partner_api.dart';
+import 'promise_text.dart';
 
 /// Home card: the learner's study partner with its name, growth stage, streak
 /// and streak shields. Before a partner is picked it invites them to pick one.
@@ -92,6 +93,12 @@ class _Body extends StatelessWidget {
                     partner.nickname,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  if (data.promise != null)
+                    Text(
+                      key: const Key('partner-promise'),
+                      promiseSentence(s, data.promise!, partnerName: partner.nickname),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   Text(
                     next == null
                         ? s.t('Fully grown', 'പൂർണ്ണമായി വളർന്നു')

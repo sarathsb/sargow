@@ -14,6 +14,7 @@ import '../../family/presentation/role_widgets.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
 import '../../today/presentation/today_card.dart';
+import '../../diary/presentation/diary_tile.dart';
 import '../../partner/presentation/partner_card.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../../core/ads/ads.dart';
@@ -106,6 +107,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   const TodayCard(),
                   const SizedBox(height: 14),
                   const PartnerCard(),
+                  const SizedBox(height: 14),
+                  const DiaryTile(),
                   const SizedBox(height: 14),
                 ],
                 _Header(name: name, unread: _unread, onReturn: _load),

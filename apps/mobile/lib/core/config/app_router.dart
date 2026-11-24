@@ -34,6 +34,8 @@ import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/care/eye_break_gate.dart';
+import '../../features/diary/presentation/diary_screen.dart';
+import '../../features/parent/presentation/privacy_screen.dart';
 import '../../features/partner/presentation/partner_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/payments_screen.dart';
@@ -170,6 +172,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
+      GoRoute(path: '/diary', builder: (context, state) => const DiaryScreen()),
+      GoRoute(
+        path: '/parent/privacy/:childId',
+        builder: (context, state) =>
+            PrivacyScreen(childId: state.pathParameters['childId']!),
+      ),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),

@@ -17,5 +17,18 @@ Plan step 2, first slice (see the Sargow product plan). Every learner picks one 
 ## App
 - Home: `PartnerCard` below the Today card (partner, stage, streak, shields; before picking, an invitation). `/partner` picks and names. Strings are in English and Malayalam.
 
+## Study Promise
+- An if-then plan made once: "When I get home from school / from tuition, after my evening snack, before dinner, I study with <partner> for 5, 10, 15, 20 or 30 minutes." Picked from lists, never typed, so nothing unsafe can be entered (`study_promises`, `PUT` / `DELETE /me/promise`; the promise also comes back in `GET /me/partner`).
+- The app shows it on the partner card and edits it on `/partner`. The reminder at that moment and the weekly "did it work" check are not built yet.
+
+## Daily Diary
+- Three short prompts a day (what I learned, what was hard, one good thing), up to 300 letters each, one page per India day, only today and yesterday editable (`diary_entries`, `GET /me/diary`, `PUT` / `DELETE /me/diary/:date`).
+- **Private by design:** only the learner's own routes exist. No parent, teacher or admin route reads a diary, and the parent privacy dashboard shows only how many pages exist.
+- The app keeps a 4-digit PIN on the phone (salted SHA-256 in secure storage, 5 wrong tries lock it for a minute, forgotten at sign-out). It keeps a sibling out of the diary; the server rule above is the real protection.
+- The partner answers a saved page kindly with a fixed message (no AI). Spotting a child in distress is not built; the plan requires a counsellor-reviewed flow first.
+
+## Sargow Care in the app
+Eye care tint (off / evenings 6 PM-6 AM IST / always), text size (normal, large, larger) and the 20-20-20 eye break (every 20 minutes on a chapter, skippable) are in Settings; choices are kept on the phone. Night Quiet (no pushes 10 PM-7 AM IST) is enforced by the server.
+
 ## Not built yet (rest of plan step 2)
-Parent pause of a streak during exams or illness, Study Promise, Memory Garden, My Study Room, Daily Diary, Parent's Cheer. The partner does not talk or use the AI yet.
+Parent pause of a streak during exams or illness, Memory Garden, My Study Room, Parent's Cheer, and the reminder for the Study Promise.

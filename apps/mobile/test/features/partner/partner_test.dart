@@ -17,6 +17,25 @@ class FakePartnerApi implements PartnerApi {
   Object? failWith;
   Completer<void>? gate;
   final saved = <(PartnerKind, String)>[];
+  final promises = <(String, int)>[];
+
+  @override
+  Future<PartnerData> savePromise(String trigger, int minutes) async {
+    promises.add((trigger, minutes));
+    data = PartnerData(
+      partner: data.partner,
+      streak: data.streak,
+      promise: StudyPromise(trigger: trigger, minutes: minutes),
+    );
+    return data;
+  }
+
+  @override
+  Future<PartnerData> clearPromise() async {
+    promises.add(('', 0));
+    data = PartnerData(partner: data.partner, streak: data.streak);
+    return data;
+  }
 
   @override
   Future<PartnerData> get() async => data;
@@ -32,6 +51,7 @@ class FakePartnerApi implements PartnerApi {
       streak: data.streak,
       longestStreak: data.longestStreak,
       shields: data.shields,
+      promise: data.promise,
     );
     return data;
   }
@@ -142,6 +162,42 @@ void main() {
     await tester.pump();
     expect(find.text('Give your partner a name.'), findsOneWidget);
     expect(api.saved, isEmpty);
+  });
+
+  testWidgets('a study promise: pick when and how long, save, see it on the card, take it back', (tester) async {
+    final api = FakePartnerApi(
+      data: const PartnerData(
+        partner: StudyPartner(kind: PartnerKind.kiran, nickname: 'Kuttu', stage: 1, nextStageAt: 3),
+      ),
+    );
+    await tester.pumpWidget(app(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('partner-card')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('promise-save')), 300, scrollable: find.byType(Scrollable).first);
+    // Both choices are needed.
+    await tester.tap(find.byKey(const Key('promise-save')));
+    await tester.pump();
+    expect(find.text('Pick when and for how long.'), findsOneWidget);
+    expect(api.promises, isEmpty);
+    await tester.tap(find.byKey(const Key('promise-when-AFTER_TUITION')));
+    await tester.tap(find.byKey(const Key('promise-min-15')));
+    await tester.tap(find.byKey(const Key('promise-save')));
+    await tester.pumpAndSettle();
+    expect(api.promises, [('AFTER_TUITION', 15)]);
+    // Back on the card (the screen stays; go back).
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('When I get home from tuition, I study with Kuttu for 15 minutes.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('partner-card')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('promise-clear')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(const Key('promise-clear')));
+    await tester.pumpAndSettle();
+    expect(api.promises.last, ('', 0));
   });
 
   testWidgets('a double tap on Save sends one request', (tester) async {

@@ -42,6 +42,16 @@ class StudyPartner {
   final int? nextStageAt;
 }
 
+/// A study promise ("when it is [trigger], I study for [minutes] minutes"): picked, not typed.
+class StudyPromise {
+  const StudyPromise({required this.trigger, required this.minutes});
+  final String trigger;
+  final int minutes;
+}
+
+const kPromiseTriggers = ['AFTER_SCHOOL', 'AFTER_TUITION', 'AFTER_TEA', 'BEFORE_DINNER'];
+const kPromiseMinutes = [5, 10, 15, 20, 30];
+
 /// GET /me/partner: the partner (null before one is picked), the streak and
 /// the shields.
 class PartnerData {
@@ -52,6 +62,7 @@ class PartnerData {
     this.shields = 0,
     this.maxShields = 3,
     this.shieldEveryDays = 7,
+    this.promise,
   });
 
   factory PartnerData.fromJson(Map<String, dynamic> json) {
@@ -68,8 +79,15 @@ class PartnerData {
         );
       }
     }
+    final pr = json['promise'];
     return PartnerData(
       partner: partner,
+      promise: pr is Map
+          ? StudyPromise(
+              trigger: pr['trigger']?.toString() ?? '',
+              minutes: (pr['minutes'] as num?)?.toInt() ?? 0,
+            )
+          : null,
       streak: (json['streak'] as num?)?.toInt() ?? 0,
       longestStreak: (json['longestStreak'] as num?)?.toInt() ?? 0,
       shields: (json['shields'] as num?)?.toInt() ?? 0,
@@ -84,6 +102,7 @@ class PartnerData {
   final int shields;
   final int maxShields;
   final int shieldEveryDays;
+  final StudyPromise? promise;
 }
 
 /// Why a nickname was refused, from the server's NICKNAME_* codes.
@@ -105,6 +124,23 @@ class PartnerApi {
 
   Future<PartnerData> get() async {
     final res = await _api.get('/me/partner');
+    return PartnerData.fromJson(
+      Map<String, dynamic>.from(res['data'] as Map? ?? const {}),
+    );
+  }
+
+  Future<PartnerData> savePromise(String trigger, int minutes) async {
+    final res = await _api.put(
+      '/me/promise',
+      data: {'trigger': trigger, 'minutes': minutes},
+    );
+    return PartnerData.fromJson(
+      Map<String, dynamic>.from(res['data'] as Map? ?? const {}),
+    );
+  }
+
+  Future<PartnerData> clearPromise() async {
+    final res = await _api.delete('/me/promise');
     return PartnerData.fromJson(
       Map<String, dynamic>.from(res['data'] as Map? ?? const {}),
     );
