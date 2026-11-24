@@ -107,6 +107,7 @@ describe('RolesService.getRoles query filters', () => {
     });
     expect(q.select.staffProfile.select.batchAssignments.where).toEqual({
       status: 'ACTIVE',
+      batch: { deletedAt: null, status: { not: 'ARCHIVED' } },
     });
   });
 });

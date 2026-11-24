@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   BatchAssignmentStatus,
+  BatchStatus,
   FamilyLinkStatus,
   MembershipStatus,
   OrganizationMemberRole,
@@ -55,7 +56,13 @@ export class RolesService {
             staffProfile: {
               select: {
                 batchAssignments: {
-                  where: { status: BatchAssignmentStatus.ACTIVE },
+                  where: {
+                    status: BatchAssignmentStatus.ACTIVE,
+                    batch: {
+                      deletedAt: null,
+                      status: { not: BatchStatus.ARCHIVED },
+                    },
+                  },
                   select: { batch: { select: { id: true, name: true } } },
                 },
               },

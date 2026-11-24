@@ -8,6 +8,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+  BatchStatus,
   NotificationKind,
   Prisma,
   QuestionStatus,
@@ -66,6 +67,7 @@ export class QuickQuizService {
         AND: [{ id: dto.batchId }, batchScopeWhere(tenant)],
         organizationId,
         deletedAt: null,
+        status: { not: BatchStatus.ARCHIVED },
       },
       select: { id: true, courseId: true },
     });

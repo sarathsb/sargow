@@ -35,6 +35,45 @@ describe('BatchesService.syllabus', () => {
     expect(JSON.stringify(where)).toContain(`"in":["${BATCH}"]`);
   });
 
+  it('excludes deleted and archived batches in the where', async () => {
+    const { service, prisma } = build(null);
+    await expect(service.syllabus(ORG, BATCH, tenant)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.batch.findFirst.mock.calls[0][0].where).toMatchObject({
+      deletedAt: null,
+      status: { not: 'ARCHIVED' },
+    });
+  });
+
+  it('BRANCH scope: a batch of another branch is a 404', async () => {
+    const rows = [
+      { id: BATCH, branchId: 'br-2', organizationId: ORG, deletedAt: null },
+    ];
+    const { service, prisma } = build(null);
+    prisma.batch.findFirst.mockImplementation(async ({ where }: any) => {
+      const scope = where.AND[1];
+      return (
+        rows.find(
+          (r) =>
+            r.id === where.AND[0].id &&
+            r.organizationId === where.organizationId &&
+            (!scope.branchId || scope.branchId.in.includes(r.branchId)),
+        ) ?? null
+      );
+    });
+    const branchTenant: TenantContext = {
+      ...tenant,
+      scope: { kind: 'BRANCH', branchIds: ['br-1'], batchIds: [] },
+    };
+    await expect(
+      service.syllabus(ORG, BATCH, branchTenant),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.batch.findFirst.mock.calls[0][0].where.AND[1]).toEqual({
+      branchId: { in: ['br-1'] },
+    });
+  });
+
   it('returns examId null and no subjects when the course has no syllabus', async () => {
     const { service, prisma } = build({ course: { examId: null } });
     await expect(service.syllabus(ORG, BATCH, tenant)).resolves.toEqual({

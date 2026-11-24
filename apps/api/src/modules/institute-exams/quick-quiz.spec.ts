@@ -99,7 +99,9 @@ function build(
     quizQuestion: {
       findMany: jest
         .fn()
-        .mockResolvedValue((o.seen ?? []).map((questionId) => ({ questionId }))),
+        .mockResolvedValue(
+          (o.seen ?? []).map((questionId) => ({ questionId })),
+        ),
     },
     staffProfile: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
     batchEnrollment: {
@@ -269,5 +271,66 @@ describe('QuickQuizService.create', () => {
     });
     expect(JSON.stringify(where)).toContain(`{"id":"${BATCH}"}`);
     expect(JSON.stringify(where)).toContain(`"in":["${BATCH}"]`);
+  });
+});
+
+/** Minimal Prisma where-matcher for batch rows: AND, equality, null, { not }, { in }. */
+function batchMatches(row: any, where: any): boolean {
+  return Object.entries(where).every(([key, cond]: [string, any]) => {
+    if (key === 'AND') return cond.every((w: any) => batchMatches(row, w));
+    if (cond === null) return row[key] == null;
+    if (typeof cond === 'object') {
+      if ('not' in cond) return row[key] !== cond.not;
+      if ('in' in cond) return cond.in.includes(row[key]);
+    }
+    return row[key] === cond;
+  });
+}
+
+describe('QuickQuizService.create batch filter', () => {
+  const OTHER = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+  const ARCHIVED = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+  const rows = [
+    { id: BATCH, branchId: 'br-1', status: 'ACTIVE' },
+    { id: OTHER, branchId: 'br-2', status: 'ACTIVE' },
+    { id: ARCHIVED, branchId: 'br-1', status: 'ARCHIVED' },
+  ].map((b) => ({
+    ...b,
+    organizationId: ORG,
+    deletedAt: null,
+    courseId: 'course-1',
+  }));
+  const branchTenant: TenantContext = {
+    ...tenant(),
+    role: OrganizationMemberRole.TEACHER,
+    scope: { kind: 'BRANCH', branchIds: ['br-1'], batchIds: [] },
+  };
+  const create = (batchId: string, t: TenantContext) => {
+    const { service, prisma } = build();
+    prisma.batch.findFirst.mockImplementation(
+      async ({ where }: any) =>
+        rows.find((r) => batchMatches(r, where)) ?? null,
+    );
+    return service.create(
+      ORG,
+      { batchId, topicId: TOPIC, dueAt: dueIn(DAY) },
+      'teacher-1',
+      t,
+    );
+  };
+
+  it('BRANCH scope: own-branch batch works, another branch is a 404', async () => {
+    await expect(create(BATCH, branchTenant)).resolves.toMatchObject({
+      scheduledAssessmentId: 'sa-1',
+    });
+    await expect(create(OTHER, branchTenant)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('an archived batch is a 404 even inside scope', async () => {
+    await expect(create(ARCHIVED, branchTenant)).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

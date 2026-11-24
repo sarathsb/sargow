@@ -121,6 +121,7 @@ export class BatchesService {
         AND: [{ id: batchId }, batchScopeWhere(tenant)],
         organizationId,
         deletedAt: null,
+        status: { not: BatchStatus.ARCHIVED },
       },
       select: { course: { select: { examId: true } } },
     });
