@@ -9,16 +9,32 @@ type Streak = {
   shields: number;
 } | null;
 
-function setup(partner: Row = null, streak: Streak = null) {
+function setup(
+  partner: Row = null,
+  streak: Streak = null,
+  promise: { trigger: string; minutes: number } | null = null,
+) {
   const upsert = jest.fn().mockResolvedValue(undefined);
+  const promiseUpsert = jest.fn().mockResolvedValue(undefined);
+  const promiseDelete = jest.fn().mockResolvedValue({ count: 1 });
   const prisma = {
     studyPartner: {
       findUnique: jest.fn().mockImplementation(() => Promise.resolve(partner)),
       upsert,
     },
     userStreak: { findUnique: jest.fn().mockResolvedValue(streak) },
+    studyPromise: {
+      findUnique: jest.fn().mockResolvedValue(promise),
+      upsert: promiseUpsert,
+      deleteMany: promiseDelete,
+    },
   };
-  return { service: new PartnerService(prisma as never), upsert };
+  return {
+    service: new PartnerService(prisma as never),
+    upsert,
+    promiseUpsert,
+    promiseDelete,
+  };
 }
 
 describe('PartnerService', () => {
@@ -44,6 +60,7 @@ describe('PartnerService', () => {
     const { service } = setup();
     const view = await service.get('u1', now);
     expect(view).toMatchObject({ streak: 0, longestStreak: 0, shields: 0 });
+    expect(view.promise).toBeNull();
   });
 
   it('growth stage follows the longest streak, not the current one', async () => {
@@ -94,5 +111,39 @@ describe('PartnerService', () => {
       service.save('u1', { kind: 'PENCHO', nickname: 'f u c k' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('Study Promise', () => {
+  it('shows the saved promise and the choices', async () => {
+    const { service } = setup(null, null, { trigger: 'AFTER_SCHOOL', minutes: 15 });
+    const view = await service.get('u1');
+    expect(view.promise).toEqual({ trigger: 'AFTER_SCHOOL', minutes: 15 });
+    expect(view.promiseMinutes).toEqual([5, 10, 15, 20, 30]);
+    expect(view.promiseTriggers).toContain('AFTER_TUITION');
+  });
+
+  it('saves one promise per learner, replacing the old one', async () => {
+    const { service, promiseUpsert } = setup();
+    await service.savePromise('u1', { trigger: 'AFTER_TEA', minutes: 20 });
+    expect(promiseUpsert).toHaveBeenCalledWith({
+      where: { userId: 'u1' },
+      create: { userId: 'u1', trigger: 'AFTER_TEA', minutes: 20 },
+      update: { trigger: 'AFTER_TEA', minutes: 20 },
+    });
+  });
+
+  it('refuses minutes that are not on the list', async () => {
+    const { service, promiseUpsert } = setup();
+    await expect(
+      service.savePromise('u1', { trigger: 'AFTER_TEA', minutes: 45 }),
+    ).rejects.toMatchObject({ response: { code: 'PROMISE_MINUTES' } });
+    expect(promiseUpsert).not.toHaveBeenCalled();
+  });
+
+  it('can be taken back', async () => {
+    const { service, promiseDelete } = setup();
+    await service.clearPromise('u1');
+    expect(promiseDelete).toHaveBeenCalledWith({ where: { userId: 'u1' } });
   });
 });

@@ -409,6 +409,8 @@ model User {
   auditLogs                   AuditLog[]
   streak                      UserStreak?
   studyPartner                StudyPartner?
+  studyPromise                StudyPromise?
+  diaryEntries                DiaryEntry[]
   xp                          UserXp?
   memberships                 OrganizationMembership[]
   staffProfiles               StaffProfile[]
@@ -1038,6 +1040,43 @@ model UserTopicProgress {
   @@unique([userId, topicId])
   @@index([userId])
   @@map("user_topic_progress")
+}
+
+enum PromiseTrigger {
+  AFTER_SCHOOL
+  AFTER_TUITION
+  AFTER_TEA
+  BEFORE_DINNER
+}
+
+/// "If it is <trigger>, I study for <minutes> minutes": an if-then plan the learner makes once. No free text, so nothing unsafe can be typed into it.
+model StudyPromise {
+  userId    String         @id @map("user_id") @db.Uuid
+  trigger   PromiseTrigger
+  minutes   Int
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_promises")
+}
+
+/// One private diary page per learner per IST day. Only the learner reads it: no parent or teacher endpoint exists.
+model DiaryEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  learned   String?
+  hard      String?
+  good      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("diary_entries")
 }
 
 enum PartnerKind {
