@@ -33,6 +33,7 @@ import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/partner/presentation/partner_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/payments_screen.dart';
 import '../../features/premium/presentation/premium_screen.dart';
@@ -167,6 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
