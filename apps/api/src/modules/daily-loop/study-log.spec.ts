@@ -23,30 +23,32 @@ type LogValues = {
 };
 
 function logCalls(tx: { $executeRaw: jest.Mock }): LogValues[] {
-  return tx.$executeRaw.mock.calls.map((call) => {
-    const [
-      userId,
-      day,
-      activeSeconds,
-      quizzesDone,
-      questionsAnswered,
-      correctCount,
-      tasksDone,
-      topicIds,
-      weakTopicIds,
-    ] = call.slice(1);
-    return {
-      userId,
-      day,
-      activeSeconds,
-      quizzesDone,
-      questionsAnswered,
-      correctCount,
-      tasksDone,
-      topicIds,
-      weakTopicIds,
-    };
-  });
+  return tx.$executeRaw.mock.calls
+    .filter((call) => !(call[0] as string[]).join('?').includes('pg_advisory'))
+    .map((call) => {
+      const [
+        userId,
+        day,
+        activeSeconds,
+        quizzesDone,
+        questionsAnswered,
+        correctCount,
+        tasksDone,
+        topicIds,
+        weakTopicIds,
+      ] = call.slice(1);
+      return {
+        userId,
+        day,
+        activeSeconds,
+        quizzesDone,
+        questionsAnswered,
+        correctCount,
+        tasksDone,
+        topicIds,
+        weakTopicIds,
+      };
+    });
 }
 
 function logSql(tx: { $executeRaw: jest.Mock }): string {
@@ -269,7 +271,7 @@ describe('recordAttemptTracking writes the daily log', () => {
       ...base,
       answers: [{ topicId: 't1', isCorrect: null }],
     });
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(logCalls(tx)).toHaveLength(0);
   });
 });
 
@@ -410,6 +412,6 @@ describe('AssignmentsService.submit', () => {
     await service.submit('org1', 'as1', { textAnswer: 'v2' } as never, tenant);
     expect(tx.assignmentSubmission.upsert).toHaveBeenCalledTimes(1);
     expect(tx.userStreak.upsert).not.toHaveBeenCalled();
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    expect(logCalls(tx)).toHaveLength(0);
   });
 });

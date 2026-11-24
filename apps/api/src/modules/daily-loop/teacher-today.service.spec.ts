@@ -134,7 +134,7 @@ function build(
       const run = lock.then(async () => {
         const pending: string[] = [];
         const tx = {
-          $queryRaw: jest.fn().mockResolvedValue([]),
+          $executeRaw: jest.fn().mockResolvedValue(1),
           notification: {
             findMany: prisma.notification.findMany,
             pending,

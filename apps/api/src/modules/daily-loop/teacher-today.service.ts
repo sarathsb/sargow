@@ -185,7 +185,7 @@ export class TeacherTodayService {
     const keyOf = (id: string) => nudgeKey(task.taskId, id, now);
     const inserted: NotificationRows[] = [];
     const created = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${task.taskId}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${task.taskId}))`;
       const done = targets.length
         ? await tx.notification.findMany({
             where: {

@@ -115,7 +115,7 @@ function build(opts: {
     assignmentSubmission: { findMany: jest.fn().mockResolvedValue([]) },
     plannerItem: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn((fn: any) =>
-      fn({ $queryRaw: jest.fn().mockResolvedValue([]), notification }),
+      fn({ $executeRaw: jest.fn().mockResolvedValue(1), notification }),
     ),
   };
   const notifications: any = {

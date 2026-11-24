@@ -289,7 +289,7 @@ export class AssignmentsService {
 
     const submission = await this.prisma.$transaction(async (tx) => {
       // Serialise concurrent first submits so the daily log counts it once.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`${assignmentId}:${student.id}`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${assignmentId}:${student.id}`}))`;
       const current = await tx.assignmentSubmission.findUnique({
         where: submissionKey,
       });
