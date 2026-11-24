@@ -212,8 +212,18 @@ void main() {
   group('familyFailureFrom', () {
     test('maps API status codes to friendly failures', () {
       expect(familyFailureFrom(dioError(410)), FamilyFailure.gone);
-      expect(familyFailureFrom(dioError(409)), FamilyFailure.tooManyParents);
-      expect(familyFailureFrom(dioError(400)), FamilyFailure.ownCode);
+      expect(
+        familyFailureFrom(dioError(409), call: FamilyCall.accept),
+        FamilyFailure.tooManyParents,
+      );
+      expect(
+        familyFailureFrom(dioError(409), call: FamilyCall.confirm),
+        FamilyFailure.tooManyParents,
+      );
+      expect(
+        familyFailureFrom(dioError(400), call: FamilyCall.accept),
+        FamilyFailure.ownCode,
+      );
       expect(familyFailureFrom(dioError(404)), FamilyFailure.notFound);
       expect(
         familyFailureFrom(dioError(409, code: 'BIRTH_YEAR_LOCKED')),
@@ -226,6 +236,42 @@ void main() {
         ),
         FamilyFailure.other,
       );
+    });
+
+    test('409 on create is too many open invites, not too many parents', () {
+      expect(
+        familyFailureFrom(dioError(409), call: FamilyCall.createInvite),
+        FamilyFailure.tooManyInvites,
+      );
+    });
+
+    test('unrelated 409 and 400 fall back to the generic failure', () {
+      expect(familyFailureFrom(dioError(409)), FamilyFailure.other);
+      expect(familyFailureFrom(dioError(400)), FamilyFailure.other);
+      expect(
+        familyFailureFrom(dioError(400), call: FamilyCall.confirm),
+        FamilyFailure.other,
+      );
+      expect(
+        familyFailureFrom(
+          dioError(400, code: 'VALIDATION_ERROR'),
+          call: FamilyCall.accept,
+        ),
+        FamilyFailure.other,
+      );
+    });
+
+    test('PARENT_MUST_BE_ADULT is read from the error code, not the status', () {
+      for (final call in FamilyCall.values) {
+        expect(
+          familyFailureFrom(
+            dioError(403, code: 'PARENT_MUST_BE_ADULT'),
+            call: call,
+          ),
+          FamilyFailure.parentMustBeAdult,
+        );
+      }
+      expect(familyFailureFrom(dioError(403)), FamilyFailure.other);
     });
 
     test('every failure has an English and a Malayalam message', () {

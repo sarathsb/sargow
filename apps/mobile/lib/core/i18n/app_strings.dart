@@ -313,6 +313,10 @@ class AppStrings {
       : t('$child ($className) invited you.', '$child ($className) നിങ്ങളെ ക്ഷണിച്ചു.');
   String get joinAccept => t('Accept and join', 'സ്വീകരിച്ച് ചേരുക');
   String get joinChecking => t('Checking the code…', 'കോഡ് പരിശോധിക്കുന്നു…');
+  String get joinSignInFirst => t(
+        'Sign in with your Sargow account to join.',
+        'ചേരാൻ നിങ്ങളുടെ Sargow അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.',
+      );
 
   /// PLACEHOLDER consent text (version [familyConsentVersion]). The owner
   /// supplies the final legal wording; replace these two getters and bump
@@ -343,11 +347,19 @@ class AppStrings {
             'This child already has the maximum number of parents linked.',
             'ഈ കുട്ടിക്ക് അനുവദനീയമായ രക്ഷിതാക്കളുടെ എണ്ണം ഇതിനകം ബന്ധിപ്പിച്ചിട്ടുണ്ട്.',
           ),
+        FamilyFailure.tooManyInvites => t(
+            'You already have 3 open invites — delete one first',
+            'നിങ്ങൾക്ക് ഇപ്പോൾ തന്നെ 3 തുറന്ന ക്ഷണങ്ങളുണ്ട് — ആദ്യം ഒന്ന് ഒഴിവാക്കുക',
+          ),
         FamilyFailure.ownCode => t(
             'You cannot use your own invite code. Share it with a parent.',
             'സ്വന്തം ക്ഷണ കോഡ് ഉപയോഗിക്കാനാകില്ല. രക്ഷിതാവിന് പങ്കിടുക.',
           ),
         FamilyFailure.birthYearLocked => birthYearLocked,
+        FamilyFailure.parentMustBeAdult => t(
+            'Please set your year of birth first so we can confirm you are an adult',
+            'നിങ്ങൾ മുതിർന്നയാളാണെന്ന് ഉറപ്പാക്കാൻ ആദ്യം നിങ്ങളുടെ ജനന വർഷം നൽകുക',
+          ),
         FamilyFailure.other => t(
             'Something went wrong. Please try again.',
             'എന്തോ പിഴവ് സംഭവിച്ചു. വീണ്ടും ശ്രമിക്കുക.',

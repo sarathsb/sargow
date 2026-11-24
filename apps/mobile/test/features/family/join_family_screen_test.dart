@@ -115,6 +115,110 @@ void main() {
     await tester.pumpWidget(_app(api));
     await tester.pumpAndSettle();
     expect(api.previewCalls, 0);
-    expect(find.text(const AppStrings(ml: false).joinChecking), findsOneWidget);
+    // Signed out: say so instead of checking forever.
+    expect(
+      find.text(const AppStrings(ml: false).joinSignInFirst),
+      findsOneWidget,
+    );
+  });
+
+  group('adult check and demo', adultTests);
+}
+
+void adultTests() {
+  testWidgets(
+    'PARENT_MUST_BE_ADULT asks for the birth year, then retries accept once',
+    (tester) async {
+      final api = FakeFamilyApi()
+        ..acceptFailures.add(dioError(403, code: 'PARENT_MUST_BE_ADULT'));
+      await tester.pumpWidget(_app(api));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('join-consent')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('join-accept')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('birth-year-field')), findsOneWidget);
+      expect(api.acceptCalls, 1);
+      await tester.enterText(find.byKey(const Key('birth-year-field')), '1980');
+      await tester.tap(find.byKey(const Key('birth-year-save')));
+      await tester.pumpAndSettle();
+
+      expect(api.birthYears, [1980]);
+      expect(api.acceptCalls, 2);
+      expect(api.accepted, [('ABCD2345', familyConsentVersion)]);
+      expect(find.text('parent home'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a second PARENT_MUST_BE_ADULT is shown, never retried again', (
+    tester,
+  ) async {
+    final adult = dioError(403, code: 'PARENT_MUST_BE_ADULT');
+    final api = FakeFamilyApi()..acceptFailures.addAll([adult, adult, adult]);
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('join-consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('join-accept')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('birth-year-field')), '1980');
+    await tester.tap(find.byKey(const Key('birth-year-save')));
+    await tester.pumpAndSettle();
+
+    expect(api.acceptCalls, 2);
+    expect(find.byKey(const Key('birth-year-field')), findsNothing);
+    expect(
+      find.text(
+        const AppStrings(
+          ml: false,
+        ).familyFailure(FamilyFailure.parentMustBeAdult),
+      ),
+      findsOneWidget,
+    );
+    // The consent tick is kept for the next try.
+    final box = tester.widget<CheckboxListTile>(
+      find.byKey(const Key('join-consent')),
+    );
+    expect(box.value, isTrue);
+  });
+
+  testWidgets('cancelling the birth-year sheet does not retry', (tester) async {
+    final api = FakeFamilyApi()
+      ..acceptFailures.add(dioError(403, code: 'PARENT_MUST_BE_ADULT'));
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('join-consent')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('join-accept')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('birth-year-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(api.acceptCalls, 1);
+    expect(api.birthYears, isEmpty);
+    expect(
+      find.text(
+        const AppStrings(
+          ml: false,
+        ).familyFailure(FamilyFailure.parentMustBeAdult),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('demo mode shows "sign in to join", not an endless check', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'access_token': 'demo-access',
+      'presentation_mode': '1',
+    });
+    final api = FakeFamilyApi();
+    await tester.pumpWidget(_app(api));
+    await tester.pumpAndSettle();
+    expect(api.previewCalls, 0);
+    expect(find.text(const AppStrings(ml: false).joinSignInFirst), findsOneWidget);
+    expect(find.text(const AppStrings(ml: false).joinChecking), findsNothing);
   });
 }

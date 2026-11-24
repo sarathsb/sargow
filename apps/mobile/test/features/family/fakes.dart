@@ -37,6 +37,12 @@ class FakeFamilyApi implements FamilyApi {
 
   /// Makes accept/confirm slow enough to double-tap.
   Duration delay;
+  /// Errors thrown by the next accept/confirm calls, one per call, in order.
+  final acceptFailures = <Object>[];
+  final confirmFailures = <Object>[];
+  Object? createInviteError;
+  int acceptCalls = 0;
+  int confirmCalls = 0;
   int previewCalls = 0;
   final confirmed = <(String, String)>[];
   final accepted = <(String, String)>[];
@@ -53,7 +59,9 @@ class FakeFamilyApi implements FamilyApi {
 
   @override
   Future<void> acceptInvite(String code, String consentVersion) async {
+    acceptCalls++;
     await Future<void>.delayed(delay);
+    if (acceptFailures.isNotEmpty) throw acceptFailures.removeAt(0);
     if (acceptError != null) throw acceptError!;
     accepted.add((code, consentVersion));
   }
@@ -65,12 +73,15 @@ class FakeFamilyApi implements FamilyApi {
   }
 
   @override
-  Future<FamilyInvite> createInvite() async => FamilyInvite(
-    id: 'i1',
-    code: 'ABCD2345',
-    url: 'https://sargow.in/join/ABCD2345',
-    expiresAt: DateTime(2030),
-  );
+  Future<FamilyInvite> createInvite() async {
+    if (createInviteError != null) throw createInviteError!;
+    return FamilyInvite(
+      id: 'i1',
+      code: 'ABCD2345',
+      url: 'https://sargow.in/join/ABCD2345',
+      expiresAt: DateTime(2030),
+    );
+  }
 
   @override
   Future<List<FamilyInvite>> listInvites() async => const [];
@@ -89,7 +100,9 @@ class FakeFamilyApi implements FamilyApi {
 
   @override
   Future<void> confirmLink(String id, String consentVersion) async {
+    confirmCalls++;
     await Future<void>.delayed(delay);
+    if (confirmFailures.isNotEmpty) throw confirmFailures.removeAt(0);
     confirmed.add((id, consentVersion));
   }
 }

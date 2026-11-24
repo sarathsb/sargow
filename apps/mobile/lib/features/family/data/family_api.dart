@@ -192,24 +192,43 @@ enum FamilyFailure {
   notFound,
   gone,
   tooManyParents,
+  tooManyInvites,
   ownCode,
   birthYearLocked,
+  parentMustBeAdult,
   other,
 }
 
-FamilyFailure familyFailureFrom(Object error) {
-  if (error is! DioException) return FamilyFailure.other;
-  final response = error.response;
-  final data = response?.data;
+/// Which family call failed. A bare 409 or 400 only means something for the
+/// call that can produce it; anywhere else it is the generic failure.
+enum FamilyCall { createInvite, accept, confirm, other }
+
+/// The machine-readable `error.code` the API's exception filter returns.
+String? apiErrorCode(Object error) {
+  if (error is! DioException) return null;
+  final data = error.response?.data;
   final code = data is Map && data['error'] is Map
       ? (data['error'] as Map)['code']
       : null;
+  return code is String ? code : null;
+}
+
+FamilyFailure familyFailureFrom(
+  Object error, {
+  FamilyCall call = FamilyCall.other,
+}) {
+  if (error is! DioException) return FamilyFailure.other;
+  final code = apiErrorCode(error);
   if (code == 'BIRTH_YEAR_LOCKED') return FamilyFailure.birthYearLocked;
-  return switch (response?.statusCode) {
-    404 => FamilyFailure.notFound,
-    410 => FamilyFailure.gone,
-    409 => FamilyFailure.tooManyParents,
-    400 => FamilyFailure.ownCode,
+  if (code == 'PARENT_MUST_BE_ADULT') return FamilyFailure.parentMustBeAdult;
+  return switch ((error.response?.statusCode, call)) {
+    (404, _) => FamilyFailure.notFound,
+    (410, _) => FamilyFailure.gone,
+    (409, FamilyCall.createInvite) => FamilyFailure.tooManyInvites,
+    (409, FamilyCall.accept || FamilyCall.confirm) =>
+      FamilyFailure.tooManyParents,
+    (400, FamilyCall.accept) when code != 'VALIDATION_ERROR' =>
+      FamilyFailure.ownCode,
     _ => FamilyFailure.other,
   };
 }

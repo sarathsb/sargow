@@ -62,8 +62,39 @@ class _BirthYearGateState extends ConsumerState<BirthYearGate> {
   }
 }
 
+/// Runs [action]. When the server answers PARENT_MUST_BE_ADULT, shows the
+/// birth-year sheet and, only if a year was saved, runs [action] exactly once
+/// more. Any other error, a cancelled sheet or a second failure is rethrown
+/// for the caller to explain.
+Future<void> runAsAdult(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (e) {
+    if (familyFailureFrom(e) != FamilyFailure.parentMustBeAdult ||
+        !context.mounted) {
+      rethrow;
+    }
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => const BirthYearSheet(cancellable: true),
+    );
+    if (saved != true) rethrow;
+    await action();
+  }
+}
+
 class BirthYearSheet extends ConsumerStatefulWidget {
-  const BirthYearSheet({super.key});
+  const BirthYearSheet({super.key, this.cancellable = false});
+
+  /// Shows a Cancel button (used when a join or confirm asked for the year;
+  /// the once-per-session prompt stays non-dismissible).
+  final bool cancellable;
 
   @override
   ConsumerState<BirthYearSheet> createState() => _BirthYearSheetState();
@@ -82,6 +113,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final s = ref.read(appStringsProvider);
     final year = parseBirthYear(_controller.text);
     if (year == null) {
@@ -95,7 +127,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
     try {
       await ref.read(familyApiProvider).setBirthYear(year);
       ref.invalidate(rolesProvider);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       final failure = familyFailureFrom(e);
@@ -162,6 +194,17 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
                 child: Text(_locked ? s.ok : s.birthYearSave),
               ),
             ),
+            if (widget.cancellable && !_locked)
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  key: const Key('birth-year-cancel'),
+                  onPressed: _saving
+                      ? null
+                      : () => Navigator.of(context).pop(false),
+                  child: Text(s.cancel),
+                ),
+              ),
           ],
         ),
       ),

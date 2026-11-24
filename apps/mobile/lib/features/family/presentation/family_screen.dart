@@ -10,6 +10,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
+import 'birth_year_sheet.dart';
 import 'consent_block.dart';
 
 class FamilyOverview {
@@ -80,7 +81,11 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       if (mounted) setState(() => _created = invite);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+        setState(
+          () => _error = s.familyFailure(
+            familyFailureFrom(e, call: FamilyCall.createInvite),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _creating = false);
@@ -384,15 +389,23 @@ class _PendingConfirmationsCardState
       _busyId = p.linkId;
       _error = null;
     });
+    final api = ref.read(familyApiProvider);
     try {
-      await ref
-          .read(familyApiProvider)
-          .confirmLink(p.linkId, familyConsentVersion);
+      await runAsAdult(
+        context,
+        () => api.confirmLink(p.linkId, familyConsentVersion),
+      );
       ref.invalidate(rolesProvider);
       ref.invalidate(familyOverviewProvider);
+      // Consent is given per child: the next confirm needs a fresh tick.
+      if (mounted) setState(() => _consented = false);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = s.familyFailure(familyFailureFrom(e)));
+        setState(
+          () => _error = s.familyFailure(
+            familyFailureFrom(e, call: FamilyCall.confirm),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busyId = null);

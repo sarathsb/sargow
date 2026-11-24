@@ -7,6 +7,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
+import 'birth_year_sheet.dart';
 import 'consent_block.dart';
 
 final invitePreviewProvider = FutureProvider.autoDispose
@@ -47,10 +48,14 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
       _busy = true;
       _error = null;
     });
+    final api = ref.read(familyApiProvider);
     try {
-      await ref
-          .read(familyApiProvider)
-          .acceptInvite(_code, familyConsentVersion);
+      // An under-age or unknown-age caller is asked for a birth year, then
+      // the same accept (same consent version) is retried once.
+      await runAsAdult(
+        context,
+        () => api.acceptInvite(_code, familyConsentVersion),
+      );
       ref.invalidate(rolesProvider);
       await ref.read(activeRoleProvider.notifier).set(AppRole.parent);
       if (mounted) context.go('/parent');
@@ -58,7 +63,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = s.familyFailure(familyFailureFrom(e));
+        _error = s.familyFailure(familyFailureFrom(e, call: FamilyCall.accept));
       });
     }
   }
@@ -67,10 +72,14 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     // A link opened from a cold start waits for the session before calling the API.
-    final signedIn = ref.watch(
-      sessionProvider.select((x) => x.status == AppSessionStatus.authenticated),
-    );
+    final status = ref.watch(sessionProvider.select((x) => x.status));
+    final signedIn = status == AppSessionStatus.authenticated;
     final preview = signedIn ? ref.watch(invitePreviewProvider(_code)) : null;
+    // Demo and signed-out sessions can never join, so say so instead of
+    // checking forever.
+    final mustSignIn =
+        status == AppSessionStatus.demo ||
+        status == AppSessionStatus.unauthenticated;
     return Scaffold(
       backgroundColor: VmColors.surface,
       appBar: AppBar(
@@ -81,7 +90,15 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
         ),
       ),
       body: preview == null
-          ? Center(child: Text(s.joinChecking))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  mustSignIn ? s.joinSignInFirst : s.joinChecking,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
           : preview.when(
               loading: () => Center(child: Text(s.joinChecking)),
               error: (e, _) {
