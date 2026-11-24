@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   GoneException,
   Injectable,
   Logger,
@@ -13,8 +14,10 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { isQuietHour } from '../daily-loop/quiet-hours';
 import { NotificationsService } from '../notifications/notifications.service';
 import { generateInviteCode } from './invite-code';
+import { isMinor } from './minor-rules';
 
 export const MAX_OPEN_INVITES = 3;
 export const MAX_ACTIVE_PARENTS = 4;
@@ -23,10 +26,13 @@ const INVITE_URL_BASE = 'https://sargow.in/join/';
 const CODE_RETRIES = 5;
 
 type Localized = { en?: string; ml?: string } | null;
+type PreferenceReader = Pick<PrismaService, 'userPreference'>;
 
 @Injectable()
 export class FamilyService {
   private readonly logger = new Logger(FamilyService.name);
+  /** Wall clock for the quiet-hours check on the join notification; tests replace it. */
+  clock: () => Date = () => new Date();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -34,22 +40,26 @@ export class FamilyService {
   ) {}
 
   async createInvite(studentUserId: string) {
-    const now = new Date();
-    const open = await this.prisma.familyInvite.count({
-      where: { studentUserId, usedAt: null, expiresAt: { gt: now } },
-    });
-    if (open >= MAX_OPEN_INVITES) {
-      throw new ConflictException('Too many open invites');
-    }
     for (let attempt = 0; attempt < CODE_RETRIES; attempt += 1) {
       const code = generateInviteCode();
       try {
-        const invite = await this.prisma.familyInvite.create({
-          data: {
-            code,
-            studentUserId,
-            expiresAt: new Date(now.getTime() + INVITE_TTL_MS),
-          },
+        // One transaction per attempt: a unique violation aborts the transaction.
+        const invite = await this.prisma.$transaction(async (tx) => {
+          await this.lockStudent(tx, studentUserId);
+          const now = new Date();
+          const open = await tx.familyInvite.count({
+            where: { studentUserId, usedAt: null, expiresAt: { gt: now } },
+          });
+          if (open >= MAX_OPEN_INVITES) {
+            throw new ConflictException('Too many open invites');
+          }
+          return tx.familyInvite.create({
+            data: {
+              code,
+              studentUserId,
+              expiresAt: new Date(now.getTime() + INVITE_TTL_MS),
+            },
+          });
         });
         return {
           id: invite.id,
@@ -110,8 +120,18 @@ export class FamilyService {
     code: string,
     consentVersion: string,
   ) {
-    const { link, studentUserId } = await this.prisma.$transaction(
+    // Rejected before anything is written, so the code stays usable for a retry.
+    await this.assertAdult(this.prisma, parentUserId);
+    const target = await this.prisma.familyInvite.findUnique({
+      where: { code },
+      select: { studentUserId: true },
+    });
+    if (!target) throw new NotFoundException('Invite not found');
+
+    const { link, studentUserId, changed } = await this.prisma.$transaction(
       async (tx) => {
+        // Student lock first, then the invite row: same order everywhere.
+        await this.lockStudent(tx, target.studentUserId);
         await tx.$queryRaw`SELECT id FROM family_invites WHERE code = ${code} FOR UPDATE`;
         const invite = await tx.familyInvite.findUnique({ where: { code } });
         if (!invite) throw new NotFoundException('Invite not found');
@@ -119,19 +139,11 @@ export class FamilyService {
         if (invite.studentUserId === parentUserId) {
           throw new BadRequestException('You cannot accept your own invite');
         }
+        await this.assertAdult(tx, parentUserId);
 
         const studentId = invite.studentUserId;
         const now = new Date();
-        const others = await tx.familyLink.count({
-          where: {
-            studentUserId: studentId,
-            status: FamilyLinkStatus.ACTIVE,
-            parentUserId: { not: parentUserId },
-          },
-        });
-        if (others >= MAX_ACTIVE_PARENTS) {
-          throw new ConflictException('This child already has 4 parents');
-        }
+        await this.assertParentCap(tx, studentId, parentUserId);
 
         const existing = await tx.familyLink.findUnique({
           where: {
@@ -143,6 +155,7 @@ export class FamilyService {
         });
         const consent = { consentAt: now, consentVersion };
         let result;
+        let changed = true;
         if (!existing) {
           result = await tx.familyLink.create({
             data: {
@@ -172,6 +185,7 @@ export class FamilyService {
           });
         } else {
           result = existing;
+          changed = false;
         }
 
         await tx.familyInvite.update({
@@ -179,11 +193,11 @@ export class FamilyService {
           data: { usedAt: now, usedByUserId: parentUserId },
         });
         await this.recordChildConsent(tx, studentId, parentUserId, now);
-        return { link: result, studentUserId: studentId };
+        return { link: result, studentUserId: studentId, changed };
       },
     );
 
-    await this.notifyStudentJoined(parentUserId, studentUserId);
+    if (changed) await this.notifyStudentJoined(parentUserId, studentUserId);
     return link;
   }
 
@@ -200,19 +214,30 @@ export class FamilyService {
       },
     });
     if (!link) throw new NotFoundException('Link not found');
+    await this.assertAdult(this.prisma, parentUserId);
 
-    const now = new Date();
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.familyLink.update({
-        where: { id: link.id },
+      await this.lockStudent(tx, link.studentUserId);
+      await this.assertAdult(tx, parentUserId);
+      await this.assertParentCap(tx, link.studentUserId, parentUserId);
+
+      const now = new Date();
+      // Guarded write: a revoke that landed after the read above wins (404).
+      const { count } = await tx.familyLink.updateMany({
+        where: {
+          id: linkId,
+          parentUserId,
+          status: { not: FamilyLinkStatus.REVOKED },
+        },
         data: {
           status: FamilyLinkStatus.ACTIVE,
           consentAt: now,
           consentVersion,
         },
       });
+      if (count === 0) throw new NotFoundException('Link not found');
       await this.recordChildConsent(tx, link.studentUserId, parentUserId, now);
-      return updated;
+      return tx.familyLink.findUnique({ where: { id: linkId } });
     });
   }
 
@@ -225,14 +250,21 @@ export class FamilyService {
     });
     if (!link) throw new NotFoundException('Link not found');
     if (link.status === FamilyLinkStatus.REVOKED) return link;
-    return this.prisma.familyLink.update({
-      where: { id: link.id },
-      data: {
-        status: FamilyLinkStatus.REVOKED,
-        revokedAt: new Date(),
-        consentAt: null,
-        consentVersion: null,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockStudent(tx, link.studentUserId);
+      const revoked = await tx.familyLink.update({
+        where: { id: link.id },
+        data: {
+          status: FamilyLinkStatus.REVOKED,
+          revokedAt: new Date(),
+          consentAt: null,
+          consentVersion: null,
+        },
+      });
+      if (link.consentAt) {
+        await this.reassignChildConsent(tx, link.studentUserId, link.id);
+      }
+      return revoked;
     });
   }
 
@@ -267,12 +299,10 @@ export class FamilyService {
   }
 
   async deleteInvite(studentUserId: string, id: string) {
-    const invite = await this.prisma.familyInvite.findFirst({
+    const { count } = await this.prisma.familyInvite.deleteMany({
       where: { id, studentUserId, usedAt: null },
-      select: { id: true },
     });
-    if (!invite) throw new NotFoundException('Invite not found');
-    await this.prisma.familyInvite.delete({ where: { id } });
+    if (count === 0) throw new NotFoundException('Invite not found');
     return { deleted: true };
   }
 
@@ -280,6 +310,46 @@ export class FamilyService {
     if (invite.usedAt) throw new GoneException('Invite already used');
     if (invite.expiresAt.getTime() <= Date.now()) {
       throw new GoneException('Invite expired');
+    }
+  }
+
+  /** Serialises every family write for one child (invites, accept, confirm, revoke). */
+  private async lockStudent(
+    tx: Prisma.TransactionClient,
+    studentUserId: string,
+  ) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`family:${studentUserId}`}))`;
+  }
+
+  /** Only an adult can give parental consent; unknown age counts as a minor. */
+  private async assertAdult(db: PreferenceReader, userId: string) {
+    const pref = await db.userPreference.findUnique({
+      where: { userId },
+      select: { birthYear: true },
+    });
+    if (isMinor(pref?.birthYear ?? null)) {
+      throw new ForbiddenException({
+        code: 'PARENT_MUST_BE_ADULT',
+        message:
+          'Only an adult can link as a parent. Set your birth year and try again.',
+      });
+    }
+  }
+
+  private async assertParentCap(
+    tx: Prisma.TransactionClient,
+    studentUserId: string,
+    parentUserId: string,
+  ) {
+    const others = await tx.familyLink.count({
+      where: {
+        studentUserId,
+        status: FamilyLinkStatus.ACTIVE,
+        parentUserId: { not: parentUserId },
+      },
+    });
+    if (others >= MAX_ACTIVE_PARENTS) {
+      throw new ConflictException('This child already has 4 parents');
     }
   }
 
@@ -295,6 +365,35 @@ export class FamilyService {
     });
   }
 
+  /**
+   * After a consenting link is revoked: the child's consent moves to the
+   * earliest remaining consenting ACTIVE link (its own consentAt), or is
+   * cleared so the child is back in limited mode.
+   */
+  private async reassignChildConsent(
+    tx: Prisma.TransactionClient,
+    studentUserId: string,
+    revokedLinkId: string,
+  ) {
+    const other = await tx.familyLink.findFirst({
+      where: {
+        studentUserId,
+        id: { not: revokedLinkId },
+        status: FamilyLinkStatus.ACTIVE,
+        consentAt: { not: null },
+      },
+      orderBy: { consentAt: 'asc' },
+      select: { parentUserId: true, consentAt: true },
+    });
+    await tx.user.update({
+      where: { id: studentUserId },
+      data: {
+        parentalConsentAt: other?.consentAt ?? null,
+        parentalConsentByUserId: other?.parentUserId ?? null,
+      },
+    });
+  }
+
   private async notifyStudentJoined(
     parentUserId: string,
     studentUserId: string,
@@ -304,13 +403,19 @@ export class FamilyService {
         where: { id: parentUserId },
         select: { displayName: true },
       });
-      await this.notifications.notifyUsers({
+      const params = {
         userIds: [studentUserId],
         kind: NotificationKind.GENERAL,
         title: 'Family',
         body: `${parent?.displayName ?? 'A parent'} joined your family on Sargow`,
         relatedEntityType: 'FamilyLink',
-      });
+      };
+      // Quiet hours: the in-app row only, no push.
+      if (isQuietHour(this.clock())) {
+        await this.notifications.createNotificationRows(this.prisma, params);
+        return;
+      }
+      await this.notifications.notifyUsers(params);
     } catch (e) {
       this.logger.warn(`Family join notification failed: ${String(e)}`);
     }

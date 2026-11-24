@@ -58,6 +58,14 @@ describe('AllExceptionsFilter custom codes', () => {
     expect(body.error.code).toBe('PARENTAL_CONSENT_REQUIRED');
   });
 
+  it('keeps PARENT_MUST_BE_ADULT from family accept/confirm', () => {
+    const { code, body } = run(
+      new ForbiddenException({ code: 'PARENT_MUST_BE_ADULT', message: 'x' }),
+    );
+    expect(code).toBe(403);
+    expect(body.error.code).toBe('PARENT_MUST_BE_ADULT');
+  });
+
   it('still reports plain 403s as FORBIDDEN', () => {
     expect(run(new ForbiddenException('no')).body.error.code).toBe('FORBIDDEN');
   });
