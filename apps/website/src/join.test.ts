@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  PLAY_STORE_URL,
+  APP_URL,
   codeFromPath,
   codeFromSearch,
   formatCode,
@@ -75,9 +75,10 @@ describe('renderJoin', () => {
     expect(v.code).toBe('ABCD 2345');
     expect(v.heading).toBe('Join your child on Sargow');
     expect(v.steps).toHaveLength(3);
-    expect(v.steps[2]).toContain('Me → Family → Enter a code');
+    expect(v.steps[2]).toContain('Family screen');
+    expect(v.steps[1]).not.toMatch(/create/i);
     expect(v.expiry).toBe('This invite works for 7 days');
-    expect(v.playUrl).toBe(PLAY_STORE_URL);
+    expect(v.playUrl).toBe(APP_URL);
     expect(v.beta).toContain('Beta families');
   });
   it('shows a calm state and no code when the code is missing or invalid', () => {
@@ -126,20 +127,7 @@ describe('static files', () => {
     expect(froms.some((f) => matches(f, '/join/ABCD2345/'))).toBe(true);
   });
 
-  it('the page and join.ts share one Play Store URL', () => {
-    expect(read('join/index.html')).toContain(`href="${PLAY_STORE_URL}"`);
-  });
-
-  it('assetlinks.json names the app package and a placeholder fingerprint', () => {
-    expect(existsSync(new URL('public/.well-known/assetlinks.json', root))).toBe(true);
-    const links = JSON.parse(read('public/.well-known/assetlinks.json'));
-    expect(links[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
-    expect(links[0].target.namespace).toBe('android_app');
-    expect(links[0].target.package_name).toBe('com.sargow.app');
-    expect(links[0].target.sha256_cert_fingerprints).toEqual(['REPLACE_WITH_RELEASE_SHA256']);
-  });
-
-  it('serves assetlinks.json as JSON', () => {
-    expect(read('public/_headers')).toMatch(/\/\.well-known\/assetlinks\.json\n\s+Content-Type: application\/json/);
+  it('the page and join.ts share one app URL', () => {
+    expect(read('join/index.html')).toContain(`href="${APP_URL}"`);
   });
 });

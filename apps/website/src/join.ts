@@ -11,7 +11,7 @@
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{8}$`);
 
-export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.sargow.app';
+export const APP_URL = 'https://sargow.in';
 
 export type Lang = 'en' | 'ml';
 
@@ -68,10 +68,10 @@ const MESSAGES: Record<Lang, Messages> = {
     copied: 'Copied',
     steps: [
       '1. Get the Sargow app',
-      '2. Sign in or create a parent account',
-      '3. Open Me → Family → Enter a code and type this code',
+      '2. Sign in with your Sargow account',
+      '3. Open the Family screen in the app and type this code',
     ],
-    playLabel: 'Get it on Google Play',
+    playLabel: 'Get the Sargow app',
     beta: 'Beta families: your centre will send the install link',
     expiry: 'This invite works for 7 days',
     noticeInvalid: 'This link looks incomplete. Ask your child to share the invite again.',
@@ -84,10 +84,10 @@ const MESSAGES: Record<Lang, Messages> = {
     copied: 'പകർത്തി',
     steps: [
       '1. സർഗോ ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക',
-      '2. സൈൻ ഇൻ ചെയ്യുക അല്ലെങ്കിൽ രക്ഷിതാവിന്റെ അക്കൗണ്ട് ഉണ്ടാക്കുക',
-      '3. Me → Family → Enter a code തുറന്ന് ഈ കോഡ് നൽകുക',
+      '2. നിങ്ങളുടെ സർഗോ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക',
+      '3. ആപ്പിലെ Family സ്ക്രീൻ തുറന്ന് ഈ കോഡ് നൽകുക',
     ],
-    playLabel: 'Google Play-യിൽ നേടൂ',
+    playLabel: 'സർഗോ ആപ്പ് നേടൂ',
     beta: 'ബീറ്റ കുടുംബങ്ങൾ: ഇൻസ്റ്റാൾ ലിങ്ക് നിങ്ങളുടെ സെന്റർ അയച്ചുതരും',
     expiry: 'ഈ ക്ഷണം 7 ദിവസത്തേക്ക് സാധുവാണ്',
     noticeInvalid: 'ഈ ലിങ്ക് പൂർണ്ണമല്ലെന്ന് തോന്നുന്നു. ക്ഷണം വീണ്ടും പങ്കിടാൻ നിങ്ങളുടെ കുട്ടിയോട് പറയൂ.',
@@ -114,7 +114,7 @@ export const renderJoin = (code: string | null, lang: Lang): JoinView => {
     invalid: code === null,
     code: code === null ? null : formatCode(code),
     notice: code === null ? m.noticeInvalid : null,
-    playUrl: PLAY_STORE_URL,
+    playUrl: APP_URL,
   };
 };
 
