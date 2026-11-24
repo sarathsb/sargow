@@ -191,8 +191,11 @@ describe('FamilyService.acceptInvite', () => {
     expect(notifications.notifyUsers).toHaveBeenCalledWith(
       expect.objectContaining({
         userIds: ['child'],
-        title: 'Family',
-        body: 'Amma joined your family on Sargow',
+        title: { en: 'Family', ml: 'കുടുംബം' },
+        body: {
+          en: 'Amma joined your family on Sargow',
+          ml: 'Amma നിങ്ങളുടെ കുടുംബത്തിൽ ചേർന്നു',
+        },
       }),
     );
   });

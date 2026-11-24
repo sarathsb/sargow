@@ -171,8 +171,11 @@ describe('DailyLoopScheduler.sendParentCards', () => {
     const args = t.notifications.createNotificationRows.mock.calls[0][1];
     expect(args.userIds).toEqual(['p1']);
     expect(args.kind).toBe('GENERAL');
-    expect(args.title).toBe('Today at Sargow');
-    expect(args.body).toBe('Sana: 41 min, 2/3 tasks'); // 2519 s floors to 41
+    expect(args.title).toEqual({
+      en: 'Today at Sargow',
+      ml: 'ഇന്ന് സർഗോവിൽ',
+    });
+    expect(args.body.en).toBe('Sana: 41 min, 2/3 tasks'); // 2519 s floors to 41
     expect(args.relatedEntityType).toBe('ParentCard');
     expect(args.data).toMatchObject({
       route: '/parent',
@@ -211,17 +214,17 @@ describe('DailyLoopScheduler.sendParentCards', () => {
       ],
     });
     await t.scheduler.sendParentCards(NOW);
-    expect(t.notifications.createNotificationRows.mock.calls[0][1].body).toBe(
-      'Sana: no study today',
-    );
+    expect(
+      t.notifications.createNotificationRows.mock.calls[0][1].body.en,
+    ).toBe('Sana: no study today');
   });
 
   it('includes a child with a task due today even without activity', async () => {
     const t = build({ links: [active('p1', 's1', 'Sana')], due: { s1: 2 } });
     await t.scheduler.sendParentCards(NOW);
-    expect(t.notifications.createNotificationRows.mock.calls[0][1].body).toBe(
-      'Sana: no study today',
-    );
+    expect(
+      t.notifications.createNotificationRows.mock.calls[0][1].body.en,
+    ).toBe('Sana: no study today');
   });
 
   it('never includes a revoked child or reads a pending link', async () => {
@@ -253,7 +256,8 @@ describe('DailyLoopScheduler.sendParentCards', () => {
       sent: 1,
     });
     expect(t.notifications.createNotificationRows).toHaveBeenCalledTimes(1);
-    const body = t.notifications.createNotificationRows.mock.calls[0][1].body;
+    const body =
+      t.notifications.createNotificationRows.mock.calls[0][1].body.en;
     expect(body).toContain('Sana');
     expect(body).not.toContain('Arun');
   });
@@ -271,7 +275,7 @@ describe('DailyLoopScheduler.sendParentCards', () => {
     expect(t.notifications.pushForRows).toHaveBeenCalledTimes(1);
   });
 
-  it('uses Malayalam when the parent prefers it', async () => {
+  it('stores the Malayalam card next to English (push picks the parent language)', async () => {
     const t = build({
       links: [active('p1', 's1', 'Sana')],
       logs: [{ userId: 's1', date: TODAY, activeSeconds: 600 }],
@@ -280,8 +284,8 @@ describe('DailyLoopScheduler.sendParentCards', () => {
     });
     await t.scheduler.sendParentCards(NOW);
     const args = t.notifications.createNotificationRows.mock.calls[0][1];
-    expect(args.title).toBe('ഇന്ന് സർഗോവിൽ');
-    expect(args.body).toBe('Sana: 10 മിനിറ്റ്, 0/1 ടാസ്ക്');
+    expect(args.title.ml).toBe('ഇന്ന് സർഗോവിൽ');
+    expect(args.body.ml).toBe('Sana: 10 മിനിറ്റ്, 0/1 ടാസ്ക്');
   });
 
   it('stops mid-run when the clock turns quiet', async () => {

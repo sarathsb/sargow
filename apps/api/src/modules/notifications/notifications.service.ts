@@ -21,14 +21,23 @@ import {
 } from './dto/notifications.dto';
 import { FcmClient } from './fcm.client';
 
-type Localized = { en: string };
+type Localized = { en: string; ml?: string };
+
+/** A plain string (stored under `en`) or both languages; push picks the recipient's. */
+export type LocalizedText = string | Localized;
+
+const toLocalized = (text: LocalizedText): Localized =>
+  typeof text === 'string' ? { en: text } : text;
+
+const hasMalayalam = (text: LocalizedText) =>
+  typeof text !== 'string' && Boolean(text.ml);
 
 export type NotifyUsersParams = {
   organizationId?: string;
   userIds: string[];
   kind: NotificationKind;
-  title: string;
-  body: string;
+  title: LocalizedText;
+  body: LocalizedText;
   announcementId?: string;
   relatedEntityType?: string;
   relatedEntityId?: string;
@@ -39,8 +48,8 @@ export type NotifyUsersParams = {
 /** What a push needs after the in-app rows exist. */
 export type NotificationRows = {
   userIds: string[];
-  title: string;
-  body: string;
+  title: LocalizedText;
+  body: LocalizedText;
   data?: Record<string, string>;
 };
 
@@ -331,8 +340,8 @@ export class NotificationsService {
         announcementId: params.announcementId,
         kind: params.kind,
         channel: params.channel ?? NotificationChannel.IN_APP,
-        title: { en: params.title } as Localized,
-        body: { en: params.body } as Localized,
+        title: toLocalized(params.title),
+        body: toLocalized(params.body),
         data: params.data ?? {},
         relatedEntityType: params.relatedEntityType,
         relatedEntityId: params.relatedEntityId,
@@ -346,14 +355,48 @@ export class NotificationsService {
   async pushForRows(rows: NotificationRows) {
     const tokens = await this.prisma.deviceToken.findMany({
       where: { userId: { in: rows.userIds }, isActive: true },
-      select: { token: true },
+      select: { token: true, userId: true },
     });
-    const push = await this.fcm.sendToTokens({
-      tokens: tokens.map((t) => t.token),
-      title: rows.title,
-      body: rows.body,
-      data: rows.data,
-    });
+    const title = toLocalized(rows.title);
+    const body = toLocalized(rows.body);
+    const malayalam =
+      hasMalayalam(rows.title) || hasMalayalam(rows.body)
+        ? await this.malayalamReaders(rows.userIds)
+        : new Set<string>();
+
+    const groups = [
+      {
+        tokens: tokens.filter((t) => !malayalam.has(t.userId)),
+        title: title.en,
+        body: body.en,
+      },
+      {
+        tokens: tokens.filter((t) => malayalam.has(t.userId)),
+        title: title.ml ?? title.en,
+        body: body.ml ?? body.en,
+      },
+    ].filter((g, i) => i === 0 || g.tokens.length > 0);
+
+    const results = [];
+    for (const g of groups) {
+      results.push(
+        await this.fcm.sendToTokens({
+          tokens: g.tokens.map((t) => t.token),
+          title: g.title,
+          body: g.body,
+          data: rows.data,
+        }),
+      );
+    }
+    const push = results.reduce((acc, r) => ({
+      ...acc,
+      successCount: acc.successCount + r.successCount,
+      failureCount: acc.failureCount + r.failureCount,
+      stub: acc.stub || r.stub,
+      configured: acc.configured || r.configured,
+      delivered: acc.delivered || r.delivered,
+      invalidTokens: [...acc.invalidTokens, ...r.invalidTokens],
+    }));
     if (push.invalidTokens.length) {
       await this.prisma.deviceToken.updateMany({
         where: { token: { in: push.invalidTokens } },
@@ -361,6 +404,15 @@ export class NotificationsService {
       });
     }
     return push;
+  }
+
+  /** Users who prefer Malayalam (UserPreference.preferMalayalam). */
+  private async malayalamReaders(userIds: string[]) {
+    const prefs = await this.prisma.userPreference.findMany({
+      where: { userId: { in: userIds }, preferMalayalam: true },
+      select: { userId: true },
+    });
+    return new Set(prefs.map((p) => p.userId));
   }
 
   async resolveAudienceUserIds(announcement: {

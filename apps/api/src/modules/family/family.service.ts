@@ -403,11 +403,17 @@ export class FamilyService {
         where: { id: parentUserId },
         select: { displayName: true },
       });
+      const en = parent?.displayName ?? 'A parent';
+      const ml = parent?.displayName ?? 'ഒരു രക്ഷിതാവ്';
+      // Both languages are stored; the push goes out in the child's language.
       const params = {
         userIds: [studentUserId],
         kind: NotificationKind.GENERAL,
-        title: 'Family',
-        body: `${parent?.displayName ?? 'A parent'} joined your family on Sargow`,
+        title: { en: 'Family', ml: 'കുടുംബം' },
+        body: {
+          en: `${en} joined your family on Sargow`,
+          ml: `${ml} നിങ്ങളുടെ കുടുംബത്തിൽ ചേർന്നു`,
+        },
         relatedEntityType: 'FamilyLink',
       };
       // Quiet hours: the in-app row only, no push.

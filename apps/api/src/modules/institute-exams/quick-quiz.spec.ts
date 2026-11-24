@@ -287,6 +287,17 @@ function batchMatches(row: any, where: any): boolean {
   });
 }
 
+describe('QuickQuizService.create push', () => {
+  it('routes the push tap to /home', async () => {
+    const { service, notifications } = build();
+    await run(service);
+    expect(notifications.notifyUsers.mock.calls[0][0].data).toMatchObject({
+      type: 'quick_quiz',
+      route: '/home',
+    });
+  });
+});
+
 describe('QuickQuizService.create batch filter', () => {
   const OTHER = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
   const ARCHIVED = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';

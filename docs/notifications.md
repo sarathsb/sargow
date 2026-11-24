@@ -31,7 +31,7 @@ Hourly cron (`@nestjs/schedule`) when `REMINDERS_CRON_ENABLED` is not `false`:
 - Exams starting within 2 days → batch students
 - Scheduled announcements with `publishAt <= now` → publish + deliver
 
-FCM uses HTTP v1 (`FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`, client in `fcm.client.ts`); tokens FCM reports as UNREGISTERED are set `isActive=false`. Without config, push is stubbed (`ALLOW_FCM_STUB=true`, dev only; production boot fails closed) and in-app rows are still created. The old `FCM_SERVER_KEY` is no longer used.
+FCM uses HTTP v1 (`FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`, client in `fcm.client.ts`); tokens FCM reports as UNREGISTERED are set `isActive=false`. Without config, push is stubbed in dev and in-app rows are still created. Production boot fails without both settings (or with a service account that does not parse) unless `ALLOW_FCM_STUB=true` is set explicitly; then nothing is pushed and boot logs a warning. Sends go per token with at most 10 requests in flight. The old `FCM_SERVER_KEY` is no longer used.
 
 ## Daily loop notifications
 

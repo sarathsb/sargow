@@ -136,7 +136,11 @@ export class TeacherTodayService {
         name: s.name,
         tasks: tasks.map((t) => {
           const cell = grid.get(s.studentProfileId)?.get(t.taskId) as Cell;
-          return { taskId: t.taskId, status: cell.status, scorePct: cell.scorePct };
+          return {
+            taskId: t.taskId,
+            status: cell.status,
+            scorePct: cell.scorePct,
+          };
         }),
       })),
     };
@@ -214,14 +218,22 @@ export class TeacherTodayService {
               task.kind === 'TEST'
                 ? NotificationKind.EXAM_REMINDER
                 : NotificationKind.GENERAL,
-            title: task.title,
-            body:
-              task.kind === 'TEST'
-                ? 'Your teacher is waiting for you to take this test.'
-                : 'Your teacher is waiting for your homework.',
+            title: { en: task.title, ml: 'ഓർമ്മപ്പെടുത്തൽ' },
+            body: {
+              en:
+                task.kind === 'TEST'
+                  ? 'Your teacher is waiting for you to take this test.'
+                  : 'Your teacher is waiting for your homework.',
+              ml: `${task.title} പൂർത്തിയാക്കാൻ ടീച്ചർ ആവശ്യപ്പെടുന്നു`,
+            },
             relatedEntityType: NUDGE_ENTITY,
             relatedEntityId: task.taskId,
-            data: { type: 'nudge', taskId: task.taskId, nudgeKey: keyOf(id) },
+            data: {
+              type: 'nudge',
+              taskId: task.taskId,
+              nudgeKey: keyOf(id),
+              route: '/home',
+            },
           }),
         );
         fresh += 1;
@@ -485,7 +497,8 @@ export class TeacherTodayService {
     const latest = mine
       .filter((a) => SUBMITTED.includes(a.status))
       .sort(
-        (a, b) => (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0),
+        (a, b) =>
+          (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0),
       )[0];
     const pct = latest ? scorePct(latest.score, latest.maxScore) : null;
     return {
@@ -520,7 +533,9 @@ export class TeacherTodayService {
     return {
       status: teacherStatus(base, null, 'HOMEWORK'),
       scorePct:
-        base === 'DONE' && graded ? scorePct(graded.marksAwarded, task.maxMarks) : null,
+        base === 'DONE' && graded
+          ? scorePct(graded.marksAwarded, task.maxMarks)
+          : null,
     };
   }
 }

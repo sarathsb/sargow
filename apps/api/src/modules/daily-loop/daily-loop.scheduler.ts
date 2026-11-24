@@ -93,14 +93,6 @@ export class DailyLoopScheduler {
     const logs = await this.prisma.dailyStudyLog.findMany({
       where: { userId: { in: childIds }, date: { gte: weekStart, lte: day } },
     });
-    const prefs = await this.prisma.userPreference.findMany({
-      where: { userId: { in: parentIds } },
-      select: { userId: true, preferMalayalam: true },
-    });
-    const malayalam = new Set(
-      prefs.filter((p) => p.preferMalayalam).map((p) => p.userId),
-    );
-
     // One task list per child: due and done always come from the same source.
     const counts = new Map<string, { due: number; done: number }>();
     for (const id of childIds) {
@@ -138,11 +130,11 @@ export class DailyLoopScheduler {
         this.logger.log('Parent cards stopped: quiet hours began');
         return { sent, stopped: true };
       }
-      const card = buildParentCard(
-        children,
-        malayalam.has(parentId) ? 'ml' : 'en',
-      );
-      const rows = await this.recordCard(parentId, date, card);
+      // Both languages in the row; pushForRows sends the parent's language.
+      const rows = await this.recordCard(parentId, date, {
+        en: buildParentCard(children, 'en'),
+        ml: buildParentCard(children, 'ml'),
+      });
       if (!rows) continue;
       sent += 1;
       try {
@@ -163,7 +155,7 @@ export class DailyLoopScheduler {
   private async recordCard(
     parentId: string,
     date: string,
-    card: ParentCard,
+    card: { en: ParentCard; ml: ParentCard },
   ): Promise<NotificationRows | null> {
     const cardKey = `card:${parentId}:${date}`;
     return this.prisma.$transaction(async (tx) => {
@@ -181,11 +173,11 @@ export class DailyLoopScheduler {
       return this.notifications.createNotificationRows(tx, {
         userIds: [parentId],
         kind: NotificationKind.GENERAL,
-        title: card.title,
-        body: card.body,
+        title: { en: card.en.title, ml: card.ml.title },
+        body: { en: card.en.body, ml: card.ml.body },
         relatedEntityType: CARD_ENTITY,
         relatedEntityId: parentId,
-        data: { type: 'parent_card', route: card.route, cardKey },
+        data: { type: 'parent_card', route: card.en.route, cardKey },
       });
     });
   }

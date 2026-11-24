@@ -15,9 +15,27 @@ const QUIET = new Date('2026-11-22T17:00:00.000Z'); // 22:30 IST
 const IN_1H = new Date(NOW.getTime() + 3_600_000);
 
 const BATCHES = [
-  { id: B1, name: 'Class 10 A', branchId: 'br1', organizationId: ORG, deletedAt: null },
-  { id: B2, name: 'Class 10 B', branchId: 'br1', organizationId: ORG, deletedAt: null },
-  { id: B3, name: 'Class 9', branchId: 'br2', organizationId: ORG, deletedAt: null },
+  {
+    id: B1,
+    name: 'Class 10 A',
+    branchId: 'br1',
+    organizationId: ORG,
+    deletedAt: null,
+  },
+  {
+    id: B2,
+    name: 'Class 10 B',
+    branchId: 'br1',
+    organizationId: ORG,
+    deletedAt: null,
+  },
+  {
+    id: B3,
+    name: 'Class 9',
+    branchId: 'br2',
+    organizationId: ORG,
+    deletedAt: null,
+  },
 ];
 
 /** Evaluates the simple where shapes the service builds, so scope is tested for real. */
@@ -86,8 +104,9 @@ function build(
       findMany: jest.fn(async ({ where }: any) =>
         BATCHES.filter((b) => matches(b, where)),
       ),
-      findFirst: jest.fn(async ({ where }: any) =>
-        BATCHES.find((b) => matches(b, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: any) =>
+          BATCHES.find((b) => matches(b, where)) ?? null,
       ),
     },
     batchEnrollment: {
@@ -99,17 +118,26 @@ function build(
       findMany: jest.fn(async () => [assessment]),
       findFirst: jest.fn(async ({ where }: any) => {
         if (where.id !== A1) return null;
-        if (where.organizationId !== ORG || where.deletedAt !== null) return null;
+        if (where.organizationId !== ORG || where.deletedAt !== null)
+          return null;
         if (!where.status.in.includes('LIVE')) return null;
-        if (where.endsAt.gte.getTime() > assessment.endsAt.getTime()) return null;
-        if (where.startsAt.lt.getTime() <= NOW.getTime() - 86_400_000) return null;
+        if (where.endsAt.gte.getTime() > assessment.endsAt.getTime())
+          return null;
+        if (where.startsAt.lt.getTime() <= NOW.getTime() - 86_400_000)
+          return null;
         const b = BATCHES.find((x) => x.id === B1)!;
         return matches(b, { AND: where.batch.AND }) ? assessment : null;
       }),
     },
     assignment: {
       findMany: jest.fn(async () => [
-        { id: H1, batchId: B1, title: 'Worksheet', dueAt: IN_1H, maxMarks: 100 },
+        {
+          id: H1,
+          batchId: B1,
+          title: 'Worksheet',
+          dueAt: IN_1H,
+          maxMarks: 100,
+        },
       ]),
       findFirst: jest.fn(async ({ where }: any) => {
         if (where.id !== H1 || where.organizationId !== ORG) return null;
@@ -126,7 +154,9 @@ function build(
     },
     notification: {
       findMany: jest.fn(async () =>
-        [...(o.nudged ?? []), ...committed].map((key) => ({ data: { nudgeKey: key } })),
+        [...(o.nudged ?? []), ...committed].map((key) => ({
+          data: { nudgeKey: key },
+        })),
       ),
     },
     // Serialises transactions like the advisory lock; rows are visible only once committed.
@@ -144,7 +174,10 @@ function build(
         committed.push(...pending);
         return out;
       });
-      lock = run.then(() => undefined, () => undefined);
+      lock = run.then(
+        () => undefined,
+        () => undefined,
+      );
       return run;
     }),
   };
@@ -233,7 +266,9 @@ describe('TeacherTodayService.batchDetail statuses', () => {
 
   it('homework is never STUCK, even with a low graded mark', async () => {
     const { service } = build({
-      submissions: [{ studentProfileId: 's1', status: 'GRADED', marksAwarded: 5 }],
+      submissions: [
+        { studentProfileId: 's1', status: 'GRADED', marksAwarded: 5 },
+      ],
     });
     const res = await service.batchDetail(ORG, B1, tenant(), NOW);
     expect(taskOf(res, 's1', `HOMEWORK:${H1}`).status).toBe('DONE');
@@ -289,9 +324,9 @@ describe('teacher scope reaches the where clause', () => {
     const { service } = build();
     const res = await service.overview(ORG, tenant(), NOW);
     expect(res.batches.map((b) => b.id)).toEqual([B1]);
-    await expect(service.batchDetail(ORG, B2, tenant(), NOW)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.batchDetail(ORG, B2, tenant(), NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('BRANCH-scope staff sees batches of their branch only', async () => {
@@ -331,17 +366,44 @@ describe('TeacherTodayService.nudge', () => {
     const { service, notifications } = build({
       attempts: [attempt('u1', 'SUBMITTED', 80, '2026-11-22T05:00:00.000Z')],
     });
-    const res = await service.nudge(ORG, { taskId: `TEST:${A1}` }, tenant(), NOW);
+    const res = await service.nudge(
+      ORG,
+      { taskId: `TEST:${A1}` },
+      tenant(),
+      NOW,
+    );
     expect(res).toEqual({ sent: 2, skipped: 0 });
-    const calls = notifications.createNotificationRows.mock.calls.map((c: any) => c[1]);
+    const calls = notifications.createNotificationRows.mock.calls.map(
+      (c: any) => c[1],
+    );
     expect(calls.map((c: any) => c.userIds)).toEqual([['u2'], ['u3']]);
     expect(calls[0].organizationId).toBe(ORG);
     expect(calls[0].data.nudgeKey).toBe(nudgeKey(`TEST:${A1}`, 's2', NOW));
   });
 
+  it('stores English and Malayalam text and routes the tap to /home', async () => {
+    const { service, notifications } = build();
+    await service.nudge(
+      ORG,
+      { taskId: `TEST:${A1}`, studentProfileIds: ['s1'] },
+      tenant(),
+      NOW,
+    );
+    const p = notifications.createNotificationRows.mock.calls[0][1];
+    expect(p.title).toEqual({ en: 'Unit test', ml: 'ഓർമ്മപ്പെടുത്തൽ' });
+    expect(p.body).toEqual({
+      en: 'Your teacher is waiting for you to take this test.',
+      ml: 'Unit test പൂർത്തിയാക്കാൻ ടീച്ചർ ആവശ്യപ്പെടുന്നു',
+    });
+    expect(p.data.route).toBe('/home');
+  });
+
   it('second nudge the same day is skipped', async () => {
     const { service, notifications } = build({
-      nudged: [nudgeKey(`TEST:${A1}`, 's2', NOW), nudgeKey(`TEST:${A1}`, 's3', NOW)],
+      nudged: [
+        nudgeKey(`TEST:${A1}`, 's2', NOW),
+        nudgeKey(`TEST:${A1}`, 's3', NOW),
+      ],
     });
     const res = await service.nudge(
       ORG,
@@ -362,7 +424,9 @@ describe('TeacherTodayService.nudge', () => {
       NOW,
     );
     expect(res).toEqual({ sent: 1, skipped: 1 });
-    expect(notifications.createNotificationRows.mock.calls[0][1].userIds).toEqual(['u1']);
+    expect(
+      notifications.createNotificationRows.mock.calls[0][1].userIds,
+    ).toEqual(['u1']);
   });
 
   it('at 22:30 IST -> 409 QUIET_HOURS and nothing is sent', async () => {
@@ -377,7 +441,9 @@ describe('TeacherTodayService.nudge', () => {
 
   it('a task in a batch outside scope, or a malformed id -> 404', async () => {
     const { service } = build();
-    const out = tenant({ scope: { kind: 'BATCH', branchIds: [], batchIds: [B2] } });
+    const out = tenant({
+      scope: { kind: 'BATCH', branchIds: [], batchIds: [B2] },
+    });
     await expect(
       service.nudge(ORG, { taskId: `TEST:${A1}` }, out, NOW),
     ).rejects.toBeInstanceOf(NotFoundException);

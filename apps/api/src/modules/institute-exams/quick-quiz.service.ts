@@ -225,7 +225,7 @@ export class QuickQuizService {
         body: 'Your teacher set a quick quiz. Take it before it closes.',
         relatedEntityType: 'ScheduledAssessment',
         relatedEntityId: assessmentId,
-        data: { type: 'quick_quiz', assessmentId },
+        data: { type: 'quick_quiz', assessmentId, route: '/home' },
       });
     } catch (err) {
       this.logger.warn(
