@@ -1,4 +1,10 @@
-import { FamilyLinkSource, FamilyLinkStatus } from '@prisma/client';
+import { NotFoundException } from '@nestjs/common';
+import {
+  FamilyLinkSource,
+  FamilyLinkStatus,
+  ParentLinkStatus,
+} from '@prisma/client';
+import { assertActiveParentOf } from '../family/family-access';
 import { ParentsService } from './parents.service';
 
 jest.mock('./membership.util', () => ({
@@ -69,5 +75,152 @@ describe('ParentsService.link family mirror', () => {
         consentVersion: null,
       },
     });
+  });
+});
+
+/** Tiny in-memory where-matcher: equality, null, { not }, { in } and nested relations. */
+function matches(row: any, where: any): boolean {
+  return Object.entries(where ?? {}).every(([key, cond]: [string, any]) => {
+    const value = row[key];
+    if (cond === null) return value == null;
+    if (cond instanceof Date) return value?.getTime?.() === cond.getTime();
+    if (typeof cond === 'object') {
+      if ('not' in cond) {
+        return cond.not === null ? value != null : value !== cond.not;
+      }
+      if ('in' in cond) return cond.in.includes(value);
+      return value != null && matches(value, cond);
+    }
+    return value === cond;
+  });
+}
+
+type Psl = {
+  id: string;
+  organizationId: string;
+  parentUserId: string;
+  studentProfileId: string;
+  status: ParentLinkStatus;
+  student: { userId: string };
+};
+type Fam = {
+  id: string;
+  parentUserId: string;
+  studentUserId: string;
+  source: FamilyLinkSource;
+  status: FamilyLinkStatus;
+  consentAt: Date | null;
+  revokedAt: Date | null;
+};
+
+function buildUnlink(psls: Psl[], families: Fam[]) {
+  const db: any = {
+    parentStudentLink: {
+      findFirst: jest.fn(async ({ where }: any) =>
+        psls.find((p) => matches(p, where)) ?? null,
+      ),
+      update: jest.fn(async ({ where, data }: any) => {
+        const row = psls.find((p) => p.id === where.id)!;
+        Object.assign(row, data);
+        return { ...row };
+      }),
+      count: jest.fn(
+        async ({ where }: any) => psls.filter((p) => matches(p, where)).length,
+      ),
+    },
+    familyLink: {
+      findFirst: jest.fn(async ({ where }: any) =>
+        families.find((f) => matches(f, where)) ?? null,
+      ),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const hit = families.filter((f) => matches(f, where));
+        hit.forEach((f) => Object.assign(f, data));
+        return { count: hit.length };
+      }),
+    },
+  };
+  db.$transaction = jest.fn((cb: any) => cb(db));
+  const audit: any = { log: jest.fn() };
+  return { db, service: new ParentsService(db, audit) };
+}
+
+const psl = (over: Partial<Psl> = {}): Psl => ({
+  id: 'psl-1',
+  organizationId: 'org-1',
+  parentUserId: 'parent-1',
+  studentProfileId: 'sp-1',
+  status: ParentLinkStatus.ACTIVE,
+  student: { userId: 'child-1' },
+  ...over,
+});
+const centreFamily = (over: Partial<Fam> = {}): Fam => ({
+  id: 'f-1',
+  parentUserId: 'parent-1',
+  studentUserId: 'child-1',
+  source: FamilyLinkSource.CENTRE,
+  status: FamilyLinkStatus.ACTIVE,
+  consentAt: null,
+  revokedAt: null,
+  ...over,
+});
+
+describe('ParentsService.unlink family mirror', () => {
+  it('revokes the unconfirmed CENTRE family link, so the parent loses child access (404)', async () => {
+    const families = [centreFamily()];
+    const { db, service } = buildUnlink([psl()], families);
+    await expect(
+      assertActiveParentOf(db, 'parent-1', 'child-1'),
+    ).resolves.toBeUndefined();
+
+    await service.unlink('org-1', 'psl-1', 'actor');
+
+    expect(families[0].status).toBe(FamilyLinkStatus.REVOKED);
+    expect(families[0].revokedAt).toBeInstanceOf(Date);
+    expect(db.$transaction).toHaveBeenCalled();
+    await expect(
+      assertActiveParentOf(db, 'parent-1', 'child-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('keeps the family link while another ACTIVE centre link (other org) remains', async () => {
+    const families = [centreFamily()];
+    const { db, service } = buildUnlink(
+      [
+        psl(),
+        psl({ id: 'psl-2', organizationId: 'org-2', studentProfileId: 'sp-2' }),
+      ],
+      families,
+    );
+    await service.unlink('org-1', 'psl-1', 'actor');
+    expect(families[0].status).toBe(FamilyLinkStatus.ACTIVE);
+    await expect(
+      assertActiveParentOf(db, 'parent-1', 'child-1'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('keeps a link the parent already confirmed (consentAt set)', async () => {
+    const families = [centreFamily({ consentAt: new Date() })];
+    const { db, service } = buildUnlink([psl()], families);
+    await service.unlink('org-1', 'psl-1', 'actor');
+    expect(families[0].status).toBe(FamilyLinkStatus.ACTIVE);
+    await expect(
+      assertActiveParentOf(db, 'parent-1', 'child-1'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('leaves INVITE links alone', async () => {
+    const families = [centreFamily({ source: FamilyLinkSource.INVITE })];
+    const { service } = buildUnlink([psl()], families);
+    await service.unlink('org-1', 'psl-1', 'actor');
+    expect(families[0].status).toBe(FamilyLinkStatus.ACTIVE);
+  });
+
+  it('404s for a link of another org and touches nothing', async () => {
+    const families = [centreFamily()];
+    const { service } = buildUnlink([psl()], families);
+    await expect(
+      service.unlink('org-2', 'psl-1', 'actor'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(families[0].status).toBe(FamilyLinkStatus.ACTIVE);
   });
 });
