@@ -141,3 +141,7 @@ Deferred during review, none blocking:
 - Quick quiz: not checked against the batch syllabus on the server; premium questions can land in a free institute quiz; the quick-quiz push text is English only; the admin exam select shows the first 100 exams.
 - Mobile: no re-registration on FCM token refresh; the demo mode hides teacher screens; the nudge button stays disabled for a task after one successful nudge in the session.
 - Existing endpoint, not part of this work: `POST /organizations/:orgId/scheduled-assessments/:id/submit` cannot find an attempt started through `/start` (it looks for attempts with no assessment id). The app submits through `POST /quizzes/:quizId/submit` with `attemptId`, which works.
+
+## Parent privacy dashboard (DPDP)
+- `GET /family/children/:id/privacy` (what is held: counts, consent date and version, diary only as a count), `GET .../export` (everything except the diary, as JSON, audited as `CHILD_DATA_EXPORTED`) and `DELETE .../data { confirm: "DELETE" }` (erases attempts, daily logs, topic progress, planner items, bookmarks, partner, promise, diary and streak; keeps the account, the family link and the consent record; audited as `CHILD_DATA_ERASED`). Every route needs an ACTIVE family link: anything else is 404.
+- App: `/parent/privacy/:childId`, from "Privacy and data" on the parent home. Erase asks the parent to type DELETE. Withdrawing consent is the existing family-link revoke; it is not on this screen yet.

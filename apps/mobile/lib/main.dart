@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/app_router.dart';
 import 'core/push/push_router.dart';
 import 'core/session/session_provider.dart';
+import 'features/care/eye_care.dart';
 import 'features/notifications/data/notifications_repository.dart';
 import 'core/theme/app_theme.dart';
 
@@ -69,7 +70,7 @@ class _SargowAppState extends ConsumerState<SargowApp> {
       // Screens read the session while loading, so hold them until it is known.
       builder: (context, child) => status == AppSessionStatus.unknown
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : child!,
+          : EyeCareShell(child: child!),
     );
   }
 }

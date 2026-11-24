@@ -11,7 +11,14 @@ type StreakState = {
   currentStreak: number;
   longestStreak: number;
   lastActivityDate: Date | null;
+  /** Missing means none (rows written before shields existed). */
+  shields?: number;
 };
+
+/** A shield is earned every this many days of a streak. */
+export const SHIELD_EVERY_DAYS = 7;
+/** Most shields a learner can hold. */
+export const MAX_STREAK_SHIELDS = 3;
 
 export type TrackedAnswer = {
   topicId: string | null;
@@ -35,6 +42,49 @@ export function studyDayBounds(at: Date): { start: Date; end: Date } {
 export function lastStudyDays(n: number, at: Date): Date[] {
   const today = studyDay(at).getTime();
   return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * DAY_MS));
+}
+
+/**
+ * The streak after studying on `day`, with shields: a missed day is covered
+ * by a shield when the learner has enough (one per missed day); otherwise the
+ * streak restarts at 1 and the shields are kept. A shield is earned each time
+ * the streak reaches a multiple of 7. Shields are earned by studying, never
+ * bought.
+ */
+export function nextStreakWithShields(
+  previous: StreakState | null,
+  day: Date,
+): {
+  currentStreak: number;
+  longestStreak: number;
+  lastActivityDate: Date;
+  shields: number;
+} {
+  const shields = previous?.shields ?? 0;
+  const last = previous?.lastActivityDate ?? null;
+  const current = previous?.currentStreak ?? 0;
+  const longest = previous?.longestStreak ?? 0;
+  if (last && last.getTime() >= day.getTime()) {
+    return {
+      currentStreak: current,
+      longestStreak: longest,
+      lastActivityDate: last,
+      shields,
+    };
+  }
+  const missed = last ? Math.round((day.getTime() - last.getTime()) / DAY_MS) - 1 : 0;
+  const continues = last !== null && missed <= shields;
+  const currentStreak = continues ? current + 1 : 1;
+  let remaining = continues ? shields - missed : shields;
+  if (continues && currentStreak % SHIELD_EVERY_DAYS === 0) {
+    remaining = Math.min(MAX_STREAK_SHIELDS, remaining + 1);
+  }
+  return {
+    currentStreak,
+    longestStreak: Math.max(longest, currentStreak),
+    lastActivityDate: day,
+    shields: remaining,
+  };
 }
 
 export function nextStreak(
@@ -63,13 +113,18 @@ export function nextStreak(
 /** The streak to show: a stored streak is broken once a full day has been missed. */
 export function displayStreak(
   streak:
-    Pick<StreakState, 'currentStreak' | 'lastActivityDate'> | null | undefined,
+    | Pick<StreakState, 'currentStreak' | 'lastActivityDate' | 'shields'>
+    | null
+    | undefined,
   now: Date = new Date(),
 ): number {
   if (!streak?.lastActivityDate) return 0;
-  const missed =
-    studyDay(now).getTime() - streak.lastActivityDate.getTime() > DAY_MS;
-  return missed ? 0 : streak.currentStreak;
+  const gap = Math.round(
+    (studyDay(now).getTime() - streak.lastActivityDate.getTime()) / DAY_MS,
+  );
+  // One day behind is fine; further back only if shields cover the missed days.
+  const missedDays = gap - 1;
+  return missedDays > (streak.shields ?? 0) ? 0 : streak.currentStreak;
 }
 
 export function topicScores(correctCount: number, questionsAttempted: number) {
@@ -111,7 +166,7 @@ async function advanceStreak(
 ) {
   await tx.$queryRaw`SELECT user_id FROM user_streaks WHERE user_id = ${userId}::uuid FOR UPDATE`;
   const streak = await tx.userStreak.findUnique({ where: { userId } });
-  const next = nextStreak(streak, studyDay(at));
+  const next = nextStreakWithShields(streak, studyDay(at));
   await tx.userStreak.upsert({
     where: { userId },
     create: { userId, ...next },

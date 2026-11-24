@@ -196,6 +196,13 @@ class _ChildSection extends ConsumerWidget {
           ChildDayCard(data: data, s: s, fallbackName: child.displayName),
           const SizedBox(height: 12),
           _WeekSection(childId: id, s: s),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            key: const Key('parent-privacy'),
+            onPressed: () => context.push('/parent/privacy/$id'),
+            icon: const Icon(Icons.lock_outline),
+            label: Text(s.t('Privacy and data', 'സ്വകാര്യതയും ഡാറ്റയും')),
+          ),
         ],
       ),
     );

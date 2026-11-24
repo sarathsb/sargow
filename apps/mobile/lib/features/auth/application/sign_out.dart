@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/session/session_provider.dart';
 import '../../notifications/data/notifications_repository.dart';
+import '../../diary/application/diary_pin.dart';
 import '../../family/application/roles_provider.dart';
 
 /// How long sign-out waits for the server to forget this device's token.
@@ -24,6 +25,8 @@ final signOutProvider = Provider<Future<void> Function()>((ref) {
         // Best effort only.
       }
     }
+    // The diary PIN belongs to this phone's current learner: forget it.
+    await ref.read(diaryPinStoreProvider).clear();
     ref.read(onboardingNeededProvider.notifier).state = false;
     await ref.read(sessionProvider.notifier).signOut();
   };
