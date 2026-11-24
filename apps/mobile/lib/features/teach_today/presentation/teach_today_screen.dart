@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_strings.dart';
-import '../../../core/org/org_context.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../family/application/roles_provider.dart';
 import '../../family/data/family_api.dart';
@@ -24,9 +23,6 @@ class TeachTodayScreen extends ConsumerStatefulWidget {
 
 class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     with WidgetsBindingObserver {
-  String? _switchingTo;
-  bool _switchFailed = false;
-
   @override
   void initState() {
     super.initState();
@@ -44,25 +40,6 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(teacherTodayProvider);
     }
-  }
-
-  /// Makes [orgId] the active organisation; data for it is only requested once
-  /// it is, so a response can never be shown under the wrong centre.
-  void _activate(String orgId) {
-    if (_switchingTo == orgId) return;
-    _switchingTo = orgId;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      try {
-        await ref
-            .read(activeOrganizationIdProvider.notifier)
-            .setOrganizationId(orgId);
-      } catch (_) {
-        if (mounted) setState(() => _switchFailed = true);
-      } finally {
-        if (mounted && _switchingTo == orgId) _switchingTo = null;
-      }
-    });
   }
 
   Future<void> _refresh(String orgId) async {
@@ -83,7 +60,6 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
       ref.watch(selectedTeachOrgProvider),
       centres,
     );
-    final active = ref.watch(activeOrganizationIdProvider);
 
     Widget body;
     if (data == null && roles.isLoading) {
@@ -96,7 +72,9 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     } else if (centre == null) {
       body = _Message(text: s.teachNoBatches);
     } else {
-      if (active != centre.orgId && !_switchFailed) _activate(centre.orgId);
+      // The global active centre is left alone: every call names its centre
+      // in the path and X-Organization-Id, and data is keyed by centre, so a
+      // response can never be shown under the wrong centre.
       body = RefreshIndicator(
         onRefresh: () => _refresh(centre.orgId),
         child: ListView(
@@ -115,28 +93,15 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
                       key: Key('teach-org-chip-${c.orgId}'),
                       label: Text(c.orgName),
                       selected: c.orgId == centre.orgId,
-                      onSelected: (_) {
-                        setState(() => _switchFailed = false);
-                        ref.read(selectedTeachOrgProvider.notifier).state =
-                            c.orgId;
-                      },
+                      onSelected: (_) =>
+                          ref.read(selectedTeachOrgProvider.notifier).state =
+                              c.orgId,
                     ),
                 ],
               ),
               const SizedBox(height: 12),
             ],
-            if (active != centre.orgId && _switchFailed)
-              _ErrorRow(
-                message: s.teachLoadError,
-                onRetry: () => setState(() => _switchFailed = false),
-              )
-            else if (active != centre.orgId)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else
-              _CentreBatches(key: ValueKey(centre.orgId), centre: centre),
+            _CentreBatches(key: ValueKey(centre.orgId), centre: centre),
           ],
         ),
       );
@@ -145,7 +110,10 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
     return BirthYearGate(
       child: Scaffold(
         backgroundColor: VmColors.paper,
-        appBar: AppBar(title: Text(s.roleTeacher)),
+        appBar: AppBar(
+          title: Text(s.roleTeacher),
+          actions: const [RoleHomeActions()],
+        ),
         body: SafeArea(child: body),
       ),
     );

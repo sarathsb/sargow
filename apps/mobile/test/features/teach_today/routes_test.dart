@@ -13,20 +13,30 @@ import 'package:sargow/features/teach_today/data/teach_today_api.dart';
 import 'package:sargow/features/teach_today/presentation/batch_detail_screen.dart';
 import 'package:sargow/features/teach_today/presentation/teach_today_screen.dart';
 
+import 'package:sargow/features/family/application/roles_provider.dart';
+import 'package:sargow/features/notifications/data/notifications_repository.dart';
+
 import '../family/fakes.dart';
+import '../notifications/fakes.dart';
 import 'fakes.dart';
+
+late FakeFamilyApi family;
 
 Future<ProviderContainer> boot(WidgetTester tester, FakeTeachApi api) async {
   FlutterSecureStorage.setMockInitialValues({});
+  family = FakeFamilyApi(roles: teacherRoles());
   final container = ProviderContainer(
     overrides: [
       familyApiProvider.overrideWith((ref) {
         // Like the real chain, the client follows the active organisation.
         ref.watch(activeOrganizationIdProvider);
-        return FakeFamilyApi(roles: teacherRoles());
+        return family;
       }),
       teachTodayApiProvider.overrideWithValue(api),
       learnRepositoryProvider.overrideWithValue(FakeLearn()),
+      notificationsRepositoryProvider.overrideWithValue(
+        FakeNotificationsRepository(),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -52,6 +62,36 @@ void main() {
     final api = FakeTeachApi();
     await boot(tester, api);
     expect(find.byType(TeachTodayScreen), findsOneWidget);
+  });
+
+  testWidgets('teacher-only: app bar offers Family, Settings and Sign out', (
+    tester,
+  ) async {
+    await boot(tester, FakeTeachApi());
+    expect(find.byType(TeachTodayScreen), findsOneWidget);
+    for (final k in ['family', 'notifications', 'settings', 'signout']) {
+      expect(find.byKey(Key('home-action-$k')), findsOneWidget);
+    }
+  });
+
+  testWidgets('a teacher whose membership ends is sent from /teach-today home', (
+    tester,
+  ) async {
+    final c = await boot(tester, FakeTeachApi());
+    c.read(routerProvider).go('/teach-today/$orgA/batch/$batchA1');
+    await tester.pumpAndSettle();
+    expect(find.byType(BatchDetailScreen), findsOneWidget);
+
+    family.roles = const MyRoles(); // student only now
+    c.invalidate(rolesProvider);
+    await tester.pumpAndSettle();
+    expect(
+      c.read(routerProvider).routeInformationProvider.value.uri.path,
+      '/home',
+    );
+    expect(find.byType(TeachTodayScreen), findsNothing);
+    expect(find.byType(BatchDetailScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
   });
 
   testWidgets('batch route opens the batch for a known org and batch', (

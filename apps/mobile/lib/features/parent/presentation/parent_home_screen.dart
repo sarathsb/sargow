@@ -130,7 +130,10 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen>
     return BirthYearGate(
       child: Scaffold(
         backgroundColor: VmColors.paper,
-        appBar: AppBar(title: Text(s.roleParent)),
+        appBar: AppBar(
+          title: Text(s.roleParent),
+          actions: const [RoleHomeActions()],
+        ),
         body: SafeArea(child: body),
       ),
     );

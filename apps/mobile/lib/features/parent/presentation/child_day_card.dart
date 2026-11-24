@@ -59,7 +59,10 @@ class ChildDayCard extends StatelessWidget {
     final tasks = data.tasks.where((t) => !t.isSuggested).toList();
     final today = now ?? DateTime.now();
     final progress = taskProgress(data.tasks);
-    final noStudy = progress.due == 0 && log.activeMinutes == 0;
+    final noStudy =
+        progress.due == 0 &&
+        log.activeMinutes == 0 &&
+        !data.tasks.any((t) => t.status == 'DONE');
     return VmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

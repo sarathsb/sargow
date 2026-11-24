@@ -145,6 +145,40 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
+  testWidgets('a signed-in account that has not onboarded is sent to onboarding', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'access_token': 't'});
+    final api = FakeFamilyApi();
+    final container = ProviderContainer(
+      overrides: [
+        familyApiProvider.overrideWithValue(api),
+        rolesProvider.overrideWith((ref) async => api.roles),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const _App()),
+    );
+    await tester.pumpAndSettle();
+    String path() => container
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+    expect(path(), '/home');
+    container.read(onboardingNeededProvider.notifier).state = true;
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(path(), '/onboarding');
+    // Finishing onboarding clears the flag; /home is allowed again.
+    container.read(onboardingNeededProvider.notifier).state = false;
+    container.read(routerProvider).go('/home');
+    await tester.pumpAndSettle();
+    expect(path(), '/home');
+  });
+
   group('malformed invite links', () {
     Future<ProviderContainer> open(
       WidgetTester tester,

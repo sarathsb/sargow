@@ -215,8 +215,15 @@ export type SyllabusExam = {
 
 /** Published exams from the shared content tree, for the course Syllabus select. */
 export async function listSyllabusExams() {
-  const page = await api<{ items: SyllabusExam[] }>('/exams?limit=100');
-  return page.items;
+  // The API caps a page at 100, so page through (up to 500) instead of
+  // silently dropping every exam after the first hundred.
+  const all: SyllabusExam[] = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const res = await api<{ items: SyllabusExam[] }>(`/exams?limit=100&page=${page}`);
+    all.push(...res.items);
+    if (res.items.length < 100) break;
+  }
+  return all;
 }
 
 export function updateCourseSyllabus(

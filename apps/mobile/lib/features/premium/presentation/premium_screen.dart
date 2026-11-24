@@ -134,7 +134,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       }
       await _load();
     } catch (e) {
-      setState(() => _message = apiMessage(e, fallback: s.t('Could not start checkout.', 'ചെക്ക്ഔട്ട് തുടങ്ങാനായില്ല.')));
+      setState(() => _message = s.ageBlockMessage(e) ?? apiMessage(e, fallback: s.t('Could not start checkout.', 'ചെക്ക്ഔട്ട് തുടങ്ങാനായില്ല.')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

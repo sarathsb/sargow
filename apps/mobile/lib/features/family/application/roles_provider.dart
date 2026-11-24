@@ -89,6 +89,11 @@ final effectiveRoleProvider = Provider<AppRole?>((ref) {
 /// Invite code from a deep link opened while signed out; resumed after login.
 final pendingJoinCodeProvider = StateProvider<String?>((ref) => null);
 
+/// Set at sign-in when the account has not finished onboarding. Signing in
+/// rebuilds the router and unmounts the login screen, so the login screen
+/// cannot navigate itself; the router sends the user to /onboarding instead.
+final onboardingNeededProvider = StateProvider<bool>((ref) => false);
+
 /// True once the birth-year sheet has been offered in this session; reset
 /// when the user signs out so the next sign-in is prompted again.
 final birthYearPromptedProvider = StateProvider<bool>((ref) {

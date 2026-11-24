@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/app_config.dart';
-import '../../features/family/data/family_api.dart' show FamilyFailure;
+import '../../features/family/data/family_api.dart' show FamilyFailure, apiErrorCode;
 import '../network/api_client.dart';
 
 const kPreferMalayalamKey = 'vm_prefer_malayalam';
@@ -235,6 +235,11 @@ class AppStrings {
         'അധ്യാപകനായി ചേർക്കാൻ നിങ്ങളുടെ സെന്ററിനോട് ആവശ്യപ്പെടുക. തൽക്കാലം വിദ്യാർത്ഥിയായി തുടരാം.',
       );
   String get ok => t('OK', 'ശരി');
+  String get settingsLabel => t('Settings', 'ക്രമീകരണങ്ങൾ');
+  String get notificationsLabel => t('Notifications', 'അറിയിപ്പുകൾ');
+  String get signOut => t('Sign out', 'സൈൻ ഔട്ട്');
+  String get signOutConfirmTitle =>
+      t('Sign out of Sargow?', 'Sargow-ൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യണോ?');
   String get comingInThisBuild =>
       t('Coming in this build', 'ഈ പതിപ്പിൽ ഉടൻ വരുന്നു');
 
@@ -251,6 +256,24 @@ class AppStrings {
         '$min നും $max നും ഇടയിലുള്ള വർഷം നൽകുക.',
       );
   String get birthYearSave => t('Save', 'സേവ് ചെയ്യുക');
+
+  /// Plain words for the age and consent blocks the server reports by code;
+  /// null for any other error, so the caller keeps its normal message.
+  String? ageBlockMessage(Object error) => switch (apiErrorCode(error)) {
+        'MINOR_PURCHASE_BLOCKED' => t(
+            'Purchases need a parent or an adult account. Ask a parent to buy this for you, or set your year of birth in Settings if you are 18 or older.',
+            'വാങ്ങലുകൾക്ക് രക്ഷിതാവോ മുതിർന്നവരുടെ അക്കൗണ്ടോ വേണം. രക്ഷിതാവിനോട് വാങ്ങാൻ പറയുക, അല്ലെങ്കിൽ 18 വയസ്സായെങ്കിൽ ക്രമീകരണത്തിൽ ജനന വർഷം നൽകുക.',
+          ),
+        'PARENTAL_CONSENT_REQUIRED' => t(
+            'A parent needs to join you first. Open Me → Family and share an invite.',
+            'ആദ്യം ഒരു രക്ഷിതാവ് ചേരണം. Me → Family തുറന്ന് ക്ഷണം പങ്കിടുക.',
+          ),
+        _ => null,
+      };
+  String birthYearConfirm(int year) => t(
+        'Save $year as your birth year? You cannot change it later.',
+        '$year നിങ്ങളുടെ ജനന വർഷമായി സേവ് ചെയ്യട്ടെ? പിന്നീട് മാറ്റാനാകില്ല.',
+      );
   String get birthYearLocked => t(
         'Your birth year is already saved and cannot be changed here.',
         'നിങ്ങളുടെ ജനന വർഷം നേരത്തേ സേവ് ചെയ്തിട്ടുണ്ട്; ഇവിടെ മാറ്റാനാകില്ല.',

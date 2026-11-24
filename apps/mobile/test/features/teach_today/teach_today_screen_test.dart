@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,6 +12,8 @@ import 'package:sargow/features/teach_today/data/teach_today_api.dart';
 import 'package:sargow/features/teach_today/presentation/teach_today_screen.dart';
 
 import 'fakes.dart';
+
+const _otherOrg = '33333333-3333-4333-8333-333333333333';
 
 FakeTeachApi twoCentres() => FakeTeachApi()
   ..today[orgA] = TeacherToday(
@@ -29,8 +33,9 @@ Future<void> show(
   WidgetTester tester,
   FakeTeachApi api, {
   MyRoles? roles,
+  Map<String, String> stored = const {},
 }) async {
-  FlutterSecureStorage.setMockInitialValues({});
+  FlutterSecureStorage.setMockInitialValues(Map.of(stored));
   container = ProviderContainer(
     overrides: [
       teachTodayApiProvider.overrideWithValue(api),
@@ -50,7 +55,6 @@ Future<void> show(
 }
 
 void main() {
-  failedSwitchTest();
   testWidgets('lists every batch, with counts, even ones with no tasks', (
     tester,
   ) async {
@@ -84,24 +88,42 @@ void main() {
     expect(find.textContaining('NaN'), findsNothing);
   });
 
-  testWidgets('switching centre sets the active org before loading it', (
+  testWidgets('switching centre loads it without changing the global centre', (
     tester,
   ) async {
     final api = twoCentres();
-    await show(tester, api);
-    expect(container.read(activeOrganizationIdProvider), orgA);
+    await show(tester, api, stored: {'organization_id': _otherOrg});
+    expect(api.todayCalls, [orgA]);
     await tester.tap(find.byKey(const Key('teach-org-chip-$orgB')));
     await tester.pumpAndSettle();
-    expect(container.read(activeOrganizationIdProvider), orgB);
-    expect(api.todayCalls, containsAllInOrder([orgA, orgB]));
-    // Every load saw its own centre as active.
-    for (var i = 0; i < api.todayCalls.length; i++) {
-      expect(api.activeAtTodayCall[i], api.todayCalls[i]);
-    }
-    // Centre A's students and batches are gone.
+    expect(api.todayCalls, [orgA, orgB]);
+    // The learner-side active centre is never switched by Teacher Today.
+    expect(container.read(activeOrganizationIdProvider), _otherOrg);
+    // Centre A's batches and tasks are gone.
     expect(find.byKey(Key('teach-batch-$batchA1')), findsNothing);
     expect(find.text('Fractions quiz'), findsNothing);
     expect(find.byKey(Key('teach-batch-$batchB1')), findsOneWidget);
+  });
+
+  testWidgets('centre A data never shows while centre B is loading', (
+    tester,
+  ) async {
+    final api = twoCentres();
+    final gate = Completer<void>();
+    await show(tester, api);
+    expect(find.text('Fractions quiz'), findsOneWidget);
+    api.todayGates[orgB] = gate.future;
+    await tester.tap(find.byKey(const Key('teach-org-chip-$orgB')));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    expect(find.text('Fractions quiz'), findsNothing);
+    expect(find.byKey(Key('teach-batch-$batchA1')), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(Key('teach-batch-$batchB1')), findsOneWidget);
+    expect(find.text('Fractions quiz'), findsNothing);
   });
 
   testWidgets('a single centre shows no chips', (tester) async {
@@ -145,38 +167,4 @@ void main() {
 class _FailingApi extends FakeTeachApi {
   @override
   Future<TeacherToday> fetchToday(String orgId) => Future.error(apiError(500));
-}
-
-class _ThrowingOrg extends ActiveOrganizationNotifier {
-  _ThrowingOrg() : super(const FlutterSecureStorage());
-  @override
-  Future<void> setOrganizationId(String? id) async =>
-      throw StateError('storage unavailable');
-}
-
-void failedSwitchTest() {
-  testWidgets('a failed org switch shows an error with retry, no spinner', (
-    tester,
-  ) async {
-    FlutterSecureStorage.setMockInitialValues({});
-    final api = twoCentres();
-    final c = ProviderContainer(
-      overrides: [
-        teachTodayApiProvider.overrideWithValue(api),
-        rolesProvider.overrideWith((ref) async => teacherRoles()),
-        activeOrganizationIdProvider.overrideWith((ref) => _ThrowingOrg()),
-      ],
-    );
-    addTearDown(c.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: c,
-        child: const MaterialApp(home: TeachTodayScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('teach-retry')), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(api.todayCalls, isEmpty);
-  });
 }

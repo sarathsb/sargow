@@ -32,6 +32,7 @@ import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
+import '../../features/auth/presentation/register_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/payments_screen.dart';
 import '../../features/premium/presentation/premium_screen.dart';
@@ -57,7 +58,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final status = session.status;
       final loc = state.matchedLocation;
-      final loggingIn = loc == '/login';
+      // Signed-out screens: sign in and create an account.
+      final loggingIn = loc == '/login' || loc == '/register';
 
       // Only well-formed invite codes are kept or followed; anything else
       // under /join goes home (or to login) so a bad link never strands anyone.
@@ -105,6 +107,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           return '/join/${Uri.encodeComponent(code)}';
         }
       }
+      // Accounts that have not finished onboarding go there (an invite, handled
+      // above, comes first).
+      if (ref.read(onboardingNeededProvider) && (loggingIn || loc == '/home')) {
+        return '/onboarding';
+      }
       if (loggingIn) return '/home';
       // Authenticated users wait on the splash until their roles are known, so
       // a parent-only user never sees the student home flash by. After sign-in
@@ -136,6 +143,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         if (onSplash) return '/home';
       }
+      // A role that is gone (link revoked, membership ended) must not leave the
+      // user stranded on its home: once roles have settled, send them to /home.
+      if (status == AppSessionStatus.authenticated && !rolesState.isLoading) {
+        final roles = rolesState.valueOrNull;
+        if (roles != null) {
+          final available = roles.availableRoles;
+          final onParent = loc == '/parent' || loc.startsWith('/parent/');
+          final onTeach =
+              loc == '/teach-today' || loc.startsWith('/teach-today/');
+          if ((onParent && !available.contains(AppRole.parent)) ||
+              (onTeach && !available.contains(AppRole.teacher))) {
+            return '/home';
+          }
+        }
+      }
       return null;
     },
     routes: [
@@ -145,6 +167,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
@@ -423,6 +449,9 @@ class _SessionListenable extends ChangeNotifier {
     });
     // Re-run the redirect once roles load or the chosen role changes.
     ref.listen<AppRole?>(effectiveRoleProvider, (_, next) {
+      notifyListeners();
+    });
+    ref.listen<bool>(onboardingNeededProvider, (_, next) {
       notifyListeners();
     });
     ref.listen(rolesProvider, (_, next) {

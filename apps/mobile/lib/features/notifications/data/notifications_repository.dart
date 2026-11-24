@@ -61,20 +61,33 @@ class NotificationsRepository {
     } else {
       await _storage.write(key: _kDeviceTokenKey, value: token);
     }
-    final platform = kIsWeb
-        ? 'web'
-        : defaultTargetPlatform == TargetPlatform.iOS
-            ? 'ios'
-            : 'android';
     try {
       await _api.post(
         '/users/me/device-tokens',
-        data: {'token': token, 'platform': platform},
+        data: {'token': token, 'platform': _platform},
       );
     } on DioException {
       // Non-fatal — in-app inbox still works without push registration.
     }
   }
+
+  /// Detaches this device's token from the signed-in account (call before
+  /// the session is cleared). The token goes in the body, not the URL, so it
+  /// never lands in access logs. Errors reach the caller.
+  Future<void> unregisterDevice() async {
+    final token = await _storage.read(key: _kDeviceTokenKey);
+    if (token == null || token.length < 8) return;
+    await _api.delete(
+      '/users/me/device-tokens',
+      data: {'token': token, 'platform': _platform},
+    );
+  }
+
+  String get _platform => kIsWeb
+      ? 'web'
+      : defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ios'
+          : 'android';
 }
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) {

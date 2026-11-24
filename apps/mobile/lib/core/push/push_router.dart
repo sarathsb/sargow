@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 const _allowedPrefixes = [
   '/home',
-  '/today',
   '/family',
   '/parent',
   '/teach-today',
@@ -54,6 +55,19 @@ Future<void> requestPushPermission() async {
 
 /// Opens the screen named by a tapped push, both from background and from a
 /// cold start. No-op when Firebase is not initialised.
+StreamSubscription<String>? _tokenRefreshSub;
+
+/// Calls [onRefresh] whenever Firebase rotates this device's token, so the
+/// server never keeps pushing to a dead token. Replaces any earlier listener.
+Future<void> listenForTokenRefresh(void Function() onRefresh) async {
+  if (Firebase.apps.isEmpty) return;
+  await _tokenRefreshSub?.cancel();
+  // ignore: deprecated_member_use -- onRegistered yields a FID, not the FCM registration token the API sends to.
+  _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen(
+    (_) => onRefresh(),
+  );
+}
+
 Future<void> listenForPushTaps(void Function(String route) go) async {
   if (Firebase.apps.isEmpty) return;
   void open(RemoteMessage m) {

@@ -121,6 +121,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/engage/banners', label: 'Banners', icon: ImageIcon, permission: 'banner.manage', keywords: ['promo'] },
       { to: '/engage/ads', label: 'Ads', icon: BadgeDollarSignIcon, permission: 'ads.manage', keywords: ['admob', 'monetization'] },
       { to: '/engage/affiliates', label: 'Affiliates', icon: LinkIcon, permission: 'affiliate.manage', keywords: ['partner', 'clicks'] },
+      { to: '/waitlist', label: 'Waitlist', icon: UsersRoundIcon, permission: 'waitlist.read', platformOnly: true, keywords: ['signups', 'website', 'register', 'early access'] },
     ],
   },
   {

@@ -21,7 +21,13 @@ import 'package:sargow/features/parent/presentation/week_strip.dart';
 import 'package:sargow/features/today/data/today_api.dart';
 import 'package:sargow/features/today/presentation/task_widgets.dart';
 
+import 'package:sargow/features/auth/presentation/login_screen.dart';
+import 'package:sargow/features/family/presentation/family_screen.dart';
+import 'package:sargow/features/more/presentation/more_screens.dart';
+import 'package:sargow/features/notifications/data/notifications_repository.dart';
+
 import '../family/fakes.dart';
+import '../notifications/fakes.dart';
 
 const _en = AppStrings(ml: false);
 // 21:00 IST on 22 Nov, as a UTC instant so the tests do not depend on the
@@ -598,6 +604,9 @@ void main() {
   });
 
   group('router (real rolesProvider)', () {
+    late FakeNotificationsRepository notifications;
+    setUp(() => notifications = FakeNotificationsRepository());
+
     Future<ProviderContainer> boot(
       WidgetTester tester,
       GatedFamilyApi api,
@@ -613,6 +622,7 @@ void main() {
             return api;
           }),
           parentApiProvider.overrideWithValue(parent),
+          notificationsRepositoryProvider.overrideWithValue(notifications),
         ],
       );
       addTearDown(container.dispose);
@@ -747,6 +757,85 @@ void main() {
       }
       expect(find.byType(HomeShell), findsOneWidget);
       expect(path(c), '/home');
+    });
+
+    testWidgets('parent-only: app bar offers Family, Settings and Sign out', (
+      tester,
+    ) async {
+      final api = GatedFamilyApi(
+        roles: MyRoles(student: false, parentOf: [kid('s1', 'Anu')]),
+      );
+      final c = await boot(tester, api);
+      await tester.pumpAndSettle();
+      expect(find.byType(ParentHomeScreen), findsOneWidget);
+      for (final k in ['family', 'notifications', 'settings', 'signout']) {
+        expect(find.byKey(Key('home-action-$k')), findsOneWidget);
+      }
+
+      await tester.tap(find.byKey(const Key('home-action-family')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FamilyScreen), findsOneWidget);
+      c.read(routerProvider).go('/parent');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('home-action-settings')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      c.read(routerProvider).go('/parent');
+      await tester.pumpAndSettle();
+
+      // Sign out asks first; Cancel keeps the session.
+      await tester.tap(find.byKey(const Key('home-action-signout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_en.cancel));
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).status, AppSessionStatus.authenticated);
+
+      await tester.tap(find.byKey(const Key('home-action-signout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign-out-confirm')));
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider).status, AppSessionStatus.unauthenticated);
+      expect(notifications.unregisterCalls, 1);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(c.read(activeRoleProvider), isNull);
+    });
+
+    testWidgets('a parent who loses the parent role is sent from /parent home', (
+      tester,
+    ) async {
+      final api = GatedFamilyApi(
+        roles: MyRoles(parentOf: [kid('s1', 'Anu')]),
+      );
+      final c = await boot(tester, api);
+      await tester.pumpAndSettle();
+      c.read(routerProvider).go('/parent/child/s1');
+      await tester.pumpAndSettle();
+      expect(find.byType(ParentHomeScreen), findsOneWidget);
+
+      api.roles = const MyRoles(); // the link was revoked: student only
+      c.invalidate(rolesProvider);
+      await tester.pumpAndSettle();
+      expect(path(c), '/home');
+      expect(find.byType(ParentHomeScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets('a parent-only user is not bounced off /parent while roles refresh', (
+      tester,
+    ) async {
+      final api = GatedFamilyApi(
+        roles: MyRoles(student: false, parentOf: [kid('s1', 'Anu')]),
+      );
+      final c = await boot(tester, api);
+      await tester.pumpAndSettle();
+      expect(path(c), '/parent');
+      api.gate = Completer<void>().future; // the refresh never finishes
+      c.invalidate(rolesProvider);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(path(c), '/parent');
     });
   });
 }

@@ -89,6 +89,9 @@ class FakeTeachApi implements TeachTodayApi {
   Object? assignError;
   Duration delay = Duration.zero;
 
+  /// Holds a centre's teacher-today response until the future completes.
+  final todayGates = <String, Future<void>>{};
+
   /// Reads the active organisation when a call is made.
   String? Function()? activeOrg;
 
@@ -102,6 +105,8 @@ class FakeTeachApi implements TeachTodayApi {
   Future<TeacherToday> fetchToday(String orgId) async {
     todayCalls.add(orgId);
     activeAtTodayCall.add(activeOrg?.call());
+    final gate = todayGates[orgId];
+    if (gate != null) await gate;
     return today[orgId] ?? const TeacherToday(batches: []);
   }
 

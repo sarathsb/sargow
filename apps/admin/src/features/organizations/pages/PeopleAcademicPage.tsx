@@ -88,7 +88,8 @@ export function PeopleAcademicPage() {
         listStudents(orgId),
         listStaff(orgId),
         listParentLinks(orgId),
-        listSyllabusExams(),
+        // A failing exam list must not take the whole page down.
+        listSyllabusExams().catch(() => [] as SyllabusExam[]),
       ]);
       setBranches(branchList);
       setYears(yearList);
@@ -294,6 +295,9 @@ export function PeopleAcademicPage() {
                   onChange={(e) => void onChangeSyllabus(c.id, e.target.value)}
                 >
                   <option value="">None</option>
+                  {c.examId && !exams.some((x) => x.id === c.examId) ? (
+                    <option value={c.examId}>Current syllabus</option>
+                  ) : null}
                   {exams.map((x) => (
                     <option key={x.id} value={x.id}>
                       {text(x.name)}

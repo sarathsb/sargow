@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../family/application/roles_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/config/app_config.dart';
@@ -37,17 +38,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         'password': _password.text,
       });
       final data = Map<String, dynamic>.from(res['data'] as Map);
+      // Signing in rebuilds the router and unmounts this screen, so keep what
+      // is needed afterwards instead of reading `ref` again.
+      final needsOnboarding = ref.read(onboardingNeededProvider.notifier);
+      final session = ref.read(sessionProvider.notifier);
       await ref.read(sessionProvider.notifier).setAuthenticated(
             accessToken: data['accessToken'] as String,
             refreshToken: data['refreshToken'] as String,
           );
-      if (!mounted) return;
       final me = await api.get('/users/me');
       final pref = (me['data'] as Map?)?['preference'] as Map?;
       final onboarded = pref?['onboardingCompleted'] == true ||
-          await ref.read(sessionProvider.notifier).isOnboardingDoneLocally();
-      if (!mounted) return;
-      context.go(onboarded ? '/home' : '/onboarding');
+          await session.isOnboardingDoneLocally();
+      needsOnboarding.state = !onboarded;
+      if (mounted) context.go(onboarded ? '/home' : '/onboarding');
     } catch (e) {
       setState(() {
         _error =
@@ -113,8 +117,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           SafeArea(
-            child: Padding(
+            // Scrolls on short screens; the card still sits at the bottom on tall ones.
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight - 52),
+              child: IntrinsicHeight(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -136,6 +145,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: Colors.white.withValues(alpha: 0.82),
                         ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _loading ? null : () => context.go('/register'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Text(
+                      ref.watch(appStringsProvider).t(
+                            'New here? Create an account',
+                            'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കുക',
+                          ),
+                    ),
                   ),
                   const Spacer(),
                   Container(
@@ -202,6 +227,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
               ),
+            ),
+            ),
+            ),
             ),
           ),
         ],
