@@ -13,7 +13,10 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
-import { AdultOnly } from '../../common/decorators/requires-consent.decorator';
+import {
+  AdultOnly,
+  RequiresConsent,
+} from '../../common/decorators/requires-consent.decorator';
 import {
   AddTimeOffDto,
   BookSlotDto,
@@ -74,6 +77,7 @@ export class LiveClassesController {
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RequiresConsent()
   @Post('live-classes/:id/enroll')
   enroll(
     @CurrentUser() user: AuthUser,
@@ -83,6 +87,7 @@ export class LiveClassesController {
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RequiresConsent()
   @Post('bookings')
   book(@CurrentUser() user: AuthUser, @Body() dto: BookSlotDto) {
     return this.live.bookSlot(user.id, dto);
@@ -120,6 +125,7 @@ export class LiveClassesController {
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @RequiresConsent()
   @Post('bookings/:id/review')
   review(
     @CurrentUser() user: AuthUser,
@@ -130,6 +136,7 @@ export class LiveClassesController {
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @RequiresConsent()
   @Post('live-sessions/:id/join')
   join(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.live.join(user.id, id);

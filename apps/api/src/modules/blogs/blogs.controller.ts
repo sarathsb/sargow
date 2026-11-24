@@ -12,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
+import { RequiresConsent } from '../../common/decorators/requires-consent.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { BlogEngagementService } from './blog-engagement.service';
 import { BlogsService } from './blogs.service';
@@ -56,6 +57,7 @@ export class BlogsController {
 
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RequiresConsent()
   @Post(':id/comments')
   addComment(
     @Param('id', ParseUUIDPipe) id: string,

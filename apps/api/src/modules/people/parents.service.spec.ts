@@ -116,8 +116,8 @@ type Fam = {
 function buildUnlink(psls: Psl[], families: Fam[]) {
   const db: any = {
     parentStudentLink: {
-      findFirst: jest.fn(async ({ where }: any) =>
-        psls.find((p) => matches(p, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: any) => psls.find((p) => matches(p, where)) ?? null,
       ),
       update: jest.fn(async ({ where, data }: any) => {
         const row = psls.find((p) => p.id === where.id)!;
@@ -129,8 +129,9 @@ function buildUnlink(psls: Psl[], families: Fam[]) {
       ),
     },
     familyLink: {
-      findFirst: jest.fn(async ({ where }: any) =>
-        families.find((f) => matches(f, where)) ?? null,
+      findFirst: jest.fn(
+        async ({ where }: any) =>
+          families.find((f) => matches(f, where)) ?? null,
       ),
       updateMany: jest.fn(async ({ where, data }: any) => {
         const hit = families.filter((f) => matches(f, where));

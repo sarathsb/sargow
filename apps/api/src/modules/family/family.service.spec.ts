@@ -597,11 +597,15 @@ function buildConcurrent(existingParents: number) {
   }));
   const base: any = {
     familyInvite: {
-      findUnique: jest.fn(async ({ where }: any) =>
-        invites.find((i) => i.code === where.code) ?? null,
+      findUnique: jest.fn(
+        async ({ where }: any) =>
+          invites.find((i) => i.code === where.code) ?? null,
       ),
       update: jest.fn(async ({ where, data }: any) => {
-        Object.assign(invites.find((i) => i.id === where.id), data);
+        Object.assign(
+          invites.find((i) => i.id === where.id),
+          data,
+        );
         return {};
       }),
     },
@@ -682,6 +686,8 @@ describe('FamilyService concurrency (per-student lock)', () => {
     expect(ok).toHaveLength(1);
     expect(failed).toHaveLength(1);
     expect(failed[0].reason).toBeInstanceOf(ConflictException);
-    expect(links.filter((l) => l.status === FamilyLinkStatus.ACTIVE)).toHaveLength(4);
+    expect(
+      links.filter((l) => l.status === FamilyLinkStatus.ACTIVE),
+    ).toHaveLength(4);
   });
 });
