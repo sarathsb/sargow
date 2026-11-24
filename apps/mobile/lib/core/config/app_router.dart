@@ -136,6 +136,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         }
         if (onSplash) return '/home';
       }
+      // A role that is gone (link revoked, membership ended) must not leave the
+      // user stranded on its home: once roles have settled, send them to /home.
+      if (status == AppSessionStatus.authenticated && !rolesState.isLoading) {
+        final roles = rolesState.valueOrNull;
+        if (roles != null) {
+          final available = roles.availableRoles;
+          final onParent = loc == '/parent' || loc.startsWith('/parent/');
+          final onTeach =
+              loc == '/teach-today' || loc.startsWith('/teach-today/');
+          if ((onParent && !available.contains(AppRole.parent)) ||
+              (onTeach && !available.contains(AppRole.teacher))) {
+            return '/home';
+          }
+        }
+      }
       return null;
     },
     routes: [

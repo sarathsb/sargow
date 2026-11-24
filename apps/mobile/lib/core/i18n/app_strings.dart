@@ -235,6 +235,11 @@ class AppStrings {
         'അധ്യാപകനായി ചേർക്കാൻ നിങ്ങളുടെ സെന്ററിനോട് ആവശ്യപ്പെടുക. തൽക്കാലം വിദ്യാർത്ഥിയായി തുടരാം.',
       );
   String get ok => t('OK', 'ശരി');
+  String get settingsLabel => t('Settings', 'ക്രമീകരണങ്ങൾ');
+  String get notificationsLabel => t('Notifications', 'അറിയിപ്പുകൾ');
+  String get signOut => t('Sign out', 'സൈൻ ഔട്ട്');
+  String get signOutConfirmTitle =>
+      t('Sign out of Sargow?', 'Sargow-ൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യണോ?');
   String get comingInThisBuild =>
       t('Coming in this build', 'ഈ പതിപ്പിൽ ഉടൻ വരുന്നു');
 

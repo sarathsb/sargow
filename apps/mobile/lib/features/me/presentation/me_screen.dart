@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../auth/application/sign_out.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
@@ -233,7 +234,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/settings'),
                 ),
                 _Link(Icons.logout, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
-                  await ref.read(sessionProvider.notifier).signOut();
+                  await ref.read(signOutProvider)();
                   if (context.mounted) context.go('/login');
                 }),
               ],

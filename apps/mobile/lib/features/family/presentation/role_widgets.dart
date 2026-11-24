@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/application/sign_out.dart';
 import '../application/roles_provider.dart';
 
 String roleLabel(AppStrings s, AppRole role) => switch (role) {
@@ -123,4 +124,70 @@ class LimitedModeBanner extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// App bar actions for the parent and teacher homes, which have no bottom
+/// navigation: Family, the notification inbox, Settings (language, birth
+/// year, reminders) and Sign out, so a parent- or teacher-only user is never
+/// stranded.
+class RoleHomeActions extends ConsumerWidget {
+  const RoleHomeActions({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          key: const Key('home-action-family'),
+          tooltip: s.familyTitle,
+          icon: const Icon(Icons.family_restroom),
+          onPressed: () => context.push('/family'),
+        ),
+        IconButton(
+          key: const Key('home-action-notifications'),
+          tooltip: s.notificationsLabel,
+          icon: const Icon(Icons.notifications_outlined),
+          onPressed: () => context.push('/notifications'),
+        ),
+        IconButton(
+          key: const Key('home-action-settings'),
+          tooltip: s.settingsLabel,
+          icon: const Icon(Icons.settings_outlined),
+          onPressed: () => context.push('/settings'),
+        ),
+        IconButton(
+          key: const Key('home-action-signout'),
+          tooltip: s.signOut,
+          icon: const Icon(Icons.logout),
+          onPressed: () => confirmSignOut(context, ref),
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks before signing out; the router then shows the login screen.
+Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final s = ref.read(appStringsProvider);
+  final signOut = ref.read(signOutProvider);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(s.signOutConfirmTitle),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(s.cancel),
+        ),
+        FilledButton(
+          key: const Key('sign-out-confirm'),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(s.signOut),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await signOut();
 }
