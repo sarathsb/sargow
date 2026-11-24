@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../family/application/roles_provider.dart';
+import '../../family/presentation/role_widgets.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -15,6 +18,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _name = TextEditingController();
+  AppRole _role = AppRole.student;
   String _exam = 'PSC';
   String _level = 'Beginner';
   int _dailyMinutes = 45;
@@ -45,6 +49,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           'onboardingCompleted': true,
         });
       }
+      await ref.read(activeRoleProvider.notifier).set(_effectiveRole);
       await ref.read(sessionProvider.notifier).markOnboardingDoneLocally();
       if (mounted) context.go('/home');
     } catch (e) {
@@ -54,6 +59,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  /// A teacher choice only counts once a centre has added the user; until
+  /// then they continue as a student.
+  bool get _teacherWithoutCentre =>
+      _role == AppRole.teacher &&
+      (ref.read(rolesProvider).valueOrNull?.teacherIn.isEmpty ?? true);
+
+  AppRole get _effectiveRole =>
+      _teacherWithoutCentre ? AppRole.student : _role;
+
   @override
   void dispose() {
     _name.dispose();
@@ -62,6 +76,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     return Scaffold(
       backgroundColor: VmColors.surface,
       appBar: AppBar(title: const Text('Get started')),
@@ -78,6 +93,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: 20),
+          Text(
+            s.onboardingRoleTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final role in AppRole.values)
+                ChoiceChip(
+                  key: Key('onboarding-role-${role.name}'),
+                  label: Text(roleLabel(s, role)),
+                  selected: _role == role,
+                  onSelected: (_) => setState(() => _role = role),
+                  selectedColor: VmColors.brandSoft,
+                ),
+            ],
+          ),
+          if (_teacherWithoutCentre) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.teacherNeedsCentreNotice,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+          const SizedBox(height: 16),
           TextField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Your name'),

@@ -191,6 +191,13 @@ Then attach the domain:
 
 Any other static host (Netlify, Vercel, S3 + CloudFront) works too. Upload `dist/` and carry the headers over from `_headers`.
 
+## Family join page and Android App Links
+
+- **Join page.** `/join/<code>` is where a parent without the app lands from a shared family-invite link. Source: `apps/website/join/index.html` + `src/join.ts` (an extra Vite input, deliberately not in `PAGES`, so no Malayalam twin and no sitemap entry). It is `noindex,nofollow`, bilingual client-side (English by default; Malayalam via `?lang=ml` or a Malayalam browser; an EN / മലയാളം toggle), shows the code as `ABCD 2345` with a Copy button, three steps ("Sign in with your Sargow account", no sign-up promise: the app has no sign-up screen yet), a "Get the Sargow app" button (`APP_URL` in `join.ts`, currently https://sargow.in until the Play Store listing exists) and the 7-day expiry note. A missing or malformed code shows a calm "link looks incomplete" state and no code. The code is never sent to analytics, the title or logs. Codes are 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, matching the API and the app.
+- **Routing.** Workers static assets cannot do 200 rewrites, so `public/_redirects` 302s `/join/:code` (and `/join/:code/`) to `/join/?c=:code`. `/join/` is a real page, so there is no loop; opened alone it shows the incomplete-link state. Verified with `npx wrangler dev` after a build.
+- **App Links (not published yet).** `assetlinks.json` is deliberately NOT in `public/` so no placeholder fingerprint goes live. What it is for: Android only opens the Sargow app straight from an `https://sargow.in/join/...` link if `https://sargow.in/.well-known/assetlinks.json` lists the app's package name (`com.sargow.app`) together with the SHA-256 fingerprint of the key that signs the release (the app manifest already declares the link). Without it the link opens this page instead, which still works. When the app is on Play: get the SHA-256 (`keytool -list -v -keystore <release.jks>`, the `SHA256:` line, or Play Console → Setup → App signing if Play App Signing is on), create `apps/website/public/.well-known/assetlinks.json` as `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.sargow.app","sha256_cert_fingerprints":["<SHA256>"]}}]`, add a `/.well-known/assetlinks.json` block to `public/_headers` with `Content-Type: application/json`, rebuild and deploy. Then change `APP_URL` in `join.ts` (and the matching link in `join/index.html`; a test keeps them equal) to the Play Store URL.
+- The CSP is unchanged: the page has no inline scripts.
+
 ## Still to do
 
 - Swap the generated share image for a designer-made one if you have it (same path and size).

@@ -8,6 +8,8 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../study_material/data/material_kind.dart';
 import '../../study_material/presentation/viewers/material_opener.dart';
+import '../../today/application/study_time_tracker.dart';
+import '../../today/data/today_api.dart';
 import '../data/learn_repository.dart';
 
 class ChapterScreen extends ConsumerStatefulWidget {
@@ -33,11 +35,27 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
   bool _loading = true;
   String? _error;
   int _tab = 0;
+  late final StudyTimeTracker _tracker;
 
   @override
   void initState() {
     super.initState();
+    _tracker = StudyTimeTracker(
+      topicId: widget.topicId,
+      isEligible: () =>
+          ref.read(sessionProvider).status == AppSessionStatus.authenticated &&
+          isRouteCurrent(context),
+      send: (seconds, topicId) => ref
+          .read(todayApiProvider)
+          .postStudyTime(seconds, topicId: topicId),
+    )..start();
     Future.microtask(_load);
+  }
+
+  @override
+  void dispose() {
+    _tracker.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {

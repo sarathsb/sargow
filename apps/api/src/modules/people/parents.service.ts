@@ -3,7 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrganizationMemberRole, ParentLinkStatus } from '@prisma/client';
+import {
+  FamilyLinkSource,
+  FamilyLinkStatus,
+  OrganizationMemberRole,
+  ParentLinkStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
@@ -85,6 +90,37 @@ export class ParentsService {
         role: OrganizationMemberRole.PARENT,
       });
 
+      // Mirror the centre link into the platform-level family graph (no consent).
+      const familyKey = {
+        parentUserId_studentUserId: {
+          parentUserId: parent.id,
+          studentUserId: student.userId,
+        },
+      };
+      const family = await tx.familyLink.findUnique({ where: familyKey });
+      if (!family) {
+        await tx.familyLink.create({
+          data: {
+            parentUserId: parent.id,
+            studentUserId: student.userId,
+            relationship: dto.relationship?.trim(),
+            status: FamilyLinkStatus.ACTIVE,
+            source: FamilyLinkSource.CENTRE,
+            sourceOrganizationId: organizationId,
+          },
+        });
+      } else if (family.status === FamilyLinkStatus.REVOKED) {
+        await tx.familyLink.update({
+          where: { id: family.id },
+          data: {
+            status: FamilyLinkStatus.PENDING,
+            revokedAt: null,
+            consentAt: null,
+            consentVersion: null,
+          },
+        });
+      }
+
       return tx.parentStudentLink.upsert({
         where: {
           organizationId_parentUserId_studentProfileId: {
@@ -125,14 +161,42 @@ export class ParentsService {
   }
 
   async unlink(organizationId: string, linkId: string, actorId: string) {
-    const existing = await this.prisma.parentStudentLink.findFirst({
-      where: { id: linkId, organizationId },
-    });
-    if (!existing) throw new NotFoundException('Parent link not found');
+    const { existing, updated } = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.parentStudentLink.findFirst({
+        where: { id: linkId, organizationId },
+        include: { student: { select: { userId: true } } },
+      });
+      if (!existing) throw new NotFoundException('Parent link not found');
 
-    const updated = await this.prisma.parentStudentLink.update({
-      where: { id: linkId },
-      data: { status: ParentLinkStatus.INACTIVE },
+      const updated = await tx.parentStudentLink.update({
+        where: { id: linkId },
+        data: { status: ParentLinkStatus.INACTIVE },
+      });
+
+      // The centre's family mirror goes too, unless another centre still links
+      // them or the parent confirmed the link themselves (consentAt set).
+      const studentUserId = existing.student.userId;
+      const otherCentreLinks = await tx.parentStudentLink.count({
+        where: {
+          id: { not: linkId },
+          parentUserId: existing.parentUserId,
+          status: ParentLinkStatus.ACTIVE,
+          student: { userId: studentUserId },
+        },
+      });
+      if (otherCentreLinks === 0) {
+        await tx.familyLink.updateMany({
+          where: {
+            parentUserId: existing.parentUserId,
+            studentUserId,
+            source: FamilyLinkSource.CENTRE,
+            consentAt: null,
+            status: { not: FamilyLinkStatus.REVOKED },
+          },
+          data: { status: FamilyLinkStatus.REVOKED, revokedAt: new Date() },
+        });
+      }
+      return { existing, updated };
     });
 
     await this.audit.log({

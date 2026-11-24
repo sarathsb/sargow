@@ -110,8 +110,13 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? query,
+    Map<String, dynamic>? headers,
   }) async {
-    final res = await _dio.get(path, queryParameters: query);
+    final res = await _dio.get(
+      path,
+      queryParameters: query,
+      options: headers == null ? null : Options(headers: headers),
+    );
     return Map<String, dynamic>.from(res.data as Map);
   }
 
@@ -126,8 +131,16 @@ class ApiClient {
     return const [];
   }
 
-  Future<Map<String, dynamic>> post(String path, {Object? data}) async {
-    final res = await _dio.post(path, data: data);
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) async {
+    final res = await _dio.post(
+      path,
+      data: data,
+      options: headers == null ? null : Options(headers: headers),
+    );
     return Map<String, dynamic>.from(res.data as Map);
   }
 

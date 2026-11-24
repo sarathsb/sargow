@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/session/session_provider.dart';
+import '../../family/application/roles_provider.dart';
+import '../../family/presentation/birth_year_sheet.dart';
+import '../../family/presentation/role_widgets.dart';
 import '../../institute/data/institute_repository.dart';
 
 /// Branch order in the router's shell. Institute stays last and only shows
@@ -83,15 +86,33 @@ class HomeShell extends ConsumerWidget {
     final selected =
         items.indexWhere((e) => e.$1 == navigationShell.currentIndex);
 
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (i) => navigationShell.goBranch(
-          items[i].$1,
-          initialLocation: items[i].$1 == navigationShell.currentIndex,
+    // The switcher bar takes over the status-bar inset when it is shown.
+    final multiRole = ref.watch(availableRolesProvider).length > 1;
+
+    return BirthYearGate(
+      child: Scaffold(
+        body: Column(
+          children: [
+            const RoleSwitcherBar(),
+            Expanded(
+              child: multiRole
+                  ? MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: navigationShell,
+                    )
+                  : navigationShell,
+            ),
+          ],
         ),
-        destinations: [for (final item in items) item.$2],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (i) => navigationShell.goBranch(
+            items[i].$1,
+            initialLocation: items[i].$1 == navigationShell.currentIndex,
+          ),
+          destinations: [for (final item in items) item.$2],
+        ),
       ),
     );
   }

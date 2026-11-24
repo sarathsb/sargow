@@ -218,6 +218,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/mock'),
                 ),
                 _Link(
+                  Icons.family_restroom,
+                  s.familyTitle,
+                  () => context.push('/family'),
+                ),
+                _Link(
                   Icons.co_present_outlined,
                   s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
                   () => context.push('/teach'),

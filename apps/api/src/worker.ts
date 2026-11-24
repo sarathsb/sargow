@@ -8,6 +8,8 @@ import { AppModule } from './app.module';
  *
  * Prefer REMINDERS_CRON_ENABLED=true on the worker and false on the API
  * when both run with QUEUE_ENABLED=true.
+ * DAILY_LOOP_CRON_ENABLED=false turns off the 21:00 IST parent cards and the
+ * 00:10 IST day close on this process (same single-runner advice as above).
  */
 async function bootstrap() {
   const logger = new Logger('Worker');

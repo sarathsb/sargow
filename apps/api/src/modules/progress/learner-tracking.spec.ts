@@ -1,9 +1,11 @@
 import {
   attemptSeconds,
   displayStreak,
+  lastStudyDays,
   nextStreak,
   recordAttemptTracking,
   studyDay,
+  studyDayBounds,
   topicScores,
 } from './learner-tracking';
 
@@ -131,6 +133,7 @@ describe('recordAttemptTracking', () => {
   function fakeTx() {
     return {
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       userStreak: {
         findUnique: jest.fn().mockResolvedValue(null),
         upsert: jest.fn().mockResolvedValue({}),
@@ -161,6 +164,7 @@ describe('recordAttemptTracking', () => {
     });
     expect(tx.userStreak.upsert).not.toHaveBeenCalled();
     expect(tx.userTopicProgress.upsert).not.toHaveBeenCalled();
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('counts answered questions per topic and ignores skipped ones', async () => {
@@ -200,5 +204,29 @@ describe('recordAttemptTracking', () => {
     });
     expect(tx.userStreak.upsert).toHaveBeenCalledTimes(1);
     expect(tx.userTopicProgress.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('studyDayBounds', () => {
+  it('spans IST midnight to next IST midnight as UTC instants', () => {
+    const before = studyDayBounds(new Date('2026-11-07T18:29:00.000Z'));
+    expect(before.start.toISOString()).toBe('2026-11-06T18:30:00.000Z');
+    expect(before.end.toISOString()).toBe('2026-11-07T18:30:00.000Z');
+    const after = studyDayBounds(new Date('2026-11-07T18:31:00.000Z'));
+    expect(after.start.toISOString()).toBe('2026-11-07T18:30:00.000Z');
+    expect(after.end.toISOString()).toBe('2026-11-08T18:30:00.000Z');
+  });
+});
+
+describe('lastStudyDays', () => {
+  it('returns n study days oldest to newest ending today', () => {
+    const days = lastStudyDays(7, new Date('2026-11-22T04:30:00.000Z'));
+    expect(days).toHaveLength(7);
+    expect(days[0]).toEqual(day('2026-11-16'));
+    expect(days[6]).toEqual(day('2026-11-22'));
+  });
+  it('rolls at the IST boundary', () => {
+    const days = lastStudyDays(2, new Date('2026-11-07T18:31:00.000Z'));
+    expect(days).toEqual([day('2026-11-07'), day('2026-11-08')]);
   });
 });

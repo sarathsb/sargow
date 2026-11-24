@@ -364,26 +364,29 @@ enum NotificationKind {
 // ─── Identity & RBAC ─────────────────────────────────────────────────────────
 
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
-  email             String?   @unique
-  phone             String?   @unique
-  passwordHash      String?   @map("password_hash")
-  displayName       String?   @map("display_name")
-  locale            String    @default("en")
-  isActive          Boolean   @default(true) @map("is_active")
-  isSuspended       Boolean   @default(false) @map("is_suspended")
-  emailVerified     Boolean   @default(false) @map("email_verified")
-  phoneVerified     Boolean   @default(false) @map("phone_verified")
-  lastLoginAt       DateTime? @map("last_login_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-  deletedAt         DateTime? @map("deleted_at")
+  id                      String    @id @default(uuid()) @db.Uuid
+  email                   String?   @unique
+  phone                   String?   @unique
+  passwordHash            String?   @map("password_hash")
+  displayName             String?   @map("display_name")
+  locale                  String    @default("en")
+  isActive                Boolean   @default(true) @map("is_active")
+  isSuspended             Boolean   @default(false) @map("is_suspended")
+  emailVerified           Boolean   @default(false) @map("email_verified")
+  phoneVerified           Boolean   @default(false) @map("phone_verified")
+  lastLoginAt             DateTime? @map("last_login_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+  deletedAt               DateTime? @map("deleted_at")
   /// Set when staff ban the account (permanent; suspension is temporary).
-  bannedAt          DateTime? @map("banned_at")
+  bannedAt                DateTime? @map("banned_at")
   /// Kept off public leaderboards (staff moderation).
-  leaderboardHidden Boolean   @default(false) @map("leaderboard_hidden")
+  leaderboardHidden       Boolean   @default(false) @map("leaderboard_hidden")
   /// Why staff suspended or banned the account (staff-only).
-  statusReason      String?   @map("status_reason")
+  statusReason            String?   @map("status_reason")
+  /// When a parent confirmed consent for this (under-18) user; denormalised from the first confirmed FamilyLink.
+  parentalConsentAt       DateTime? @map("parental_consent_at")
+  parentalConsentByUserId String?   @map("parental_consent_by_user_id") @db.Uuid
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -443,6 +446,14 @@ model User {
   adminSavedViews       AdminSavedView[]
   courseEnrollments     CourseEnrollment[]
   paymentRefundsCreated PaymentRefund[]    @relation("PaymentRefundCreatedBy")
+
+  parentalConsentBy  User?           @relation("ParentalConsentBy", fields: [parentalConsentByUserId], references: [id], onDelete: SetNull)
+  parentalConsentFor User[]          @relation("ParentalConsentBy")
+  familyAsParent     FamilyLink[]    @relation("FamilyParent")
+  familyAsStudent    FamilyLink[]    @relation("FamilyStudent")
+  familyInvites      FamilyInvite[]  @relation("FamilyInviteStudent")
+  familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
+  dailyStudyLogs     DailyStudyLog[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -686,6 +697,7 @@ model Exam {
   deletedBy   String?         @map("deleted_by") @db.Uuid
 
   category       ExamCategory?      @relation(fields: [categoryId], references: [id])
+  courses        Course[]
   catalogCourses CatalogCourse[]
   subjects       Subject[]
   questions      Question[]
@@ -1496,6 +1508,7 @@ model Organization {
   deletedAt       DateTime?          @map("deleted_at")
 
   memberships             OrganizationMembership[]
+  familyLinks             FamilyLink[]
   branches                Branch[]
   academicYears           AcademicYear[]
   courses                 Course[]
@@ -1866,12 +1879,15 @@ model Course {
   code           String
   description    String?
   duration       String?
+  /// Syllabus the course follows (shared content tree Exam -> Subject -> Topic).
+  examId         String?      @map("exam_id") @db.Uuid
   status         CourseStatus @default(ACTIVE)
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   deletedAt      DateTime?    @map("deleted_at")
 
   organization         Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  exam                 Exam?                    @relation(fields: [examId], references: [id], onDelete: SetNull)
   batches              Batch[]
   students             StudentProfile[]
   learningTargets      LearningMaterialTarget[]
@@ -1881,6 +1897,7 @@ model Course {
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
+  @@index([examId])
   @@map("courses")
 }
 
@@ -2050,6 +2067,84 @@ model ParentStudentLink {
   @@index([organizationId, parentUserId])
   @@index([organizationId, studentProfileId])
   @@map("parent_student_links")
+}
+
+// ─── Family & daily loop ─────────────────────────────────────────────────────
+
+enum FamilyLinkStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
+enum FamilyLinkSource {
+  INVITE
+  CENTRE
+}
+
+model FamilyLink {
+  id                   String           @id @default(uuid()) @db.Uuid
+  parentUserId         String           @map("parent_user_id") @db.Uuid
+  studentUserId        String           @map("student_user_id") @db.Uuid
+  relationship         String?
+  status               FamilyLinkStatus @default(PENDING)
+  source               FamilyLinkSource
+  sourceOrganizationId String?          @map("source_organization_id") @db.Uuid
+  /// Set only when the parent confirms consent in the app.
+  consentAt            DateTime?        @map("consent_at")
+  consentVersion       String?          @map("consent_version")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  revokedAt            DateTime?        @map("revoked_at")
+
+  parentUser         User          @relation("FamilyParent", fields: [parentUserId], references: [id], onDelete: Cascade)
+  studentUser        User          @relation("FamilyStudent", fields: [studentUserId], references: [id], onDelete: Cascade)
+  sourceOrganization Organization? @relation(fields: [sourceOrganizationId], references: [id], onDelete: SetNull)
+
+  @@unique([parentUserId, studentUserId])
+  @@index([studentUserId, status])
+  @@map("family_links")
+}
+
+model FamilyInvite {
+  id            String    @id @default(uuid()) @db.Uuid
+  code          String    @unique
+  studentUserId String    @map("student_user_id") @db.Uuid
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  usedByUserId  String?   @map("used_by_user_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  studentUser User  @relation("FamilyInviteStudent", fields: [studentUserId], references: [id], onDelete: Cascade)
+  usedByUser  User? @relation("FamilyInviteUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([studentUserId])
+  @@map("family_invites")
+}
+
+model DailyStudyLog {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  /// IST calendar day.
+  date              DateTime  @db.Date
+  activeSeconds     Int       @default(0) @map("active_seconds")
+  quizzesDone       Int       @default(0) @map("quizzes_done")
+  questionsAnswered Int       @default(0) @map("questions_answered")
+  correctCount      Int       @default(0) @map("correct_count")
+  tasksDue          Int       @default(0) @map("tasks_due")
+  tasksDone         Int       @default(0) @map("tasks_done")
+  /// Chapters (Topic ids) touched today.
+  topicIds          String[]  @map("topic_ids")
+  /// Topic ids with accuracy < 50% today.
+  weakTopicIds      String[]  @map("weak_topic_ids")
+  lastActivityAt    DateTime? @map("last_activity_at")
+  closedAt          DateTime? @map("closed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([date])
+  @@map("daily_study_logs")
 }
 
 // ─── Institute LMS (Phase 3) ─────────────────────────────────────────────────

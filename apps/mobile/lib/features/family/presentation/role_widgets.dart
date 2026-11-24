@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/i18n/app_strings.dart';
+import '../../../core/theme/app_theme.dart';
+import '../application/roles_provider.dart';
+
+String roleLabel(AppStrings s, AppRole role) => switch (role) {
+  AppRole.student => s.roleStudent,
+  AppRole.parent => s.roleParent,
+  AppRole.teacher => s.roleTeacher,
+};
+
+/// Compact Student / Parent / Teacher control; renders nothing unless the
+/// user has more than one role.
+class RoleSwitcher extends ConsumerWidget {
+  const RoleSwitcher({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final available = ref.watch(availableRolesProvider);
+    final active = ref.watch(effectiveRoleProvider);
+    if (available.length < 2 || active == null) return const SizedBox.shrink();
+    final s = ref.watch(appStringsProvider);
+    return SegmentedButton<AppRole>(
+      key: const Key('role-switcher'),
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      segments: [
+        for (final role in available)
+          ButtonSegment(value: role, label: Text(roleLabel(s, role))),
+      ],
+      selected: {active},
+      onSelectionChanged: (picked) async {
+        final role = picked.first;
+        if (role == active) return;
+        final roles = ref.read(rolesProvider).valueOrNull;
+        await ref.read(activeRoleProvider.notifier).set(role);
+        if (roles != null && context.mounted) {
+          context.go(roles.homeRouteFor(role));
+        }
+      },
+    );
+  }
+}
+
+/// Switcher row for the top of a role's home; zero height with one role.
+class RoleSwitcherBar extends ConsumerWidget {
+  const RoleSwitcherBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(availableRolesProvider).length < 2) {
+      return const SizedBox.shrink();
+    }
+    return Material(
+      color: VmColors.paper,
+      child: SafeArea(
+        bottom: false,
+        child: const Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Align(alignment: Alignment.centerLeft, child: RoleSwitcher()),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown at the top of the student home while a minor has no parent linked.
+class LimitedModeBanner extends ConsumerWidget {
+  const LimitedModeBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final limited = ref.watch(rolesProvider).valueOrNull?.limited ?? false;
+    if (!limited) return const SizedBox.shrink();
+    final s = ref.watch(appStringsProvider);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: VmColors.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const Key('limited-mode-banner'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.push('/family'),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const Icon(Icons.family_restroom, color: VmColors.royal),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.limitedBanner,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: VmColors.navy,
+                        ),
+                      ),
+                      Text(
+                        s.limitedBannerHint,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: VmColors.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: VmColors.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

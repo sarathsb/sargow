@@ -10,7 +10,10 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../family/presentation/role_widgets.dart';
 import '../../learn/data/learn_repository.dart';
+import '../../today/application/today_provider.dart';
+import '../../today/presentation/today_card.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../../core/ads/ads.dart';
 
@@ -35,6 +38,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   }
 
   Future<void> _load() async {
+    ref.invalidate(todayProvider);
     setState(() {
       _loading = true;
       _error = null;
@@ -96,6 +100,11 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
               children: [
                 if (session.isDemo) const DemoBanner(),
+                const LimitedModeBanner(),
+                if (!session.isDemo) ...[
+                  const TodayCard(),
+                  const SizedBox(height: 14),
+                ],
                 _Header(name: name, unread: _unread, onReturn: _load),
                 const SizedBox(height: 14),
                 _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…')),

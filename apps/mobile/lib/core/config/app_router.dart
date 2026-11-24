@@ -5,6 +5,12 @@ import '../../features/ai/presentation/ai_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
 import '../../features/classes/presentation/classes_screen.dart';
+import '../../features/family/application/roles_provider.dart';
+import '../../features/family/data/family_api.dart' show normalizeInviteCode;
+import '../../features/family/presentation/family_screen.dart';
+import '../../features/family/presentation/join_family_screen.dart';
+import '../../features/teach_today/presentation/batch_detail_screen.dart';
+import '../../features/teach_today/presentation/teach_today_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/home/presentation/home_dashboard_screen.dart';
 import '../../features/home/presentation/home_shell.dart';
@@ -15,6 +21,7 @@ import '../../features/institute/presentation/institute_hub_screen.dart';
 import '../../features/institute/presentation/institute_inbox_screen.dart';
 import '../../features/institute/presentation/institute_timetable_screen.dart';
 import '../../features/institute/presentation/parent_portal_screen.dart';
+import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
 import '../../features/learn/presentation/learn_screens.dart';
@@ -51,23 +58,129 @@ final routerProvider = Provider<GoRouter>((ref) {
       final status = session.status;
       final loc = state.matchedLocation;
       final loggingIn = loc == '/login';
-      final onboarding = loc == '/onboarding';
 
-      if (status == AppSessionStatus.unknown) return null;
+      // Only well-formed invite codes are kept or followed; anything else
+      // under /join goes home (or to login) so a bad link never strands anyone.
+      final path = state.uri.path;
+      final isJoin = path == '/join' || path.startsWith('/join/');
+      String? joinCode;
+      if (isJoin) {
+        final segments = state.uri.pathSegments;
+        joinCode = segments.length == 2
+            ? normalizeInviteCode(segments[1])
+            : null;
+        if (joinCode == null) {
+          return status == AppSessionStatus.unauthenticated
+              ? '/login'
+              : '/home';
+        }
+      }
+
+      // An invite link must survive the cold-start session check, so keep its
+      // code before the session is known and while signed out. Redirects can
+      // run while the tree builds, so the write happens after the frame.
+      if (joinCode != null &&
+          status != AppSessionStatus.authenticated &&
+          status != AppSessionStatus.demo) {
+        Future.microtask(
+          () => ref.read(pendingJoinCodeProvider.notifier).state = joinCode,
+        );
+      }
+
+      // Hold invite links on a neutral screen until the session is known.
+      if (status == AppSessionStatus.unknown) {
+        return joinCode != null || loc == '/home' ? '/splash' : null;
+      }
 
       if (status == AppSessionStatus.unauthenticated) {
         return loggingIn ? null : '/login';
       }
 
+      // The router is rebuilt on every session change and restarts at /home,
+      // so a pending invite is resumed whenever a signed-in user lands on
+      // /login or /home (the join screen clears it).
+      if (loggingIn || loc == '/home') {
+        final code = ref.read(pendingJoinCodeProvider);
+        if (code != null) {
+          return '/join/${Uri.encodeComponent(code)}';
+        }
+      }
       if (loggingIn) return '/home';
-      if (onboarding) return null;
+      // Authenticated users wait on the splash until their roles are known, so
+      // a parent-only user never sees the student home flash by. After sign-in
+      // rolesProvider reloads (isLoading with the stale pre-login value kept),
+      // which must wait; a manual refresh (isRefreshing) must not bounce a
+      // student off /home. A failed roles call counts as resolved: /home.
+      final rolesState = ref.read(rolesProvider);
+      final rolesPending =
+          status == AppSessionStatus.authenticated &&
+          rolesState.isLoading &&
+          !rolesState.isRefreshing;
+      if (loc == '/home' && rolesPending) return '/splash';
+      final onSplash = loc == '/splash' && joinCode == null;
+      if (onSplash && rolesPending) return null;
+      if (loc == '/home' || onSplash) {
+        // A parent or teacher who is not also a student lands on their own
+        // home; everyone else (and a failed roles call) gets /home. Derived
+        // from the roles payload itself: effectiveRoleProvider can still hold
+        // its pre-load value while a roles listener fires.
+        final roles = rolesState.valueOrNull;
+        final role = roles == null
+            ? null
+            : resolveActiveRole(
+                ref.read(activeRoleProvider),
+                roles.availableRoles,
+              );
+        if (roles != null && role != null && role != AppRole.student) {
+          return roles.homeRouteFor(role);
+        }
+        if (onSplash) return '/home';
+      }
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/family',
+        builder: (context, state) => const FamilyScreen(),
+      ),
+      GoRoute(
+        path: '/join/:code',
+        builder: (context, state) =>
+            JoinFamilyScreen(code: state.pathParameters['code']!),
+      ),
+      GoRoute(
+        path: '/parent',
+        builder: (context, state) => const ParentHomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'child/:id',
+            builder: (context, state) =>
+                ParentHomeScreen(initialChildId: state.pathParameters['id']),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/teach-today',
+        builder: (context, state) => const TeachTodayScreen(),
+        routes: [
+          GoRoute(
+            path: ':orgId/batch/:batchId',
+            builder: (context, state) => BatchDetailScreen(
+              orgId: state.pathParameters['orgId']!,
+              batchId: state.pathParameters['batchId']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(path: '/blogs', builder: (context, state) => const BlogsScreen()),
       GoRoute(
@@ -306,6 +419,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(this.ref) {
     ref.listen<AppSession>(sessionProvider, (_, next) {
+      notifyListeners();
+    });
+    // Re-run the redirect once roles load or the chosen role changes.
+    ref.listen<AppRole?>(effectiveRoleProvider, (_, next) {
+      notifyListeners();
+    });
+    ref.listen(rolesProvider, (_, next) {
       notifyListeners();
     });
   }

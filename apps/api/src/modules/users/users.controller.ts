@@ -82,7 +82,7 @@ class UpdatePreferencesDto {
   @IsOptional()
   @IsInt()
   @Min(1900)
-  @Max(2100)
+  @Max(new Date().getFullYear())
   birthYear?: number;
 }
 

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
+import { AdultOnly } from '../../common/decorators/requires-consent.decorator';
 import { SubscriptionsService } from './subscriptions.service';
 
 class CreateSubscriptionDto {
@@ -38,6 +39,7 @@ export class SubscriptionsController {
 
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @AdultOnly()
   @Post('create')
   create(
     @CurrentUser() user: { id: string },

@@ -43,12 +43,12 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run dev:website          # http://localhost:5174 (build:website, test:website)
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 67 suites / 423 tests; the queue Redis e2e suite needs Docker running
-npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 19 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
+npm run dev:website          # http://localhost:5174 (build:website, test:website: 56 tests)
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 92 suites / 618 tests; the queue Redis e2e suite needs Docker running
+npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 22 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
-cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
-cd apps/mobile && flutter analyze && flutter test
+cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change (not on the dev DB: see gotchas)
+cd apps/mobile && flutter analyze && flutter test   # currently 174 tests
 cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-INST`.
@@ -59,6 +59,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
 - Online classes and teacher booking: `modules/live-classes` (rules in `live-rules.ts`, overlap blocked by a DB exclusion constraint); see `docs/live-classes.md`.
 - Public waitlist (sargow.in early-access form): `modules/waitlist`, `POST /public/waitlist` (public, throttled, no org) + `/admin/waitlist` (`waitlist.read`/`waitlist.manage`); behind a proxy set `TRUST_PROXY` so per-IP throttles see real visitors. See `docs/website.md`.
+- Family links, invites and minor/consent rules: `modules/family` (`@RequiresConsent()` / `@AdultOnly()` guards). Daily loop (`/me/roles`, `/me/today`, study log, parent/teacher Today, nudges, nightly jobs, `POST /admin/daily-loop/run`): `modules/daily-loop`. Both in `docs/family-and-daily-loop.md`. Take advisory locks with `$executeRaw`, never `$queryRaw` (returns `void`, which Prisma cannot read).
 - Super admin cross-institute reads live in `modules/admin/admin-institutes.*` (`/admin/institutes/*`, permission `organization.read`); the panel's All institutes page is `features/platform`, and one-institute pages sit behind `InstituteRoute`.
 - Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
@@ -77,6 +78,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
 
 ## Known gotchas
+- The dev DB role cannot create a shadow database, so `prisma migrate dev` fails. Write the SQL with `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` (timestamp later than the newest folder), then `npx prisma migrate deploy` and `npx prisma generate`. Never reset the dev DB.
 - The branch is `master`; remote `origin` = github.com/sarathsb/sargow (private, pushed as sarathsb; Render deploys from it). Commit and push only when the user asks.
 - `apps/mobile/android/.gitignore` ignores `gradlew*` and `gradle-wrapper.jar` on purpose (Flutter's template; the tool regenerates them).
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
