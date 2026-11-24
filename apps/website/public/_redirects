@@ -1,0 +1,4 @@
+# Placeholder redirect: Workers static assets do not support 200 rewrites.
+# /join/ itself is a real page (join/index.html); a placeholder needs a non-empty segment.
+/join/:code  /join/?c=:code  302
+/join/:code/  /join/?c=:code  302

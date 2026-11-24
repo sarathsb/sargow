@@ -72,7 +72,11 @@ export default defineConfig({
     target: 'es2020',
     chunkSizeWarningLimit: 800,
     rollupOptions: {
-      input: Object.fromEntries(pageIds.map((id) => [id, sourceOf(id)])),
+      input: {
+        ...Object.fromEntries(pageIds.map((id) => [id, sourceOf(id)])),
+        // Family-invite landing page: noindex, bilingual client-side, not part of PAGES/sitemap.
+        join: fileURLToPath(new URL('./join/index.html', import.meta.url)),
+      },
     },
   },
   test: { include: ['src/**/*.test.ts'], environment: 'node' },
