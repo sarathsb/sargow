@@ -33,6 +33,7 @@ import '../../features/me/presentation/me_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/care/eye_break_gate.dart';
 import '../../features/partner/presentation/partner_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/premium/presentation/payments_screen.dart';
@@ -244,9 +245,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/chapter/:trackSlug/:topicId',
-        builder: (context, state) => ChapterScreen(
-          trackSlug: state.pathParameters['trackSlug']!,
-          topicId: state.pathParameters['topicId']!,
+        builder: (context, state) => EyeBreakGate(
+          child: ChapterScreen(
+            trackSlug: state.pathParameters['trackSlug']!,
+            topicId: state.pathParameters['topicId']!,
+          ),
         ),
       ),
       GoRoute(

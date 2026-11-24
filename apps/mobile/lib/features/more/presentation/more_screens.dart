@@ -11,6 +11,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../care/care_settings.dart';
 import '../../family/application/roles_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../notifications/data/notifications_repository.dart';
@@ -674,6 +675,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               side: const BorderSide(color: VmColors.line),
             ),
           ),
+          const SizedBox(height: 10),
+          const CareSettings(),
           const SizedBox(height: 10),
           ListTile(
             onTap: _pickBirthYear,
