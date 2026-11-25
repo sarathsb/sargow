@@ -14,7 +14,7 @@ import '../../family/presentation/role_widgets.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
 import '../../today/presentation/today_card.dart';
-import '../../diary/presentation/diary_tile.dart';
+import '../../habits/habit_tiles.dart';
 import '../../partner/presentation/partner_card.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../../core/ads/ads.dart';
@@ -108,7 +108,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   const SizedBox(height: 14),
                   const PartnerCard(),
                   const SizedBox(height: 14),
-                  const DiaryTile(),
+                  const HabitTiles(),
                   const SizedBox(height: 14),
                 ],
                 _Header(name: name, unread: _unread, onReturn: _load),
@@ -376,15 +376,26 @@ class _LevelGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
+    // Only levels with something published, then the Live tile.
+    final counts = ref.watch(levelCountsProvider).valueOrNull ?? const {};
+    final tiles = <Widget>[
+      for (final level in levelsWithContent(counts)) _levelTile(context, level),
+      _liveTile(context, s),
+    ];
+    final rows = (tiles.length / 5).ceil();
     return Column(
       children: [
-        for (var row = 0; row < 2; row++) ...[
+        for (var row = 0; row < rows; row++) ...[
           if (row > 0) const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var col = 0; col < 5; col++)
-                Expanded(child: _tile(context, s, row * 5 + col)),
+                Expanded(
+                  child: row * 5 + col < tiles.length
+                      ? tiles[row * 5 + col]
+                      : const SizedBox.shrink(),
+                ),
             ],
           ),
         ],
@@ -392,32 +403,28 @@ class _LevelGrid extends ConsumerWidget {
     );
   }
 
-  Widget _tile(BuildContext context, AppStrings s, int index) {
-    if (index >= educationLevels.length) {
-      return InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => context.go('/classes'),
-        child: _LevelTile(
-          color: VmColors.alertTint,
-          foreground: VmColors.danger,
-          icon: Icons.videocam_outlined,
-          caption: s.t('Live', 'ലൈവ്'),
-        ),
-      );
-    }
-    final level = educationLevels[index];
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => context.go('/learn/level/${level.code}'),
-      child: _LevelTile(
-        color: level.color,
-        foreground: level.foreground,
-        icon: level.icon,
-        label: level.icon == null ? level.code : null,
-        caption: level.caption,
-      ),
-    );
-  }
+  Widget _liveTile(BuildContext context, AppStrings s) => InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: () => context.go('/classes'),
+    child: _LevelTile(
+      color: VmColors.alertTint,
+      foreground: VmColors.danger,
+      icon: Icons.videocam_outlined,
+      caption: s.t('Live', 'ലൈവ്'),
+    ),
+  );
+
+  Widget _levelTile(BuildContext context, EducationLevel level) => InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: () => context.go('/learn/level/${level.code}'),
+    child: _LevelTile(
+      color: level.color,
+      foreground: level.foreground,
+      icon: level.icon,
+      label: level.icon == null ? level.code : null,
+      caption: level.caption,
+    ),
+  );
 }
 
 class _LevelTile extends StatelessWidget {

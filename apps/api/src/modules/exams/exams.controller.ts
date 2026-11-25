@@ -29,6 +29,13 @@ export class ExamsController {
     return this.exams.list(query);
   }
 
+  /** Levels that have published content (declared before :slug so it is not read as a slug). */
+  @Public()
+  @Get('levels')
+  levels() {
+    return this.exams.levels();
+  }
+
   @Public()
   @Get(':slug')
   async get(@Param('slug') slug: string) {

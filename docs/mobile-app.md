@@ -13,19 +13,16 @@ Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderbo
 
 ## How a class connects to content
 
-The levels and classes on Home and Learn come from `lib/core/catalog/education_catalog.dart`. Each one has an `Exam.slug`. **Publishing an exam with that slug in the admin makes the class live.** Until then it shows "Content is on its way".
+**Nothing is built into the app.** The classes, exams, subjects and chapters learners see are all created in the admin panel under **Content > Classes & exams**, and the app asks the API:
 
-| Level | Slug pattern | Example |
-|---|---|---|
-| KG, LP, UP, HS | `ker-scert-<class>-<en\|ml>` | `ker-scert-10-en`, `ker-scert-lkg-ml` |
-| HSS | `ker-hse-<1\|2>-<stream>-<en\|ml>` | `ker-hse-2-science-en` |
-| UG, PG | `ug-<programme>`, `pg-<programme>` | `ug-bcom` |
-| Skills | `skill-<course>` | `skill-german-a1` |
-| Competitive | Any published exam (`GET /exams`) | |
+- `GET /exams/levels`: the education levels that have at least one published class or exam, with counts. Home and Learn show only these levels; with none, Learn says "Classes are coming soon".
+- `GET /exams?level=<LEVEL>`: the published classes or exams under a level, in the order set in the panel (the arrows). Every level works the same way (KG, LP, UP, HS, HSS, VHSE, UG, PG, COMPETITIVE, SKILL).
+- `GET /exams/<slug>`: one class with its subjects and chapters.
+- Chapter content: `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=`.
 
-Admins create these under **Content → Classes & exams** in the admin panel. Competitive lists published exams with `level = COMPETITIVE`. This is a bridge until the fuller curriculum model in `architecture/DATABASE_ARCHITECTURE.md` §8 ships.
+Only the **level names, captions and colours** live in the app (`lib/core/catalog/education_catalog.dart`); the levels themselves are the fixed `EducationLevel` values of the API. A class is one exam in both languages: it has an English name and an optional Malayalam name, and the app shows the learner's language (there are no separate English-medium and Malayalam-medium exams).
 
-Chapter content comes from `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=` (published questions with an exam year).
+To make a class appear: add it in the panel, add its subjects and chapters, and keep its **Live** button on. **Draft** hides it from the app at once. A new class needs no app update.
 
 ## Chapter tabs and material viewers
 

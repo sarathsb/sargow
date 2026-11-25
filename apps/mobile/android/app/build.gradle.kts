@@ -56,6 +56,11 @@ android {
             // working. Play Store rejects those, so uploads need the real key.
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
+            // Keep rules for libraries that R8 would otherwise break at startup.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

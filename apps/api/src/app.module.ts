@@ -35,6 +35,7 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
 import { PaymentsModule } from './modules/payments/payments.module';
 import { FamilyModule } from './modules/family/family.module';
 import { PartnerModule } from './modules/partner/partner.module';
+import { GardenModule } from './modules/garden/garden.module';
 import { DiaryModule } from './modules/diary/diary.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
 import { DailyLoopModule } from './modules/daily-loop/daily-loop.module';
@@ -75,6 +76,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AcademicModule,
     FamilyModule,
     PartnerModule,
+    GardenModule,
     DiaryModule,
     PrivacyModule,
     DailyLoopModule,

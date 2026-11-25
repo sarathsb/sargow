@@ -5,29 +5,29 @@ import 'package:sargow/core/ui/vm_widgets.dart';
 import 'package:sargow/features/leaderboard/presentation/leaderboard_screen.dart';
 
 void main() {
-  group('education catalog', () {
-    test('covers every level on the home page', () {
+  group('education levels', () {
+    test('lists every level the API knows, in the order learners see them', () {
       expect(
         educationLevels.map((l) => l.code),
-        ['KG', 'LP', 'UP', 'HS', 'HSS', 'UG', 'PG', 'COMPETITIVE', 'SKILL'],
+        ['KG', 'LP', 'UP', 'HS', 'HSS', 'VHSE', 'UG', 'PG', 'COMPETITIVE', 'SKILL'],
       );
     });
 
-    test('has no duplicate track slugs', () {
-      final slugs = educationLevels.expand((l) => l.tracks).map((t) => t.slug);
-      expect(slugs.toSet().length, slugs.length);
+    test('has no duplicate level codes', () {
+      final codes = educationLevels.map((l) => l.code);
+      expect(codes.toSet().length, codes.length);
     });
 
-    test('adds the medium to school tracks only', () {
+    test('shows only levels that have something published, in the usual order', () {
+      expect(levelsWithContent(const {}), isEmpty);
       expect(
-        trackSlugForMedium('ker-scert-10', malayalamMedium: false),
-        'ker-scert-10-en',
+        levelsWithContent(const {'COMPETITIVE': 6, 'HS': 3, 'UG': 0}).map((l) => l.code),
+        ['HS', 'COMPETITIVE'],
       );
-      expect(
-        trackSlugForMedium('ker-hse-2-science', malayalamMedium: true),
-        'ker-hse-2-science-ml',
-      );
-      expect(trackSlugForMedium('ug-bcom', malayalamMedium: true), 'ug-bcom');
+    });
+
+    test('ignores a level the app does not know', () {
+      expect(levelsWithContent(const {'MYSTERY': 4}), isEmpty);
     });
   });
 

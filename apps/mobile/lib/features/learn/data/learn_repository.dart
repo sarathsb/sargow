@@ -12,14 +12,31 @@ class LearnRepository {
   final ApiClient Function() _api;
   final bool _isDemo;
 
-  /// Published exams for the Competitive level.
-  Future<List<Map<String, dynamic>>> competitiveExams() async {
-    if (_isDemo) return LearningDemoData.competitiveExams;
-    final res = await _api().get('/exams', query: {'level': 'COMPETITIVE'});
+  /// Published classes and exams under one education level, in the order the
+  /// admin panel set. Nothing is listed in the app itself.
+  Future<List<Map<String, dynamic>>> examsForLevel(String level) async {
+    if (_isDemo) {
+      return level == 'COMPETITIVE' ? LearningDemoData.competitiveExams : const [];
+    }
+    final res = await _api().get('/exams', query: {'level': level, 'limit': 100});
     final data = res['data'] as Map?;
     return ((data?['items'] as List?) ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
+  }
+
+  /// Education level code to how many published classes or exams it has.
+  Future<Map<String, int>> levelCounts() async {
+    if (_isDemo) {
+      return {'COMPETITIVE': LearningDemoData.competitiveExams.length};
+    }
+    final res = await _api().get('/exams/levels');
+    final data = res['data'] as Map?;
+    return {
+      for (final raw in (data?['items'] as List?) ?? const [])
+        if (raw is Map && raw['level'] != null)
+          raw['level'].toString(): (raw['count'] as num?)?.toInt() ?? 0,
+    };
   }
 
   /// Track with subjects and chapters, or null when nothing is published yet.
@@ -130,3 +147,8 @@ final lastChapterProvider =
     StateNotifierProvider<LastChapterNotifier, LastChapter?>((ref) {
   return LastChapterNotifier();
 });
+
+/// Which levels have something published (drives Home and Learn).
+final levelCountsProvider = FutureProvider.autoDispose<Map<String, int>>(
+  (ref) => ref.watch(learnRepositoryProvider).levelCounts(),
+);

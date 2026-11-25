@@ -9,6 +9,7 @@ import {
 import { lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
 import { type ChildDay, type ParentCard, buildParentCard } from './parent-card';
 import { isQuietHour } from './quiet-hours';
+import { buildWeeklyReport, summariseWeek, type ChildWeek } from './weekly-report';
 import { istDay } from './today-tasks';
 import { TodayService } from './today.service';
 
@@ -31,6 +32,70 @@ export class DailyLoopScheduler {
   async cronParentCards() {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
     await this.sendParentCards();
+  }
+
+  @Cron('0 18 * * 0', { timeZone: 'Asia/Kolkata' })
+  async cronWeeklyReport() {
+    if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
+    await this.sendWeeklyReports();
+  }
+
+  /** Sunday Care Report: last 7 IST days per ACTIVE-linked child, once per parent per week. */
+  async sendWeeklyReports(now: Date = new Date()) {
+    if (isQuietHour(now)) return { processed: 0, sent: 0 };
+    const weekStart = lastStudyDays(7, now)[0];
+    const { date, day } = istDay(now);
+    let processed = 0;
+    let sent = 0;
+    let after: string | undefined;
+    for (;;) {
+      const page = await this.prisma.familyLink.findMany({
+        where: { status: FamilyLinkStatus.ACTIVE, ...(after ? { parentUserId: { gt: after } } : {}) },
+        distinct: ['parentUserId'],
+        orderBy: { parentUserId: 'asc' },
+        take: PAGE,
+        select: { parentUserId: true },
+      });
+      if (page.length === 0) break;
+      const parentIds = page.map((p) => p.parentUserId);
+      const links = await this.prisma.familyLink.findMany({
+        where: { status: FamilyLinkStatus.ACTIVE, parentUserId: { in: parentIds } },
+        select: { parentUserId: true, studentUserId: true, studentUser: { select: { displayName: true } } },
+      });
+      const logs = await this.prisma.dailyStudyLog.findMany({
+        where: { userId: { in: [...new Set(links.map((l) => l.studentUserId))] }, date: { gte: weekStart, lte: day } },
+      });
+      for (const parentId of parentIds) {
+        const weeks: ChildWeek[] = links
+          .filter((l) => l.parentUserId === parentId)
+          .map((l) =>
+            summariseWeek(
+              l.studentUser?.displayName ?? '',
+              logs.filter((g) => g.userId === l.studentUserId),
+            ),
+          );
+        processed += 1;
+        if (weeks.length === 0) continue;
+        if (isQuietHour(this.clock())) return { processed, sent };
+        const rows = await this.recordCard(
+          parentId,
+          date,
+          { en: buildWeeklyReport(weeks, 'en'), ml: buildWeeklyReport(weeks, 'ml') },
+          'week',
+        );
+        if (!rows) continue;
+        sent += 1;
+        try {
+          await this.notifications.pushForRows(rows);
+        } catch (err) {
+          this.logger.warn(`Weekly report push failed for ${parentId}: ${(err as Error).message}`);
+        }
+      }
+      after = parentIds[parentIds.length - 1];
+      if (page.length < PAGE) break;
+    }
+    this.logger.log(`Weekly reports processed=${processed} sent=${sent}`);
+    return { processed, sent };
   }
 
   @Cron('10 0 * * *', { timeZone: 'Asia/Kolkata' })
@@ -156,8 +221,9 @@ export class DailyLoopScheduler {
     parentId: string,
     date: string,
     card: { en: ParentCard; ml: ParentCard },
+    prefix = 'card',
   ): Promise<NotificationRows | null> {
-    const cardKey = `card:${parentId}:${date}`;
+    const cardKey = `${prefix}:${parentId}:${date}`;
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${cardKey}))`;
       const existing = await tx.notification.findMany({

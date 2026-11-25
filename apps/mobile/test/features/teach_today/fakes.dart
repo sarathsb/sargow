@@ -196,8 +196,20 @@ class FakeLearn extends LearnRepository {
     };
   }
 
+  // Classes come from the API now: one kindergarten class is published.
   @override
-  Future<List<Map<String, dynamic>>> competitiveExams() async => const [];
+  Future<List<Map<String, dynamic>>> examsForLevel(String level) async =>
+      level == 'KG'
+      ? const [
+          {
+            'slug': 'ker-scert-lkg',
+            'name': {'en': 'LKG'},
+          },
+        ]
+      : const [];
+
+  @override
+  Future<Map<String, int>> levelCounts() async => const {'KG': 1};
 }
 
 /// A content tree whose track has no subjects.

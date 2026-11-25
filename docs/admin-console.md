@@ -154,7 +154,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - **End-to-end tests** run one at a time (`workers: 1`) because they share one seeded database.
 
 ## App classes (Classes & exams page)
-The learner app's class list (LKG–Class 10 in English and Malayalam medium, Plus One/Two streams, UG, PG, skills) is hardcoded in `apps/mobile/lib/core/catalog/education_catalog.dart` and mirrored in `apps/api/src/modules/content-admin/app-catalog.ts` (`app-catalog.spec.ts` fails if they drift). The "App classes" card calls `GET /admin/taxonomy/catalog` to show each class as Missing / Draft / No subjects / Live, and `POST /admin/taxonomy/catalog {slugs}` creates missing ones as DRAFT exams. A class shows in the app only when its exam is PUBLISHED and has subjects.
+**Classes & exams** (`/content/classes`) is where every class, exam, subject and chapter the app shows is created; the app has no built-in list. The first column groups classes by level (Kindergarten, Lower Primary, ..., Competitive exams, Skills) with an **Add** button per level; each row has a **Live / Draft** button (Live shows it in the app at once, Draft hides it), an edit pencil and order arrows. Adding a class publishes it right away unless you untick "Show it in the app right away". Subjects and chapters work the same way in the other two columns. The app reads `GET /exams/levels` and `GET /exams?level=`, so a level with nothing live is not shown to learners. See `docs/mobile-app.md`.
 
 Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as the daily quiz on that day only, and past daily quizzes then appear in the normal quiz list.
 

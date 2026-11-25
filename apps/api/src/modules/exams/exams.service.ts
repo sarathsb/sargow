@@ -72,4 +72,21 @@ export class ExamsService {
       },
     });
   }
+
+  /**
+   * The education levels that have at least one published class or exam, with
+   * how many, so the app shows only levels that have something to open. What
+   * exists is decided in the admin panel (Content > Classes & exams), nothing
+   * is listed in the app itself.
+   */
+  async levels() {
+    const rows = await this.prisma.exam.groupBy({
+      by: ['level'],
+      where: { deletedAt: null, status: ContentStatus.PUBLISHED, level: { not: null } },
+      _count: { _all: true },
+    });
+    return {
+      items: rows.map((r) => ({ level: r.level, count: r._count._all })),
+    };
+  }
 }
