@@ -24,6 +24,8 @@ import '../../features/institute/presentation/parent_portal_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
+import '../../features/habits/garden_screen.dart';
+import '../../features/habits/study_room.dart';
 import '../../features/learn/presentation/learn_screens.dart';
 import '../../features/live/presentation/booking_screen.dart';
 import '../../features/live/presentation/live_class_screen.dart';
@@ -173,6 +175,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
       GoRoute(path: '/diary', builder: (context, state) => const DiaryScreen()),
+      GoRoute(path: '/garden', builder: (context, state) => const GardenScreen()),
+      GoRoute(path: '/room', builder: (context, state) => const StudyRoomScreen()),
       GoRoute(
         path: '/parent/privacy/:childId',
         builder: (context, state) =>

@@ -32,3 +32,9 @@ Eye care tint (off / evenings 6 PM-6 AM IST / always), text size (normal, large,
 
 ## Not built yet (rest of plan step 2)
 Parent pause of a streak during exams or illness, Memory Garden, My Study Room, Parent's Cheer, and the reminder for the Study Promise.
+
+## Memory Garden, My Study Room, Sunday Care Report
+
+- **Memory Garden** (`GET /me/garden`, `modules/garden`): one plant per practised, published chapter (`UserTopicProgress`). Review interval from mastery: <30 → 1 day, <50 → 3, <70 → 7, <85 → 14, else 30 (IST days). HEALTHY until due, THIRSTY when due, WILTING a full interval overdue. Any quiz on the chapter updates `lastPracticedAt`, which waters it. App: `/garden`, tap a plant to open the chapter.
+- **My Study Room** (app only, `/room`): items unlock at longest streak 0/3/7/14/21/30/60. Longest streak, so nothing is ever taken away.
+- **Sunday Care Report** (`DailyLoopScheduler.sendWeeklyReports`, cron `0 18 * * 0` IST, off with `DAILY_LOOP_CRON_ENABLED=false`): one push + in-app row per parent per week with each ACTIVE child's days studied, minutes and tasks from the last 7 `DailyStudyLog` days. Skips quiet hours; idempotent via advisory lock + `week:` key. Eye breaks are device-only and not included.
