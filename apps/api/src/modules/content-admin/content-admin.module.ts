@@ -5,7 +5,6 @@ import { questionTextHash } from '../questions/question-duplicates';
 import { StorageModule } from '../storage/storage.module';
 import { ContentAdminController } from './content-admin.controller';
 import { ContentAdminService } from './content-admin.service';
-import { AppCatalogService } from './app-catalog.service';
 import { MediaLibraryService } from './media-library.service';
 
 /** Every minute: publish scheduled content; backfill question text hashes for duplicate checks. */
@@ -53,6 +52,6 @@ export class ContentScheduler {
 @Module({
   imports: [StorageModule],
   controllers: [ContentAdminController],
-  providers: [ContentAdminService, MediaLibraryService, AppCatalogService, ContentScheduler],
+  providers: [ContentAdminService, MediaLibraryService, ContentScheduler],
 })
 export class ContentAdminModule {}

@@ -72,11 +72,3 @@ export class TaxonomyOrderDto {
   @IsUUID('all', { each: true })
   ids!: string[];
 }
-
-export class AppClassesDto {
-  @IsArray()
-  @ArrayNotEmpty()
-  @ArrayMaxSize(200)
-  @IsString({ each: true })
-  slugs!: string[];
-}

@@ -614,16 +614,11 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
       _level = level;
       _failed = false;
     });
-    if (!level.dynamicExams) {
-      setState(
-        () =>
-            _tracks = [for (final t in level.tracks) (t.slug, s.t(t.en, t.ml))],
-      );
-      return;
-    }
     setState(() => _loading = true);
     try {
-      final exams = await ref.read(learnRepositoryProvider).competitiveExams();
+      final exams = await ref
+          .read(learnRepositoryProvider)
+          .examsForLevel(level.code);
       if (!mounted) return;
       setState(() {
         _tracks = [
@@ -691,7 +686,9 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
     } else {
       body = ListView(
         children: [
-          for (final level in educationLevels)
+          for (final level in levelsWithContent(
+            ref.watch(levelCountsProvider).valueOrNull ?? const {},
+          ))
             ListTile(
               key: Key('level-${level.code}'),
               title: Text(s.t(level.en, level.ml)),
