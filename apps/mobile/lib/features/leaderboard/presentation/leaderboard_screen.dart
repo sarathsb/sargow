@@ -7,6 +7,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 
 class LeaderboardRow {
   const LeaderboardRow(this.rank, this.name, this.score);
@@ -120,8 +121,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             decoration: const BoxDecoration(
-              color: VmColors.navy,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+              gradient: VmColors.heroGradient,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,10 +177,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                 children: [
                   if (isDemo) const DemoBanner(),
-                  for (final r in podium.length == 3 ? rest : _rows)
+                  for (final (i, r) in (podium.length == 3 ? rest : _rows).indexed)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: VmCard(
+                      child: VmReveal(index: i, child: VmCard(
                         radius: 16,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -225,7 +226,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             ),
                           ],
                         ),
-                      ),
+                      )),
                     ),
                 ],
               ),
@@ -275,8 +276,12 @@ class _PodiumColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          height: height,
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: height),
+          duration: const Duration(milliseconds: 700),
+          curve: VmMotion.curve,
+          builder: (_, h, _) => Container(
+          height: h,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: first ? VmColors.marigold : VmColors.navySoft,
@@ -290,7 +295,7 @@ class _PodiumColumn extends StatelessWidget {
               color: first ? VmColors.navy : VmColors.paper,
             ),
           ),
-        ),
+        )),
       ],
     );
   }

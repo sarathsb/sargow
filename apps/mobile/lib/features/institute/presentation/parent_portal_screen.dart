@@ -222,7 +222,8 @@ class _ParentPortalScreenState extends ConsumerState<ParentPortalScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: VmColors.line),
+                      border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                      boxShadow: VmShadows.card,
                     ),
                     child: Text(
                       e['title']?.toString() ?? 'Exam',

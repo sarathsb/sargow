@@ -69,6 +69,24 @@ class ChildDayCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  gradient: VmColors.brandGradient,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  name.isEmpty ? '' : name.characters.first.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   name,
@@ -76,31 +94,39 @@ class ChildDayCard extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: VmColors.navy,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ),
-              Row(
+              Container(
                 key: const Key('child-streak'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department,
-                    size: 20,
-                    color: Color(0xFFE8590C),
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${data.streak}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: VmColors.navy,
+                padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEEE4),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 20,
+                      color: Color(0xFFF46B3A),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 2),
+                    Text(
+                      '${data.streak}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: VmColors.navy,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           if (noStudy)
             Text(
               s.parentNoStudy,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:google_fonts/google_fonts.dart';
 
 /// Sargow brand kit (docs/design/brand.md): deep navy, royal blue, sky cyan,
@@ -43,6 +44,20 @@ class VmColors {
   static const line = Color(0xFFE3E8F0);
   static const danger = Color(0xFFB42318);
 
+  /// Dark premium surface used for hero cards (navy → deep royal → violet).
+  static const heroGradient = LinearGradient(
+    colors: [Color(0xFF0B2547), Color(0xFF123F80), Color(0xFF3F1F86)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  /// Cyan → royal sweep for progress and highlights.
+  static const glowGradient = LinearGradient(
+    colors: [cyan, royal],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
   /// Brand gradient for hero cards and the logo (royal blue → purple).
   static const brandGradient = LinearGradient(
     colors: [royal, purple],
@@ -51,8 +66,32 @@ class VmColors {
   );
 }
 
+/// Layered soft elevation. Used instead of hard borders on cards.
+class VmShadows {
+  static const card = [
+    BoxShadow(color: Color(0x0F071B35), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x08071B35), blurRadius: 4, offset: Offset(0, 1)),
+  ];
+  static const lifted = [
+    BoxShadow(color: Color(0x1F071B35), blurRadius: 32, offset: Offset(0, 14)),
+  ];
+  static const glow = [
+    BoxShadow(color: Color(0x4D1255A5), blurRadius: 28, offset: Offset(0, 12)),
+  ];
+}
+
+/// Spacing scale (4pt half-step on an 8pt grid). Avoid raw paddings.
+class VmSpace {
+  static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0, xxl = 32.0;
+}
+
+/// google_fonts ships one file per weight, so a heading must ask for its weight
+/// here; copyWith(fontWeight) would keep the Regular file and render thin.
+TextStyle _weighted(TextStyle? base, FontWeight weight, Color color) =>
+    GoogleFonts.montserrat(textStyle: base, fontWeight: weight, color: color);
+
 ThemeData buildSargowTheme() {
-  final display = GoogleFonts.montserratTextTheme();
+
   final body = GoogleFonts.montserratTextTheme().apply(
     fontFamilyFallback: [GoogleFonts.notoSansMalayalam().fontFamily!],
   );
@@ -72,35 +111,21 @@ ThemeData buildSargowTheme() {
   );
 
   return base.copyWith(
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
+    splashFactory: InkSparkle.splashFactory,
     textTheme: body.copyWith(
-      displayLarge: display.displayLarge?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-      displayMedium: display.displayMedium?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-      headlineLarge: display.headlineLarge?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-      headlineMedium: display.headlineMedium?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-      headlineSmall: display.headlineSmall?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-      titleLarge: body.titleLarge?.copyWith(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w800,
-      ),
-      titleMedium: body.titleMedium?.copyWith(
-        color: VmColors.inkSoft,
-        fontWeight: FontWeight.w700,
-      ),
+      displayLarge: _weighted(body.displayLarge, FontWeight.w700, VmColors.ink),
+      displayMedium: _weighted(body.displayMedium, FontWeight.w800, VmColors.ink),
+      headlineLarge: _weighted(body.headlineLarge, FontWeight.w700, VmColors.ink),
+      headlineMedium: _weighted(body.headlineMedium, FontWeight.w700, VmColors.ink),
+      headlineSmall: _weighted(body.headlineSmall, FontWeight.w700, VmColors.ink),
+      titleLarge: _weighted(body.titleLarge, FontWeight.w800, VmColors.ink),
+      titleMedium: _weighted(body.titleMedium, FontWeight.w700, VmColors.inkSoft),
       bodyLarge: body.bodyLarge?.copyWith(color: VmColors.inkSoft, height: 1.45),
       bodyMedium: body.bodyMedium?.copyWith(color: VmColors.muted, height: 1.4),
       labelLarge: body.labelLarge?.copyWith(fontWeight: FontWeight.w700),
@@ -143,10 +168,13 @@ ThemeData buildSargowTheme() {
         disabledBackgroundColor: VmColors.sand,
         disabledForegroundColor: VmColors.muted,
         elevation: 0,
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.montserrat(fontWeight: FontWeight.w800),
+        minimumSize: const Size(48, 54),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: GoogleFonts.montserrat(
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.1,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -178,12 +206,15 @@ ThemeData buildSargowTheme() {
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
-      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shadowColor: const Color(0x22071B35),
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: VmColors.line),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: VmColors.royal,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: VmColors.brandSoft,
@@ -193,6 +224,8 @@ ThemeData buildSargowTheme() {
         fontSize: 12,
       ),
       side: BorderSide.none,
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
     ),
     dividerColor: VmColors.line,

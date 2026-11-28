@@ -6,6 +6,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../study_material/data/material_kind.dart';
 import '../../study_material/presentation/viewers/material_opener.dart';
 import '../../today/application/study_time_tracker.dart';
@@ -169,7 +170,22 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               ),
             ),
             Expanded(
-              child: ListView(
+              child: AnimatedSwitcher(
+                duration: VmMotion.base,
+                switchInCurve: VmMotion.curve,
+                switchOutCurve: VmMotion.curveIn,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.02),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: child,
+                  ),
+                ),
+                child: ListView(
+                key: ValueKey(_tab),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
                   if (isDemo) const DemoBanner(),
@@ -192,6 +208,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                   },
                 ],
               ),
+              ),
             ),
           ],
         ),
@@ -200,8 +217,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
           decoration: const BoxDecoration(
-            color: VmColors.paper,
-            border: Border(top: BorderSide(color: VmColors.line)),
+            color: VmColors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14071B35),
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
+            ],
           ),
           child: Row(
             children: [

@@ -75,13 +75,14 @@ class _AiScreenState extends ConsumerState<AiScreen> {
                     constraints: const BoxConstraints(maxWidth: 300),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: m.mine ? VmColors.navy : VmColors.white,
-                      border: m.mine ? null : Border.all(color: VmColors.line),
+                      color: m.mine ? null : VmColors.white,
+                      gradient: m.mine ? VmColors.brandGradient : null,
+                      boxShadow: m.mine ? VmShadows.glow : VmShadows.card,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18),
-                        topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(m.mine ? 18 : 4),
-                        bottomRight: Radius.circular(m.mine ? 4 : 18),
+                        topLeft: const Radius.circular(22),
+                        topRight: const Radius.circular(22),
+                        bottomLeft: Radius.circular(m.mine ? 22 : 6),
+                        bottomRight: Radius.circular(m.mine ? 6 : 22),
                       ),
                     ),
                     child: Text(
@@ -89,7 +90,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.45,
-                        color: m.mine ? VmColors.paper : VmColors.navy,
+                        color: m.mine ? Colors.white : VmColors.navy,
                       ),
                     ),
                   ),

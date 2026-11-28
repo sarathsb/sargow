@@ -6,6 +6,7 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/motion.dart';
 import '../../family/application/roles_provider.dart';
 
 /// Creates an account with email and password (POST /auth/register), so a
@@ -116,35 +117,35 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 18),
-            TextField(
+            VmReveal(index: 1, child: TextField(
               key: const Key('register-name'),
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(labelText: s.t('Your name', 'നിങ്ങളുടെ പേര്')),
-            ),
+            )),
             const SizedBox(height: 12),
-            TextField(
+            VmReveal(index: 2, child: TextField(
               key: const Key('register-email'),
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(labelText: s.t('Email', 'ഇമെയിൽ')),
-            ),
+            )),
             const SizedBox(height: 12),
-            TextField(
+            VmReveal(index: 3, child: TextField(
               key: const Key('register-password'),
               controller: _password,
               obscureText: true,
               decoration: InputDecoration(
                 labelText: s.t('Password (8 or more characters)', 'പാസ്‌വേഡ് (8 അക്ഷരമോ കൂടുതലോ)'),
               ),
-            ),
+            )),
             const SizedBox(height: 12),
-            TextField(
+            VmReveal(index: 4, child: TextField(
               key: const Key('register-confirm'),
               controller: _confirm,
               obscureText: true,
               decoration: InputDecoration(labelText: s.t('Repeat password', 'പാസ്‌വേഡ് ആവർത്തിക്കുക')),
-            ),
+            )),
             const SizedBox(height: 18),
             FilledButton(
               key: const Key('register-submit'),

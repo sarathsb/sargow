@@ -8,6 +8,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 
 const _feedKinds = ['NEWS', 'CURRENT_AFFAIRS', 'GK'];
 
@@ -193,10 +194,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
                     if (isDemo) const DemoBanner(),
-                    for (final item in items)
+                    for (final (i, item) in items.indexed)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _tab == 3
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: VmReveal(index: i, child: _tab == 3
                             ? _BlogCard(
                                 blog: item,
                                 liked: _liked.contains(item['id'].toString()),
@@ -208,7 +209,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                     ? null
                                     : () => _openComments(item),
                               )
-                            : _FeedCard(item: item, strings: s),
+                            : _FeedCard(item: item, strings: s)),
                       ),
                   ],
                 ),
@@ -234,24 +235,35 @@ class _FeedCard extends StatelessWidget {
     final url = item['sourceUrl']?.toString();
     final fg = highlight ? VmColors.paper : VmColors.navy;
     final muted = highlight ? VmColors.onNavyMuted : VmColors.muted;
+    final category = (item['category'] ?? '').toString();
     return VmCard(
-      radius: 18,
-      color: highlight ? VmColors.navy : VmColors.white,
+      radius: 24,
+      gradient: highlight ? VmColors.heroGradient : null,
       borderColor: highlight ? null : VmColors.line,
-      padding: const EdgeInsets.all(14),
+      shadow: highlight ? VmShadows.glow : null,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            (item['category'] ?? '').toString().toUpperCase(),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: highlight ? VmColors.marigold : VmColors.teal,
+          if (category.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: highlight
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : VmColors.brandSoft,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                category,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: highlight ? VmColors.cyan : VmColors.tealText,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           Text(
             vmLocalized(item['title'], ml: strings.ml),
             style: TextStyle(

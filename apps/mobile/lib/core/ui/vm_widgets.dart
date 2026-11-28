@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'motion.dart';
 
 /// Reads a localized `{en, ml}` value; falls back to English, then any value.
 String vmLocalized(dynamic value, {bool ml = false}) {
@@ -17,9 +18,11 @@ class VmCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.color = VmColors.white,
-    this.radius = 18,
+    this.radius = 20,
     this.borderColor = VmColors.line,
     this.onTap,
+    this.gradient,
+    this.shadow,
   });
 
   final Widget child;
@@ -28,22 +31,40 @@ class VmCard extends StatelessWidget {
   final double radius;
   final Color? borderColor;
   final VoidCallback? onTap;
+  final Gradient? gradient;
+
+  /// Defaults to the soft card shadow on light cards, none on dark/filled ones.
+  final List<BoxShadow>? shadow;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: borderColor == null
-            ? BorderSide.none
-            : BorderSide(color: borderColor!),
+    final light = borderColor != null && gradient == null;
+    final r = BorderRadius.circular(radius);
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: gradient == null ? color : null,
+        gradient: gradient,
+        borderRadius: r,
+        border: borderColor == null
+            ? null
+            : Border.all(color: borderColor!.withValues(alpha: 0.7)),
+        boxShadow: shadow ?? (light ? VmShadows.card : null),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+      child: ClipRRect(
+        borderRadius: r,
+        // Transparent Material keeps ListTile/InkWell children working.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(padding: padding, child: child),
+        ),
       ),
+    );
+    if (onTap == null) return surface;
+    return VmPressable(
+      onTap: onTap,
+      haptic: VmHaptic.light,
+      scale: 0.97,
+      child: surface,
     );
   }
 }
@@ -56,7 +77,7 @@ class VmIconTile extends StatelessWidget {
     this.color = VmColors.accentSoft,
     this.foreground = VmColors.navy,
     this.size = 44,
-    this.radius = 14,
+    this.radius = 16,
   });
 
   final IconData? icon;
@@ -106,13 +127,19 @@ class VmProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Animates smoothly to every new value instead of jumping.
     return ClipRRect(
       borderRadius: BorderRadius.circular(height),
-      child: LinearProgressIndicator(
-        value: value.clamp(0.0, 1.0),
-        minHeight: height,
-        color: color,
-        backgroundColor: background,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: value.clamp(0.0, 1.0)),
+        duration: VmMotion.enter,
+        curve: VmMotion.curve,
+        builder: (_, v, _) => LinearProgressIndicator(
+          value: v,
+          minHeight: height,
+          color: color,
+          backgroundColor: background,
+        ),
       ),
     );
   }
@@ -163,28 +190,35 @@ class VmPillTabs extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      child: Material(
-        color: bg,
-        shape: StadiumBorder(
-          side: onDark && !active
-              ? const BorderSide(color: VmColors.navyLine)
-              : BorderSide.none,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onSelected(i),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              labels[i],
-              style: TextStyle(
-                color: fg,
-                fontSize: 14,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w700,
-              ),
+      child: VmPressable(
+        onTap: () {
+          if (!active) onSelected(i);
+        },
+        haptic: VmHaptic.selection,
+        child: AnimatedContainer(
+          duration: VmMotion.base,
+          curve: VmMotion.curve,
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: ShapeDecoration(
+            color: bg,
+            shadows: active && !onDark ? VmShadows.card : null,
+            shape: StadiumBorder(
+              side: onDark && !active
+                  ? const BorderSide(color: VmColors.navyLine)
+                  : BorderSide.none,
             ),
+          ),
+          child: AnimatedDefaultTextStyle(
+            duration: VmMotion.base,
+            curve: VmMotion.curve,
+            style: TextStyle(
+              color: fg,
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+            ),
+            child: Text(labels[i]),
           ),
         ),
       ),
@@ -305,22 +339,16 @@ class VmStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: VmColors.line),
-      ),
+    return VmCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label.toUpperCase(),
+            label,
             style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
               color: VmColors.muted,
             ),
           ),
@@ -328,8 +356,10 @@ class VmStatTile extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontSize: 26,
-                ),
+              fontSize: 28,
+              letterSpacing: -0.5,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           if (delta != null) ...[
             const SizedBox(height: 4),
@@ -364,50 +394,35 @@ class VmActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: VmColors.line),
+    return VmCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          VmIconTile(
+            icon: icon,
+            color: VmColors.brandSoft,
+            foreground: VmColors.brand,
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: VmColors.brandSoft,
-                  borderRadius: BorderRadius.circular(14),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: VmColors.ink,
+                  ),
                 ),
-                child: Icon(icon, color: VmColors.brand),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: VmColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: VmColors.muted),
-            ],
+                const SizedBox(height: 2),
+                Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
           ),
-        ),
+          const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+        ],
       ),
     );
   }

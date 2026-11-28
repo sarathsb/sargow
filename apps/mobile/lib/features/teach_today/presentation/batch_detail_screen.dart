@@ -336,7 +336,8 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
       decoration: BoxDecoration(
         color: VmColors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: VmColors.line),
+        border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+        boxShadow: VmShadows.card,
       ),
       child: Row(
         children: [

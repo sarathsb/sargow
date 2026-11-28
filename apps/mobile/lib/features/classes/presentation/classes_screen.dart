@@ -9,6 +9,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../live/data/live_api.dart';
 import '../../live/presentation/live_widgets.dart';
 import 'classes_demo.dart';
@@ -117,7 +118,7 @@ class _LiveClassesTabState extends ConsumerState<_LiveClassesTab> {
             final c = _items[i];
             final seats = c['seatsLeft'] as int? ?? 0;
             final mine = c['myBooking'] as Map?;
-            return SessionCard(
+            return VmReveal(index: i, child: SessionCard(
               session: c,
               onTap: () async {
                 await context.push('/classes/live/${c['id']}');
@@ -128,7 +129,7 @@ class _LiveClassesTabState extends ConsumerState<_LiveClassesTab> {
                         ? s.t("You're enrolled", 'നിങ്ങൾ ചേർന്നു')
                         : s.t('Payment pending', 'പണമടയ്ക്കാനുണ്ട്'))
                   : '${rupees(c['priceInPaise'] as num? ?? 0)} · ${seats == 0 ? s.t('Full', 'സീറ്റില്ല') : s.t('$seats seats left', '$seats സീറ്റ് ബാക്കി')}',
-            );
+            ));
           },
         ),
       ),
@@ -241,11 +242,11 @@ class _TeachersTabState extends ConsumerState<_TeachersTab> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 itemCount: _items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) => TeacherCard(
+                itemBuilder: (context, i) => VmReveal(index: i, child: TeacherCard(
                   teacher: _items[i],
                   t: s.t,
                   onTap: () =>
-                      context.push('/classes/teacher/${_items[i]['id']}'),
+                      context.push('/classes/teacher/${_items[i]['id']}')),
                 ),
               ),
             ),
@@ -335,14 +336,14 @@ class _MyClassesTabState extends ConsumerState<_MyClassesTab> {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final b = _items[i];
-                  return SessionCard(
+                  return VmReveal(index: i, child: SessionCard(
                     session: Map<String, dynamic>.from(b['session'] as Map),
                     trailing: StatusPill.forBooking(b['status'] as String, s.t),
                     onTap: () async {
                       await context.push('/classes/booking/${b['id']}');
                       _load();
                     },
-                  );
+                  ));
                 },
               ),
             ),

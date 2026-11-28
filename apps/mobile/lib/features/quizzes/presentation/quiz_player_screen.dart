@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../application/quiz_session_notifier.dart';
 import 'widgets/quiz_widgets.dart';
 
@@ -113,13 +114,25 @@ class QuizPlayerScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Center(
-                child: Text(
-                  formatDuration(state.remainingSec),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                child: AnimatedContainer(
+                  duration: VmMotion.base,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
                     color: (state.remainingSec ?? 1) <= 30
                         ? VmColors.marigold
-                        : VmColors.paper,
+                        : VmColors.navyLine,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    formatDuration(state.remainingSec),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: (state.remainingSec ?? 1) <= 30
+                          ? VmColors.navy
+                          : VmColors.paper,
+                    ),
                   ),
                 ),
               ),
@@ -158,7 +171,22 @@ class QuizPlayerScreen extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: ListView(
+            child: AnimatedSwitcher(
+              duration: VmMotion.base,
+              switchInCurve: VmMotion.curve,
+              switchOutCurve: VmMotion.curveIn,
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0.04, 0),
+                    end: Offset.zero,
+                  ).animate(a),
+                  child: child,
+                ),
+              ),
+              child: ListView(
+              key: ValueKey(question.id),
               padding: const EdgeInsets.all(16),
               children: [
                 VmCard(
@@ -207,10 +235,15 @@ class QuizPlayerScreen extends ConsumerWidget {
                 ],
               ],
             ),
+            ),
           ),
-          ColoredBox(
+          Material(
             color: VmColors.paper,
+            clipBehavior: Clip.antiAlias,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(24)),
             child: SafeArea(
+              top: false,
               child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: Column(

@@ -10,6 +10,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key});
@@ -99,78 +100,118 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
                 if (isDemo) const DemoBanner(),
-                Row(
-                  children: [
-                    VmIconTile(
-                      label: name.isEmpty
-                          ? ''
-                          : name.characters.first.toUpperCase(),
-                      size: 60,
-                      radius: 20,
-                      color: VmColors.navy,
-                      foreground: VmColors.marigold,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineSmall?.copyWith(fontSize: 21),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                VmCard(
-                  color: VmColors.navy,
-                  borderColor: null,
-                  onTap: () => context.push('/premium'),
+                VmReveal(
                   child: Row(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.t('YOUR PLAN', 'നിങ്ങളുടെ പ്ലാൻ'),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                letterSpacing: 1,
-                                fontWeight: FontWeight.w800,
-                                color: VmColors.marigold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              plan == null
-                                  ? s.t('Free', 'സൗജന്യം')
-                                  : vmLocalized(plan['name'], ml: s.ml),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: VmColors.paper,
-                              ),
-                            ),
-                          ],
+                      Container(
+                        width: 68,
+                        height: 68,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: VmColors.brandGradient,
+                          shape: BoxShape.circle,
+                          boxShadow: VmShadows.glow,
+                        ),
+                        child: Text(
+                          name.isEmpty
+                              ? ''
+                              : name.characters.first.toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      Text(
-                        s.t('Manage', 'മാനേജ്'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: VmColors.paper,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontSize: 24, letterSpacing: -0.5),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
+                VmReveal(
+                  index: 1,
+                  child: VmCard(
+                    gradient: VmColors.heroGradient,
+                    borderColor: null,
+                    radius: 24,
+                    shadow: VmShadows.glow,
+                    onTap: () => context.push('/premium'),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: VmColors.cyan.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.workspace_premium_rounded,
+                            color: VmColors.cyan,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.t('Your plan', 'നിങ്ങളുടെ പ്ലാൻ'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: VmColors.onNavyMuted,
+                                ),
+                              ),
+                              Text(
+                                plan == null
+                                    ? s.t('Free', 'സൗജന്യം')
+                                    : vmLocalized(plan['name'], ml: s.ml),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: VmColors.cyan,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            s.t('Manage', 'മാനേജ്'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: VmColors.navy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 VmCard(
-                  radius: 20,
+                  radius: 24,
                   onTap: () => context.push('/progress'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,12 +298,14 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          // "62%" counts up with its suffix; "—" (no data yet) stays text.
+          VmStatValue(
             value,
             style: const TextStyle(
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
               color: VmColors.navy,
+              letterSpacing: -0.4,
             ),
           ),
           Text(
@@ -290,13 +333,19 @@ class _Link extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: VmCard(
-        radius: 16,
-        padding: const EdgeInsets.all(14),
+        radius: 18,
+        padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Row(
           children: [
-            Icon(icon, color: VmColors.teal),
-            const SizedBox(width: 12),
+            VmIconTile(
+              icon: icon,
+              size: 40,
+              radius: 13,
+              color: VmColors.brandSoft,
+              foreground: VmColors.royal,
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
@@ -307,7 +356,7 @@ class _Link extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: VmColors.muted),
+            const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
           ],
         ),
       ),

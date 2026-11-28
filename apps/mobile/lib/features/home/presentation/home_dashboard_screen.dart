@@ -10,6 +10,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../family/presentation/role_widgets.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
@@ -111,12 +112,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   const HabitTiles(),
                   const SizedBox(height: 14),
                 ],
-                _Header(name: name, unread: _unread, onReturn: _load),
+                VmReveal(child: _Header(name: name, unread: _unread, onReturn: _load)),
                 const SizedBox(height: 14),
-                _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…')),
+                VmReveal(index: 1, child: _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…'))),
                 if (last != null) ...[
                   const SizedBox(height: 14),
-                  _ContinueCard(last: last),
+                  VmReveal(index: 2, child: _ContinueCard(last: last)),
                 ],
                 const SizedBox(height: 18),
                 _SectionTitle(
@@ -125,7 +126,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   onAction: () => context.go('/learn'),
                 ),
                 const SizedBox(height: 10),
-                const _LevelGrid(),
+                const VmReveal(index: 3, child: _LevelGrid()),
                 const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,14 +180,23 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: s.t('Ask Mithru AI', 'മിത്രു എ.ഐ'),
-        backgroundColor: VmColors.navy,
-        foregroundColor: VmColors.marigold,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        onPressed: () => context.push('/ai'),
-        child: const Icon(Icons.auto_awesome),
+      floatingActionButton: Semantics(
+        button: true,
+        label: s.t('Ask Mithru AI', 'മിത്രു എ.ഐ'),
+        child: VmPressable(
+          onTap: () => context.push('/ai'),
+          haptic: VmHaptic.medium,
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              gradient: VmColors.brandGradient,
+              shape: BoxShape.circle,
+              boxShadow: VmShadows.glow,
+            ),
+            child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
+          ),
+        ),
       ),
     );
   }
@@ -206,31 +216,62 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? s.t('Good morning', 'സുപ്രഭാതം')
+        : hour < 17
+            ? s.t('Good afternoon', 'ശുഭ ഉച്ച')
+            : s.t('Good evening', 'ശുഭ സന്ധ്യ');
+    final initial = name.trim().isEmpty ? 'S' : name.trim()[0].toUpperCase();
     return Row(
       children: [
+        Semantics(
+          label: s.t('Profile', 'പ്രൊഫൈൽ'),
+          button: true,
+          child: VmPressable(
+            onTap: () => context.go('/me'),
+            haptic: VmHaptic.light,
+            child: Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: VmColors.brandGradient,
+                shape: BoxShape.circle,
+                boxShadow: VmShadows.glow,
+              ),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'നമസ്കാരം,',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              Text(greeting, style: Theme.of(context).textTheme.bodyMedium),
               Text(
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontSize: 24),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontSize: 22,
+                      letterSpacing: -0.4,
+                    ),
               ),
             ],
           ),
         ),
         VmCard(
-          padding: const EdgeInsets.all(11),
-          radius: 14,
+          padding: const EdgeInsets.all(13),
+          radius: 18,
           onTap: () async {
             await context.push('/notifications');
             await onReturn();
@@ -241,20 +282,11 @@ class _Header extends ConsumerWidget {
               isLabelVisible: unread > 0,
               label: Text('$unread'),
               backgroundColor: VmColors.danger,
-              child: const Icon(Icons.notifications_outlined, color: VmColors.navy),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: VmColors.navy,
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        VmCard(
-          padding: const EdgeInsets.all(11),
-          radius: 14,
-          color: VmColors.navy,
-          borderColor: null,
-          onTap: () => context.go('/me'),
-          child: Semantics(
-            label: s.t('Profile', 'പ്രൊഫൈൽ'),
-            child: const Icon(Icons.person, color: VmColors.marigold),
           ),
         ),
       ],
@@ -269,12 +301,12 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return VmCard(
-      radius: 14,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      radius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       onTap: () => context.push('/search'),
       child: Row(
         children: [
-          const Icon(Icons.search, color: VmColors.muted, size: 20),
+          const Icon(Icons.search_rounded, color: VmColors.royal, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(hint, style: Theme.of(context).textTheme.bodyMedium),
@@ -293,41 +325,101 @@ class _ContinueCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return VmCard(
-      color: VmColors.navy,
+      gradient: VmColors.heroGradient,
       borderColor: null,
-      radius: 22,
-      padding: const EdgeInsets.all(18),
+      radius: 28,
+      padding: EdgeInsets.zero,
+      shadow: VmShadows.glow,
       onTap: () => context.push('/chapter/${last.trackSlug}/${last.topicId}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  s.t('CONTINUE LEARNING', 'പഠനം തുടരുക'),
-                  style: const TextStyle(
-                    color: VmColors.marigold,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
+          Positioned(
+            right: -34,
+            top: -34,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: VmColors.cyan.withValues(alpha: 0.16),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 40,
+            bottom: -48,
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: VmColors.purple.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    last.subject,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                last.subject,
-                style: const TextStyle(color: VmColors.onNavyMuted, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            last.title,
-            style: const TextStyle(
-              color: VmColors.paper,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              height: 1.3,
+                const SizedBox(height: 14),
+                Text(
+                  last.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: VmColors.cyan,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        s.t('Continue learning', 'പഠനം തുടരുക'),
+                        style: const TextStyle(
+                          color: VmColors.navy,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 18,
+                        color: VmColors.navy,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -403,8 +495,7 @@ class _LevelGrid extends ConsumerWidget {
     );
   }
 
-  Widget _liveTile(BuildContext context, AppStrings s) => InkWell(
-    borderRadius: BorderRadius.circular(18),
+  Widget _liveTile(BuildContext context, AppStrings s) => VmPressable(
     onTap: () => context.go('/classes'),
     child: _LevelTile(
       color: VmColors.alertTint,
@@ -414,9 +505,9 @@ class _LevelGrid extends ConsumerWidget {
     ),
   );
 
-  Widget _levelTile(BuildContext context, EducationLevel level) => InkWell(
-    borderRadius: BorderRadius.circular(18),
+  Widget _levelTile(BuildContext context, EducationLevel level) => VmPressable(
     onTap: () => context.go('/learn/level/${level.code}'),
+    haptic: VmHaptic.selection,
     child: _LevelTile(
       color: level.color,
       foreground: level.foreground,
@@ -481,27 +572,43 @@ class _DailyQuizCard extends ConsumerWidget {
     final id = daily is Map ? daily['id']?.toString() : null;
     final title = daily is Map ? vmLocalized(daily['title'], ml: s.ml) : '';
     return VmCard(
-      color: VmColors.marigold,
+      gradient: const LinearGradient(
+        colors: [Color(0xFF38D2F0), VmColors.cyan],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
       borderColor: null,
-      radius: 20,
+      radius: 24,
+      shadow: const [
+        BoxShadow(
+          color: Color(0x3316BDE0),
+          blurRadius: 24,
+          offset: Offset(0, 10),
+        ),
+      ],
       onTap: () => id != null && !ref.read(sessionProvider).isDemo
           ? context.push('/quiz/$id')
           : context.go('/quiz'),
       child: SizedBox(
-        height: 88,
+        height: 104,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              s.t('DAILY QUIZ', 'ഇന്നത്തെ ക്വിസ്'),
-              style: const TextStyle(
-                color: VmColors.navy,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-              ),
+            Row(
+              children: [
+                const Icon(Icons.bolt_rounded, color: VmColors.navy, size: 20),
+                const SizedBox(width: 4),
+                Text(
+                  s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
+                  style: const TextStyle(
+                    color: VmColors.navy,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               title.isEmpty ? s.t('Practice now', 'പരിശീലിക്കുക') : title,
               maxLines: 3,
@@ -528,22 +635,22 @@ class _StreakCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return VmCard(
-      radius: 20,
+      radius: 24,
       onTap: () => context.push('/leaderboard'),
       child: SizedBox(
-        height: 88,
+        height: 104,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(
-              Icons.local_fire_department_outlined,
-              color: VmColors.danger,
+              Icons.local_fire_department_rounded,
+              color: Color(0xFFF46B3A),
+              size: 28,
             ),
-            const SizedBox(height: 2),
-            Text(
-              s.t(streak == 1 ? '1 day' : '$streak days', '$streak ദിവസം'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            const Spacer(),
+            VmCountUp(
+              value: (streak is num ? streak : num.tryParse('$streak') ?? 0),
+              suffix: s.t(streak == 1 ? ' day' : ' days', ' ദിവസം'),
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
