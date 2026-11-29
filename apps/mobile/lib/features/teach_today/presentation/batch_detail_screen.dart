@@ -65,7 +65,7 @@ class BatchDetailScreen extends ConsumerWidget {
                   s.teachNotFound,
                   style: const TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -221,7 +221,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                   tasks.first.title,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                   ),
                 ),
@@ -324,7 +324,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
             child: Text(
               s.teachGroup(g, byGroup[g]!.length),
               style: TextStyle(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: g == 'STUCK' ? VmColors.danger : VmColors.ink,
               ),
             ),
@@ -372,7 +372,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
               child: Text(
                 st.name,
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.inkSoft,
                 ),
               ),
@@ -384,7 +384,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
               child: Text(
                 '$score%',
                 style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.ink,
                 ),
               ),

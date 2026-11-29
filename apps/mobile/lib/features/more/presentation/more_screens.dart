@@ -15,6 +15,7 @@ import '../../care/care_settings.dart';
 import '../../../core/theme/theme_mode.dart';
 import '../../family/application/roles_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../data/recent_searches.dart';
 import '../../notifications/data/notifications_repository.dart';
 
 class BookmarksScreen extends ConsumerStatefulWidget {
@@ -101,7 +102,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             if (session.isDemo) const DemoBanner(),
-            Text('Your library',
+            Text('Saved items',
                 style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
             ..._items.map((b) {
@@ -111,12 +112,12 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
                 child: ListTile(
                   tileColor: VmColors.card,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     side: BorderSide(color: VmColors.line),
                   ),
                   title: Text(
                     _titleOf(b['title']),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${b['entityType'] ?? meta?['type'] ?? 'Item'} · ${meta?['tag'] ?? ''}',
@@ -247,7 +248,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             if (session.isDemo) const DemoBanner(),
             VmChip('$done / ${_items.length} done today'),
             const SizedBox(height: 12),
-            Text('Plan the week calmly',
+            Text('This week',
                 style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 6),
             Text(
@@ -261,18 +262,18 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
                 color: VmColors.card,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 child: CheckboxListTile(
                   value: checked,
                   onChanged: (v) => _toggleDone(item, v ?? false),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     side: BorderSide(color: VmColors.line),
                   ),
                   title: Text(
                     item['title'] as String,
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       decoration: checked ? TextDecoration.lineThrough : null,
                       color: VmColors.ink,
                     ),
@@ -438,7 +439,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   onTap: id.isEmpty ? null : () => _open(n),
                   tileColor: VmColors.card,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     side: BorderSide(color: VmColors.line),
                   ),
                   leading: CircleAvatar(
@@ -451,8 +452,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ),
                   ),
                   title: Text(
-                    '[${n['kind'] ?? 'GENERAL'}] ${_text(n['title'])}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    _text(n['title']),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${_text(n['body'])}\n${n['createdAt'] ?? ''}',
@@ -712,6 +713,34 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   String q = '';
   List<String> _results = const [];
+  final _field = TextEditingController();
+  List<String> _recent = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    RecentSearches.load().then((v) {
+      if (mounted) setState(() => _recent = v);
+    });
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remember(String term) async {
+    final next = await RecentSearches.add(_recent, term);
+    if (mounted) setState(() => _recent = next);
+  }
+
+  void _use(String term) {
+    _field.text = term;
+    setState(() => q = term);
+    _remember(term);
+    _search(term);
+  }
   bool _loading = false;
   String? _error;
 
@@ -786,7 +815,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         children: [
           if (session.isDemo) const DemoBanner(),
           TextField(
+            controller: _field,
             autofocus: true,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _remember,
             decoration: const InputDecoration(
               hintText: 'Topics, mocks, fees, materials…',
               prefixIcon: Icon(Icons.search),
@@ -797,6 +829,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             },
           ),
           const SizedBox(height: 16),
+          if (q.isEmpty && _recent.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Recent searches',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await RecentSearches.clear();
+                    if (mounted) setState(() => _recent = const []);
+                  },
+                  child: const Text('Clear'),
+                ),
+              ],
+            ),
+            for (final term in _recent)
+              ListTile(
+                leading: Icon(Icons.history, color: VmColors.muted),
+                title: Text(term),
+                onTap: () => _use(term),
+              ),
+            const SizedBox(height: 16),
+          ],
           if (_loading) const Center(child: CircularProgressIndicator()),
           if (_error != null)
             Padding(
@@ -830,10 +888,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(color: VmColors.line),
               ),
-              onTap: () {
-                setState(() => q = s);
-                _search(s);
-              },
+              onTap: () => _use(s),
             ),
           ),
         ],

@@ -221,14 +221,14 @@ class _ParentPortalScreenState extends ConsumerState<ParentPortalScreen> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: VmColors.card,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                       boxShadow: VmShadows.card,
                     ),
                     child: Text(
                       e['title']?.toString() ?? 'Exam',
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: VmColors.ink,
                       ),
                     ),

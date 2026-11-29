@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/ads/ads.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
+import '../../../core/ui/notebook.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../application/quiz_session_notifier.dart';
 import 'widgets/quiz_widgets.dart';
+import 'widgets/share_result.dart';
 
 class QuizResultScreen extends ConsumerWidget {
   const QuizResultScreen({super.key, required this.quizId});
@@ -55,7 +57,7 @@ class QuizResultScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         children: [
           VmReveal(
-            child: _ScoreHero(
+            child: ShareResult(child: _ScoreHero(
               title: result.quizTitle ?? state.quiz?.title ?? 'Quiz complete',
               note: auto
                   ? 'Submitted automatically when time expired.'
@@ -64,7 +66,7 @@ class QuizResultScreen extends ConsumerWidget {
                   '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
               fraction: (attempt.score ?? 0) /
                   ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!),
-            ),
+            )),
           ),
           const SizedBox(height: 14),
           VmReveal(
@@ -174,79 +176,53 @@ class _ScoreHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final target = fraction.clamp(0.0, 1.0);
-    return VmCard(
-      gradient: VmColors.heroGradient,
-      borderColor: null,
-      radius: 32,
-      shadow: VmShadows.glow,
-      padding: const EdgeInsets.all(24),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: 168,
-              height: 168,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: target),
-                duration: VmMotion.reduced(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 900),
-                curve: VmMotion.curve,
-                builder: (_, v, child) => Stack(
-                  fit: StackFit.expand,
+    return VmNotebookCard(
+      child: Column(
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 20),
+          // The score, circled by hand like a marked answer sheet.
+          VmPenMark(
+            VmMark.circle,
+            color: VmColors.danger,
+            width: 176,
+            height: 112,
+            stroke: 3,
+            child: Center(
+              child: FittedBox(
+                child: Column(
                   children: [
-                    CircularProgressIndicator(
-                      value: v,
-                      strokeWidth: 14,
-                      strokeCap: StrokeCap.round,
-                      color: VmColors.cyan,
-                      backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        color: VmColors.ink,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                    child!,
+                    Text('Score', style: TextStyle(color: VmColors.muted)),
                   ],
                 ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        value,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const Text(
-                        'Score',
-                        style: TextStyle(color: VmColors.onNavyMuted),
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
-            const SizedBox(height: 18),
-            Text(
-              note,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: 200,
+            child: VmProgressBar(value: fraction.clamp(0.0, 1.0), height: 6),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            note,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VmColors.muted),
+          ),
+        ],
       ),
     );
   }
@@ -287,7 +263,7 @@ class _StatCard extends StatelessWidget {
                   value,
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),

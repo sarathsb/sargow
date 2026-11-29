@@ -254,7 +254,13 @@ class QuizStartPayload {
     required this.resumed,
     required this.serverNow,
     this.alreadyCompleted,
+    this.savedAnswers = const {},
+    this.markedForReview = const {},
   });
+
+  /// Answers the server kept from before the app was left, by question id.
+  final Map<String, List<String>> savedAnswers;
+  final Set<String> markedForReview;
 
   final QuizAttempt attempt;
   final List<QuizQuestion> questions;
@@ -283,6 +289,19 @@ class QuizStartPayload {
           .map((e) => QuizQuestion.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       resumed: json['resumed'] == true,
+      savedAnswers: {
+        for (final a in (json['savedAnswers'] as List?) ?? const [])
+          if (a is Map && a['questionId'] is String)
+            a['questionId'] as String: [
+              for (final k in (a['selectedKeys'] as List?) ?? const [])
+                k.toString(),
+            ],
+      },
+      markedForReview: {
+        for (final a in (json['savedAnswers'] as List?) ?? const [])
+          if (a is Map && a['markedForReview'] == true)
+            a['questionId'].toString(),
+      },
       serverNow: json['serverNow'] == null
           ? DateTime.now().toUtc()
           : DateTime.parse(json['serverNow'] as String),

@@ -192,7 +192,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             VmIconTile(
               label: initials(name),
               size: 64,
-              radius: 20,
+              radius: 14,
               color: VmColors.marigold,
             ),
             const SizedBox(width: 14),
@@ -238,7 +238,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         Text(
           t['headline'] as String? ?? '',
           style: TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: VmColors.ink,
           ),
         ),
@@ -328,7 +328,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         Text(
                           o['title'] as String,
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: VmColors.ink,
                           ),
                         ),
@@ -345,7 +345,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   Text(
                     rupees(o['priceInPaise'] as num? ?? 0),
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.ink,
                     ),
                   ),
@@ -402,7 +402,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             dayLabel(date).split(' ').first,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: selected
                                   ? VmColors.onNavyMuted
                                   : VmColors.muted,
@@ -412,7 +412,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             '${date.day}',
                             style: TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: selected ? Colors.white : VmColors.ink,
                             ),
                           ),
@@ -492,7 +492,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       Text(
                         r['studentName'] as String? ?? 'Student',
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),

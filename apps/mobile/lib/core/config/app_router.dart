@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/mistakes/presentation/mistakes_screen.dart';
+import '../../features/offline/saved_notes.dart';
 import '../../features/ai/presentation/ai_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
@@ -227,6 +229,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/bookmarks',
         builder: (context, state) => const BookmarksScreen(),
+      ),
+      GoRoute(
+        path: '/mistakes',
+        builder: (context, state) => const MistakesScreen(),
+      ),
+      GoRoute(
+        path: '/daily-five',
+        builder: (context, state) => const MistakesScreen(dailyOnly: true),
+      ),
+      GoRoute(
+        path: '/saved-notes',
+        builder: (context, state) => const SavedNotesScreen(),
       ),
       GoRoute(
         path: '/planner',

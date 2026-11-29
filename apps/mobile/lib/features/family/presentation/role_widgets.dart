@@ -84,10 +84,10 @@ class LimitedModeBanner extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
         color: VmColors.accentSoft,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: const Key('limited-mode-banner'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => context.push('/family'),
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -102,7 +102,7 @@ class LimitedModeBanner extends ConsumerWidget {
                       Text(
                         s.limitedBanner,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),

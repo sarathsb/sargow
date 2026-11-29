@@ -79,8 +79,8 @@ class _AiScreenState extends ConsumerState<AiScreen> {
                       gradient: m.mine ? VmColors.brandGradient : null,
                       boxShadow: m.mine ? VmShadows.glow : VmShadows.card,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(22),
-                        topRight: const Radius.circular(22),
+                        topLeft: const Radius.circular(14),
+                        topRight: const Radius.circular(14),
                         bottomLeft: Radius.circular(m.mine ? 22 : 6),
                         bottomRight: Radius.circular(m.mine ? 6 : 22),
                       ),

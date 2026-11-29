@@ -170,7 +170,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: VmColors.card,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                           boxShadow: VmShadows.card,
                         ),
@@ -180,7 +180,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                             Text(
                               e['title']?.toString() ?? 'Exam',
                               style: TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: VmColors.ink,
                                 fontSize: 16,
                               ),

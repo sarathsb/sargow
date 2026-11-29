@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/notebook.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
@@ -65,23 +67,14 @@ class _ReviewCard extends StatelessWidget {
         : item.isCorrect!
             ? 'Correct'
             : 'Incorrect';
-    final statusIcon = item.isCorrect == null
-        ? Icons.remove_circle_outline
-        : item.isCorrect!
-            ? Icons.check_circle_outline
-            : Icons.cancel_outlined;
     final statusColor = item.isCorrect == null
-        ? const Color(0xFF5B6B63)
+        ? VmColors.muted
         : item.isCorrect!
             ? VmColors.success
-            : const Color(0xFFB42318);
+            : VmColors.danger;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
+    return VmCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -89,10 +82,19 @@ class _ReviewCard extends StatelessWidget {
             children: [
               Text(
                 'Q${index + 1}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Icon(statusIcon, size: 18, color: statusColor),
+              if (item.isCorrect == null)
+                Icon(Icons.remove, size: 20, color: statusColor)
+              else
+                VmPenMark(
+                  item.isCorrect! ? VmMark.tick : VmMark.cross,
+                  color: statusColor,
+                  width: 24,
+                  height: 24,
+                  stroke: 3,
+                ),
               const SizedBox(width: 4),
               Text(statusLabel, style: TextStyle(color: statusColor)),
               if (item.markedForReview) ...[
@@ -112,31 +114,36 @@ class _ReviewCard extends StatelessWidget {
             if (correct) suffix = ' (Correct)';
             if (selected && !correct) suffix = ' (Your answer)';
             if (selected && correct) suffix = ' (Your answer · Correct)';
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: correct
+                    ? VmColors.success.withValues(alpha: 0.10)
+                    : selected
+                        ? VmColors.danger.withValues(alpha: 0.10)
+                        : null,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: VmColors.line),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    correct
-                        ? Icons.check
-                        : selected
-                            ? Icons.close
-                            : Icons.circle_outlined,
-                    size: 18,
-                    color: correct
-                        ? VmColors.success
-                        : selected
-                            ? const Color(0xFFB42318)
-                            : null,
-                  ),
+                  if (correct || selected)
+                    VmPenMark(
+                      correct ? VmMark.tick : VmMark.cross,
+                      color: correct ? VmColors.success : VmColors.danger,
+                    )
+                  else
+                    const SizedBox(width: 20, height: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '${option.key}. ${option.text}$suffix',
                       style: TextStyle(
-                        fontWeight:
-                            selected || correct ? FontWeight.w700 : FontWeight.w400,
+                        fontWeight: selected || correct
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),

@@ -22,7 +22,7 @@ Future<bool> showPaymentSheet(
     isScrollControlled: true,
     backgroundColor: VmColors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
     ),
     builder: (_) => _PaymentSheet(checkout: checkout),
   );
@@ -102,7 +102,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
               rupees(widget.checkout['amountInPaise'] as num? ?? 0),
               style: TextStyle(
                 fontSize: 30,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),
@@ -119,7 +119,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                     ),
               style: TextStyle(
                 color: expired ? VmColors.danger : VmColors.tealText,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 14),
@@ -137,7 +137,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                   ),
                   style: TextStyle(
                     color: VmColors.marigoldText,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

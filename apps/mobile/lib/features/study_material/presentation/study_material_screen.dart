@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 
@@ -70,7 +71,7 @@ class _StudyMaterialScreenState extends ConsumerState<StudyMaterialScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: VmColors.surface,
       appBar: AppBar(
         title: Text(widget.isHome ? 'Sargow' : 'Study'),
         actions: [

@@ -77,7 +77,7 @@ class QuestionNavigatorSheet extends StatelessWidget {
                           Text(
                             '${index + 1}',
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: answered
                                   ? VmColors.tealText
                                   : Theme.of(context).colorScheme.onSurface,
@@ -150,7 +150,7 @@ class OptionTile extends StatelessWidget {
           curve: VmMotion.curve,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? VmColors.marigold : VmColors.line,
               width: 2,
@@ -172,7 +172,7 @@ class OptionTile extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: VmColors.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

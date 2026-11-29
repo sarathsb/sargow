@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../../core/session/session_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/live_api.dart';
 import 'live_widgets.dart';
@@ -76,6 +77,22 @@ class _TeacherStudioScreenState extends ConsumerState<TeacherStudioScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
+    if (ref.watch(sessionProvider).isDemo) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'))),
+        body: Center(
+          child: VmComingSoon(
+            icon: Icons.lock_outline,
+            title: s.t('Sign in to use this', 'ഇത് ഉപയോഗിക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
+            message: s.t(
+              'It needs your account, so demo mode leaves it out.',
+              'ഇതിന് അക്കൗണ്ട് വേണം, അതിനാൽ ഡെമോയിൽ ഇല്ല.',
+            ),
+          ),
+        ),
+      );
+    }
+
     final p = _profile;
     final status = p?['status'] as String?;
     return Scaffold(
@@ -159,7 +176,7 @@ class _SummaryStrip extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: Colors.white,
             ),
           ),
@@ -175,7 +192,7 @@ class _SummaryStrip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
         color: VmColors.navy,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
@@ -633,7 +650,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
                           Text(
                             whenLabel(session['startsAt']),
                             style: TextStyle(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: VmColors.ink,
                             ),
                           ),
@@ -644,7 +661,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
                         session['title'] as String,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1031,7 +1048,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
                       width: 44,
                       child: Text(
                         _weekdays[weekday],
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                     Expanded(
@@ -1211,7 +1228,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                       children: [
                         Text(
                           o['title'] as String,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
                           '${o['durationMinutes']} min · ${rupees(o['priceInPaise'] as num)}${o['isTrial'] == true ? ' · trial' : ''}',

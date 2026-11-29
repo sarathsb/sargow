@@ -45,6 +45,7 @@ function setup(linked = true) {
     studyPromise: model(counts.studyPromise),
     diaryEntry: model(counts.diaryEntry),
     userStreak: model(1),
+    mistakeCard: model(1),
     $transaction: jest.fn().mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
@@ -112,6 +113,7 @@ describe('PrivacyService', () => {
       prisma.studyPromise,
       prisma.diaryEntry,
       prisma.userStreak,
+      prisma.mistakeCard,
     ]) {
       expect(m.deleteMany).toHaveBeenCalledWith({ where: { userId: CHILD } });
     }

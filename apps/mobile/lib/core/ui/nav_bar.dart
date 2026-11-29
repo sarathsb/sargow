@@ -42,7 +42,7 @@ class VmNavBar extends StatelessWidget {
           height: _height,
           decoration: BoxDecoration(
             color: VmColors.navy,
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: VmColors.navyLine.withValues(alpha: 0.8)),
             boxShadow: VmShadows.lifted,
           ),
@@ -62,7 +62,7 @@ class VmNavBar extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: VmColors.cyan.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
@@ -132,9 +132,9 @@ class _Tab extends StatelessWidget {
               const SizedBox(height: 3),
               AnimatedDefaultTextStyle(
                 duration: VmMotion.base,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
                   fontSize: 11,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w600,
                   color: color,
                 ),
                 child: Text(

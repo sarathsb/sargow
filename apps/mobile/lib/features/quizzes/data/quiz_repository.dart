@@ -16,6 +16,13 @@ abstract class QuizRepository {
   Future<QuizSummary?> fetchDaily({String? examId});
   Future<QuizSummary> fetchQuiz(String quizId);
   Future<QuizStartPayload> startQuiz(String quizId);
+
+  /// Keeps answers on the server so the quiz can be picked up later.
+  Future<void> saveProgress({
+    required String quizId,
+    required String attemptId,
+    required List<Map<String, dynamic>> answers,
+  });
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
@@ -82,6 +89,18 @@ class ApiQuizRepository implements QuizRepository {
     } on DioException catch (e) {
       throw QuizApiException(_mapDio(e), code: _code(e));
     }
+  }
+
+  @override
+  Future<void> saveProgress({
+    required String quizId,
+    required String attemptId,
+    required List<Map<String, dynamic>> answers,
+  }) async {
+    await _api.post(
+      '/quizzes/$quizId/progress',
+      data: {'attemptId': attemptId, 'answers': answers},
+    );
   }
 
   @override

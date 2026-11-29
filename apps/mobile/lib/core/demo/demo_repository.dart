@@ -47,8 +47,17 @@ class DemoRepository {
       .map((e) => Map<String, dynamic>.from(e))
       .toList();
 
-  Map<String, dynamic> progress() =>
-      Map<String, dynamic>.from(PresentationData.progress);
+  Map<String, dynamic> progress() => {
+        ...PresentationData.progress,
+        // The 12 days up to today, matching the demo streak.
+        'studyDays': [
+          for (var i = 11; i >= 0; i--)
+            DateTime.now()
+                .subtract(Duration(days: i))
+                .toIso8601String()
+                .substring(0, 10),
+        ],
+      };
 
   List<Map<String, dynamic>> bookmarks() => PresentationData.bookmarks
       .map(

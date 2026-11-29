@@ -110,7 +110,7 @@ class VmIconTile extends StatelessWidget {
               label ?? '',
               style: TextStyle(
                 color: foreground,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: size * 0.28,
               ),
             ),
@@ -177,14 +177,14 @@ class VmPillTabs extends StatelessWidget {
           for (var i = 0; i < labels.length; i++)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: _pill(i),
+              child: _pill(context, i),
             ),
         ],
       ),
     );
   }
 
-  Widget _pill(int i) {
+  Widget _pill(BuildContext context, int i) {
     final active = i == selected;
     final Color bg;
     final Color fg;
@@ -212,7 +212,8 @@ class VmPillTabs extends StatelessWidget {
           decoration: ShapeDecoration(
             color: bg,
             shadows: active && !onDark ? VmShadows.card : null,
-            shape: StadiumBorder(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
               side: onDark && !active
                   ? const BorderSide(color: VmColors.navyLine)
                   : BorderSide.none,
@@ -221,10 +222,10 @@ class VmPillTabs extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: VmMotion.base,
             curve: VmMotion.curve,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.labelLarge!.copyWith(
               color: fg,
               fontSize: 14,
-              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: FontWeight.w600,
             ),
             child: Text(labels[i]),
           ),
@@ -254,7 +255,7 @@ class VmComingSoon extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          VmIconTile(icon: icon, size: 64, radius: 20),
+          VmIconTile(icon: icon, size: 64, radius: 14),
           const SizedBox(height: 16),
           Text(
             title,
@@ -284,13 +285,13 @@ class VmChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: accent ? VmColors.accentSoft : VmColors.brandSoft,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: accent ? VmColors.marigoldText : VmColors.tealText,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 11,
         ),
       ),
@@ -356,7 +357,7 @@ class VmStatTile extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: VmColors.muted,
             ),
           ),
@@ -375,7 +376,7 @@ class VmStatTile extends StatelessWidget {
               delta!,
               style: TextStyle(
                 color: VmColors.brand,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
             ),
@@ -420,7 +421,7 @@ class VmActionTile extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                   ),
                 ),

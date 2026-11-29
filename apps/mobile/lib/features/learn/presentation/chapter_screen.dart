@@ -137,7 +137,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                 _subject,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.muted,
                 ),
               ),
@@ -147,7 +147,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),
@@ -218,7 +218,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
           decoration: BoxDecoration(
             color: VmColors.card,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             boxShadow: [
               BoxShadow(
                 color: Color(0x14071B35),
@@ -306,7 +306,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: VmCard(
-            radius: 16,
+            radius: 12,
             padding: const EdgeInsets.all(12),
             onTap: isDemo ? null : () => _open(m),
             child: Row(
@@ -324,7 +324,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                         vmLocalized(m['title'], ml: s.ml),
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),
@@ -481,7 +481,7 @@ class _PyqCardState extends State<_PyqCard> {
               s.t('Answer available with Premium', 'ഉത്തരം പ്രീമിയത്തിൽ ലഭ്യം'),
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.marigoldText,
               ),
             ),
@@ -525,7 +525,7 @@ class _DemoNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return VmCard(
-      radius: 20,
+      radius: 14,
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,7 +534,7 @@ class _DemoNote extends StatelessWidget {
             '3.1 What is electromagnetic induction?',
             style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),
@@ -561,7 +561,7 @@ class _DemoNote extends StatelessWidget {
                   style: TextStyle(
                     color: VmColors.marigold,
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1,
                   ),
                 ),
@@ -590,7 +590,7 @@ class _DemoNote extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),

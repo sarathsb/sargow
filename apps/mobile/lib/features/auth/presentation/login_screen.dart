@@ -105,24 +105,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
-          Positioned(
-            top: -80,
-            right: -70,
-            child: VmDriftOrb(
-              color: VmColors.cyan.withValues(alpha: 0.55),
-              size: 320,
-            ),
-          ),
-          Positioned(
-            top: 220,
-            left: -120,
-            child: VmDriftOrb(
-              color: VmColors.purple.withValues(alpha: 0.6),
-              size: 300,
-              drift: 24,
-              seconds: 9,
-            ),
-          ),
           SafeArea(
             // Scrolls on short screens; the card still sits at the bottom on tall ones.
             child: LayoutBuilder(
@@ -144,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Theme.of(context).textTheme.displayMedium?.copyWith(
                                 color: Colors.white,
                                 fontSize: 44,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 letterSpacing: -1.2,
                                 height: 1,
                               ),
@@ -185,14 +167,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.97),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(18),
                       boxShadow: VmShadows.lifted,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Welcome back',
+                          'Sign in to Sargow',
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 4),

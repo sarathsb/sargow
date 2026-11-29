@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/session/session_provider.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../diary/application/diary_pin.dart';
 import '../../family/application/roles_provider.dart';
+import '../../more/data/recent_searches.dart';
+import '../../countdown/exam_countdown.dart';
+import '../../offline/saved_notes.dart';
 
 /// How long sign-out waits for the server to forget this device's token.
 const kUnregisterDeviceTimeout = Duration(seconds: 3);
@@ -25,6 +30,11 @@ final signOutProvider = Provider<Future<void> Function()>((ref) {
         // Best effort only.
       }
     }
+    // Not awaited: sign-out never waits on phone storage.
+    unawaited(RecentSearches.clear());
+    unawaited(SavedNotes.clear());
+    unawaited(clearExamGoal());
+    ref.invalidate(examGoalProvider);
     // The diary PIN belongs to this phone's current learner: forget it.
     await ref.read(diaryPinStoreProvider).clear();
     ref.read(onboardingNeededProvider.notifier).state = false;

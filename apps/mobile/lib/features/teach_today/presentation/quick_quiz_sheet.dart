@@ -236,7 +236,7 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
                         '${s.quizTitle} · ${widget.batchName}',
                         style: TextStyle(
                           fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),
@@ -334,7 +334,7 @@ class _SettingsStep extends ConsumerWidget {
                 chapter.name,
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.ink,
                 ),
               ),
@@ -365,7 +365,7 @@ class _SettingsStep extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.ink,
                 ),
               ),
@@ -443,7 +443,7 @@ class _SettingsStep extends ConsumerWidget {
 
   static final _label = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w600,
     color: VmColors.muted,
   );
 }
@@ -540,7 +540,7 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
           title: Text(
             vmLocalized(subject.name, ml: s.ml),
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),
@@ -719,7 +719,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
                 child: Text(
                   s.quizAllChapters,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.muted,
                   ),
                 ),

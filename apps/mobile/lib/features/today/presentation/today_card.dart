@@ -80,7 +80,7 @@ class _TodayCardState extends ConsumerState<TodayCard>
     return Container(
       decoration: BoxDecoration(
         color: VmColors.card,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: VmShadows.card,
       ),
       padding: const EdgeInsets.all(18),
@@ -168,7 +168,7 @@ class _Body extends StatelessWidget {
               s.todayTitle,
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),
@@ -178,7 +178,7 @@ class _Body extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFEEE4),
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -186,13 +186,13 @@ class _Body extends StatelessWidget {
                   const Icon(
                     Icons.local_fire_department_rounded,
                     size: 20,
-                    color: Color(0xFFF46B3A),
+                    color: Color(0xFFC8713F),
                   ),
                   const SizedBox(width: 2),
                   Text(
                     '${data.streak}',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.ink,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),

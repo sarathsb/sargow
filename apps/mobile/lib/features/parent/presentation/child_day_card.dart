@@ -82,7 +82,7 @@ class ChildDayCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -92,7 +92,7 @@ class ChildDayCard extends StatelessWidget {
                   name,
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                     letterSpacing: -0.2,
                   ),
@@ -103,7 +103,7 @@ class ChildDayCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFEEE4),
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -111,13 +111,13 @@ class ChildDayCard extends StatelessWidget {
                     const Icon(
                       Icons.local_fire_department_rounded,
                       size: 20,
-                      color: Color(0xFFF46B3A),
+                      color: Color(0xFFC8713F),
                     ),
                     const SizedBox(width: 2),
                     Text(
                       '${data.streak}',
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: VmColors.ink,
                       ),
                     ),
@@ -142,7 +142,7 @@ class ChildDayCard extends StatelessWidget {
                     s.parentMinutesToday(log.activeMinutes),
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.inkSoft,
                     ),
                   ),
@@ -151,7 +151,7 @@ class ChildDayCard extends StatelessWidget {
                     s.parentTasksFraction(progress.done, progress.due),
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.inkSoft,
                     ),
                   ),
@@ -212,7 +212,7 @@ class ChildDayCard extends StatelessWidget {
                         label,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: (dueInDaysFrom(h.dueAt, today) ?? 0) < 0
                               ? VmColors.danger
                               : VmColors.muted,
@@ -256,7 +256,7 @@ class _Heading extends StatelessWidget {
       text,
       style: TextStyle(
         fontSize: 12,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
         color: VmColors.muted,
       ),
     ),

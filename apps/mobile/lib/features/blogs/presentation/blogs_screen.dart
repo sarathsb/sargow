@@ -87,7 +87,7 @@ class _BlogsScreenState extends ConsumerState<BlogsScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Guidance that travels with you',
+              'Study advice',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 16),
@@ -102,7 +102,7 @@ class _BlogsScreenState extends ConsumerState<BlogsScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: VmColors.card,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                     boxShadow: VmShadows.card,
                   ),
@@ -112,7 +112,7 @@ class _BlogsScreenState extends ConsumerState<BlogsScreen> {
                       Text(
                         title,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 17,
                           color: VmColors.ink,
                         ),

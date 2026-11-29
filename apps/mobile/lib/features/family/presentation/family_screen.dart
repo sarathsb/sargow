@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../../core/session/session_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
@@ -154,6 +155,22 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
+    if (ref.watch(sessionProvider).isDemo) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.familyTitle)),
+        body: Center(
+          child: VmComingSoon(
+            icon: Icons.lock_outline,
+            title: s.t('Sign in to use this', 'ഇത് ഉപയോഗിക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
+            message: s.t(
+              'It needs your account, so demo mode leaves it out.',
+              'ഇതിന് അക്കൗണ്ട് വേണം, അതിനാൽ ഡെമോയിൽ ഇല്ല.',
+            ),
+          ),
+        ),
+      );
+    }
+
     final overview = ref.watch(familyOverviewProvider);
     final roles = ref.watch(rolesProvider).valueOrNull;
     final pending = roles?.pendingConfirmations ?? const [];
@@ -210,7 +227,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                     title: Text(
                       invite.code,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 2,
                       ),
                     ),
@@ -328,7 +345,7 @@ class _InviteCode extends ConsumerWidget {
               key: const Key('family-invite-code'),
               style: TextStyle(
                 fontSize: 32,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 6,
                 color: VmColors.ink,
               ),

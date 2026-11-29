@@ -162,7 +162,7 @@ builder: () => ListView(
                       s.t('This class was cancelled.', 'ഈ ക്ലാസ് റദ്ദാക്കി.'),
                       style: TextStyle(
                         color: VmColors.danger,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
