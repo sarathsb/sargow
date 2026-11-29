@@ -119,6 +119,10 @@ export class UpdateScheduledAssessmentDto {
 }
 
 export class SubmitAssessmentDto {
+  @IsOptional()
+  @IsUUID()
+  attemptId?: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AssessmentAnswerDto)
