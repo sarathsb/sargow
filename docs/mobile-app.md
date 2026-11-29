@@ -125,3 +125,9 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - `heroGradient`, `brandGradient`, `goldGradient` are now flat tones kept for call sites.
 - Study calendar reads `studyDays` from `GET /progress`; recent searches stay on the phone and clear on sign-out.
 - Method: unslop by Damir Sokolovsky (CC BY 4.0).
+
+## Back button
+`core/navigation`: dialogs, sheets and earlier pages close first. With nothing left to close, `parentRoute()` walks up (for example `/quiz/:id` to `/quiz`, then the role's dashboard). Only a dashboard, login or onboarding closes the app, on a second press within the toast's 4 seconds. A running quiz asks "Leave quiz?"; result and review go back to the list and the result. Android predictive back is switched off in the manifest, because it closes the app without asking Flutter. Add a new nested section to the table in `back_rules.dart`.
+
+## Loading states
+`core/ui/loading.dart`: `VmLoading(shape:)` for pages (`AsyncStateView` shows it and fades the content in), `VmBusy` for a button label (keeps the button's width), `VmDots` for small spots. No bare `CircularProgressIndicator` outside the file viewers; `test/core/loading_test.dart` fails on one.
