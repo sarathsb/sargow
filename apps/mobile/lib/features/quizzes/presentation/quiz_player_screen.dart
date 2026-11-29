@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
 import '../application/quiz_session_notifier.dart';
+import '../data/quiz_models.dart';
+import 'widgets/answer_option.dart';
+import 'widgets/marking_overlay.dart';
+import 'widgets/quiz_progress_bar.dart';
 import 'widgets/quiz_widgets.dart';
+import 'widgets/verdict_panel.dart';
 
 class QuizPlayerScreen extends ConsumerWidget {
   const QuizPlayerScreen({super.key, required this.quizId});
@@ -98,47 +103,195 @@ class QuizPlayerScreen extends ConsumerWidget {
       );
     }
 
-    final selected = state.selectedKeys[question.id] ?? const <String>[];
+    final strings = ref.watch(appStringsProvider);
+    final index = state.currentIndex;
+    final total = state.questions.length;
+    final verdict = state.verdicts[question.id];
 
     return Scaffold(
-      backgroundColor: VmColors.navy,
-      appBar: AppBar(
-        backgroundColor: VmColors.navy,
-        foregroundColor: VmColors.paper,
-        title: Text(
-          'Q ${state.currentIndex + 1}/${state.questions.length}',
-          style: const TextStyle(color: VmColors.paper, fontSize: 18),
-        ),
-        actions: [
-          if (state.remainingSec != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Center(
-                child: AnimatedContainer(
-                  duration: VmMotion.base,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: (state.remainingSec ?? 1) <= 30
-                        ? VmColors.marigold
-                        : VmColors.navyLine,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    formatDuration(state.remainingSec),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: (state.remainingSec ?? 1) <= 30
-                          ? VmColors.navy
-                          : VmColors.paper,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                _Header(state: state, strings: strings, notifier: notifier),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: VmMotion.base,
+                    reverseDuration: VmMotion.exit,
+                    switchInCurve: VmMotion.curve,
+                    switchOutCurve: VmMotion.curveIn,
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0.05, 0),
+                          end: Offset.zero,
+                        ).animate(a),
+                        child: child,
+                      ),
+                    ),
+                    child: ListView(
+                      key: ValueKey(question.id),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                      children: [
+                        Text(
+                          strings.t(
+                            'Question ${index + 1} of $total · ${question.marks} mark${question.marks == 1 ? '' : 's'}',
+                            'ചോദ്യം ${index + 1}/$total · ${question.marks} മാർക്ക്',
+                          ),
+                          style: TextStyle(color: VmColors.muted, fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          question.stem,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(fontSize: 20, height: 1.4),
+                        ),
+                        if (question.type == 'MULTIPLE_CORRECT') ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            strings.t(
+                              'Choose all that are right',
+                              'ശരിയായവ എല്ലാം തിരഞ്ഞെടുക്കുക',
+                            ),
+                            style: TextStyle(color: VmColors.brand),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        for (final (i, option) in question.options.indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: VmReveal(
+                              index: i,
+                              child: AnswerOption(
+                                letter: option.key,
+                                text: option.text,
+                                mark: _markFor(state, question, option.key),
+                                onTap: verdict != null || state.isSubmitting
+                                    ? null
+                                    : () => notifier.selectOption(option.key),
+                              ),
+                            ),
+                          ),
+                        if (verdict != null) ...[
+                          const SizedBox(height: 4),
+                          VerdictPanel(verdict: verdict, strings: strings),
+                        ],
+                        if (state.checkError != null) ...[
+                          const SizedBox(height: 4),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              strings.t(
+                                state.checkError!,
+                                'പരിശോധിക്കാനായില്ല. ഉത്തരം സൂക്ഷിച്ചിട്ടുണ്ട്.',
+                              ),
+                              style: TextStyle(color: VmColors.danger),
+                            ),
+                          ),
+                        ],
+                        if (state.errorMessage != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            state.errorMessage!,
+                            style: TextStyle(color: VmColors.danger),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
+                _Actions(
+                  state: state,
+                  strings: strings,
+                  notifier: notifier,
+                  onSubmit: () => _confirmSubmit(context, ref),
+                ),
+              ],
+            ),
+          ),
+          if (state.isSubmitting)
+            Positioned.fill(child: MarkingOverlay(strings: strings)),
+        ],
+      ),
+    );
+  }
+
+  AnswerMark _markFor(
+    QuizSessionState state,
+    QuizQuestion question,
+    String key,
+  ) {
+    final picked = state.selectedKeys[question.id]?.contains(key) ?? false;
+    final verdict = state.verdicts[question.id];
+    if (verdict == null) {
+      return picked ? AnswerMark.picked : AnswerMark.none;
+    }
+    if (verdict.correctKeys.contains(key)) return AnswerMark.right;
+    return picked ? AnswerMark.wrong : AnswerMark.none;
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.state,
+    required this.strings,
+    required this.notifier,
+  });
+
+  final QuizSessionState state;
+  final AppStrings strings;
+  final QuizSessionNotifier notifier;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = (state.remainingSec ?? 999) <= 30;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: strings.t('Leave quiz', 'ക്വിസ് വിടുക'),
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: QuizProgressBar(
+              current: state.currentIndex,
+              results: [
+                for (final q in state.questions) state.verdicts[q.id]?.correct,
+              ],
+              answered: [
+                for (final q in state.questions) state.isAnswered(q.id),
+              ],
+            ),
+          ),
+          if (state.remainingSec != null) ...[
+            const SizedBox(width: 10),
+            AnimatedContainer(
+              duration: VmMotion.base,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: low ? VmColors.alertTint : VmColors.sand,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                formatDuration(state.remainingSec),
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: low ? VmColors.danger : VmColors.ink,
+                ),
               ),
             ),
+          ],
           IconButton(
-            tooltip: 'Question navigator',
+            tooltip: strings.t('All questions', 'എല്ലാ ചോദ്യങ്ങളും'),
+            icon: const Icon(Icons.grid_view_rounded),
             onPressed: state.isSubmitting
                 ? null
                 : () async {
@@ -149,168 +302,96 @@ class QuizPlayerScreen extends ConsumerWidget {
                         currentIndex: state.currentIndex,
                         isAnswered: (i) =>
                             state.isAnswered(state.questions[i].id),
-                        isMarked: (i) =>
-                            state.isMarked(state.questions[i].id),
+                        isMarked: (i) => state.isMarked(state.questions[i].id),
                         onSelect: (i) => Navigator.pop(context, i),
                       ),
                     );
                     if (index != null) notifier.goToIndex(index);
                   },
-            icon: const Icon(Icons.grid_view_rounded),
           ),
         ],
       ),
-      body: Column(
+    );
+  }
+}
+
+/// One clear next step: Check, Next, Finish or Submit.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.state,
+    required this.strings,
+    required this.notifier,
+    required this.onSubmit,
+  });
+
+  final QuizSessionState state;
+  final AppStrings strings;
+  final QuizSessionNotifier notifier;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final question = state.currentQuestion!;
+    final last = state.currentIndex == state.questions.length - 1;
+    final locked = state.isLocked(question.id);
+    final canCheck =
+        state.instantFeedback && !locked && state.isAnswered(question.id);
+    final marked = state.isMarked(question.id);
+    final busy = state.isSubmitting || state.isChecking;
+
+    final String label;
+    final VoidCallback onPressed;
+    if (canCheck) {
+      label = state.checkError == null
+          ? strings.t('Check', 'പരിശോധിക്കുക')
+          : strings.t('Retry', 'വീണ്ടും');
+      onPressed = notifier.check;
+    } else if (last) {
+      label = state.instantFeedback
+          ? strings.t('Finish', 'പൂർത്തിയാക്കുക')
+          : strings.t('Submit', 'സമർപ്പിക്കുക');
+      onPressed = onSubmit;
+    } else {
+      label = strings.t('Next', 'അടുത്തത്');
+      onPressed = notifier.next;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 20, 12),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: VmProgressBar(
-              value: (state.currentIndex + 1) / state.questions.length,
-              color: VmColors.marigold,
-              background: VmColors.navyLine,
+          IconButton(
+            tooltip: marked
+                ? strings.t('Marked for later', 'അടയാളപ്പെടുത്തി')
+                : strings.t('Mark for later', 'അടയാളപ്പെടുത്തുക'),
+            icon: Icon(
+              marked ? Icons.flag_rounded : Icons.flag_outlined,
+              color: marked ? VmColors.brand : VmColors.muted,
             ),
+            onPressed: busy ? null : notifier.toggleMarkForReview,
           ),
+          if (state.currentIndex > 0)
+            TextButton(
+              onPressed: busy ? null : notifier.previous,
+              child: Text(strings.t('Back', 'പിന്നോട്ട്')),
+            ),
+          // Moving on without checking keeps the picked answer.
+          if (canCheck && !last)
+            TextButton(
+              onPressed: busy ? null : notifier.next,
+              child: Text(strings.t('Next', 'അടുത്തത്')),
+            ),
+          const SizedBox(width: 8),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: VmMotion.base,
-              switchInCurve: VmMotion.curve,
-              switchOutCurve: VmMotion.curveIn,
-              transitionBuilder: (child, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0.04, 0),
-                    end: Offset.zero,
-                  ).animate(a),
-                  child: child,
-                ),
-              ),
-              child: ListView(
-              key: ValueKey(question.id),
-              padding: const EdgeInsets.all(16),
-              children: [
-                VmCard(
-                  radius: 16,
-                  borderColor: null,
-                  color: VmColors.card,
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      VmChip(
-                        '${question.marks} mark${question.marks == 1 ? '' : 's'}',
-                        accent: true,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        question.stem,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontSize: 20, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ...question.options.map(
-                  (option) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: OptionTile(
-                      label: option.key,
-                      text: option.text,
-                      selected: selected.contains(option.key),
-                      onTap: state.isSubmitting
-                          ? () {}
-                          : () => notifier.selectOption(option.key),
-                    ),
-                  ),
-                ),
-                if (state.errorMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    state.errorMessage!,
-                    style: const TextStyle(color: VmColors.marigold),
-                  ),
-                ],
-              ],
-            ),
-            ),
-          ),
-          Material(
-            color: VmColors.card,
-            clipBehavior: Clip.antiAlias,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: state.isSubmitting || state.currentIndex == 0
-                              ? null
-                              : notifier.previous,
-                          child: const Text('Previous'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed:
-                              state.isSubmitting ? null : notifier.toggleMarkForReview,
-                          icon: Icon(
-                            state.isMarked(question.id)
-                                ? Icons.flag
-                                : Icons.flag_outlined,
-                          ),
-                          label: Text(
-                            state.isMarked(question.id) ? 'Marked' : 'Mark',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: state.isSubmitting ? null : notifier.skip,
-                          child: const Text('Skip'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonal(
-                          onPressed: state.isSubmitting ||
-                                  state.currentIndex >=
-                                      state.questions.length - 1
-                              ? null
-                              : notifier.next,
-                          child: const Text('Next'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: state.isSubmitting
-                              ? null
-                              : () => _confirmSubmit(context, ref),
-                          child: Text(
-                            state.isSubmitting ? 'Submitting…' : 'Submit',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            child: FilledButton(
+              onPressed: busy ? null : onPressed,
+              child: state.isChecking
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
         ],

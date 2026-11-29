@@ -22,7 +22,17 @@ abstract class QuizRepository {
     required String quizId,
     required String attemptId,
     required List<Map<String, dynamic>> answers,
+    bool mock = false,
   });
+
+  /// Checks one answer; the server locks it.
+  Future<AnswerVerdict> checkAnswer({
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required List<String> selectedKeys,
+  });
+
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
@@ -96,11 +106,38 @@ class ApiQuizRepository implements QuizRepository {
     required String quizId,
     required String attemptId,
     required List<Map<String, dynamic>> answers,
+    bool mock = false,
   }) async {
     await _api.post(
-      '/quizzes/$quizId/progress',
+      '/${mock ? 'mock-tests' : 'quizzes'}/$quizId/progress',
       data: {'attemptId': attemptId, 'answers': answers},
     );
+  }
+
+  @override
+  Future<AnswerVerdict> checkAnswer({
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required List<String> selectedKeys,
+  }) async {
+    try {
+      final res = await _api.post(
+        '/quizzes/$quizId/check',
+        data: {
+          'attemptId': attemptId,
+          'questionId': questionId,
+          'selectedKeys': selectedKeys,
+        },
+      );
+      final data = res['data'];
+      if (data is! Map) {
+        throw QuizApiException('Unable to check the answer');
+      }
+      return AnswerVerdict.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      throw QuizApiException(_mapDio(e), code: _code(e));
+    }
   }
 
   @override

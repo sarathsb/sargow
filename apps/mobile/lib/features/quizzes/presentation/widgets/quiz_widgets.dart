@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/ui/motion.dart';
 
 class QuestionNavigatorSheet extends StatelessWidget {
   const QuestionNavigatorSheet({
@@ -117,78 +116,6 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 4),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
-    );
-  }
-}
-
-class OptionTile extends StatelessWidget {
-  const OptionTile({
-    super.key,
-    required this.label,
-    required this.text,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String text;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'Option $label: $text',
-      child: VmPressable(
-        onTap: onTap,
-        haptic: VmHaptic.selection,
-        scale: 0.97,
-        child: AnimatedContainer(
-          duration: VmMotion.base,
-          curve: VmMotion.curve,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? VmColors.marigold : VmColors.line,
-              width: 2,
-            ),
-            color: selected ? VmColors.accentSoft : VmColors.card,
-            boxShadow: selected ? null : VmShadows.card,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: selected ? VmColors.marigold : VmColors.sand,
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: VmColors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  text,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-              ),
-              if (selected)
-                Icon(Icons.check, color: VmColors.ink),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
