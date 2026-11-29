@@ -217,7 +217,7 @@ describe('locked answers in the service', () => {
       quizQuestion: {
         findMany: jest.fn().mockResolvedValue([{ questionId: 'q1' }]),
       },
-      $transaction: jest.fn((run) => run(tx)),
+      $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
     };
     const service = new QuizzesService(
       prisma as never,

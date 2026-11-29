@@ -232,7 +232,9 @@ describe('TodayService.forStudent', () => {
       },
     });
     await service.forStudent('u1', NOW);
-    expect(prisma.quiz.findFirst.mock.calls[0][0].where.organizationId).toBeNull();
+    expect(
+      prisma.quiz.findFirst.mock.calls[0][0].where.organizationId,
+    ).toBeNull();
   });
 
   it('suggested falls back to the chapter route when no published quiz exists', async () => {

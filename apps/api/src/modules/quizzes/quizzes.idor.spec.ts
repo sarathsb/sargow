@@ -123,7 +123,7 @@ describe('institute quizzes in platform listings', () => {
   it('search never returns them', async () => {
     const findMany = jest.fn().mockResolvedValue([]);
     const search = new SearchService({ quiz: { findMany } } as never);
-    await search.search({ q: 'test', types: 'quiz' } as never);
+    await search.search({ q: 'test', types: 'quiz' });
     expect(findMany.mock.calls[0][0].where.organizationId).toBeNull();
   });
 });
