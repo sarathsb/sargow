@@ -168,7 +168,7 @@ class _PinFormState extends ConsumerState<_PinForm> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, style: const TextStyle(color: VmColors.danger)),
+          Text(_error!, style: TextStyle(color: VmColors.danger)),
         ],
       ],
     );

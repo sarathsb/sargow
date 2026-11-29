@@ -209,7 +209,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(
+                      Icon(
                         Icons.verified_rounded,
                         color: VmColors.teal,
                         size: 20,
@@ -227,7 +227,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       '${t['experienceYears']} yrs teaching · ${t['sessionsTaught']} sessions here',
                       '${t['experienceYears']} വർഷത്തെ പരിചയം · ${t['sessionsTaught']} ക്ലാസുകൾ',
                     ),
-                    style: const TextStyle(fontSize: 12, color: VmColors.muted),
+                    style: TextStyle(fontSize: 12, color: VmColors.muted),
                   ),
                 ],
               ),
@@ -237,15 +237,15 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         const SizedBox(height: 14),
         Text(
           t['headline'] as String? ?? '',
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: VmColors.navy,
+            color: VmColors.ink,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           t['bio'] as String? ?? '',
-          style: const TextStyle(height: 1.5, color: VmColors.inkSoft),
+          style: TextStyle(height: 1.5, color: VmColors.inkSoft),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -270,7 +270,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.school_outlined,
                     size: 16,
                     color: VmColors.teal,
@@ -301,7 +301,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               'This teacher has not opened bookings yet.',
               'ഈ അധ്യാപകൻ ഇതുവരെ ബുക്കിംഗ് തുറന്നിട്ടില്ല.',
             ),
-            style: const TextStyle(color: VmColors.muted),
+            style: TextStyle(color: VmColors.muted),
           ),
         for (final o in offerings)
           Padding(
@@ -327,14 +327,14 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       children: [
                         Text(
                           o['title'] as String,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: VmColors.navy,
+                            color: VmColors.ink,
                           ),
                         ),
                         Text(
                           '${o['durationMinutes']} ${s.t('min', 'മിനിറ്റ്')}${o['isTrial'] == true ? ' · ${s.t('one per student', 'ഒരാൾക്ക് ഒന്ന്')}' : ''}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: VmColors.muted,
                           ),
@@ -344,9 +344,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   ),
                   Text(
                     rupees(o['priceInPaise'] as num? ?? 0),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: VmColors.navy,
+                      color: VmColors.ink,
                     ),
                   ),
                 ],
@@ -361,14 +361,14 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_slotError != null)
-            Text(_slotError!, style: const TextStyle(color: VmColors.danger))
+            Text(_slotError!, style: TextStyle(color: VmColors.danger))
           else if (_days.isEmpty)
             Text(
               s.t(
                 'No free times in the next two weeks. Check back later.',
                 'അടുത്ത രണ്ടാഴ്ചയിൽ ഒഴിവുള്ള സമയമില്ല. പിന്നീട് നോക്കൂ.',
               ),
-              style: const TextStyle(color: VmColors.muted),
+              style: TextStyle(color: VmColors.muted),
             )
           else ...[
             SizedBox(
@@ -389,7 +389,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     child: Container(
                       width: 58,
                       decoration: BoxDecoration(
-                        color: selected ? VmColors.navy : Colors.white,
+                        color: selected ? VmColors.navy : VmColors.card,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: selected ? VmColors.navy : VmColors.line,
@@ -413,7 +413,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: selected ? Colors.white : VmColors.navy,
+                              color: selected ? Colors.white : VmColors.ink,
                             ),
                           ),
                         ],
@@ -442,7 +442,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 'Times are shown in your phone’s time zone.',
                 'സമയം നിങ്ങളുടെ ഫോണിലെ സമയമേഖലയിൽ.',
               ),
-              style: const TextStyle(fontSize: 11, color: VmColors.muted),
+              style: TextStyle(fontSize: 11, color: VmColors.muted),
             ),
           ],
         ],
@@ -456,7 +456,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           for (final c in upcoming)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.groups_outlined, color: VmColors.teal),
+              leading: Icon(Icons.groups_outlined, color: VmColors.teal),
               title: Text(c['title'] as String),
               subtitle: Text(
                 '${whenLabel(c['startsAt'])} · ${rupees(c['priceInPaise'] as num? ?? 0)}',
@@ -477,7 +477,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               'No reviews yet. Reviews come only from students who attended.',
               'ഇതുവരെ അഭിപ്രായങ്ങളില്ല. ക്ലാസിൽ പങ്കെടുത്തവർക്ക് മാത്രമേ എഴുതാനാകൂ.',
             ),
-            style: const TextStyle(color: VmColors.muted),
+            style: TextStyle(color: VmColors.muted),
           ),
         for (final r in reviews)
           Padding(
@@ -491,9 +491,9 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     children: [
                       Text(
                         r['studentName'] as String? ?? 'Student',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       const Spacer(),
@@ -511,7 +511,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                     const SizedBox(height: 6),
                     Text(
                       '${s.t('Reply', 'മറുപടി')}: ${r['teacherReply']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: VmColors.tealText,
                       ),

@@ -113,14 +113,14 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                         const Icon(Icons.bolt_rounded,
                             color: VmColors.cyan, size: 20),
                         const SizedBox(width: 4),
-                        Text(
+                        Flexible(child: Text(
                           s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
                           style: const TextStyle(
                             color: VmColors.cyan,
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
                           ),
-                        ),
+                        )),
                       ],
                     ),
                     const SizedBox(height: 10),

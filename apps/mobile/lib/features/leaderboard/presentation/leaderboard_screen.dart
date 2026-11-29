@@ -192,7 +192,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               width: 28,
                               child: Text(
                                 '${r.rank}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: VmColors.muted,
                                 ),
@@ -209,19 +209,19 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               child: Text(
                                 r.name,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
-                                  color: VmColors.navy,
+                                  color: VmColors.ink,
                                 ),
                               ),
                             ),
                             Text(
                               r.score,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: VmColors.navy,
+                                color: VmColors.ink,
                               ),
                             ),
                           ],

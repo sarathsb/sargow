@@ -313,6 +313,31 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Quiz screens sit above the tab shell: they are opened from chapters,
+      // exams and the daily list, and pushing a tab route from a page above the
+      // shell builds the shell twice (duplicate GlobalKey).
+      GoRoute(
+        path: '/quiz/:quizId',
+        builder: (context, state) =>
+            QuizIntroScreen(quizId: state.pathParameters['quizId']!),
+        routes: [
+          GoRoute(
+            path: 'play',
+            builder: (context, state) =>
+                QuizPlayerScreen(quizId: state.pathParameters['quizId']!),
+          ),
+          GoRoute(
+            path: 'result',
+            builder: (context, state) =>
+                QuizResultScreen(quizId: state.pathParameters['quizId']!),
+          ),
+          GoRoute(
+            path: 'review',
+            builder: (context, state) =>
+                QuizReviewScreen(quizId: state.pathParameters['quizId']!),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return HomeShell(navigationShell: navigationShell);
@@ -353,34 +378,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/quiz',
                 builder: (context, state) => const QuizzesScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':quizId',
-                    builder: (context, state) => QuizIntroScreen(
-                      quizId: state.pathParameters['quizId']!,
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'play',
-                        builder: (context, state) => QuizPlayerScreen(
-                          quizId: state.pathParameters['quizId']!,
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'result',
-                        builder: (context, state) => QuizResultScreen(
-                          quizId: state.pathParameters['quizId']!,
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'review',
-                        builder: (context, state) => QuizReviewScreen(
-                          quizId: state.pathParameters['quizId']!,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ),
             ],
           ),

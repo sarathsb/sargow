@@ -9,6 +9,7 @@ import '../../family/data/family_api.dart' show TeacherBatch;
 import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
 import 'quick_quiz_sheet.dart';
+import '../../../core/ui/toast.dart';
 
 /// Group order on the batch page; OVERDUE sits with NOT_STARTED.
 const _groupOrder = ['STUCK', 'NOT_STARTED', 'IN_PROGRESS', 'DONE'];
@@ -120,7 +121,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
     if (_busy || _quiet) return;
     setState(() => _busy = true);
     final s = ref.read(appStringsProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final overlay = Overlay.of(context, rootOverlay: true);
     try {
       final result = await ref
           .read(teachTodayApiProvider)
@@ -135,17 +136,25 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
           _nudgeResult = s.teachNudgeResult(result.sent, result.skipped);
         });
       }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(s.teachNudgeResult(result.sent, result.skipped)),
-        ),
+      VmToast.showOn(
+        overlay,
+        s.teachNudgeResult(result.sent, result.skipped),
+        type: VmToastType.success,
       );
     } catch (e) {
       if (teachFailureFrom(e) == TeachFailure.quietHours) {
         if (mounted) setState(() => _quiet = true);
-        messenger.showSnackBar(SnackBar(content: Text(s.teachQuietHours)));
+        VmToast.showOn(
+        overlay,
+        s.teachQuietHours,
+        type: VmToastType.error,
+      );
       } else {
-        messenger.showSnackBar(SnackBar(content: Text(s.teachNudgeFailed)));
+        VmToast.showOn(
+        overlay,
+        s.teachNudgeFailed,
+        type: VmToastType.error,
+      );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -210,17 +219,17 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
                   tasks.first.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                   ),
                 ),
               ),
             if (selected == null)
               Text(
                 s.teachNoTasks,
-                style: const TextStyle(color: VmColors.muted),
+                style: TextStyle(color: VmColors.muted),
               )
             else
               ..._students(s, rosterData, selected),
@@ -259,7 +268,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
     }
 
     return Scaffold(
-      backgroundColor: VmColors.paper,
+      backgroundColor: VmColors.surface,
       appBar: AppBar(title: Text(widget.batch.name)),
       body: SafeArea(child: body),
     );
@@ -299,7 +308,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
   List<Widget> _students(AppStrings s, BatchRoster roster, String taskId) {
     if (roster.students.isEmpty) {
       return [
-        Text(s.teachNoStudents, style: const TextStyle(color: VmColors.muted)),
+        Text(s.teachNoStudents, style: TextStyle(color: VmColors.muted)),
       ];
     }
     final byGroup = {for (final g in _groupOrder) g: <RosterStudent>[]};
@@ -316,7 +325,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
               s.teachGroup(g, byGroup[g]!.length),
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: g == 'STUCK' ? VmColors.danger : VmColors.navy,
+                color: g == 'STUCK' ? VmColors.danger : VmColors.ink,
               ),
             ),
           ),
@@ -334,7 +343,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
       key: Key('student-${st.studentProfileId}'),
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: VmColors.white,
+        color: VmColors.card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
         boxShadow: VmShadows.card,
@@ -362,7 +371,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 st.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: VmColors.inkSoft,
                 ),
@@ -374,9 +383,9 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
               padding: const EdgeInsets.only(right: 8),
               child: Text(
                 '$score%',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),

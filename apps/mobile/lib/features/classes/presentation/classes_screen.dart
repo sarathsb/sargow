@@ -370,7 +370,7 @@ class InfoLine extends StatelessWidget {
           Icon(icon, size: 18, color: VmColors.teal),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: const TextStyle(color: VmColors.inkSoft)),
+            child: Text(text, style: TextStyle(color: VmColors.inkSoft)),
           ),
         ],
       ),

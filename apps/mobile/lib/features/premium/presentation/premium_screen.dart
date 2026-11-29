@@ -193,7 +193,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         children: [
           Text(
             _titleOf((m['plan'] as Map?)?['name']),
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: VmColors.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: VmColors.ink),
           ),
           const SizedBox(height: 4),
           Text(line, style: TextStyle(color: status == 'PAST_DUE' ? VmColors.danger : VmColors.ink)),
@@ -239,10 +239,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             if (session.isDemo) const DemoBanner(),
             VmReveal(
               child: VmCard(
-                gradient: VmColors.heroGradient,
+                gradient: VmColors.goldGradient,
                 borderColor: null,
                 radius: 28,
-                shadow: VmShadows.glow,
+                shadow: VmShadows.lifted,
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,12 +251,12 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: VmColors.cyan.withValues(alpha: 0.2),
+                        color: Colors.white.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Icon(
                         Icons.workspace_premium_rounded,
-                        color: VmColors.cyan,
+                        color: VmColors.gold,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -265,7 +265,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         'Unlock mocks and premium notes',
                         'മോക്കുകളും പ്രീമിയം നോട്ടുകളും തുറക്കൂ',
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
@@ -306,7 +306,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     children: [
                       Text(
                         _titleOf(plan['name']),
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: VmColors.ink),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: VmColors.ink),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -316,7 +316,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       if (plan['durationDays'] != null && !free)
                         Text(
                           s.t('${plan['durationDays']} days of premium per payment', 'ഓരോ പേയ്മെന്റിനും ${plan['durationDays']} ദിവസം പ്രീമിയം'),
-                          style: const TextStyle(color: VmColors.ink),
+                          style: TextStyle(color: VmColors.ink),
                         ),
                       const SizedBox(height: 8),
                       ...features.map(
@@ -326,11 +326,11 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                             Container(
                               width: 20,
                               height: 20,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: VmColors.accentSoft,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.check_rounded,
                                 size: 14,
                                 color: VmColors.tealText,

@@ -140,7 +140,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                           accent: true),
                     ),
                   if (_error != null)
-                    Text(_error!, style: const TextStyle(color: VmColors.danger)),
+                    Text(_error!, style: TextStyle(color: VmColors.danger)),
                   if (_message != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -169,7 +169,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: VmColors.card,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                           boxShadow: VmShadows.card,
@@ -179,7 +179,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                           children: [
                             Text(
                               e['title']?.toString() ?? 'Exam',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: VmColors.ink,
                                 fontSize: 16,

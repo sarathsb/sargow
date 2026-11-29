@@ -138,7 +138,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: VmColors.paper,
+      backgroundColor: VmColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -233,7 +233,7 @@ class _FeedCard extends StatelessWidget {
     final summary = vmLocalized(item['summary'], ml: strings.ml);
     final source = item['sourceName']?.toString();
     final url = item['sourceUrl']?.toString();
-    final fg = highlight ? VmColors.paper : VmColors.navy;
+    final fg = highlight ? VmColors.paper : VmColors.ink;
     final muted = highlight ? VmColors.onNavyMuted : VmColors.muted;
     final category = (item['category'] ?? '').toString();
     return VmCard(
@@ -325,10 +325,10 @@ class _BlogCard extends StatelessWidget {
         children: [
           Text(
             vmLocalized(blog['title'], ml: s.ml),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
               height: 1.3,
             ),
           ),
@@ -336,7 +336,7 @@ class _BlogCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               excerpt,
-              style: const TextStyle(fontSize: 13, color: VmColors.muted),
+              style: TextStyle(fontSize: 13, color: VmColors.muted),
             ),
           ],
           Row(
@@ -344,7 +344,7 @@ class _BlogCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onLike,
                 style: TextButton.styleFrom(
-                  foregroundColor: VmColors.navy,
+                  foregroundColor: VmColors.ink,
                   minimumSize: const Size(48, 44),
                 ),
                 icon: Icon(
@@ -357,7 +357,7 @@ class _BlogCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onComments,
                 style: TextButton.styleFrom(
-                  foregroundColor: VmColors.navy,
+                  foregroundColor: VmColors.ink,
                   minimumSize: const Size(48, 44),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 20),
@@ -497,16 +497,16 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             Text(
                               (c['user'] as Map?)?['displayName']?.toString() ??
                                   s.t('Learner', 'പഠിതാവ്'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: VmColors.navy,
+                                color: VmColors.ink,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               c['body'].toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.4,
                                 color: VmColors.inkSoft,
@@ -524,7 +524,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: VmColors.danger, fontSize: 13),
+                    style: TextStyle(color: VmColors.danger, fontSize: 13),
                   ),
                 ),
               Padding(
@@ -552,7 +552,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                       tooltip: s.t('Send', 'അയയ്ക്കുക'),
                       style: IconButton.styleFrom(
                         backgroundColor: VmColors.marigold,
-                        foregroundColor: VmColors.navy,
+                        foregroundColor: VmColors.ink,
                         minimumSize: const Size(48, 48),
                       ),
                       onPressed: _sending ? null : _send,

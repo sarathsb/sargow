@@ -243,7 +243,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 16),
           if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: VmColors.danger)),
+            Text(_error!, style: TextStyle(color: VmColors.danger)),
             const SizedBox(height: 8),
           ],
           VmReveal(

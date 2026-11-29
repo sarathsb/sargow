@@ -282,9 +282,9 @@ class _Header extends ConsumerWidget {
               isLabelVisible: unread > 0,
               label: Text('$unread'),
               backgroundColor: VmColors.danger,
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
           ),
@@ -306,7 +306,7 @@ class _SearchBar extends StatelessWidget {
       onTap: () => context.push('/search'),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: VmColors.royal, size: 22),
+          Icon(Icons.search_rounded, color: VmColors.brand, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(hint, style: Theme.of(context).textTheme.bodyMedium),
@@ -441,10 +441,10 @@ class _SectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
         ),
@@ -551,10 +551,10 @@ class _LevelTile extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: VmColors.navy,
+            color: VmColors.ink,
           ),
         ),
       ],
@@ -590,7 +590,7 @@ class _DailyQuizCard extends ConsumerWidget {
           ? context.push('/quiz/$id')
           : context.go('/quiz'),
       child: SizedBox(
-        height: 104,
+        height: MediaQuery.textScalerOf(context).scale(104),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -598,14 +598,14 @@ class _DailyQuizCard extends ConsumerWidget {
               children: [
                 const Icon(Icons.bolt_rounded, color: VmColors.navy, size: 20),
                 const SizedBox(width: 4),
-                Text(
+                Flexible(child: Text(
                   s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
                   style: const TextStyle(
                     color: VmColors.navy,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
-                ),
+                )),
               ],
             ),
             const SizedBox(height: 8),
@@ -638,7 +638,7 @@ class _StreakCard extends ConsumerWidget {
       radius: 24,
       onTap: () => context.push('/leaderboard'),
       child: SizedBox(
-        height: 104,
+        height: MediaQuery.textScalerOf(context).scale(104),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -651,17 +651,17 @@ class _StreakCard extends ConsumerWidget {
             VmCountUp(
               value: (streak is num ? streak : num.tryParse('$streak') ?? 0),
               suffix: s.t(streak == 1 ? ' day' : ' days', ' ദിവസം'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
             Text(
               s.t('Streak · Rankings', 'സ്ട്രീക്ക് · റാങ്ക്'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: VmColors.muted,
@@ -702,10 +702,10 @@ class _FocusTopicCard extends ConsumerWidget {
                     vmLocalized(topic['name'], ml: s.ml),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: VmColors.navy,
+                      color: VmColors.ink,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -716,7 +716,7 @@ class _FocusTopicCard extends ConsumerWidget {
             const SizedBox(width: 12),
             Text(
               s.t('$accuracy% correct', '$accuracy% ശരി'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: VmColors.muted,
@@ -755,10 +755,10 @@ class _ShortcutCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 2),
@@ -766,7 +766,7 @@ class _ShortcutCard extends StatelessWidget {
             subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: VmColors.muted),
+            style: TextStyle(fontSize: 12, color: VmColors.muted),
           ),
         ],
       ),

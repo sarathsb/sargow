@@ -285,10 +285,10 @@ class _StatCard extends StatelessWidget {
                 Text(label, style: Theme.of(context).textTheme.bodySmall),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),

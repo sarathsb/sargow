@@ -101,39 +101,44 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               children: [
                 if (isDemo) const DemoBanner(),
                 VmReveal(
-                  child: Row(
+                  child: Column(
                     children: [
                       Container(
-                        width: 68,
-                        height: 68,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: VmColors.brandGradient,
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          gradient: VmColors.goldGradient,
                           shape: BoxShape.circle,
-                          boxShadow: VmShadows.glow,
                         ),
-                        child: Text(
-                          name.isEmpty
-                              ? ''
-                              : name.characters.first.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
+                        child: Container(
+                          width: 92,
+                          height: 92,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            gradient: VmColors.brandGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            name.isEmpty
+                                ? ''
+                                : name.characters.first.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontSize: 24, letterSpacing: -0.5),
-                        ),
+                      const SizedBox(height: 12),
+                      Text(
+                        name,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(letterSpacing: -0.5),
                       ),
                     ],
                   ),
@@ -142,10 +147,10 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 VmReveal(
                   index: 1,
                   child: VmCard(
-                    gradient: VmColors.heroGradient,
+                    gradient: VmColors.goldGradient,
                     borderColor: null,
                     radius: 24,
-                    shadow: VmShadows.glow,
+                    shadow: VmShadows.lifted,
                     onTap: () => context.push('/premium'),
                     child: Row(
                       children: [
@@ -153,12 +158,12 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: VmColors.cyan.withValues(alpha: 0.2),
+                            color: VmColors.gold.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: const Icon(
                             Icons.workspace_premium_rounded,
-                            color: VmColors.cyan,
+                            color: VmColors.gold,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -171,7 +176,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: VmColors.onNavyMuted,
+                                  color: Colors.white70,
                                 ),
                               ),
                               Text(
@@ -193,7 +198,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: VmColors.cyan,
+                            color: VmColors.gold,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -218,10 +223,10 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                     children: [
                       Text(
                         s.t('Your progress', 'നിങ്ങളുടെ പുരോഗതി'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -301,16 +306,16 @@ class _Stat extends StatelessWidget {
           // "62%" counts up with its suffix; "—" (no data yet) stays text.
           VmStatValue(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
               letterSpacing: -0.4,
             ),
           ),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: VmColors.muted,
@@ -343,20 +348,20 @@ class _Link extends StatelessWidget {
               size: 40,
               radius: 13,
               color: VmColors.brandSoft,
-              foreground: VmColors.royal,
+              foreground: VmColors.brand,
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+            Icon(Icons.chevron_right_rounded, color: VmColors.muted),
           ],
         ),
       ),

@@ -13,13 +13,16 @@ String vmLocalized(dynamic value, {bool ml = false}) {
 }
 
 class VmCard extends StatelessWidget {
+  /// Default border: the mode's hairline. Pass null for no border.
+  static const autoBorder = Color(0x00000001);
+
   const VmCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.color = VmColors.white,
+    this.color,
     this.radius = 20,
-    this.borderColor = VmColors.line,
+    this.borderColor = autoBorder,
     this.onTap,
     this.gradient,
     this.shadow,
@@ -27,7 +30,7 @@ class VmCard extends StatelessWidget {
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
   final double radius;
   final Color? borderColor;
   final VoidCallback? onTap;
@@ -42,12 +45,15 @@ class VmCard extends StatelessWidget {
     final r = BorderRadius.circular(radius);
     final surface = DecoratedBox(
       decoration: BoxDecoration(
-        color: gradient == null ? color : null,
+        color: gradient == null ? (color ?? VmColors.card) : null,
         gradient: gradient,
         borderRadius: r,
         border: borderColor == null
             ? null
-            : Border.all(color: borderColor!.withValues(alpha: 0.7)),
+            : Border.all(
+                color: (borderColor == autoBorder ? VmColors.line : borderColor!)
+                    .withValues(alpha: 0.7),
+              ),
         boxShadow: shadow ?? (light ? VmShadows.card : null),
       ),
       child: ClipRRect(
@@ -70,15 +76,16 @@ class VmCard extends StatelessWidget {
 }
 
 class VmIconTile extends StatelessWidget {
-  const VmIconTile({
+  VmIconTile({
     super.key,
     this.icon,
     this.label,
-    this.color = VmColors.accentSoft,
-    this.foreground = VmColors.navy,
+    Color? color,
+    Color? foreground,
     this.size = 44,
     this.radius = 16,
-  });
+  }) : color = color ?? VmColors.accentSoft,
+       foreground = foreground ?? VmColors.ink;
 
   final IconData? icon;
   final String? label;
@@ -112,13 +119,14 @@ class VmIconTile extends StatelessWidget {
 }
 
 class VmProgressBar extends StatelessWidget {
-  const VmProgressBar({
+  VmProgressBar({
     super.key,
     required this.value,
-    this.color = VmColors.teal,
-    this.background = VmColors.sand,
+    Color? color,
+    Color? background,
     this.height = 8,
-  });
+  }) : color = color ?? VmColors.teal,
+       background = background ?? VmColors.sand;
 
   final double value;
   final Color color;
@@ -184,8 +192,8 @@ class VmPillTabs extends StatelessWidget {
       bg = active ? VmColors.marigold : Colors.transparent;
       fg = active ? VmColors.navy : VmColors.paper;
     } else {
-      bg = active ? VmColors.navy : VmColors.sand;
-      fg = active ? VmColors.paper : VmColors.navy;
+      bg = active ? (VmColors.isDark ? VmColors.royal : VmColors.navy) : VmColors.sand;
+      fg = active ? VmColors.paper : VmColors.ink;
     }
     return Semantics(
       button: true,
@@ -346,7 +354,7 @@ class VmStatTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: VmColors.muted,
@@ -365,7 +373,7 @@ class VmStatTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               delta!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: VmColors.brand,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
@@ -411,7 +419,7 @@ class VmActionTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: VmColors.ink,
                   ),
@@ -421,7 +429,7 @@ class VmActionTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+          Icon(Icons.chevron_right_rounded, color: VmColors.muted),
         ],
       ),
     );

@@ -43,6 +43,7 @@ class VmNavBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: VmColors.navy,
             borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: VmColors.navyLine.withValues(alpha: 0.8)),
             boxShadow: VmShadows.lifted,
           ),
           padding: const EdgeInsets.all(6),

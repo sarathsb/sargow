@@ -27,10 +27,10 @@ class CareSettings extends ConsumerWidget {
     ];
     // A Material (not a decorated box) so the tiles inside can show their taps.
     return Material(
-      color: Colors.white,
+      color: VmColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: VmColors.line),
+        side: BorderSide(color: VmColors.line),
       ),
       child: Padding(
       padding: const EdgeInsets.all(16),

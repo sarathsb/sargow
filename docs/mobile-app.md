@@ -104,3 +104,16 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - `lib/core/ui/motion.dart`: `VmMotion` tokens (no bounce, reduced motion respected), `VmPressable` (0.96 press + haptic), `VmReveal` (staggered entrance), `VmCountUp` / `VmStatValue`, `VmSkeleton`, `VmDriftOrb`. Ambient loops must be finite or `pumpAndSettle` never returns.
 - `lib/core/ui/nav_bar.dart`: `VmNavBar`, the floating tab bar used by `HomeShell`.
 - `core/theme/app_theme.dart`: `VmShadows`, `VmColors.heroGradient`. For a heavier text weight use `GoogleFonts.montserrat(fontWeight: …)`; `copyWith(fontWeight)` keeps the Regular font file.
+
+## Light and dark, toasts
+
+- `VmColors` tokens such as `ink`, `card`, `surface`, `muted` and `line` follow `VmColors.isDark`, so they cannot be used in `const` expressions. `navy`, `white`, `royal` and `cyan` are fixed: use them only on surfaces that look the same in both modes.
+- `core/theme/theme_mode.dart`: System / Light / Dark, chosen in Settings and saved on the device.
+- `core/ui/toast.dart`: `VmToast.show` / `showOn` replace SnackBar.
+- `VmColors.goldGradient` is for paid features only.
+
+## Resilience rules
+
+- Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
+- Screens that build from raw server maps wrap that part in `VmGuard`.
+- Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.

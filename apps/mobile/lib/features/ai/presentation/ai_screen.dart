@@ -75,7 +75,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
                     constraints: const BoxConstraints(maxWidth: 300),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: m.mine ? null : VmColors.white,
+                      color: m.mine ? null : VmColors.card,
                       gradient: m.mine ? VmColors.brandGradient : null,
                       boxShadow: m.mine ? VmShadows.glow : VmShadows.card,
                       borderRadius: BorderRadius.only(
@@ -90,7 +90,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.45,
-                        color: m.mine ? Colors.white : VmColors.navy,
+                        color: m.mine ? Colors.white : VmColors.ink,
                       ),
                     ),
                   ),
@@ -101,8 +101,8 @@ class _AiScreenState extends ConsumerState<AiScreen> {
         SafeArea(
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            decoration: const BoxDecoration(
-              color: VmColors.white,
+            decoration: BoxDecoration(
+              color: VmColors.card,
               border: Border(top: BorderSide(color: VmColors.line)),
             ),
             child: Wrap(

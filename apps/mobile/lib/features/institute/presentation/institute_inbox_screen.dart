@@ -156,7 +156,7 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: VmColors.card,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                       boxShadow: VmShadows.card,
@@ -166,7 +166,7 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
                       children: [
                         Text(
                           _text(a['title']),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: VmColors.ink,
                           ),
@@ -194,10 +194,10 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     onTap: () => _markRead(n['id']?.toString() ?? ''),
-                    tileColor: Colors.white,
+                    tileColor: VmColors.card,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: VmColors.line),
+                      side: BorderSide(color: VmColors.line),
                     ),
                     leading: Icon(
                       n['readAt'] == null

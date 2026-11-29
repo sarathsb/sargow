@@ -58,15 +58,15 @@ class LearnScreen extends ConsumerWidget {
                       children: [
                         Text(
                           s.t(level.en, level.ml),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: VmColors.navy,
+                            color: VmColors.ink,
                           ),
                         ),
                         Text(
                           level.caption,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: VmColors.muted,
@@ -75,7 +75,7 @@ class LearnScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
                 ],
               ),
             ));
@@ -177,14 +177,14 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: VmColors.navy,
+                        color: VmColors.ink,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
                 ],
               ),
             ));
@@ -300,7 +300,7 @@ class _SubjectCard extends ConsumerWidget {
     final initials = name.length >= 2 ? name.substring(0, 2) : name;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: VmColors.white,
+        color: VmColors.card,
         borderRadius: BorderRadius.circular(20),
         boxShadow: VmShadows.card,
       ),
@@ -318,15 +318,15 @@ class _SubjectCard extends ConsumerWidget {
         ),
         title: Text(
           name,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
-            color: VmColors.navy,
+            color: VmColors.ink,
           ),
         ),
         subtitle: Text(
           s.t('${topics.length} chapters', '${topics.length} അധ്യായങ്ങൾ'),
-          style: const TextStyle(fontSize: 12, color: VmColors.muted),
+          style: TextStyle(fontSize: 12, color: VmColors.muted),
         ),
         children: [
           for (final (i, raw) in topics.indexed)
@@ -336,13 +336,13 @@ class _SubjectCard extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: VmColors.sand,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
                   '${i + 1}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: VmColors.muted,
@@ -351,13 +351,13 @@ class _SubjectCard extends ConsumerWidget {
               ),
               title: Text(
                 vmLocalized((raw as Map)['name'], ml: s.ml),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+              trailing: Icon(Icons.chevron_right_rounded, color: VmColors.muted),
               onTap: () => context.push('/chapter/$trackSlug/${raw['id']}'),
             ),
         ],

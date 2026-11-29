@@ -100,7 +100,13 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
     final quiz = state.quiz;
     final listPath = widget.isMock ? '/mock' : '/quiz';
 
-    return Scaffold(
+    final canPop = GoRouter.of(context).canPop();
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(listPath);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.isMock ? 'Mock instructions' : 'Quiz instructions'),
         leading: IconButton(
@@ -225,6 +231,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                     ),
                   ],
                 ),
+    ),
     );
   }
 }
@@ -249,7 +256,7 @@ class _InfoRow extends StatelessWidget {
         size: 38,
         radius: 12,
         color: VmColors.brandSoft,
-        foreground: VmColors.royal,
+        foreground: VmColors.brand,
       ),
       title: Text(label),
       trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),

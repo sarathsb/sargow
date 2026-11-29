@@ -101,7 +101,7 @@ class _BlogsScreenState extends ConsumerState<BlogsScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: VmColors.card,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                     boxShadow: VmShadows.card,
@@ -111,7 +111,7 @@ class _BlogsScreenState extends ConsumerState<BlogsScreen> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
                           color: VmColors.ink,

@@ -192,7 +192,7 @@ class QuizPlayerScreen extends ConsumerWidget {
                 VmCard(
                   radius: 24,
                   borderColor: null,
-                  color: VmColors.paper,
+                  color: VmColors.card,
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,7 +238,7 @@ class QuizPlayerScreen extends ConsumerWidget {
             ),
           ),
           Material(
-            color: VmColors.paper,
+            color: VmColors.card,
             clipBehavior: Clip.antiAlias,
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(24)),

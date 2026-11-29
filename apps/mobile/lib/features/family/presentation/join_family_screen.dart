@@ -145,7 +145,7 @@ class _JoinFamilyScreenState extends ConsumerState<JoinFamilyScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _error!,
-                      style: const TextStyle(color: VmColors.danger),
+                      style: TextStyle(color: VmColors.danger),
                     ),
                   ],
                   const SizedBox(height: 16),

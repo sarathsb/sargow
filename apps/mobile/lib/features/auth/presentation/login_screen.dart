@@ -237,7 +237,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(color: VmColors.danger),
+                            style: TextStyle(color: VmColors.danger),
                           ),
                         ],
                       ],
