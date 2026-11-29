@@ -107,6 +107,17 @@ void main() {
     expect(find.text('Back'), findsOneWidget);
   });
 
+  testWidgets('back asks before leaving a running quiz', (tester) async {
+    await _pump(tester, instant: true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Leave quiz?'), findsOneWidget);
+
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.text('Article 14'), findsOneWidget);
+  });
+
   testWidgets('fits a small phone with large text', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;

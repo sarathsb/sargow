@@ -16,9 +16,10 @@ import '../data/quiz_models.dart';
 import 'widgets/quiz_widgets.dart';
 
 /// Every published platform quiz, newest first.
-final allQuizzesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
-  (ref) => ref.watch(learnRepositoryProvider).allQuizzes(),
-);
+final allQuizzesProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+      (ref) => ref.watch(learnRepositoryProvider).allQuizzes(),
+    );
 
 class QuizzesScreen extends ConsumerStatefulWidget {
   const QuizzesScreen({super.key});
@@ -81,7 +82,10 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
               VmActionTile(
                 icon: Icons.today_outlined,
                 title: s.t('No daily quiz today', 'ഇന്ന് ഡെയ്‌ലി ക്വിസ് ഇല്ല'),
-                subtitle: s.t('Tap to check again', 'വീണ്ടും നോക്കാൻ ടാപ്പ് ചെയ്യുക'),
+                subtitle: s.t(
+                  'Tap to check again',
+                  'വീണ്ടും നോക്കാൻ ടാപ്പ് ചെയ്യുക',
+                ),
                 onTap: () =>
                     ref.read(quizSessionProvider.notifier).loadDailyIntro(),
               )
@@ -159,13 +163,23 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                 error: (e, _) => [
                   AsyncStateView(
                     loading: false,
-                    error: s.t('Could not load quizzes.', 'ക്വിസുകൾ ലോഡ് ചെയ്യാനായില്ല.'),
+                    error: s.t(
+                      'Could not load quizzes.',
+                      'ക്വിസുകൾ ലോഡ് ചെയ്യാനായില്ല.',
+                    ),
                     onRetry: () => ref.invalidate(allQuizzesProvider),
                     child: const SizedBox.shrink(),
                   ),
                 ],
                 data: (rows) => rows.isEmpty
-                    ? [Text(s.t('New quizzes will show here.', 'പുതിയ ക്വിസുകൾ ഇവിടെ കാണാം.'))]
+                    ? [
+                        Text(
+                          s.t(
+                            'New quizzes will show here.',
+                            'പുതിയ ക്വിസുകൾ ഇവിടെ കാണാം.',
+                          ),
+                        ),
+                      ]
                     : [
                         for (final (i, q) in rows.indexed)
                           Padding(
@@ -179,7 +193,10 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                                 title: vmLocalized(q['title'], ml: s.ml),
                                 subtitle: [
                                   if (q['exam'] is Map)
-                                    vmLocalized((q['exam'] as Map)['name'], ml: s.ml),
+                                    vmLocalized(
+                                      (q['exam'] as Map)['name'],
+                                      ml: s.ml,
+                                    ),
                                   s.t(
                                     '${(q['_count'] as Map?)?['questions'] ?? '—'} questions',
                                     '${(q['_count'] as Map?)?['questions'] ?? '—'} ചോദ്യങ്ങൾ',
@@ -202,14 +219,20 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
             VmActionTile(
               icon: Icons.replay_rounded,
               title: s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
-              subtitle: s.t('Retry what you got wrong', 'തെറ്റിയവ വീണ്ടും ചെയ്യുക'),
+              subtitle: s.t(
+                'Retry what you got wrong',
+                'തെറ്റിയവ വീണ്ടും ചെയ്യുക',
+              ),
               onTap: () => context.push('/mistakes'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
               icon: Icons.assignment_outlined,
               title: s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
-              subtitle: s.t('Full-length timed tests', 'സമയബന്ധിത മുഴുവൻ പരീക്ഷകൾ'),
+              subtitle: s.t(
+                'Full-length timed tests',
+                'സമയബന്ധിത മുഴുവൻ പരീക്ഷകൾ',
+              ),
               onTap: () => context.push('/mock'),
             ),
             const SizedBox(height: 10),

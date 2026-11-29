@@ -86,7 +86,11 @@ class QuestionNavigatorSheet extends StatelessWidget {
                             Positioned(
                               top: 2,
                               right: 2,
-                              child: Icon(Icons.flag, size: 14, color: VmColors.marigoldText),
+                              child: Icon(
+                                Icons.flag,
+                                size: 14,
+                                color: VmColors.marigoldText,
+                              ),
                             ),
                         ],
                       ),

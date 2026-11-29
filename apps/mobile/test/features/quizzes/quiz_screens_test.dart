@@ -60,6 +60,7 @@ Future<void> _pump(
 ) async {
   await tester.pumpWidget(
     ProviderScope(
+      key: UniqueKey(),
       overrides: [quizSessionProvider.overrideWith((ref) => notifier)],
       child: MaterialApp(home: screen),
     ),

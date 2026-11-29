@@ -56,8 +56,9 @@ class QuizPlayerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizSessionProvider);
     final notifier = ref.read(quizSessionProvider.notifier);
-    final base =
-        state.isMockAssessment ? '/mock-test/$quizId' : '/quiz/$quizId';
+    final base = state.isMockAssessment
+        ? '/mock-test/$quizId'
+        : '/quiz/$quizId';
 
     ref.listen(quizSessionProvider, (prev, next) {
       if (prev?.phase != QuizPlayerPhase.result &&
@@ -98,9 +99,7 @@ class QuizPlayerScreen extends ConsumerWidget {
 
     final question = state.currentQuestion;
     if (question == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final strings = ref.watch(appStringsProvider);
@@ -108,116 +107,157 @@ class QuizPlayerScreen extends ConsumerWidget {
     final total = state.questions.length;
     final verdict = state.verdicts[question.id];
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                _Header(state: state, strings: strings, notifier: notifier),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: VmMotion.base,
-                    reverseDuration: VmMotion.exit,
-                    switchInCurve: VmMotion.curve,
-                    switchOutCurve: VmMotion.curveIn,
-                    transitionBuilder: (child, a) => FadeTransition(
-                      opacity: a,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0.05, 0),
-                          end: Offset.zero,
-                        ).animate(a),
-                        child: child,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !state.isSubmitting) {
+          _confirmLeave(context, strings, state.isMockAssessment);
+        }
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  _Header(state: state, strings: strings, notifier: notifier),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: VmMotion.base,
+                      reverseDuration: VmMotion.exit,
+                      switchInCurve: VmMotion.curve,
+                      switchOutCurve: VmMotion.curveIn,
+                      transitionBuilder: (child, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0.05, 0),
+                            end: Offset.zero,
+                          ).animate(a),
+                          child: child,
+                        ),
                       ),
-                    ),
-                    child: ListView(
-                      key: ValueKey(question.id),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      children: [
-                        Text(
-                          strings.t(
-                            'Question ${index + 1} of $total · ${question.marks} mark${question.marks == 1 ? '' : 's'}',
-                            'ചോദ്യം ${index + 1}/$total · ${question.marks} മാർക്ക്',
-                          ),
-                          style: TextStyle(color: VmColors.muted, fontSize: 13),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          question.stem,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontSize: 20, height: 1.4),
-                        ),
-                        if (question.type == 'MULTIPLE_CORRECT') ...[
-                          const SizedBox(height: 6),
+                      child: ListView(
+                        key: ValueKey(question.id),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                        children: [
                           Text(
                             strings.t(
-                              'Choose all that are right',
-                              'ശരിയായവ എല്ലാം തിരഞ്ഞെടുക്കുക',
+                              'Question ${index + 1} of $total · ${question.marks} mark${question.marks == 1 ? '' : 's'}',
+                              'ചോദ്യം ${index + 1}/$total · ${question.marks} മാർക്ക്',
                             ),
-                            style: TextStyle(color: VmColors.brand),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        for (final (i, option) in question.options.indexed)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: VmReveal(
-                              index: i,
-                              child: AnswerOption(
-                                letter: option.key,
-                                text: option.text,
-                                mark: _markFor(state, question, option.key),
-                                onTap: verdict != null || state.isSubmitting
-                                    ? null
-                                    : () => notifier.selectOption(option.key),
-                              ),
+                            style: TextStyle(
+                              color: VmColors.muted,
+                              fontSize: 13,
                             ),
                           ),
-                        if (verdict != null) ...[
-                          const SizedBox(height: 4),
-                          VerdictPanel(verdict: verdict, strings: strings),
-                        ],
-                        if (state.checkError != null) ...[
-                          const SizedBox(height: 4),
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              strings.t(
-                                state.checkError!,
-                                'പരിശോധിക്കാനായില്ല. ഉത്തരം സൂക്ഷിച്ചിട്ടുണ്ട്.',
-                              ),
-                              style: TextStyle(color: VmColors.danger),
-                            ),
-                          ),
-                        ],
-                        if (state.errorMessage != null) ...[
                           const SizedBox(height: 8),
                           Text(
-                            state.errorMessage!,
-                            style: TextStyle(color: VmColors.danger),
+                            question.stem,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontSize: 20, height: 1.4),
                           ),
+                          if (question.type == 'MULTIPLE_CORRECT') ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              strings.t(
+                                'Choose all that are right',
+                                'ശരിയായവ എല്ലാം തിരഞ്ഞെടുക്കുക',
+                              ),
+                              style: TextStyle(color: VmColors.brand),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          for (final (i, option) in question.options.indexed)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: VmReveal(
+                                index: i,
+                                child: AnswerOption(
+                                  letter: option.key,
+                                  text: option.text,
+                                  mark: _markFor(state, question, option.key),
+                                  onTap: verdict != null || state.isSubmitting
+                                      ? null
+                                      : () => notifier.selectOption(option.key),
+                                ),
+                              ),
+                            ),
+                          if (verdict != null) ...[
+                            const SizedBox(height: 4),
+                            VerdictPanel(verdict: verdict, strings: strings),
+                          ],
+                          if (state.checkError != null) ...[
+                            const SizedBox(height: 4),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                strings.t(
+                                  state.checkError!,
+                                  'പരിശോധിക്കാനായില്ല. ഉത്തരം സൂക്ഷിച്ചിട്ടുണ്ട്.',
+                                ),
+                                style: TextStyle(color: VmColors.danger),
+                              ),
+                            ),
+                          ],
+                          if (state.errorMessage != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              state.errorMessage!,
+                              style: TextStyle(color: VmColors.danger),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                _Actions(
-                  state: state,
-                  strings: strings,
-                  notifier: notifier,
-                  onSubmit: () => _confirmSubmit(context, ref),
-                ),
-              ],
+                  _Actions(
+                    state: state,
+                    strings: strings,
+                    notifier: notifier,
+                    onSubmit: () => _confirmSubmit(context, ref),
+                  ),
+                ],
+              ),
             ),
+            if (state.isSubmitting)
+              Positioned.fill(child: MarkingOverlay(strings: strings)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLeave(
+    BuildContext context,
+    AppStrings s,
+    bool mock,
+  ) async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.t('Leave quiz?', 'ക്വിസ് വിടണോ?')),
+        content: Text(
+          s.t(
+            'Answers are saved. The timer keeps running.',
+            'ഉത്തരങ്ങൾ സൂക്ഷിച്ചിട്ടുണ്ട്. ടൈമർ തുടരും.',
           ),
-          if (state.isSubmitting)
-            Positioned.fill(child: MarkingOverlay(strings: strings)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(s.t('Stay', 'തുടരുക')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(s.t('Leave', 'വിടുക')),
+          ),
         ],
       ),
     );
+    if (leave == true && context.mounted) {
+      context.go(mock ? '/mock' : '/quiz');
+    }
   }
 
   AnswerMark _markFor(

@@ -20,8 +20,9 @@ class QuizResultScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizSessionProvider);
     final result = state.result;
-    final base =
-        state.isMockAssessment ? '/mock-test/$quizId' : '/quiz/$quizId';
+    final base = state.isMockAssessment
+        ? '/mock-test/$quizId'
+        : '/quiz/$quizId';
     final listPath = state.isMockAssessment ? '/mock' : '/quiz';
 
     if (result == null) {
@@ -52,77 +53,85 @@ class QuizResultScreen extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final revise = attempt.wrongCount > 0 && state.instantFeedback;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s.t('Result', 'ഫലം')),
-        automaticallyImplyLeading: false,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          VmReveal(
-            child: ShareResult(
-              child: _ScoreHero(
-                title: result.quizTitle ?? state.quiz?.title ?? 'Quiz complete',
-                note: auto
-                    ? s.t(
-                        'Submitted when time ran out.',
-                        'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
-                      )
-                    : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
-                value:
-                    '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
-                fraction: (attempt.score ?? 0) /
-                    ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(listPath);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.t('Result', 'ഫലം')),
+          automaticallyImplyLeading: false,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            VmReveal(
+              child: ShareResult(
+                child: _ScoreHero(
+                  title:
+                      result.quizTitle ?? state.quiz?.title ?? 'Quiz complete',
+                  note: auto
+                      ? s.t(
+                          'Submitted when time ran out.',
+                          'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
+                        )
+                      : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
+                  value:
+                      '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
+                  fraction:
+                      (attempt.score ?? 0) /
+                      ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          VmReveal(
-            index: 2,
-            child: _Split(
-              right: attempt.correctCount,
-              wrong: attempt.wrongCount,
-              skipped: attempt.skippedCount,
-              strings: s,
-            ),
-          ),
-          if (attempt.timeTakenSec != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              s.t(
-                'Time taken ${formatDuration(attempt.timeTakenSec)}',
-                'എടുത്ത സമയം ${formatDuration(attempt.timeTakenSec)}',
+            const SizedBox(height: 12),
+            VmReveal(
+              index: 2,
+              child: _Split(
+                right: attempt.correctCount,
+                wrong: attempt.wrongCount,
+                skipped: attempt.skippedCount,
+                strings: s,
               ),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: VmColors.muted),
             ),
-          ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: () {
-              ref.read(quizSessionProvider.notifier).openReview();
-              context.go('$base/review');
-            },
-            child: Text(s.t('Review answers', 'ഉത്തരങ്ങൾ കാണുക')),
-          ),
-          if (revise) ...[
+            if (attempt.timeTakenSec != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                s.t(
+                  'Time taken ${formatDuration(attempt.timeTakenSec)}',
+                  'എടുത്ത സമയം ${formatDuration(attempt.timeTakenSec)}',
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VmColors.muted),
+              ),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () {
+                ref.read(quizSessionProvider.notifier).openReview();
+                context.go('$base/review');
+              },
+              child: Text(s.t('Review answers', 'ഉത്തരങ്ങൾ കാണുക')),
+            ),
+            if (revise) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => context.push('/daily-five'),
+                child: Text(s.t('Revise mistakes', 'തെറ്റുകൾ പഠിക്കുക')),
+              ),
+            ],
             const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => context.push('/daily-five'),
-              child: Text(s.t('Revise mistakes', 'തെറ്റുകൾ പഠിക്കുക')),
+            TextButton(
+              onPressed: () {
+                // Free learners may see a full-screen ad between quizzes (panel-controlled, capped).
+                maybeShowInterstitial(ref, AdKeys.quizResultInterstitial);
+                context.go(listPath);
+              },
+              child: Text(s.t('Done', 'കഴിഞ്ഞു')),
             ),
           ],
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: () {
-              // Free learners may see a full-screen ad between quizzes (panel-controlled, capped).
-              maybeShowInterstitial(ref, AdKeys.quizResultInterstitial);
-              context.go(listPath);
-            },
-            child: Text(s.t('Done', 'കഴിഞ്ഞു')),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -266,4 +275,3 @@ class _ScoreHero extends StatelessWidget {
     );
   }
 }
-

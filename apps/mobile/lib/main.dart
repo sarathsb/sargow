@@ -8,6 +8,9 @@ import 'features/care/eye_care.dart';
 import 'features/notifications/data/notifications_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode.dart';
+import 'core/navigation/back_dispatcher.dart';
+import 'core/i18n/app_strings.dart';
+import 'features/family/application/roles_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +30,18 @@ class _SargowAppState extends ConsumerState<SargowApp>
     with WidgetsBindingObserver {
   bool _pushStarted = false;
 
+  late final _back = VmBackDispatcher(
+    router: () => ref.read(routerProvider),
+    dashboard: () => switch (ref.read(effectiveRoleProvider)) {
+      AppRole.parent => '/parent',
+      AppRole.teacher => '/teach-today',
+      _ => '/home',
+    },
+    exitHint: () => ref
+        .read(appStringsProvider)
+        .t('Press back again to exit', 'പുറത്തുകടക്കാൻ വീണ്ടും അമർത്തുക'),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -35,6 +50,7 @@ class _SargowAppState extends ConsumerState<SargowApp>
 
   @override
   void dispose() {
+    _back.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,7 +90,9 @@ class _SargowAppState extends ConsumerState<SargowApp>
         return;
       }
       try {
-        await ref.read(notificationsRepositoryProvider).ensureDeviceRegistered();
+        await ref
+            .read(notificationsRepositoryProvider)
+            .ensureDeviceRegistered();
       } catch (_) {
         // Push is best effort; the in-app inbox still works.
       }
@@ -111,7 +129,10 @@ class _SargowAppState extends ConsumerState<SargowApp>
       title: 'Sargow',
       debugShowCheckedModeBanner: false,
       theme: buildSargowTheme(),
-      routerConfig: router,
+      routerDelegate: router.routerDelegate,
+      routeInformationParser: router.routeInformationParser,
+      routeInformationProvider: router.routeInformationProvider,
+      backButtonDispatcher: _back,
       // Screens read the session while loading, so hold them until it is known.
       builder: (context, child) => status == AppSessionStatus.unknown
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))

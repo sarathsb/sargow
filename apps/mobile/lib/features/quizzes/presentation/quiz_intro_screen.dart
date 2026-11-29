@@ -10,11 +10,7 @@ import '../../../core/ui/vm_widgets.dart';
 import 'widgets/quiz_widgets.dart';
 
 class QuizIntroScreen extends ConsumerStatefulWidget {
-  const QuizIntroScreen({
-    super.key,
-    required this.quizId,
-    this.isMock = false,
-  });
+  const QuizIntroScreen({super.key, required this.quizId, this.isMock = false});
 
   final String quizId;
   final bool isMock;
@@ -37,8 +33,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
         QuizPlayerPhase.result,
         QuizPlayerPhase.review,
       };
-      if (current.quiz?.id == widget.quizId &&
-          active.contains(current.phase)) {
+      if (current.quiz?.id == widget.quizId && active.contains(current.phase)) {
         return;
       }
       final notifier = ref.read(quizSessionProvider.notifier);
@@ -51,8 +46,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
   }
 
   Future<void> _start() async {
-    final started =
-        await ref.read(quizSessionProvider.notifier).startAttempt();
+    final started = await ref.read(quizSessionProvider.notifier).startAttempt();
     if (!mounted) return;
     final state = ref.read(quizSessionProvider);
     if (!started) {
@@ -88,110 +82,110 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
       body: state.isLoading && quiz == null
           ? const Center(child: CircularProgressIndicator())
           : quiz == null
-              ? _ErrorBody(
-                  message: state.errorMessage ?? 'Assessment unavailable',
-                  onRetry: () {
-                    final n = ref.read(quizSessionProvider.notifier);
-                    if (widget.isMock) {
-                      n.loadMockIntro(widget.quizId);
-                    } else {
-                      n.loadIntro(widget.quizId);
-                    }
-                  },
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    VmReveal(
-                      child: VmNotebookCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              quiz.title,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            if (quiz.description?.isNotEmpty == true) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                quiz.description!,
-                                style: TextStyle(
-                                  color: VmColors.inkSoft,
-                                  height: 1.45,
-                                ),
-                              ),
-                            ],
-                          ],
+          ? _ErrorBody(
+              message: state.errorMessage ?? 'Assessment unavailable',
+              onRetry: () {
+                final n = ref.read(quizSessionProvider.notifier);
+                if (widget.isMock) {
+                  n.loadMockIntro(widget.quizId);
+                } else {
+                  n.loadIntro(widget.quizId);
+                }
+              },
+            )
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                VmReveal(
+                  child: VmNotebookCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          quiz.title,
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    VmReveal(
-                      index: 1,
-                      child: IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _Fact(
-                                value: '${quiz.questionCount ?? '—'}',
-                                label: s.t('Questions', 'ചോദ്യങ്ങൾ'),
-                              ),
+                        if (quiz.description?.isNotEmpty == true) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            quiz.description!,
+                            style: TextStyle(
+                              color: VmColors.inkSoft,
+                              height: 1.45,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _Fact(
-                                value: quiz.durationSec == null
-                                    ? '∞'
-                                    : formatDuration(quiz.durationSec),
-                                label: quiz.durationSec == null
-                                    ? s.t('No time limit', 'സമയപരിധി ഇല്ല')
-                                    : s.t('Time', 'സമയം'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _Fact(
-                                value: '${quiz.totalMarks ?? '—'}',
-                                label: s.t('Marks', 'മാർക്ക്'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 20),
-                    VmReveal(
-                      index: 2,
-                      child: Text(
-                        widget.isMock
-                            ? s.t(
-                                'Exam style: answers are shown after you submit. When time ends, it submits itself.',
-                                'പരീക്ഷാ രീതി: സമർപ്പിച്ച ശേഷം ഉത്തരങ്ങൾ കാണാം. സമയം തീർന്നാൽ തനിയെ സമർപ്പിക്കും.',
-                              )
-                            : s.t(
-                                'Pick an answer and press Check to see if you are right. A checked answer cannot be changed.',
-                                'ഉത്തരം തിരഞ്ഞെടുത്ത് പരിശോധിക്കുക അമർത്തുക. പരിശോധിച്ച ഉത്തരം മാറ്റാനാവില്ല.',
-                              ),
-                        style: TextStyle(color: VmColors.muted, height: 1.5),
-                      ),
-                    ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        state.errorMessage!,
-                        style: TextStyle(color: VmColors.danger),
-                      ),
-                    ],
-                    if (state.isPremiumBlocked) ...[
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: () => context.push('/premium'),
-                        child: Text(s.t('See Premium', 'പ്രീമിയം കാണുക')),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
+                const SizedBox(height: 12),
+                VmReveal(
+                  index: 1,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _Fact(
+                            value: '${quiz.questionCount ?? '—'}',
+                            label: s.t('Questions', 'ചോദ്യങ്ങൾ'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Fact(
+                            value: quiz.durationSec == null
+                                ? '∞'
+                                : formatDuration(quiz.durationSec),
+                            label: quiz.durationSec == null
+                                ? s.t('No time limit', 'സമയപരിധി ഇല്ല')
+                                : s.t('Time', 'സമയം'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _Fact(
+                            value: '${quiz.totalMarks ?? '—'}',
+                            label: s.t('Marks', 'മാർക്ക്'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                VmReveal(
+                  index: 2,
+                  child: Text(
+                    widget.isMock
+                        ? s.t(
+                            'Exam style: answers are shown after you submit. When time ends, it submits itself.',
+                            'പരീക്ഷാ രീതി: സമർപ്പിച്ച ശേഷം ഉത്തരങ്ങൾ കാണാം. സമയം തീർന്നാൽ തനിയെ സമർപ്പിക്കും.',
+                          )
+                        : s.t(
+                            'Pick an answer and press Check to see if you are right. A checked answer cannot be changed.',
+                            'ഉത്തരം തിരഞ്ഞെടുത്ത് പരിശോധിക്കുക അമർത്തുക. പരിശോധിച്ച ഉത്തരം മാറ്റാനാവില്ല.',
+                          ),
+                    style: TextStyle(color: VmColors.muted, height: 1.5),
+                  ),
+                ),
+                if (state.errorMessage != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    state.errorMessage!,
+                    style: TextStyle(color: VmColors.danger),
+                  ),
+                ],
+                if (state.isPremiumBlocked) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => context.push('/premium'),
+                    child: Text(s.t('See Premium', 'പ്രീമിയം കാണുക')),
+                  ),
+                ],
+              ],
+            ),
       bottomNavigationBar: quiz == null
           ? null
           : SafeArea(

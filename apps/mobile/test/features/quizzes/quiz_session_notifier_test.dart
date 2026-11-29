@@ -93,15 +93,13 @@ class _FakeQuizRepository implements QuizRepository {
   Future<QuizResult> submitMock({
     required String mockId,
     required List<Map<String, dynamic>> answers,
-  }) =>
-      submitQuiz(quizId: mockId, answers: answers);
+  }) => submitQuiz(quizId: mockId, answers: answers);
 
   @override
   Future<QuizResult> fetchMockReview({
     required String mockId,
     required String attemptId,
-  }) =>
-      fetchReview(quizId: mockId, attemptId: attemptId);
+  }) => fetchReview(quizId: mockId, attemptId: attemptId);
 }
 
 void main() {
@@ -171,11 +169,14 @@ void main() {
     notifier.selectOption('B');
     await pumpEventQueue();
 
-    expect([for (final a in repo.saved) a.single['selectedKeys']], [
-      ['A'],
-      ['A'],
-      ['B'],
-    ]);
+    expect(
+      [for (final a in repo.saved) a.single['selectedKeys']],
+      [
+        ['A'],
+        ['A'],
+        ['B'],
+      ],
+    );
     expect(repo.saved.last.single['markedForReview'], isTrue);
   });
 
@@ -260,36 +261,39 @@ void main() {
     expect(repo.checks, hasLength(1));
   });
 
-  test('submitting while a check is pending ignores the late verdict', () async {
-    final repo = _FakeQuizRepository()
-      ..pending = Completer<AnswerVerdict>()
-      ..submitResult = QuizResult(
-        attempt: QuizAttempt(
-          id: 'a1',
-          status: 'SUBMITTED',
-          startedAt: DateTime.now().toUtc(),
+  test(
+    'submitting while a check is pending ignores the late verdict',
+    () async {
+      final repo = _FakeQuizRepository()
+        ..pending = Completer<AnswerVerdict>()
+        ..submitResult = QuizResult(
+          attempt: QuizAttempt(
+            id: 'a1',
+            status: 'SUBMITTED',
+            startedAt: DateTime.now().toUtc(),
+          ),
+          review: const [],
+        );
+      final notifier = playing(repo);
+      notifier.selectOption('B');
+      final checking = notifier.check();
+      await pumpEventQueue();
+      await notifier.submit(auto: true);
+      repo.pending!.complete(
+        AnswerVerdict(
+          questionId: 'q1',
+          correct: true,
+          selectedKeys: const ['B'],
+          correctKeys: const ['B'],
         ),
-        review: const [],
       );
-    final notifier = playing(repo);
-    notifier.selectOption('B');
-    final checking = notifier.check();
-    await pumpEventQueue();
-    await notifier.submit(auto: true);
-    repo.pending!.complete(
-      AnswerVerdict(
-        questionId: 'q1',
-        correct: true,
-        selectedKeys: const ['B'],
-        correctKeys: const ['B'],
-      ),
-    );
-    await checking;
+      await checking;
 
-    expect(repo.submitCalls, 1);
-    expect(notifier.state.phase, QuizPlayerPhase.result);
-    expect(notifier.state.verdicts, isEmpty);
-  });
+      expect(repo.submitCalls, 1);
+      expect(notifier.state.phase, QuizPlayerPhase.result);
+      expect(notifier.state.verdicts, isEmpty);
+    },
+  );
 
   test('exam style never checks, and a mock saves as a mock', () async {
     final repo = _FakeQuizRepository();
@@ -370,34 +374,38 @@ void main() {
     expect(repo.submitCalls, 0);
   });
 
-  test('startAttempt moves to result when backend auto-completed expired attempt',
-      () async {
-    final result = QuizResult(
-      attempt: QuizAttempt(
-        id: 'a1',
-        quizId: 'quiz-1',
-        status: 'AUTO_SUBMITTED',
-        startedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 20)),
-        submittedAt: DateTime.now().toUtc(),
-        score: 0,
-        maxScore: 2,
-      ),
-      review: const [],
-    );
-    final repo = _FakeQuizRepository()
-      ..quiz = QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2)
-      ..startPayload = QuizStartPayload(
-        attempt: result.attempt,
-        questions: const [],
-        resumed: false,
-        serverNow: DateTime.now().toUtc(),
-        alreadyCompleted: result,
+  test(
+    'startAttempt moves to result when backend auto-completed expired attempt',
+    () async {
+      final result = QuizResult(
+        attempt: QuizAttempt(
+          id: 'a1',
+          quizId: 'quiz-1',
+          status: 'AUTO_SUBMITTED',
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(minutes: 20),
+          ),
+          submittedAt: DateTime.now().toUtc(),
+          score: 0,
+          maxScore: 2,
+        ),
+        review: const [],
       );
-    final notifier = QuizSessionNotifier(repo);
-    await notifier.loadIntro('quiz-1');
-    final ok = await notifier.startAttempt();
-    expect(ok, isTrue);
-    expect(notifier.state.phase, QuizPlayerPhase.result);
-    expect(notifier.state.result?.attempt.status, 'AUTO_SUBMITTED');
-  });
+      final repo = _FakeQuizRepository()
+        ..quiz = QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2)
+        ..startPayload = QuizStartPayload(
+          attempt: result.attempt,
+          questions: const [],
+          resumed: false,
+          serverNow: DateTime.now().toUtc(),
+          alreadyCompleted: result,
+        );
+      final notifier = QuizSessionNotifier(repo);
+      await notifier.loadIntro('quiz-1');
+      final ok = await notifier.startAttempt();
+      expect(ok, isTrue);
+      expect(notifier.state.phase, QuizPlayerPhase.result);
+      expect(notifier.state.result?.attempt.status, 'AUTO_SUBMITTED');
+    },
+  );
 }
