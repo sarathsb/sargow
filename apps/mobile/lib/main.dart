@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/app_router.dart';
 import 'core/push/push_router.dart';
 import 'core/session/session_provider.dart';
+import 'features/auth/application/sign_out.dart';
 import 'features/care/eye_care.dart';
 import 'features/notifications/data/notifications_repository.dart';
 import 'core/theme/app_theme.dart';
@@ -93,7 +94,11 @@ class _SargowAppState extends ConsumerState<SargowApp>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(sessionProvider.select((s) => s.status), (_, next) {
+    ref.listen(sessionProvider.select((s) => s.status), (previous, next) {
+      if (previous == AppSessionStatus.authenticated &&
+          next == AppSessionStatus.unauthenticated) {
+        ref.read(forgetLearnerDataProvider)();
+      }
       if (next == AppSessionStatus.authenticated) {
         _startPush();
         _registerDevice();

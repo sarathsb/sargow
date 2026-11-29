@@ -257,27 +257,30 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     _keep(question.id);
   }
 
+  Future<void> _saving = Future.value();
+
   /// Best effort: a failed save never interrupts the quiz, and submit sends
   /// every answer again.
   void _keep(String questionId) {
     final quiz = state.quiz;
     final attempt = state.attempt;
     if (quiz == null || attempt == null || state.isMockAssessment) return;
-    unawaited(
-      Future(
-        () => _repository.saveProgress(
-          quizId: quiz.id,
-          attemptId: attempt.id,
-          answers: [
-            {
-              'questionId': questionId,
-              'selectedKeys': state.selectedKeys[questionId] ?? const [],
-              'markedForReview': state.markedForReview.contains(questionId),
-            },
-          ],
-        ),
-      ).catchError((Object _) {}),
-    );
+    // Taken now: the quiz may have moved on by the time the request goes.
+    final answer = {
+      'questionId': questionId,
+      'selectedKeys': state.selectedKeys[questionId] ?? const <String>[],
+      'markedForReview': state.markedForReview.contains(questionId),
+    };
+    // One at a time, so an older choice can never overwrite a newer one.
+    _saving = _saving
+        .then(
+          (_) => _repository.saveProgress(
+            quizId: quiz.id,
+            attemptId: attempt.id,
+            answers: [answer],
+          ),
+        )
+        .catchError((Object _) {});
   }
 
   void clearSelection() {
@@ -286,6 +289,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     final next = Map<String, List<String>>.from(state.selectedKeys);
     next[question.id] = [];
     state = state.copyWith(selectedKeys: next);
+    _keep(question.id);
   }
 
   void toggleMarkForReview() {
@@ -298,6 +302,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       next.add(question.id);
     }
     state = state.copyWith(markedForReview: next);
+    _keep(question.id);
   }
 
   void goToIndex(int index) {

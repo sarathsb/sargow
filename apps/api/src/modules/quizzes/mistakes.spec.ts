@@ -38,20 +38,29 @@ describe('mistake card rules', () => {
   });
 
   it('reopens a cleared card when it is missed again', async () => {
-    const upsert = jest.fn();
-    await recordMistakes({ mistakeCard: { upsert } } as never, 'u', ['q'], today);
-    expect(upsert.mock.calls[0][0].update).toEqual({
-      stage: 0,
-      dueOn: today,
-      resolvedAt: null,
+    const updateMany = jest.fn();
+    const createMany = jest.fn();
+    const tx = { mistakeCard: { updateMany, createMany } } as never;
+    await recordMistakes(tx, 'u', ['q1', 'q2'], today);
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u', questionId: { in: ['q1', 'q2'] } },
+      data: { stage: 0, dueOn: today, resolvedAt: null },
     });
+    expect(createMany.mock.calls[0][0]).toMatchObject({ skipDuplicates: true });
+    expect(createMany.mock.calls[0][0].data).toHaveLength(2);
+
+    await recordMistakes(tx, 'u', [], today);
+    expect(updateMany).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('MistakesService', () => {
   it('only ever looks at the caller’s own open card', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const service = new MistakesService({ mistakeCard: { findFirst } } as never);
+    const service = new MistakesService({
+      mistakeCard: { findFirst },
+    } as never);
 
     await expect(service.answer('me', 'q1', ['A'])).rejects.toBeInstanceOf(
       NotFoundException,

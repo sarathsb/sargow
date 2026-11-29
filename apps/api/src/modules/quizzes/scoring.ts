@@ -103,6 +103,21 @@ export function isAttemptExpired(startedAt: Date, durationSec?: number | null) {
   return Date.now() >= startedAt.getTime() + durationSec * 1000;
 }
 
+/**
+ * The app submits when its countdown reaches zero, so that request lands just
+ * after the deadline. Within this window the answers it carries still count.
+ */
+export const SUBMIT_GRACE_MS = 15_000;
+
+export function isWithinSubmitGrace(
+  startedAt: Date,
+  durationSec?: number | null,
+  now = Date.now(),
+) {
+  if (!durationSec || durationSec <= 0) return true;
+  return now <= startedAt.getTime() + durationSec * 1000 + SUBMIT_GRACE_MS;
+}
+
 export function attemptEndsAt(
   startedAt: Date,
   durationSec?: number | null,

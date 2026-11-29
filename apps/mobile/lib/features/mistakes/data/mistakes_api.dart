@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
+import '../../quizzes/application/quiz_session_notifier.dart';
 import '../../quizzes/data/quiz_models.dart';
 
 class MistakeCard {
@@ -151,6 +152,8 @@ final mistakesApiProvider = Provider<MistakesApi>(
       : _LiveMistakesApi(ref.watch(apiClientProvider)),
 );
 
-final mistakeBookProvider = FutureProvider.autoDispose<MistakeBook>(
-  (ref) => ref.watch(mistakesApiProvider).load(),
-);
+final mistakeBookProvider = FutureProvider.autoDispose<MistakeBook>((ref) {
+  // A new quiz result may have added cards.
+  ref.watch(quizSessionProvider.select((s) => s.result));
+  return ref.watch(mistakesApiProvider).load();
+});
