@@ -78,6 +78,7 @@ class _FakeQuizRepository implements QuizRepository {
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
+    String? attemptId,
   }) async {
     submitCalls += 1;
     return submitResult!;

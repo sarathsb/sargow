@@ -286,6 +286,7 @@ class QuizStartPayload {
     required this.questions,
     required this.resumed,
     required this.serverNow,
+    this.endsAt,
     this.alreadyCompleted,
     this.savedAnswers = const {},
     this.markedForReview = const {},
@@ -307,6 +308,10 @@ class QuizStartPayload {
   final List<QuizQuestion> questions;
   final bool resumed;
   final DateTime serverNow;
+
+  /// Hard deadline set by the server for exam papers: the earlier of the
+  /// paper's own time and the close of the exam window.
+  final DateTime? endsAt;
   final QuizResult? alreadyCompleted;
 
   factory QuizStartPayload.fromJson(Map<String, dynamic> json) {
@@ -330,6 +335,9 @@ class QuizStartPayload {
           .map((e) => QuizQuestion.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       resumed: json['resumed'] == true,
+      endsAt: json['endsAt'] == null
+          ? null
+          : DateTime.parse(json['endsAt'] as String),
       savedAnswers: {
         for (final a in (json['savedAnswers'] as List?) ?? const [])
           if (a is Map && a['questionId'] is String)

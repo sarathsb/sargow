@@ -36,6 +36,7 @@ abstract class QuizRepository {
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
+    String? attemptId,
   });
   Future<QuizResult> fetchReview({
     required String quizId,
@@ -144,11 +145,13 @@ class ApiQuizRepository implements QuizRepository {
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
+    String? attemptId,
   }) async {
     try {
       final res = await _api.post(
         '/quizzes/$quizId/submit',
-        data: {'answers': answers},
+        // Without the id the server cannot find an exam attempt.
+        data: {'attemptId': ?attemptId, 'answers': answers},
       );
       final data = res['data'];
       if (data is! Map) {

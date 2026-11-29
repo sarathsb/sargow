@@ -115,6 +115,7 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 ## Resilience rules
 
 - Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
+- Institute exams start on the organisation route. `openExam` loads that response into `quizSessionProvider` and opens `/quiz/:id/play` (or `/result` if the time had already run out): the timer follows the response `endsAt`, there is no instant feedback, and submit sends the `attemptId`, without which the API cannot find an exam attempt.
 - Screens that build from raw server maps wrap that part in `VmGuard`.
 - Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.
 

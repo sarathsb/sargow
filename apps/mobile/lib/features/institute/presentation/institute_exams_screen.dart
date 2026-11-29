@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../quizzes/application/quiz_session_notifier.dart';
+import '../../quizzes/data/quiz_models.dart';
 import '../data/institute_repository.dart';
 import '../../../core/ui/loading.dart';
 
@@ -95,30 +98,42 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
     });
   }
 
-  Future<void> _start(String assessmentId, String? quizId) async {
+  Future<void> _start(Map<String, dynamic> exam) async {
     if (_presentation) {
       setState(() => _message = 'Demo mode — connect API to start live exams.');
       return;
     }
     final orgId = ref.read(activeOrganizationIdProvider);
     if (orgId == null) return;
-    setState(() => _message = null);
+    setState(() {
+      _message = null;
+      _error = null;
+    });
     try {
       final started = await ref
           .read(instituteRepositoryProvider)
-          .startAssessment(orgId, assessmentId);
-      final resolvedQuizId =
-          quizId ?? (started['quiz'] as Map?)?['id']?.toString();
+          .startAssessment(orgId, exam['id'] as String);
       if (!mounted) return;
-      if (resolvedQuizId != null && resolvedQuizId.isNotEmpty) {
-        context.push('/quiz/$resolvedQuizId/play');
-      } else {
-        setState(() =>
-            _message = 'Assessment started. Open quiz player from Quiz tab.');
-      }
+      // An attempt whose time ran out comes back already submitted.
+      final payload = QuizStartPayload.fromJson(started);
+      final quizId =
+          payload.attempt.quizId ?? (exam['quiz'] as Map)['id'] as String;
+      ref
+          .read(quizSessionProvider.notifier)
+          .openExam(
+            quizId: quizId,
+            title: LocalizedText.fromJson(exam['title']).en,
+            payload: payload,
+          );
+      final screen = payload.alreadyCompleted == null ? 'play' : 'result';
+      context.push('/quiz/$quizId/$screen');
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.toString());
+      setState(
+        () => _error = e is InstituteApiException
+            ? e.message
+            : ref.read(appStringsProvider).examOpenFailed,
+      );
     }
   }
 
@@ -164,7 +179,6 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                     ),
                   ..._exams.map((e) {
                     final batch = e['batch'] as Map?;
-                    final quizId = (e['quiz'] as Map?)?['id']?.toString();
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Container(
@@ -193,8 +207,7 @@ class _InstituteExamsScreenState extends ConsumerState<InstituteExamsScreen> {
                             ),
                             const SizedBox(height: 12),
                             FilledButton(
-                              onPressed: () =>
-                                  _start(e['id'] as String, quizId),
+                              onPressed: () => _start(e),
                               child: const Text('Open exam'),
                             ),
                           ],

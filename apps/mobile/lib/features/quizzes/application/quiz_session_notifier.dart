@@ -222,35 +222,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       final payload = state.isMockAssessment
           ? await _repository.startMock(quiz.id)
           : await _repository.startQuiz(quiz.id);
-      if (payload.alreadyCompleted != null) {
-        _stopTimer();
-        state = state.copyWith(
-          isLoading: false,
-          attempt: payload.alreadyCompleted!.attempt,
-          result: payload.alreadyCompleted,
-          phase: QuizPlayerPhase.result,
-        );
-        return true;
-      }
-
-      _configureTimer(payload.attempt, payload.serverNow);
-      state = state.copyWith(
-        isLoading: false,
-        attempt: payload.attempt,
-        questions: payload.questions,
-        // Resume at the first question still unanswered.
-        currentIndex: payload.questions
-            .indexWhere(
-              (q) => payload.savedAnswers[q.id]?.isNotEmpty != true,
-            )
-            .clamp(0, payload.questions.length),
-        selectedKeys: payload.savedAnswers,
-        markedForReview: payload.markedForReview,
-        instantFeedback: payload.instantFeedback,
-        verdicts: payload.verdicts,
-        isChecking: false,
-        phase: QuizPlayerPhase.playing,
-      );
+      _open(payload);
       return true;
     } on QuizApiException catch (e) {
       final premium = e.message.toLowerCase().contains('premium');
@@ -270,6 +242,56 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       );
       return false;
     }
+  }
+
+  /// Loads an attempt the institute exam route has already started, so the
+  /// player opens straight on it. Nothing from an earlier quiz is kept.
+  void openExam({
+    required String quizId,
+    required String title,
+    required QuizStartPayload payload,
+  }) {
+    _stopTimer();
+    state = QuizSessionState(
+      quiz: QuizSummary(
+        id: quizId,
+        title: title,
+        durationSec: payload.attempt.durationSec,
+        questionCount: payload.questions.length,
+      ),
+    );
+    _open(payload, examPaper: true);
+  }
+
+  void _open(QuizStartPayload payload, {bool examPaper = false}) {
+    if (payload.alreadyCompleted != null) {
+      _stopTimer();
+      state = state.copyWith(
+        isLoading: false,
+        attempt: payload.alreadyCompleted!.attempt,
+        result: payload.alreadyCompleted,
+        phase: QuizPlayerPhase.result,
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      attempt: payload.attempt,
+      questions: payload.questions,
+      // Resume at the first question still unanswered.
+      currentIndex: payload.questions
+          .indexWhere((q) => payload.savedAnswers[q.id]?.isNotEmpty != true)
+          .clamp(0, payload.questions.length),
+      selectedKeys: payload.savedAnswers,
+      markedForReview: payload.markedForReview,
+      instantFeedback: !examPaper && payload.instantFeedback,
+      verdicts: examPaper ? const {} : payload.verdicts,
+      isChecking: false,
+      phase: QuizPlayerPhase.playing,
+    );
+    // Last, so that a deadline already passed submits the loaded attempt.
+    _configureTimer(payload);
   }
 
   void selectOption(String optionKey) {
@@ -410,7 +432,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     try {
       final result = state.isMockAssessment
           ? await _repository.submitMock(mockId: quiz.id, answers: answers)
-          : await _repository.submitQuiz(quizId: quiz.id, answers: answers);
+          : await _repository.submitQuiz(
+              quizId: quiz.id,
+              attemptId: attempt.id,
+              answers: answers,
+            );
       _stopTimer();
       state = state.copyWith(
         isSubmitting: false,
@@ -486,17 +512,23 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     );
   }
 
-  void _configureTimer(QuizAttempt attempt, DateTime serverNow) {
+  void _configureTimer(QuizStartPayload payload) {
     _stopTimer();
-    if (attempt.durationSec == null || attempt.durationSec! <= 0) {
+    final attempt = payload.attempt;
+    final durationSec = attempt.durationSec;
+    final deadline =
+        payload.endsAt?.toUtc() ??
+        (durationSec == null || durationSec <= 0
+            ? null
+            : attempt.startedAt.toUtc().add(Duration(seconds: durationSec)));
+    if (deadline == null) {
       state = state.copyWith(remainingSec: null);
       return;
     }
-    final clockSkewMs = serverNow.difference(DateTime.now().toUtc()).inMilliseconds;
-    _endsAt = attempt.startedAt
-        .toUtc()
-        .add(Duration(seconds: attempt.durationSec!))
-        .subtract(Duration(milliseconds: clockSkewMs));
+    final clockSkewMs = payload.serverNow
+        .difference(DateTime.now().toUtc())
+        .inMilliseconds;
+    _endsAt = deadline.subtract(Duration(milliseconds: clockSkewMs));
     _tick();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }

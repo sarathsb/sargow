@@ -257,6 +257,11 @@ class AppStrings {
       );
   String get birthYearSave => t('Save', 'സേവ് ചെയ്യുക');
 
+  String get examOpenFailed => t(
+        'Could not open this exam. Please try again.',
+        'ഈ പരീക്ഷ തുറക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+      );
+
   /// Plain words for the age and consent blocks the server reports by code;
   /// null for any other error, so the caller keeps its normal message.
   String? ageBlockMessage(Object error) => switch (apiErrorCode(error)) {
