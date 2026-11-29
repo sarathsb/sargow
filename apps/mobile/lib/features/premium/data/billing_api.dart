@@ -19,7 +19,13 @@ const planFeatureLabels = <String, (String, String)>{
 /// demo data may send a plain list of lines.
 List<String> planFeatures(Object? features, {required bool ml}) {
   if (features is List) {
-    return features.map((f) => f is Map ? (f['en'] ?? '').toString() : '$f').toList();
+    return features
+        .map(
+          (f) => f is Map
+              ? (((ml ? f['ml'] : null) ?? f['en']) ?? '').toString()
+              : '$f',
+        )
+        .toList();
   }
   if (features is Map) {
     return planFeatureLabels.entries
