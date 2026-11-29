@@ -194,14 +194,14 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(_error!, style: const TextStyle(color: VmColors.danger)),
+                Text(_error!, style: TextStyle(color: VmColors.danger)),
               ],
               const SizedBox(height: 20),
               _Heading(s.openInvites),
               if (overview.valueOrNull?.invites.isEmpty ?? true)
                 Text(
                   s.noOpenInvites,
-                  style: const TextStyle(color: VmColors.muted),
+                  style: TextStyle(color: VmColors.muted),
                 )
               else
                 for (final invite in overview.value!.invites)
@@ -235,7 +235,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               if (overview.valueOrNull?.parents.isEmpty ?? true)
                 Text(
                   s.noLinkedParents,
-                  style: const TextStyle(color: VmColors.muted),
+                  style: TextStyle(color: VmColors.muted),
                 )
               else
                 for (final link in overview.value!.parents)
@@ -326,11 +326,11 @@ class _InviteCode extends ConsumerWidget {
             SelectableText(
               invite.code,
               key: const Key('family-invite-code'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 6,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
             const SizedBox(height: 8),
@@ -359,7 +359,7 @@ class _LinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.family_restroom, color: VmColors.royal),
+    leading: Icon(Icons.family_restroom, color: VmColors.brand),
     title: Text(name),
     trailing: TextButton(onPressed: onAction, child: Text(actionLabel)),
   );
@@ -446,7 +446,7 @@ class _PendingConfirmationsCardState
               ),
             ),
           if (_error != null)
-            Text(_error!, style: const TextStyle(color: VmColors.danger)),
+            Text(_error!, style: TextStyle(color: VmColors.danger)),
         ],
       ),
     );

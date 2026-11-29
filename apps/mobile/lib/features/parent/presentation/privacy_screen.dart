@@ -257,7 +257,7 @@ class _EraseDialogState extends State<_EraseDialog> {
         TextButton(
           key: const Key('erase-confirm'),
           onPressed: _word.text.trim() == kEraseWord ? () => Navigator.pop(context, true) : null,
-          child: Text(s.t('Erase', 'മായ്ക്കുക'), style: const TextStyle(color: VmColors.danger)),
+          child: Text(s.t('Erase', 'മായ്ക്കുക'), style: TextStyle(color: VmColors.danger)),
         ),
       ],
     );

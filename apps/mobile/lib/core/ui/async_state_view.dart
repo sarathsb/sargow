@@ -33,7 +33,7 @@ class AsyncStateView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 36),
+              Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 36),
               const SizedBox(height: 12),
               Text(
                 'Something went wrong',
@@ -96,7 +96,7 @@ class DemoBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: VmColors.accent.withValues(alpha: 0.35)),
       ),
-      child: const Text(
+      child: Text(
         'Demo mode — sample data only. Sign in for live APIs.',
         style: TextStyle(
           color: VmColors.marigoldText,
@@ -105,5 +105,36 @@ class DemoBanner extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// For screens that build straight from server maps: a missing or wrong-typed
+/// field shows a retry message instead of a red crash screen.
+class VmGuard extends StatelessWidget {
+  const VmGuard({
+    super.key,
+    required this.builder,
+    this.onRetry,
+    this.fallback,
+  });
+
+  final Widget Function() builder;
+  final VoidCallback? onRetry;
+  final Widget? fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      return builder();
+    } catch (error, stack) {
+      debugPrint('VmGuard: unreadable server data: $error\n$stack');
+      return fallback ??
+          AsyncStateView(
+            loading: false,
+            error: 'We could not read this. Please try again.',
+            onRetry: onRetry,
+            child: const SizedBox.shrink(),
+          );
+    }
   }
 }

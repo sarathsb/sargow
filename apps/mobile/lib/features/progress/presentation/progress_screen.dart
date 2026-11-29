@@ -155,7 +155,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   },
                   trailing: Text(
                     '${num.tryParse('${item['accuracy']}')?.round() ?? 0}%',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: VmColors.brand,
                     ),

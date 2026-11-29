@@ -129,7 +129,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen>
 
     return BirthYearGate(
       child: Scaffold(
-        backgroundColor: VmColors.paper,
+        backgroundColor: VmColors.surface,
         appBar: AppBar(
           title: Text(s.roleParent),
           actions: const [RoleHomeActions()],
@@ -223,10 +223,10 @@ class _WeekSection extends ConsumerWidget {
         children: [
           Text(
             s.parentWeekTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 12),
@@ -258,21 +258,21 @@ class _LinkRemoved extends ConsumerWidget {
       key: const Key('link-removed'),
       child: Column(
         children: [
-          const Icon(Icons.link_off, size: 32, color: VmColors.muted),
+          Icon(Icons.link_off, size: 32, color: VmColors.muted),
           const SizedBox(height: 8),
           Text(
             s.parentLinkRemoved,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             s.parentLinkRemovedBody,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: VmColors.muted),
+            style: TextStyle(fontSize: 13, color: VmColors.muted),
           ),
           const SizedBox(height: 12),
           OutlinedButton(
@@ -303,12 +303,12 @@ class _ErrorRow extends StatelessWidget {
       child: Row(
         key: Key('$keyPrefix-error'),
         children: [
-          const Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
+          Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               s.parentLoadError,
-              style: const TextStyle(fontSize: 13, color: VmColors.muted),
+              style: TextStyle(fontSize: 13, color: VmColors.muted),
             ),
           ),
           TextButton(
@@ -333,21 +333,21 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 8),
       child: Column(
         children: [
-          const Icon(Icons.family_restroom, size: 48, color: VmColors.royal),
+          Icon(Icons.family_restroom, size: 48, color: VmColors.brand),
           const SizedBox(height: 12),
           Text(
             s.parentEmptyTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             s.parentEmptyBody,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: VmColors.muted),
+            style: TextStyle(fontSize: 14, color: VmColors.muted),
           ),
           const SizedBox(height: 16),
           FilledButton(

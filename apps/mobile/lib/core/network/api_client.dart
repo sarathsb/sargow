@@ -107,6 +107,16 @@ class ApiClient {
   ApiClient(this._dio);
   final Dio _dio;
 
+  Map<String, dynamic> _json(Response<dynamic> res) {
+    final data = res.data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw DioException.badResponse(
+      statusCode: res.statusCode ?? 0,
+      requestOptions: res.requestOptions,
+      response: res,
+    );
+  }
+
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, dynamic>? query,
@@ -117,7 +127,7 @@ class ApiClient {
       queryParameters: query,
       options: headers == null ? null : Options(headers: headers),
     );
-    return Map<String, dynamic>.from(res.data as Map);
+    return _json(res);
   }
 
   Future<List<dynamic>> getList(
@@ -125,7 +135,7 @@ class ApiClient {
     Map<String, dynamic>? query,
   }) async {
     final res = await _dio.get(path, queryParameters: query);
-    final body = Map<String, dynamic>.from(res.data as Map);
+    final body = _json(res);
     final data = body['data'];
     if (data is List) return data;
     return const [];
@@ -141,17 +151,17 @@ class ApiClient {
       data: data,
       options: headers == null ? null : Options(headers: headers),
     );
-    return Map<String, dynamic>.from(res.data as Map);
+    return _json(res);
   }
 
   Future<Map<String, dynamic>> put(String path, {Object? data}) async {
     final res = await _dio.put(path, data: data);
-    return Map<String, dynamic>.from(res.data as Map);
+    return _json(res);
   }
 
   Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
     final res = await _dio.patch(path, data: data);
-    return Map<String, dynamic>.from(res.data as Map);
+    return _json(res);
   }
 
   Future<Map<String, dynamic>> delete(

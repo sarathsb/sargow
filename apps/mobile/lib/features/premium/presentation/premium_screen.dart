@@ -9,6 +9,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../live/data/live_api.dart' show apiMessage, rupees, parseTime, dayLabel;
 import '../data/billing_api.dart';
 
@@ -192,7 +193,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         children: [
           Text(
             _titleOf((m['plan'] as Map?)?['name']),
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: VmColors.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: VmColors.ink),
           ),
           const SizedBox(height: 4),
           Text(line, style: TextStyle(color: status == 'PAST_DUE' ? VmColors.danger : VmColors.ink)),
@@ -236,11 +237,47 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (session.isDemo) const DemoBanner(),
-            Text(
-              s.t('Unlock mocks and premium notes', 'മോക്കുകളും പ്രീമിയം നോട്ടുകളും തുറക്കൂ'),
-              style: Theme.of(context).textTheme.headlineMedium,
+            VmReveal(
+              child: VmCard(
+                gradient: VmColors.goldGradient,
+                borderColor: null,
+                radius: 28,
+                shadow: VmShadows.lifted,
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.workspace_premium_rounded,
+                        color: VmColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      s.t(
+                        'Unlock mocks and premium notes',
+                        'മോക്കുകളും പ്രീമിയം നോട്ടുകളും തുറക്കൂ',
+                      ),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             if (_mine != null) ...[_current(s), const SizedBox(height: 12)],
             if (_message != null) ...[VmChip(_message!, accent: true), const SizedBox(height: 12)],
             TextField(
@@ -251,26 +288,25 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ..._plans.map((plan) {
+            ..._plans.indexed.map((entry) {
+              final plan = entry.$2;
               final price = (plan['priceInPaise'] as num?) ?? 0;
               final features = planFeatures(plan['features'], ml: s.ml);
               final canAutopay = plan['allowAutopay'] == true && plan['razorpayPlanId'] != null;
               final free = price == 0;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: VmColors.line),
-                  ),
+                padding: const EdgeInsets.only(bottom: 14),
+                child: VmReveal(
+                  index: entry.$1 + 1,
+                  child: VmCard(
+                  radius: 24,
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         _titleOf(plan['name']),
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: VmColors.ink),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: VmColors.ink),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -280,15 +316,27 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       if (plan['durationDays'] != null && !free)
                         Text(
                           s.t('${plan['durationDays']} days of premium per payment', 'ഓരോ പേയ്മെന്റിനും ${plan['durationDays']} ദിവസം പ്രീമിയം'),
-                          style: const TextStyle(color: VmColors.ink),
+                          style: TextStyle(color: VmColors.ink),
                         ),
                       const SizedBox(height: 8),
                       ...features.map(
                         (f) => Padding(
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Row(children: [
-                            const Icon(Icons.check_rounded, size: 18, color: VmColors.tealText),
-                            const SizedBox(width: 6),
+                            Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: VmColors.accentSoft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 14,
+                                color: VmColors.tealText,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(child: Text(f)),
                           ]),
                         ),
@@ -308,6 +356,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         ],
                       ],
                     ],
+                  ),
                   ),
                 ),
               );

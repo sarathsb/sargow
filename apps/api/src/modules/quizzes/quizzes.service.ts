@@ -206,9 +206,13 @@ export class QuizzesService {
         quizId,
         status: AttemptStatus.IN_PROGRESS,
       },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
     });
     if (!attempt) throw new NotFoundException('Active attempt not found');
-    if (isAttemptExpired(attempt.startedAt, attempt.durationSec)) {
+    if (
+      isAttemptExpired(attempt.startedAt, attempt.durationSec) ||
+      (attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime())
+    ) {
       throw new ConflictException('Attempt expired; submit instead');
     }
 
@@ -299,6 +303,7 @@ export class QuizzesService {
   ) {
     const attempt = await this.prisma.attempt.findFirst({
       where: { id: attemptId, userId },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
     });
     if (!attempt) throw new NotFoundException('Attempt not found');
     if (
@@ -323,8 +328,10 @@ export class QuizzesService {
 
     const quizId = attempt.quizId;
     const expired = isAttemptExpired(attempt.startedAt, attempt.durationSec);
+    const assessmentClosed =
+      attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime();
     const status =
-      expired || opts?.forceAuto
+      expired || assessmentClosed || opts?.forceAuto
         ? AttemptStatus.AUTO_SUBMITTED
         : AttemptStatus.SUBMITTED;
 
@@ -341,9 +348,9 @@ export class QuizzesService {
       });
     }
     // On expiry, prefer saved answers over late client payload.
-    if (!expired) {
+    if (!expired && !assessmentClosed) {
       for (const a of answers) answerMap.set(a.questionId, a);
-    } else if (answers.length && !saved.length) {
+    } else if (!assessmentClosed && answers.length && !saved.length) {
       // No saved progress — accept last payload once for auto-submit fairness.
       for (const a of answers) answerMap.set(a.questionId, a);
     }

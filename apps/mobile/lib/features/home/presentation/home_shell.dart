@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/session/session_provider.dart';
+import '../../../core/ui/nav_bar.dart';
 import '../../family/application/roles_provider.dart';
 import '../../family/presentation/birth_year_sheet.dart';
 import '../../family/presentation/role_widgets.dart';
@@ -31,53 +32,53 @@ class HomeShell extends ConsumerWidget {
     // A failed lookup only hides the tab; the rest of the app keeps working.
     final hasInstitute = ref.watch(hasInstituteProvider).valueOrNull ?? false;
 
-    final items = <(int, NavigationDestination)>[
+    final items = <(int, VmNavItem)>[
       (
         0,
-        NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home),
+        VmNavItem(
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
           label: s.t('Home', 'ഹോം'),
         ),
       ),
       (
         1,
-        NavigationDestination(
-          icon: const Icon(Icons.menu_book_outlined),
-          selectedIcon: const Icon(Icons.menu_book),
+        VmNavItem(
+          icon: Icons.menu_book_outlined,
+          selectedIcon: Icons.menu_book_rounded,
           label: s.t('Learn', 'പഠനം'),
         ),
       ),
       (
         2,
-        NavigationDestination(
-          icon: const Icon(Icons.check_circle_outline),
-          selectedIcon: const Icon(Icons.check_circle),
+        VmNavItem(
+          icon: Icons.check_circle_outline,
+          selectedIcon: Icons.check_circle_rounded,
           label: s.t('Practice', 'പരിശീലനം'),
         ),
       ),
       (
         3,
-        NavigationDestination(
-          icon: const Icon(Icons.videocam_outlined),
-          selectedIcon: const Icon(Icons.videocam),
+        VmNavItem(
+          icon: Icons.videocam_outlined,
+          selectedIcon: Icons.videocam_rounded,
           label: s.t('Classes', 'ക്ലാസുകൾ'),
         ),
       ),
       if (hasInstitute)
         (
           kInstituteBranch,
-          NavigationDestination(
-            icon: const Icon(Icons.apartment_outlined),
-            selectedIcon: const Icon(Icons.apartment),
+          VmNavItem(
+            icon: Icons.apartment_outlined,
+            selectedIcon: Icons.apartment_rounded,
             label: s.t('Institute', 'സ്ഥാപനം'),
           ),
         ),
       (
         4,
-        NavigationDestination(
-          icon: const Icon(Icons.person_outline),
-          selectedIcon: const Icon(Icons.person),
+        VmNavItem(
+          icon: Icons.person_outline,
+          selectedIcon: Icons.person_rounded,
           label: s.t('Me', 'ഞാൻ'),
         ),
       ),
@@ -105,13 +106,13 @@ class HomeShell extends ConsumerWidget {
             ),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected < 0 ? 0 : selected,
-          onDestinationSelected: (i) => navigationShell.goBranch(
+        bottomNavigationBar: VmNavBar(
+          items: [for (final item in items) item.$2],
+          selected: selected < 0 ? 0 : selected,
+          onSelected: (i) => navigationShell.goBranch(
             items[i].$1,
             initialLocation: items[i].$1 == navigationShell.currentIndex,
           ),
-          destinations: [for (final item in items) item.$2],
         ),
       ),
     );

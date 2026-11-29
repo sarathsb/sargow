@@ -8,6 +8,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/ui/brand_mark.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/motion.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -105,15 +106,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           Positioned(
-            top: -60,
-            right: -40,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: VmColors.accent.withValues(alpha: 0.22),
-              ),
+            top: -80,
+            right: -70,
+            child: VmDriftOrb(
+              color: VmColors.cyan.withValues(alpha: 0.55),
+              size: 320,
+            ),
+          ),
+          Positioned(
+            top: 220,
+            left: -120,
+            child: VmDriftOrb(
+              color: VmColors.purple.withValues(alpha: 0.6),
+              size: 300,
+              drift: 24,
+              seconds: 9,
             ),
           ),
           SafeArea(
@@ -127,24 +134,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const BrandMark(size: 64, onDark: true),
+                  const VmReveal(child: BrandMark(size: 64, onDark: true)),
                   const SizedBox(height: 12),
-                  Text(
-                    AppStrings.appName.toUpperCase(),
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          color: Colors.white,
-                          fontSize: 38,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          height: 0.95,
-                        ),
+                  VmReveal(
+                    index: 1,
+                    child: Text(
+                      AppStrings.appName,
+                      style:
+                          Theme.of(context).textTheme.displayMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 44,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.2,
+                                height: 1,
+                              ),
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    ref.watch(appStringsProvider).tagline,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.82),
-                        ),
+                  VmReveal(
+                    index: 2,
+                    child: Text(
+                      ref.watch(appStringsProvider).tagline,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   TextButton(
@@ -163,12 +177,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const Spacer(),
-                  Container(
+                  VmReveal(
+                    index: 4,
+                    dy: 28,
+                    child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(24),
+                      color: Colors.white.withValues(alpha: 0.97),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: VmShadows.lifted,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,10 +237,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(color: VmColors.danger),
+                            style: TextStyle(color: VmColors.danger),
                           ),
                         ],
                       ],
+                    ),
                     ),
                   ),
                 ],

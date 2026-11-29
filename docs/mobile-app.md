@@ -98,3 +98,22 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - Parent home (`features/parent`): `/parent` lists linked children with a `ChildDayCard` (`GET /family/children/:id/today`) and a `WeekStrip` (`.../week`); `/parent/child/:id` opens one child. Push taps from the evening card open `/parent`.
 - First launch holds on `/splash` until the session and `GET /me/roles` have loaded, so parent-only users never flash the student home. `/onboarding` asks which role to start in. Signing in rebuilds the router, so the login and sign-up screens cannot navigate themselves: they set `onboardingNeededProvider` and the router sends the user to `/onboarding` (an invite link wins). `/register` (email, name, password) calls `POST /auth/register`, signs in and onboards; `/login` links to it. The parent and teacher homes have an app-bar menu (Family, Settings, Sign out) and are left for `/home` when the role is gone. Sign-in registers the push token (and again on token refresh); sign-out removes it first. Birth year in Settings is write-once (confirm dialog; locked afterwards). Age and consent blocks from the server (`MINOR_PURCHASE_BLOCKED`, `PARENTAL_CONSENT_REQUIRED`) show plain en/ml messages via `AppStrings.ageBlockMessage`.
 - Android App Links: `AndroidManifest.xml` has an `autoVerify` filter for `https://sargow.in/join`; the website must serve `/.well-known/assetlinks.json`.
+
+## UI kit and motion
+
+- `lib/core/ui/motion.dart`: `VmMotion` tokens (no bounce, reduced motion respected), `VmPressable` (0.96 press + haptic), `VmReveal` (staggered entrance), `VmCountUp` / `VmStatValue`, `VmSkeleton`, `VmDriftOrb`. Ambient loops must be finite or `pumpAndSettle` never returns.
+- `lib/core/ui/nav_bar.dart`: `VmNavBar`, the floating tab bar used by `HomeShell`.
+- `core/theme/app_theme.dart`: `VmShadows`, `VmColors.heroGradient`. For a heavier text weight use `GoogleFonts.montserrat(fontWeight: …)`; `copyWith(fontWeight)` keeps the Regular font file.
+
+## Light and dark, toasts
+
+- `VmColors` tokens such as `ink`, `card`, `surface`, `muted` and `line` follow `VmColors.isDark`, so they cannot be used in `const` expressions. `navy`, `white`, `royal` and `cyan` are fixed: use them only on surfaces that look the same in both modes.
+- `core/theme/theme_mode.dart`: System / Light / Dark, chosen in Settings and saved on the device.
+- `core/ui/toast.dart`: `VmToast.show` / `showOn` replace SnackBar.
+- `VmColors.goldGradient` is for paid features only.
+
+## Resilience rules
+
+- Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
+- Screens that build from raw server maps wrap that part in `VmGuard`.
+- Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.

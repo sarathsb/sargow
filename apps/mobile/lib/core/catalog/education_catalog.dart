@@ -29,21 +29,21 @@ class EducationLevel {
 
 /// Every level, in the order learners see them.
 final List<EducationLevel> educationLevels = [
-  const EducationLevel(
+  EducationLevel(
     code: 'KG',
     en: 'Kindergarten',
     ml: 'കിന്റർഗാർട്ടൻ',
     caption: 'LKG–UKG',
     color: VmColors.accentSoft,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'LP',
     en: 'Lower Primary',
     ml: 'ലോവർ പ്രൈമറി',
     caption: 'Class 1–4',
     color: VmColors.tealTint,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'UP',
     en: 'Upper Primary',
     ml: 'അപ്പർ പ്രൈമറി',
@@ -57,28 +57,28 @@ final List<EducationLevel> educationLevels = [
     caption: 'Class 8–10',
     color: VmColors.marigold,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'HSS',
     en: 'Higher Secondary',
     ml: 'ഹയർ സെക്കൻഡറി',
     caption: '+1 · +2',
     color: VmColors.tealTint,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'VHSE',
     en: 'Vocational Higher Secondary',
     ml: 'വൊക്കേഷണൽ ഹയർ സെക്കൻഡറി',
     caption: 'VHSE',
     color: VmColors.blueTint,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'UG',
     en: 'Undergraduate',
     ml: 'ബിരുദം',
     caption: 'Degree',
     color: VmColors.blueTint,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'PG',
     en: 'Postgraduate',
     ml: 'ബിരുദാനന്തര ബിരുദം',
@@ -94,7 +94,7 @@ final List<EducationLevel> educationLevels = [
     foreground: VmColors.marigold,
     icon: Icons.emoji_events_outlined,
   ),
-  const EducationLevel(
+  EducationLevel(
     code: 'SKILL',
     en: 'Skills & languages',
     ml: 'കഴിവുകളും ഭാഷകളും',

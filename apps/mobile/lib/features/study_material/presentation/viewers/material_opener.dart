@@ -14,6 +14,7 @@ import 'image_viewer_screen.dart';
 import 'interactive_screen.dart';
 import 'pdf_viewer_screen.dart';
 import 'video_player_screen.dart';
+import '../../../../core/ui/toast.dart';
 
 String labelForKind(MaterialKind kind, AppStrings s) => switch (kind) {
   MaterialKind.note => s.t('Notes', 'നോട്ടുകൾ'),
@@ -68,15 +69,13 @@ Future<void> openMaterial(
   required String title,
 }) async {
   final s = ref.read(appStringsProvider);
-  final messenger = ScaffoldMessenger.of(context);
+  final overlay = Overlay.of(context, rootOverlay: true);
   if (ref.read(sessionProvider).isDemo) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          s.t('Sign in to open files', 'ഫയലുകൾ തുറക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
-        ),
-      ),
-    );
+    VmToast.showOn(
+        overlay,
+        s.t('Sign in to open files', 'ഫയലുകൾ തുറക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
+        type: VmToastType.info,
+      );
     return;
   }
   final MaterialAccess access;
@@ -86,16 +85,14 @@ Future<void> openMaterial(
     if (context.mounted) context.push('/premium');
     return;
   } catch (_) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          s.t(
+    VmToast.showOn(
+        overlay,
+        s.t(
             'Could not open this material. Check your connection.',
             'ഇത് തുറക്കാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.',
           ),
-        ),
-      ),
-    );
+        type: VmToastType.error,
+      );
     return;
   }
   if (!context.mounted) return;

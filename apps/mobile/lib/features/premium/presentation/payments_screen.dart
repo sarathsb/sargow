@@ -8,6 +8,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../live/data/live_api.dart' show apiMessage, rupees, whenLabel;
 import '../data/billing_api.dart';
+import '../../../core/ui/toast.dart';
 
 /// The learner's own payments with downloadable receipts.
 class PaymentsScreen extends ConsumerStatefulWidget {
@@ -59,9 +60,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.t('Could not download the receipt.', 'രസീത് ഡൗൺലോഡ് ചെയ്യാനായില്ല.'))),
-        );
+        VmToast.show(
+        context,
+        s.t('Could not download the receipt.', 'രസീത് ഡൗൺലോഡ് ചെയ്യാനായില്ല.'),
+        type: VmToastType.error,
+      );
       }
     } finally {
       if (mounted) setState(() => _downloading = null);
@@ -87,7 +90,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             padding: const EdgeInsets.all(16),
             itemCount: _items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, i) {
+            itemBuilder: (context, i) => VmGuard(
+              fallback: const SizedBox.shrink(),
+              builder: () {
               final p = _items[i];
               final status = p['status']?.toString();
               final refunded = (p['refundedInPaise'] as num?) ?? 0;
@@ -98,16 +103,17 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: VmColors.card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: VmColors.line),
+                  border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                  boxShadow: VmShadows.card,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
                       Expanded(
-                        child: Text(what, style: const TextStyle(fontWeight: FontWeight.w800, color: VmColors.ink)),
+                        child: Text(what, style: TextStyle(fontWeight: FontWeight.w800, color: VmColors.ink)),
                       ),
                       Text(rupees((p['amountInPaise'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)),
                     ]),
@@ -137,6 +143,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 ),
               );
             },
+            ),
           ),
         ),
       ),

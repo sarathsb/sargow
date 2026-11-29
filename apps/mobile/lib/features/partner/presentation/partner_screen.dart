@@ -181,7 +181,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: VmColors.danger)),
+              Text(_error!, style: TextStyle(color: VmColors.danger)),
             ],
             const Divider(height: 36),
             Text(s.t('My study promise', 'എന്റെ പഠന വാഗ്ദാനം'), style: Theme.of(context).textTheme.titleMedium),
@@ -242,7 +242,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
             ),
             if (_promiseError != null) ...[
               const SizedBox(height: 12),
-              Text(_promiseError!, style: const TextStyle(color: VmColors.danger)),
+              Text(_promiseError!, style: TextStyle(color: VmColors.danger)),
             ],
           ],
         ),

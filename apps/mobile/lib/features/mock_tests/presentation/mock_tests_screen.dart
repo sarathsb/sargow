@@ -101,9 +101,10 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: VmColors.card,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: VmColors.line),
+                      border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                      boxShadow: VmShadows.card,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +121,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                         const SizedBox(height: 10),
                         Text(
                           _titleOf(item['title']),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
                             color: VmColors.ink,

@@ -6,6 +6,8 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../application/today_provider.dart';
 import '../data/today_api.dart';
 import 'task_widgets.dart';
@@ -77,11 +79,11 @@ class _TodayCardState extends ConsumerState<TodayCard>
     final today = ref.watch(todayProvider);
     return Container(
       decoration: BoxDecoration(
-        color: VmColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: VmColors.sand),
+        color: VmColors.card,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: VmShadows.card,
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       child: today.when(
         loading: () => _Loading(),
         error: (_, _) => _ErrorRow(s: s, onRetry: _retry),
@@ -105,14 +107,7 @@ class _Loading extends StatelessWidget {
           for (final w in const [90.0, 220.0, 180.0])
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Container(
-                width: w,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: VmColors.sand,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
+              child: VmSkeleton(width: w, height: 14, radius: 7),
             ),
         ],
       ),
@@ -130,12 +125,12 @@ class _ErrorRow extends StatelessWidget {
     return Row(
       key: const Key('today-error'),
       children: [
-        const Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
+        Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             s.todayLoadError,
-            style: const TextStyle(fontSize: 13, color: VmColors.muted),
+            style: TextStyle(fontSize: 13, color: VmColors.muted),
           ),
         ),
         TextButton(
@@ -171,38 +166,46 @@ class _Body extends StatelessWidget {
           children: [
             Text(
               s.todayTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
             const Spacer(),
-            Row(
+            Container(
               key: const Key('today-streak'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.local_fire_department,
-                  size: 20,
-                  color: Color(0xFFE8590C),
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  '${data.streak}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
+              padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEEE4),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 20,
+                    color: Color(0xFFF46B3A),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 2),
+                  Text(
+                    '${data.streak}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: VmColors.ink,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
           progress,
-          style: const TextStyle(fontSize: 13, color: VmColors.muted),
+          style: TextStyle(fontSize: 13, color: VmColors.muted),
         ),
         const SizedBox(height: 8),
         for (final task in shown)
@@ -227,24 +230,30 @@ class _TaskRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return VmPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      scale: 0.98,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(_icon(task.kind), size: 20, color: VmColors.royal),
-            const SizedBox(width: 10),
+            VmIconTile(
+              icon: _icon(task.kind),
+              size: 38,
+              radius: 12,
+              color: VmColors.brandSoft,
+              foreground: VmColors.brand,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 taskTitle(task, s),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),

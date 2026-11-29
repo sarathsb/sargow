@@ -110,7 +110,9 @@ class _LiveClassScreenState extends ConsumerState<LiveClassScreen> {
         onRetry: _load,
         child: c == null
             ? const SizedBox.shrink()
-            : ListView(
+            : VmGuard(
+onRetry: _load,
+builder: () => ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
                 children: [
                   Wrap(
@@ -148,7 +150,7 @@ class _LiveClassScreenState extends ConsumerState<LiveClassScreen> {
                     const SizedBox(height: 8),
                     Text(
                       c['description'] as String,
-                      style: const TextStyle(
+                      style: TextStyle(
                         height: 1.5,
                         color: VmColors.inkSoft,
                       ),
@@ -158,7 +160,7 @@ class _LiveClassScreenState extends ConsumerState<LiveClassScreen> {
                     const SizedBox(height: 12),
                     Text(
                       s.t('This class was cancelled.', 'ഈ ക്ലാസ് റദ്ദാക്കി.'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: VmColors.danger,
                         fontWeight: FontWeight.w800,
                       ),
@@ -170,14 +172,18 @@ class _LiveClassScreenState extends ConsumerState<LiveClassScreen> {
                       "Join from 10 minutes before the start. Don't share phone numbers or other contact details in class.",
                       'തുടങ്ങുന്നതിന് 10 മിനിറ്റ് മുമ്പ് മുതൽ ചേരാം. ക്ലാസിൽ ഫോൺ നമ്പറോ മറ്റ് ബന്ധപ്പെടാനുള്ള വിവരങ്ങളോ പങ്കിടരുത്.',
                     ),
-                    style: const TextStyle(fontSize: 12, color: VmColors.muted),
+                    style: TextStyle(fontSize: 12, color: VmColors.muted),
                   ),
                 ],
               ),
+),
       ),
       bottomNavigationBar: c == null || c['status'] != 'SCHEDULED'
           ? null
-          : _actionBar(s, c),
+          : VmGuard(
+fallback: const SizedBox.shrink(),
+builder: () => _actionBar(s, c),
+),
     );
   }
 

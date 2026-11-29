@@ -172,7 +172,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: VmColors.danger)),
+              Text(_error!, style: TextStyle(color: VmColors.danger)),
             ],
             const SizedBox(height: 10),
             Text(

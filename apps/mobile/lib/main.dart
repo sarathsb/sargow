@@ -6,6 +6,7 @@ import 'core/session/session_provider.dart';
 import 'features/care/eye_care.dart';
 import 'features/notifications/data/notifications_repository.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +22,46 @@ class SargowApp extends ConsumerStatefulWidget {
   ConsumerState<SargowApp> createState() => _SargowAppState();
 }
 
-class _SargowAppState extends ConsumerState<SargowApp> {
+class _SargowAppState extends ConsumerState<SargowApp>
+    with WidgetsBindingObserver {
   bool _pushStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  /// Colour tokens are read during build, so a mode change has to rebuild every
+  /// element, including const subtrees. State and navigation are kept.
+  void _applyBrightness(ThemeMode mode) {
+    final dark = switch (mode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system =>
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark,
+    };
+    if (dark == VmColors.isDark) return;
+    VmColors.isDark = dark;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void rebuild(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(rebuild);
+      }
+
+      if (mounted) (context as Element).visitChildren(rebuild);
+    });
+  }
 
   /// After login: ask for notification permission and route push taps.
   /// Registers this phone's push token for the signed-in account (every
@@ -62,6 +101,7 @@ class _SargowAppState extends ConsumerState<SargowApp> {
     });
     final status = ref.watch(sessionProvider.select((s) => s.status));
     final router = ref.watch(routerProvider);
+    _applyBrightness(ref.watch(themeModeProvider));
     return MaterialApp.router(
       title: 'Sargow',
       debugShowCheckedModeBanner: false,

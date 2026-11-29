@@ -179,7 +179,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       latest['body'],
                       ml: ref.watch(appStringsProvider).ml,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.55,
                       color: VmColors.inkSoft,

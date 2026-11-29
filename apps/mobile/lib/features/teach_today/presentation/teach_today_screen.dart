@@ -10,6 +10,7 @@ import '../../family/presentation/birth_year_sheet.dart';
 import '../../family/presentation/role_widgets.dart';
 import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
+import '../../../core/ui/motion.dart';
 import 'quick_quiz_sheet.dart';
 
 /// What a tuition teacher opens each day: every batch they teach, today's
@@ -109,7 +110,7 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
 
     return BirthYearGate(
       child: Scaffold(
-        backgroundColor: VmColors.paper,
+        backgroundColor: VmColors.surface,
         appBar: AppBar(
           title: Text(s.roleTeacher),
           actions: const [RoleHomeActions()],
@@ -141,12 +142,12 @@ class _CentreBatches extends ConsumerWidget {
         if (centre.batches.isEmpty) return _Message(text: s.teachNoBatches);
         return Column(
           children: [
-            for (final batch in centre.batches) ...[
-              _BatchCard(
+            for (final (i, batch) in centre.batches.indexed) ...[
+              VmReveal(index: i, child: _BatchCard(
                 orgId: centre.orgId,
                 batch: batch,
                 tasks: data.tasksOf(batch.id),
-              ),
+              )),
               const SizedBox(height: 12),
             ],
           ],
@@ -172,10 +173,10 @@ class _BatchCard extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     return Material(
       key: Key('teach-batch-${batch.id}'),
-      color: VmColors.white,
+      color: VmColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: VmColors.line),
+        side: BorderSide(color: VmColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -190,21 +191,21 @@ class _BatchCard extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       batch.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: VmColors.navy,
+                        color: VmColors.ink,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: VmColors.muted),
+                  Icon(Icons.chevron_right, color: VmColors.muted),
                 ],
               ),
               const SizedBox(height: 8),
               if (tasks.isEmpty)
                 Text(
                   s.teachNoTasks,
-                  style: const TextStyle(color: VmColors.muted),
+                  style: TextStyle(color: VmColors.muted),
                 )
               else
                 for (final t in tasks)
@@ -215,7 +216,7 @@ class _BatchCard extends ConsumerWidget {
                       children: [
                         Text(
                           t.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: VmColors.inkSoft,
                           ),
@@ -262,7 +263,7 @@ class _Message extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: VmColors.muted),
+        style: TextStyle(color: VmColors.muted),
       ),
     ),
   );

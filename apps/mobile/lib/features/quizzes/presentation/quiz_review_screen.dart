@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_theme.dart';
 import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
 
@@ -72,7 +73,7 @@ class _ReviewCard extends StatelessWidget {
     final statusColor = item.isCorrect == null
         ? const Color(0xFF5B6B63)
         : item.isCorrect!
-            ? const Color(0xFF0F6B4C)
+            ? VmColors.success
             : const Color(0xFFB42318);
 
     return Container(
@@ -124,7 +125,7 @@ class _ReviewCard extends StatelessWidget {
                             : Icons.circle_outlined,
                     size: 18,
                     color: correct
-                        ? const Color(0xFF0F6B4C)
+                        ? VmColors.success
                         : selected
                             ? const Color(0xFFB42318)
                             : null,

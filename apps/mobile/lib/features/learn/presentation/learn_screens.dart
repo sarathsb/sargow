@@ -7,6 +7,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../data/learn_repository.dart';
 
 /// Learn tab: the education levels that have something published.
@@ -38,9 +39,9 @@ class LearnScreen extends ConsumerWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
             final level = levels[i];
-            return VmCard(
-              radius: 16,
-              padding: const EdgeInsets.all(12),
+            return VmReveal(index: i, child: VmCard(
+              radius: 20,
+              padding: const EdgeInsets.all(14),
               onTap: () => context.go('/learn/level/${level.code}'),
               child: Row(
                 children: [
@@ -57,15 +58,15 @@ class LearnScreen extends ConsumerWidget {
                       children: [
                         Text(
                           s.t(level.en, level.ml),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: VmColors.navy,
+                            color: VmColors.ink,
                           ),
                         ),
                         Text(
                           level.caption,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: VmColors.muted,
@@ -74,10 +75,10 @@ class LearnScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: VmColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
                 ],
               ),
-            );
+            ));
           },
         ),
       ),
@@ -165,8 +166,8 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
             final (slug, title) = rows[i];
-            return VmCard(
-              radius: 16,
+            return VmReveal(index: i, child: VmCard(
+              radius: 20,
               padding: const EdgeInsets.all(14),
               onTap: () => context.push(
                 '/learn/track/$slug?title=${Uri.encodeQueryComponent(title)}',
@@ -176,17 +177,17 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: VmColors.navy,
+                        color: VmColors.ink,
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: VmColors.muted),
+                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
                 ],
               ),
-            );
+            ));
           },
         ),
       ),
@@ -297,13 +298,16 @@ class _SubjectCard extends ConsumerWidget {
     final name = vmLocalized(subject['name'], ml: s.ml);
     final topics = (subject['topics'] as List?) ?? const [];
     final initials = name.length >= 2 ? name.substring(0, 2) : name;
-    return Material(
-      color: VmColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: VmColors.line),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: VmColors.card,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: VmShadows.card,
       ),
-      clipBehavior: Clip.antiAlias,
+      child: ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Material(
+      color: Colors.transparent,
       child: ExpansionTile(
         shape: const Border(),
         leading: VmIconTile(
@@ -314,39 +318,51 @@ class _SubjectCard extends ConsumerWidget {
         ),
         title: Text(
           name,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
-            color: VmColors.navy,
+            color: VmColors.ink,
           ),
         ),
         subtitle: Text(
           s.t('${topics.length} chapters', '${topics.length} അധ്യായങ്ങൾ'),
-          style: const TextStyle(fontSize: 12, color: VmColors.muted),
+          style: TextStyle(fontSize: 12, color: VmColors.muted),
         ),
         children: [
           for (final (i, raw) in topics.indexed)
             ListTile(
               minTileHeight: 48,
-              leading: Text(
-                '${i + 1}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: VmColors.muted,
+              leading: Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: VmColors.sand,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${i + 1}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: VmColors.muted,
+                  ),
                 ),
               ),
               title: Text(
                 vmLocalized((raw as Map)['name'], ml: s.ml),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right, color: VmColors.muted),
+              trailing: Icon(Icons.chevron_right_rounded, color: VmColors.muted),
               onTap: () => context.push('/chapter/$trackSlug/${raw['id']}'),
             ),
         ],
+      ),
+      ),
       ),
     );
   }

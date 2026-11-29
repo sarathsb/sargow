@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/motion.dart';
 
 class QuestionNavigatorSheet extends StatelessWidget {
   const QuestionNavigatorSheet({
@@ -83,7 +84,7 @@ class QuestionNavigatorSheet extends StatelessWidget {
                             ),
                           ),
                           if (marked)
-                            const Positioned(
+                            Positioned(
                               top: 2,
                               right: 2,
                               child: Icon(Icons.flag, size: 14, color: VmColors.marigoldText),
@@ -140,18 +141,22 @@ class OptionTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: 'Option $label: $text',
-      child: InkWell(
+      child: VmPressable(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Ink(
+        haptic: VmHaptic.selection,
+        scale: 0.97,
+        child: AnimatedContainer(
+          duration: VmMotion.base,
+          curve: VmMotion.curve,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: selected ? VmColors.marigold : VmColors.line,
-              width: selected ? 2 : 1,
+              width: 2,
             ),
-            color: selected ? VmColors.accentSoft : VmColors.white,
+            color: selected ? VmColors.accentSoft : VmColors.card,
+            boxShadow: selected ? null : VmShadows.card,
           ),
           child: Row(
             children: [
@@ -166,7 +171,7 @@ class OptionTile extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -179,7 +184,7 @@ class OptionTile extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(Icons.check, color: VmColors.navy),
+                Icon(Icons.check, color: VmColors.ink),
             ],
           ),
         ),

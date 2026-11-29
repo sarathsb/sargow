@@ -116,16 +116,17 @@ class _InstituteTimetableScreenState
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: VmColors.card,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: VmColors.line),
+                    border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                    boxShadow: VmShadows.card,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         _days[day],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: VmColors.ink,
                         ),

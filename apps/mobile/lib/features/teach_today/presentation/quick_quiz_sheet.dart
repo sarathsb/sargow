@@ -8,6 +8,7 @@ import '../../../core/ui/vm_widgets.dart' show vmLocalized;
 import '../../learn/data/learn_repository.dart';
 import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
+import '../../../core/ui/toast.dart';
 
 const kMinQuizQuestions = 5;
 const kMaxQuizQuestions = 20;
@@ -177,7 +178,7 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
     });
     final api = ref.read(teachTodayApiProvider);
     final container = ProviderScope.containerOf(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final overlay = Overlay.of(context, rootOverlay: true);
     final navigator = Navigator.of(context);
     try {
       await api.assignQuickQuiz(
@@ -203,9 +204,11 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
     }
     container.invalidate(teacherTodayProvider(widget.orgId));
     container.invalidate(batchRosterProvider((widget.orgId, widget.batchId)));
-    messenger.showSnackBar(
-      SnackBar(content: Text(s.quizAssigned(widget.batchName))),
-    );
+    VmToast.showOn(
+        overlay,
+        s.quizAssigned(widget.batchName),
+        type: VmToastType.success,
+      );
     if (mounted) navigator.pop(true);
   }
 
@@ -231,10 +234,10 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
                     Expanded(
                       child: Text(
                         '${s.quizTitle} · ${widget.batchName}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                     ),
@@ -329,10 +332,10 @@ class _SettingsStep extends ConsumerWidget {
             Expanded(
               child: Text(
                 chapter.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),
@@ -360,10 +363,10 @@ class _SettingsStep extends ConsumerWidget {
                 '$count',
                 key: const Key('qq-count'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),
@@ -409,14 +412,14 @@ class _SettingsStep extends ConsumerWidget {
         Text(
           dueLabel(due, s),
           key: const Key('qq-due-label'),
-          style: const TextStyle(color: VmColors.muted, fontSize: 13),
+          style: TextStyle(color: VmColors.muted, fontSize: 13),
         ),
         if (shownError != null) ...[
           const SizedBox(height: 12),
           Text(
             shownError,
             key: const Key('qq-error'),
-            style: const TextStyle(
+            style: TextStyle(
               color: VmColors.danger,
               fontWeight: FontWeight.w600,
             ),
@@ -438,7 +441,7 @@ class _SettingsStep extends ConsumerWidget {
     );
   }
 
-  static const _label = TextStyle(
+  static final _label = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w800,
     color: VmColors.muted,
@@ -536,9 +539,9 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
           initiallyExpanded: q.isNotEmpty,
           title: Text(
             vmLocalized(subject.name, ml: s.ml),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           children: [
@@ -715,7 +718,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
               Expanded(
                 child: Text(
                   s.quizAllChapters,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: VmColors.muted,
                   ),

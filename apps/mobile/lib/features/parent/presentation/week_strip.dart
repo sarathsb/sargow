@@ -27,7 +27,7 @@ class WeekStrip extends StatelessWidget {
     1 => const Color(0xFFBFD6F2),
     2 => const Color(0xFF7FAAE0),
     3 => VmColors.royal,
-    _ => VmColors.navy,
+    _ => VmColors.ink,
   };
 
   @override
@@ -77,7 +77,7 @@ class WeekStrip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-                color: isToday ? VmColors.navy : VmColors.muted,
+                color: isToday ? VmColors.ink : VmColors.muted,
               ),
             ),
           ],

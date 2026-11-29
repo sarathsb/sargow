@@ -6,6 +6,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../study_material/data/material_kind.dart';
 import '../../study_material/presentation/viewers/material_opener.dart';
 import '../../today/application/study_time_tracker.dart';
@@ -134,7 +135,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
             if (_subject.isNotEmpty)
               Text(
                 _subject,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: VmColors.muted,
@@ -144,10 +145,10 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               _title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
           ],
@@ -169,7 +170,22 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               ),
             ),
             Expanded(
-              child: ListView(
+              child: AnimatedSwitcher(
+                duration: VmMotion.base,
+                switchInCurve: VmMotion.curve,
+                switchOutCurve: VmMotion.curveIn,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.02),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: child,
+                  ),
+                ),
+                child: ListView(
+                key: ValueKey(_tab),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
                   if (isDemo) const DemoBanner(),
@@ -192,6 +208,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                   },
                 ],
               ),
+              ),
             ),
           ],
         ),
@@ -199,21 +216,32 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-          decoration: const BoxDecoration(
-            color: VmColors.paper,
-            border: Border(top: BorderSide(color: VmColors.line)),
+          decoration: BoxDecoration(
+            color: VmColors.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14071B35),
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              FilledButton.icon(
+              Flexible(child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: VmColors.navy,
                   foregroundColor: VmColors.paper,
                 ),
                 onPressed: () => context.push('/ai'),
                 icon: const Icon(Icons.auto_awesome, color: VmColors.marigold),
-                label: Text(s.t('Ask Mithru', 'മിത്രുവിനോട്')),
-              ),
+                label: Text(
+                  s.t('Ask Mithru', 'മിത്രുവിനോട്'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )),
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
@@ -294,15 +322,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                     children: [
                       Text(
                         vmLocalized(m['title'], ml: s.ml),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       Text(
                         _kindLine(m, s),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: VmColors.muted,
                         ),
@@ -440,18 +468,18 @@ class _PyqCardState extends State<_PyqCard> {
           const SizedBox(height: 8),
           Text(
             vmLocalized(q['stem'], ml: s.ml),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.45,
               fontWeight: FontWeight.w600,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           if (locked) ...[
             const SizedBox(height: 8),
             Text(
               s.t('Answer available with Premium', 'ഉത്തരം പ്രീമിയത്തിൽ ലഭ്യം'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: VmColors.marigoldText,
@@ -462,7 +490,7 @@ class _PyqCardState extends State<_PyqCard> {
               const SizedBox(height: 8),
               Text(
                 answer,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
                   color: VmColors.inkSoft,
@@ -502,16 +530,16 @@ class _DemoNote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '3.1 What is electromagnetic induction?',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'When the magnetic flux linked with a coil changes, an emf is induced in it. If the circuit is closed, this emf drives an induced current.',
             style: TextStyle(
               fontSize: 15,
@@ -559,11 +587,11 @@ class _DemoNote extends StatelessWidget {
                 'Exam tip: practise labelling the AC generator diagram.',
                 'പരീക്ഷാ ടിപ്പ്: എ.സി ജനറേറ്റർ ഡയഗ്രം ലേബൽ ചെയ്ത് പരിശീലിക്കുക.',
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
                 fontWeight: FontWeight.w700,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
           ),

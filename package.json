@@ -6,15 +6,18 @@
   "workspaces": [
     "apps/api",
     "apps/admin",
+    "apps/learner",
     "apps/website",
     "packages/*"
   ],
   "scripts": {
     "dev:api": "npm run start:dev -w @sargow/api",
     "dev:admin": "npm run dev -w @sargow/admin",
+    "dev:learner": "npm run dev -w @sargow/learner",
     "dev:website": "npm run dev -w @sargow/website",
     "build:api": "npm run build -w @sargow/api",
     "build:admin": "npm run build -w @sargow/admin",
+    "build:learner": "npm run build -w @sargow/learner",
     "build:website": "npm run build -w @sargow/website",
     "prisma:generate": "npm run prisma:generate -w @sargow/api",
     "prisma:migrate": "npm run prisma:migrate -w @sargow/api",

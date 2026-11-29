@@ -135,7 +135,7 @@ class _InstituteAttendanceScreenState
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: VmColors.danger),
+                        style: TextStyle(color: VmColors.danger),
                       ),
                     ),
                   if (_summary == null && !_presentation && _error == null)

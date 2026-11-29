@@ -6,6 +6,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 import '../../family/application/roles_provider.dart';
 import '../../family/presentation/role_widgets.dart';
 
@@ -82,109 +83,178 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       backgroundColor: VmColors.surface,
       appBar: AppBar(title: const Text('Get started')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Text(
-            'What should you study?',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'We’ll personalize your home feed. You can change this later in Settings.',
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-          const SizedBox(height: 20),
-          Text(
-            s.onboardingRoleTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final role in AppRole.values)
-                ChoiceChip(
-                  key: Key('onboarding-role-${role.name}'),
-                  label: Text(roleLabel(s, role)),
-                  selected: _role == role,
-                  onSelected: (_) => setState(() => _role = role),
-                  selectedColor: VmColors.brandSoft,
-                ),
-            ],
-          ),
-          if (_teacherWithoutCentre) ...[
-            const SizedBox(height: 8),
-            Text(
-              s.teacherNeedsCentreNotice,
-              style: Theme.of(context).textTheme.bodyMedium,
+          VmReveal(
+            child: VmCard(
+              gradient: VmColors.heroGradient,
+              borderColor: null,
+              radius: 28,
+              shadow: VmShadows.glow,
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'What should you study?',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'We’ll personalize your home feed. You can change this later in Settings.',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ),
+          const SizedBox(height: 16),
+          VmReveal(
+            index: 1,
+            child: VmCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.onboardingRoleTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final role in AppRole.values)
+                        ChoiceChip(
+                          key: Key('onboarding-role-${role.name}'),
+                          label: Text(roleLabel(s, role)),
+                          selected: _role == role,
+                          onSelected: (_) {
+                            vmHaptic(VmHaptic.selection);
+                            setState(() => _role = role);
+                          },
+                          selectedColor: VmColors.brandSoft,
+                        ),
+                    ],
+                  ),
+                  if (_teacherWithoutCentre) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      s.teacherNeedsCentreNotice,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'Your name'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          VmReveal(
+            index: 2,
+            child: VmCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Exam focus',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['PSC', 'SSC', 'Banking', 'Placement']
+                        .map(
+                          (e) => ChoiceChip(
+                            label: Text(e),
+                            selected: _exam == e,
+                            onSelected: (_) {
+                              vmHaptic(VmHaptic.selection);
+                              setState(() => _exam = e);
+                            },
+                            selectedColor: VmColors.brandSoft,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Preparation level',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['Beginner', 'Intermediate', 'Advanced']
+                        .map(
+                          (e) => ChoiceChip(
+                            label: Text(e),
+                            selected: _level == e,
+                            onSelected: (_) {
+                              vmHaptic(VmHaptic.selection);
+                              setState(() => _level = e);
+                            },
+                            selectedColor: VmColors.brandSoft,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          VmReveal(
+            index: 3,
+            child: VmCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Daily study target: $_dailyMinutes min',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  Slider(
+                    value: _dailyMinutes.toDouble(),
+                    min: 15,
+                    max: 180,
+                    divisions: 11,
+                    activeColor: VmColors.brand,
+                    onChanged: (v) => setState(() => _dailyMinutes = v.round()),
+                  ),
+                  SwitchListTile(
+                    value: _malayalam,
+                    onChanged: (v) => setState(() => _malayalam = v),
+                    title: const Text('Prefer Malayalam where available'),
+                    activeThumbColor: VmColors.brand,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_error != null) ...[
+            Text(_error!, style: TextStyle(color: VmColors.danger)),
+            const SizedBox(height: 8),
           ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Your name'),
-          ),
-          const SizedBox(height: 16),
-          Text('Exam focus', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: ['PSC', 'SSC', 'Banking', 'Placement']
-                .map(
-                  (e) => ChoiceChip(
-                    label: Text(e),
-                    selected: _exam == e,
-                    onSelected: (_) => setState(() => _exam = e),
-                    selectedColor: VmColors.brandSoft,
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          Text('Preparation level',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: ['Beginner', 'Intermediate', 'Advanced']
-                .map(
-                  (e) => ChoiceChip(
-                    label: Text(e),
-                    selected: _level == e,
-                    onSelected: (_) => setState(() => _level = e),
-                    selectedColor: VmColors.brandSoft,
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          Text('Daily study target: $_dailyMinutes min',
-              style: Theme.of(context).textTheme.titleMedium),
-          Slider(
-            value: _dailyMinutes.toDouble(),
-            min: 15,
-            max: 180,
-            divisions: 11,
-            activeColor: VmColors.brand,
-            onChanged: (v) => setState(() => _dailyMinutes = v.round()),
-          ),
-          SwitchListTile(
-            value: _malayalam,
-            onChanged: (v) => setState(() => _malayalam = v),
-            title: const Text('Prefer Malayalam where available'),
-            activeThumbColor: VmColors.brand,
-            contentPadding: EdgeInsets.zero,
+          VmReveal(
+            index: 4,
+            child: FilledButton(
+              onPressed: _loading ? null : _finish,
+              child: Text(_loading ? 'Saving…' : 'Start learning'),
+            ),
           ),
           const SizedBox(height: 12),
-          if (_error != null)
-            Text(_error!, style: const TextStyle(color: VmColors.danger)),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _loading ? null : _finish,
-            child: Text(_loading ? 'Saving…' : 'Start learning'),
-          ),
-          const SizedBox(height: 8),
-          const VmChip('You can update preferences anytime'),
+          const Center(child: VmChip('You can update preferences anytime')),
         ],
       ),
     );

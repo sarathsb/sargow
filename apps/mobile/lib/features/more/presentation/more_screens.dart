@@ -12,6 +12,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../care/care_settings.dart';
+import '../../../core/theme/theme_mode.dart';
 import '../../family/application/roles_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../notifications/data/notifications_repository.dart';
@@ -108,10 +109,10 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  tileColor: Colors.white,
+                  tileColor: VmColors.card,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: VmColors.line),
+                    side: BorderSide(color: VmColors.line),
                   ),
                   title: Text(
                     _titleOf(b['title']),
@@ -259,14 +260,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
-                color: Colors.white,
+                color: VmColors.card,
                 borderRadius: BorderRadius.circular(16),
                 child: CheckboxListTile(
                   value: checked,
                   onChanged: (v) => _toggleDone(item, v ?? false),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: VmColors.line),
+                    side: BorderSide(color: VmColors.line),
                   ),
                   title: Text(
                     item['title'] as String,
@@ -435,10 +436,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   onTap: id.isEmpty ? null : () => _open(n),
-                  tileColor: Colors.white,
+                  tileColor: VmColors.card,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: VmColors.line),
+                    side: BorderSide(color: VmColors.line),
                   ),
                   leading: CircleAvatar(
                     backgroundColor: VmColors.brandSoft,
@@ -643,10 +644,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Daily streak reminders'),
             subtitle: const Text('Push a gentle nudge each evening'),
             activeThumbColor: VmColors.brand,
-            tileColor: Colors.white,
+            tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: VmColors.line),
+              side: BorderSide(color: VmColors.line),
             ),
           ),
           const SizedBox(height: 10),
@@ -656,10 +657,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Prefer Malayalam where available'),
             subtitle: const Text('Bilingual content when published'),
             activeThumbColor: VmColors.brand,
-            tileColor: Colors.white,
+            tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: VmColors.line),
+              side: BorderSide(color: VmColors.line),
             ),
           ),
           const SizedBox(height: 10),
@@ -669,13 +670,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Share progress with parent'),
             subtitle: const Text('Attendance, fees, weekly score'),
             activeThumbColor: VmColors.brand,
-            tileColor: Colors.white,
+            tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: VmColors.line),
+              side: BorderSide(color: VmColors.line),
             ),
           ),
           const SizedBox(height: 10),
+          const AppearanceSettings(),
+          const SizedBox(height: 12),
           const CareSettings(),
           const SizedBox(height: 10),
           ListTile(
@@ -687,10 +690,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   : '$birthYear',
             ),
             trailing: const Icon(Icons.chevron_right),
-            tileColor: Colors.white,
+            tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: VmColors.line),
+              side: BorderSide(color: VmColors.line),
             ),
           ),
         ],
@@ -800,7 +803,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 _error!,
-                style: const TextStyle(color: VmColors.danger),
+                style: TextStyle(color: VmColors.danger),
               ),
             ),
           if (!_loading &&
@@ -820,12 +823,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ..._results.map(
             (s) => ListTile(
-              leading: const Icon(Icons.north_west, color: VmColors.muted),
+              leading: Icon(Icons.north_west, color: VmColors.muted),
               title: Text(s),
-              tileColor: Colors.white,
+              tileColor: VmColors.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: VmColors.line),
+                side: BorderSide(color: VmColors.line),
               ),
               onTap: () {
                 setState(() => q = s);

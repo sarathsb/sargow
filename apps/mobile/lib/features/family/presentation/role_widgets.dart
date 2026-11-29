@@ -93,7 +93,7 @@ class LimitedModeBanner extends ConsumerWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                const Icon(Icons.family_restroom, color: VmColors.royal),
+                Icon(Icons.family_restroom, color: VmColors.brand),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -101,14 +101,14 @@ class LimitedModeBanner extends ConsumerWidget {
                     children: [
                       Text(
                         s.limitedBanner,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       Text(
                         s.limitedBannerHint,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: VmColors.inkSoft,
                         ),
@@ -116,7 +116,7 @@ class LimitedModeBanner extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: VmColors.muted),
+                Icon(Icons.chevron_right, color: VmColors.muted),
               ],
             ),
           ),

@@ -79,7 +79,7 @@ class _NodeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: isRoot ? VmColors.navy : Colors.white,
+        color: isRoot ? VmColors.navy : VmColors.card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: isRoot ? VmColors.navy : VmColors.line),
       ),
@@ -91,7 +91,7 @@ class _NodeChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: isRoot ? Colors.white : VmColors.navy,
+          color: isRoot ? Colors.white : VmColors.ink,
         ),
       ),
     );

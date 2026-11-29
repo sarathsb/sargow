@@ -8,6 +8,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 
 const _feedKinds = ['NEWS', 'CURRENT_AFFAIRS', 'GK'];
 
@@ -137,7 +138,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: VmColors.paper,
+      backgroundColor: VmColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -193,10 +194,10 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
                     if (isDemo) const DemoBanner(),
-                    for (final item in items)
+                    for (final (i, item) in items.indexed)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _tab == 3
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: VmReveal(index: i, child: _tab == 3
                             ? _BlogCard(
                                 blog: item,
                                 liked: _liked.contains(item['id'].toString()),
@@ -208,7 +209,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                                     ? null
                                     : () => _openComments(item),
                               )
-                            : _FeedCard(item: item, strings: s),
+                            : _FeedCard(item: item, strings: s)),
                       ),
                   ],
                 ),
@@ -232,26 +233,37 @@ class _FeedCard extends StatelessWidget {
     final summary = vmLocalized(item['summary'], ml: strings.ml);
     final source = item['sourceName']?.toString();
     final url = item['sourceUrl']?.toString();
-    final fg = highlight ? VmColors.paper : VmColors.navy;
+    final fg = highlight ? VmColors.paper : VmColors.ink;
     final muted = highlight ? VmColors.onNavyMuted : VmColors.muted;
+    final category = (item['category'] ?? '').toString();
     return VmCard(
-      radius: 18,
-      color: highlight ? VmColors.navy : VmColors.white,
+      radius: 24,
+      gradient: highlight ? VmColors.heroGradient : null,
       borderColor: highlight ? null : VmColors.line,
-      padding: const EdgeInsets.all(14),
+      shadow: highlight ? VmShadows.glow : null,
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            (item['category'] ?? '').toString().toUpperCase(),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: highlight ? VmColors.marigold : VmColors.teal,
+          if (category.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: highlight
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : VmColors.brandSoft,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                category,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: highlight ? VmColors.cyan : VmColors.tealText,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           Text(
             vmLocalized(item['title'], ml: strings.ml),
             style: TextStyle(
@@ -313,10 +325,10 @@ class _BlogCard extends StatelessWidget {
         children: [
           Text(
             vmLocalized(blog['title'], ml: s.ml),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
               height: 1.3,
             ),
           ),
@@ -324,7 +336,7 @@ class _BlogCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               excerpt,
-              style: const TextStyle(fontSize: 13, color: VmColors.muted),
+              style: TextStyle(fontSize: 13, color: VmColors.muted),
             ),
           ],
           Row(
@@ -332,7 +344,7 @@ class _BlogCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onLike,
                 style: TextButton.styleFrom(
-                  foregroundColor: VmColors.navy,
+                  foregroundColor: VmColors.ink,
                   minimumSize: const Size(48, 44),
                 ),
                 icon: Icon(
@@ -345,7 +357,7 @@ class _BlogCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onComments,
                 style: TextButton.styleFrom(
-                  foregroundColor: VmColors.navy,
+                  foregroundColor: VmColors.ink,
                   minimumSize: const Size(48, 44),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 20),
@@ -485,16 +497,16 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             Text(
                               (c['user'] as Map?)?['displayName']?.toString() ??
                                   s.t('Learner', 'പഠിതാവ്'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: VmColors.navy,
+                                color: VmColors.ink,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               c['body'].toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.4,
                                 color: VmColors.inkSoft,
@@ -512,7 +524,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: VmColors.danger, fontSize: 13),
+                    style: TextStyle(color: VmColors.danger, fontSize: 13),
                   ),
                 ),
               Padding(
@@ -540,7 +552,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                       tooltip: s.t('Send', 'അയയ്ക്കുക'),
                       style: IconButton.styleFrom(
                         backgroundColor: VmColors.marigold,
-                        foregroundColor: VmColors.navy,
+                        foregroundColor: VmColors.ink,
                         minimumSize: const Size(48, 48),
                       ),
                       onPressed: _sending ? null : _send,
