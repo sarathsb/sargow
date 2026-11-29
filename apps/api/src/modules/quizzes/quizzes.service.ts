@@ -8,7 +8,12 @@ import {
 import { recordMistakes, sameKeys } from './mistakes';
 import { allowsInstantFeedback, mergeLocked } from './answer-check';
 import { studyDay } from '../progress/learner-tracking';
-import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
+import {
+  AttemptStatus,
+  AttemptType,
+  ContentStatus,
+  ScheduledAssessmentStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { recordAttemptTracking } from '../progress/learner-tracking';
@@ -88,7 +93,30 @@ export class QuizzesService {
     });
   }
 
-  async getById(id: string) {
+  /**
+   * Institute quizzes are shown only to learners they were set for; to everyone
+   * else they look like a quiz that does not exist.
+   */
+  async getById(id: string, userId?: string) {
+    const quiz = await this.findPublished(id);
+    if (!quiz?.organizationId) return quiz;
+    if (!userId) return null;
+    const setForUser = await this.prisma.scheduledAssessment.findFirst({
+      where: {
+        quizId: id,
+        organizationId: quiz.organizationId,
+        deletedAt: null,
+        status: { not: ScheduledAssessmentStatus.DRAFT },
+        batch: {
+          enrollments: { some: { status: 'ACTIVE', student: { userId } } },
+        },
+      },
+      select: { id: true },
+    });
+    return setForUser ? quiz : null;
+  }
+
+  private findPublished(id: string) {
     return this.prisma.quiz.findFirst({
       where: { id, deletedAt: null, status: ContentStatus.PUBLISHED },
       include: {
@@ -99,8 +127,9 @@ export class QuizzesService {
   }
 
   async start(userId: string, quizId: string) {
-    const quiz = await this.getById(quizId);
+    const quiz = await this.findPublished(quizId);
     if (!quiz) throw new NotFoundException('Quiz not found');
+    if (quiz.organizationId) return this.resumeExam(userId, quizId);
     if (quiz.isPremium) {
       const premium = await this.entitlements.hasPremiumAccess(userId);
       if (!premium) {
@@ -199,6 +228,53 @@ export class QuizzesService {
       savedAnswers: [],
       resumed: false,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
+      serverNow: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * An institute paper starts only on the organisation's exam route, which
+   * checks the batch, the window and the attempt limit. Here the learner can
+   * just carry on with the attempt that route opened.
+   */
+  private async resumeExam(userId: string, quizId: string) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+        scheduledAssessmentId: { not: null },
+      },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
+      orderBy: { startedAt: 'desc' },
+    });
+    if (!attempt?.scheduledAssessment) {
+      throw new NotFoundException('Quiz not found');
+    }
+    const windowEnd = attempt.scheduledAssessment.endsAt;
+    if (
+      Date.now() >= windowEnd.getTime() ||
+      isAttemptExpired(attempt.startedAt, attempt.durationSec)
+    ) {
+      return this.submitAttempt(userId, attempt.id, [], { forceAuto: true });
+    }
+
+    const ownEnd = attemptEndsAt(attempt.startedAt, attempt.durationSec);
+    const endsAt =
+      ownEnd && new Date(ownEnd).getTime() < windowEnd.getTime()
+        ? ownEnd
+        : windowEnd.toISOString();
+    const saved = await this.prisma.attemptAnswer.findMany({
+      where: { attemptId: attempt.id },
+      select: { questionId: true, selectedKeys: true, markedForReview: true },
+    });
+    return {
+      attempt,
+      questions: await this.loadPlayableQuestions(quizId),
+      instantFeedback: false,
+      savedAnswers: saved,
+      resumed: true,
+      endsAt,
       serverNow: new Date().toISOString(),
     };
   }

@@ -33,3 +33,6 @@ Existing quiz module extended (not replaced):
 - Mid-attempt answers are kept in Flutter memory (not autosaved to API yet)
 - Refresh-token retry is not implemented; expired sessions prompt re-login
 - Only MCQ interaction is implemented in the player UI
+
+## Institute quizzes
+Quizzes with an `organizationId` start only on `POST /organizations/:orgId/scheduled-assessments/:id/start`, which checks the batch, the window and the attempt limit. `POST /quizzes/:id/start` only resumes the attempt that route opened (404 otherwise), `GET /quizzes/:id` returns nothing unless the quiz was set for the caller's batch, and search and the Today suggestion list platform quizzes only. Spec: `modules/quizzes/quizzes.idor.spec.ts`.

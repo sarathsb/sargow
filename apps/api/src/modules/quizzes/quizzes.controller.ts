@@ -95,8 +95,8 @@ export class QuizzesController {
 
   @Public()
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.quizzes.getById(id);
+  get(@Param('id') id: string, @CurrentUser() user?: { id: string }) {
+    return this.quizzes.getById(id, user?.id);
   }
 
   @ApiBearerAuth()

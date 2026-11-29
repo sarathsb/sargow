@@ -222,6 +222,19 @@ describe('TodayService.forStudent', () => {
     expect(r2.tasks.some((t) => t.kind === 'SUGGESTED')).toBe(false);
   });
 
+  it('never suggests an institute quiz', async () => {
+    const { service, prisma } = build({
+      logs: [{ topicIds: ['t1'] }],
+      topic: {
+        id: 't1',
+        name: { en: 'Light' },
+        subject: { exam: { slug: 'class-8' } },
+      },
+    });
+    await service.forStudent('u1', NOW);
+    expect(prisma.quiz.findFirst.mock.calls[0][0].where.organizationId).toBeNull();
+  });
+
   it('suggested falls back to the chapter route when no published quiz exists', async () => {
     const { service } = build({
       logs: [{ topicIds: ['t1'] }],
