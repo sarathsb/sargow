@@ -191,14 +191,14 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: VmColors.accentSoft,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             _titleOf((m['plan'] as Map?)?['name']),
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: VmColors.ink),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17, color: VmColors.ink),
           ),
           const SizedBox(height: 4),
           Text(line, style: TextStyle(color: status == 'PAST_DUE' ? VmColors.danger : VmColors.ink)),
@@ -246,7 +246,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               child: VmCard(
                 gradient: VmColors.goldGradient,
                 borderColor: null,
-                radius: 28,
+                radius: 18,
                 shadow: VmShadows.lifted,
                 padding: const EdgeInsets.all(22),
                 child: Column(
@@ -257,7 +257,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       height: 48,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.workspace_premium_rounded,
@@ -273,7 +273,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         height: 1.2,
                         letterSpacing: -0.4,
                       ),
@@ -304,14 +304,14 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 child: VmReveal(
                   index: entry.$1 + 1,
                   child: VmCard(
-                  radius: 24,
+                  radius: 16,
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         _titleOf(plan['name']),
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: VmColors.ink),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18, color: VmColors.ink),
                       ),
                       const SizedBox(height: 6),
                       Text(

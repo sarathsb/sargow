@@ -135,7 +135,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                       child: VmCard(
                         gradient: VmColors.heroGradient,
                         borderColor: null,
-                        radius: 28,
+                        radius: 18,
                         shadow: VmShadows.glow,
                         padding: const EdgeInsets.all(22),
                         child: Column(
@@ -146,7 +146,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 height: 1.25,
                               ),
                             ),
@@ -259,7 +259,7 @@ class _InfoRow extends StatelessWidget {
         foreground: VmColors.brand,
       ),
       title: Text(label),
-      trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+      trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 }

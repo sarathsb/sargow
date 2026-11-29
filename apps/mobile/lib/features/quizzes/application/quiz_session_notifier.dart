@@ -217,9 +217,14 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
         isLoading: false,
         attempt: payload.attempt,
         questions: payload.questions,
-        currentIndex: 0,
-        selectedKeys: const {},
-        markedForReview: const {},
+        // Resume at the first question still unanswered.
+        currentIndex: payload.questions
+            .indexWhere(
+              (q) => payload.savedAnswers[q.id]?.isNotEmpty != true,
+            )
+            .clamp(0, payload.questions.length),
+        selectedKeys: payload.savedAnswers,
+        markedForReview: payload.markedForReview,
         phase: QuizPlayerPhase.playing,
       );
       return true;
@@ -249,6 +254,30 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     final next = Map<String, List<String>>.from(state.selectedKeys);
     next[question.id] = [optionKey];
     state = state.copyWith(selectedKeys: next, clearError: true);
+    _keep(question.id);
+  }
+
+  /// Best effort: a failed save never interrupts the quiz, and submit sends
+  /// every answer again.
+  void _keep(String questionId) {
+    final quiz = state.quiz;
+    final attempt = state.attempt;
+    if (quiz == null || attempt == null || state.isMockAssessment) return;
+    unawaited(
+      Future(
+        () => _repository.saveProgress(
+          quizId: quiz.id,
+          attemptId: attempt.id,
+          answers: [
+            {
+              'questionId': questionId,
+              'selectedKeys': state.selectedKeys[questionId] ?? const [],
+              'markedForReview': state.markedForReview.contains(questionId),
+            },
+          ],
+        ),
+      ).catchError((Object _) {}),
+    );
   }
 
   void clearSelection() {

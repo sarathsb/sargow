@@ -122,7 +122,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             decoration: const BoxDecoration(
               gradient: VmColors.heroGradient,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(18)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,7 +181,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: VmReveal(index: i, child: VmCard(
-                        radius: 16,
+                        radius: 12,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 10,
@@ -193,7 +193,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               child: Text(
                                 '${r.rank}',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: VmColors.muted,
                                 ),
                               ),
@@ -201,7 +201,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             VmIconTile(
                               label: r.initials,
                               size: 38,
-                              radius: 19,
+                              radius: 14,
                               color: VmColors.sand,
                             ),
                             const SizedBox(width: 12),
@@ -211,7 +211,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: VmColors.ink,
                                 ),
                               ),
@@ -220,7 +220,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               r.score,
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: VmColors.ink,
                               ),
                             ),
@@ -272,7 +272,7 @@ class _PodiumColumn extends StatelessWidget {
           style: const TextStyle(
             color: VmColors.paper,
             fontSize: 13,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 6),
@@ -291,7 +291,7 @@ class _PodiumColumn extends StatelessWidget {
             '${row.rank}',
             style: TextStyle(
               fontSize: first ? 26 : 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: first ? VmColors.navy : VmColors.paper,
             ),
           ),

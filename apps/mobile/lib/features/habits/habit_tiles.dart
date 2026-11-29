@@ -60,7 +60,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       onTap: () => context.push(route),
       child: VmCard(
         child: Column(

@@ -124,7 +124,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 36,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -149,7 +149,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   child: VmCard(
                     gradient: VmColors.goldGradient,
                     borderColor: null,
-                    radius: 24,
+                    radius: 16,
                     shadow: VmShadows.lifted,
                     onTap: () => context.push('/premium'),
                     child: Row(
@@ -185,7 +185,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                                     : vmLocalized(plan['name'], ml: s.ml),
                                 style: const TextStyle(
                                   fontSize: 17,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white,
                                 ),
                               ),
@@ -199,13 +199,13 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: VmColors.gold,
-                            borderRadius: BorderRadius.circular(99),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             s.t('Manage', 'മാനേജ്'),
                             style: const TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: VmColors.navy,
                             ),
                           ),
@@ -216,7 +216,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 const SizedBox(height: 14),
                 VmCard(
-                  radius: 24,
+                  radius: 16,
                   onTap: () => context.push('/progress'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +225,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                         s.t('Your progress', 'നിങ്ങളുടെ പുരോഗതി'),
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),
@@ -258,6 +258,16 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   Icons.emoji_events_outlined,
                   s.t('Leaderboard', 'ലീഡർബോർഡ്'),
                   () => context.push('/leaderboard'),
+                ),
+                _Link(
+                  Icons.replay_rounded,
+                  s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
+                  () => context.push('/mistakes'),
+                ),
+                _Link(
+                  Icons.download_outlined,
+                  s.t('Saved notes', 'സേവ് ചെയ്ത നോട്ടുകൾ'),
+                  () => context.push('/saved-notes'),
                 ),
                 _Link(
                   Icons.assignment_outlined,
@@ -308,7 +318,7 @@ class _Stat extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
               letterSpacing: -0.4,
             ),
@@ -317,7 +327,7 @@ class _Stat extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: VmColors.muted,
             ),
           ),
@@ -338,7 +348,7 @@ class _Link extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: VmCard(
-        radius: 18,
+        radius: 14,
         padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Row(
@@ -356,7 +366,7 @@ class _Link extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.ink,
                 ),
               ),

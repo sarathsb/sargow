@@ -5,6 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { recordMistakes } from './mistakes';
+import { studyDay } from '../progress/learner-tracking';
 import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -417,6 +419,18 @@ export class QuizzesService {
           answeredAt: r.answeredAt,
         })),
       });
+
+      // Institute and scheduled papers keep their keys to themselves.
+      if (!attempt.scheduledAssessmentId && !quiz?.organizationId) {
+        await recordMistakes(
+          tx,
+          userId,
+          scored.rows
+            .filter((r) => r.selectedKeys.length > 0 && r.isCorrect === false)
+            .map((r) => r.questionId),
+          studyDay(submittedAt),
+        );
+      }
 
       // Award XP for completed attempts.
       const xpGain = Math.max(1, Math.round(Number(scored.score)));

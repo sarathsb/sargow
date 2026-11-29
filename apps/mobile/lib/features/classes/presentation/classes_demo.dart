@@ -55,14 +55,14 @@ class _TeacherCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return VmCard(
-      radius: 18,
+      radius: 14,
       padding: const EdgeInsets.all(12),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: VmColors.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         ),
         builder: (_) => BookingSheet(teacher: teacher, strings: s),
       ),
@@ -71,7 +71,7 @@ class _TeacherCard extends ConsumerWidget {
           VmIconTile(
             label: teacher['initials'] as String,
             size: 52,
-            radius: 16,
+            radius: 12,
             color: VmColors.marigold,
           ),
           const SizedBox(width: 12),
@@ -83,7 +83,7 @@ class _TeacherCard extends ConsumerWidget {
                   teacher['name'] as String,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                   ),
                 ),
@@ -97,7 +97,7 @@ class _TeacherCard extends ConsumerWidget {
                   '★ ${teacher['rating']} (${teacher['reviews']}) · ${teacher['languages']}',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                   ),
                 ),
@@ -152,7 +152,7 @@ class _BookingSheetState extends State<BookingSheet> {
               widget.teacher['name'] as String,
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),
@@ -221,7 +221,7 @@ class _BookingSheetState extends State<BookingSheet> {
 
   static final _label = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w600,
     color: VmColors.ink,
   );
 
@@ -248,7 +248,7 @@ class _BookingSheetState extends State<BookingSheet> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: taken ? 11 : 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: taken ? VmColors.muted : VmColors.ink,
             ),
           ),

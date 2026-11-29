@@ -122,12 +122,12 @@ class QuizPlayerScreen extends ConsumerWidget {
                     color: (state.remainingSec ?? 1) <= 30
                         ? VmColors.marigold
                         : VmColors.navyLine,
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     formatDuration(state.remainingSec),
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                       color: (state.remainingSec ?? 1) <= 30
                           ? VmColors.navy
@@ -190,7 +190,7 @@ class QuizPlayerScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 VmCard(
-                  radius: 24,
+                  radius: 16,
                   borderColor: null,
                   color: VmColors.card,
                   padding: const EdgeInsets.all(20),
@@ -241,7 +241,7 @@ class QuizPlayerScreen extends ConsumerWidget {
             color: VmColors.card,
             clipBehavior: Clip.antiAlias,
             borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24)),
+                const BorderRadius.vertical(top: Radius.circular(16)),
             child: SafeArea(
               top: false,
               child: Padding(

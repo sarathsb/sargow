@@ -12,7 +12,8 @@ import {
   PaginationQueryDto,
 } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
-import { recordAttemptTracking } from '../progress/learner-tracking';
+import { recordAttemptTracking, studyDay } from '../progress/learner-tracking';
+import { recordMistakes } from '../quizzes/mistakes';
 import { LeaderboardsService } from '../leaderboards/leaderboards.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import {
@@ -372,6 +373,17 @@ export class MockTestsService {
           answeredAt: r.answeredAt,
         })),
       });
+
+      if (!attempt.scheduledAssessmentId) {
+        await recordMistakes(
+          tx,
+          userId,
+          scored.rows
+            .filter((r) => r.selectedKeys.length > 0 && r.isCorrect === false)
+            .map((r) => r.questionId),
+          studyDay(submittedAt),
+        );
+      }
 
       const xpGain = Math.max(1, Math.round(Number(scored.score)));
       await tx.userXp.upsert({

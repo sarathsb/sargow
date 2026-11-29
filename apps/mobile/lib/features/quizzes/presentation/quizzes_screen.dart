@@ -75,7 +75,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
           children: [
             if (session.isDemo) const DemoBanner(),
             Text(
-              'Warm up. Score. Improve.',
+              'Daily and topic quizzes',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 6),
@@ -102,7 +102,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                 child: VmCard(
                 gradient: VmColors.heroGradient,
                 borderColor: null,
-                radius: 28,
+                radius: 18,
                 shadow: VmShadows.glow,
                 padding: const EdgeInsets.all(22),
                 child: Column(
@@ -117,7 +117,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                           s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
                           style: const TextStyle(
                             color: VmColors.cyan,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
                         )),
@@ -129,7 +129,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         height: 1.25,
                         letterSpacing: -0.3,
                       ),
@@ -244,14 +244,14 @@ class _HeroChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

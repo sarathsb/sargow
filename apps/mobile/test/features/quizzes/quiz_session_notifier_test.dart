@@ -34,6 +34,15 @@ class _FakeQuizRepository implements QuizRepository {
   @override
   Future<QuizStartPayload> startQuiz(String quizId) async => startPayload!;
 
+  final saved = <List<Map<String, dynamic>>>[];
+
+  @override
+  Future<void> saveProgress({
+    required String quizId,
+    required String attemptId,
+    required List<Map<String, dynamic>> answers,
+  }) async => saved.add(answers);
+
   @override
   Future<QuizResult> submitQuiz({
     required String quizId,

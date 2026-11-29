@@ -175,11 +175,11 @@ class _BatchCard extends ConsumerWidget {
       key: Key('teach-batch-${batch.id}'),
       color: VmColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: VmColors.line),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => context.push('/teach-today/$orgId/batch/${batch.id}'),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -193,7 +193,7 @@ class _BatchCard extends ConsumerWidget {
                       batch.name,
                       style: TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: VmColors.ink,
                       ),
                     ),
@@ -217,7 +217,7 @@ class _BatchCard extends ConsumerWidget {
                         Text(
                           t.title,
                           style: TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: VmColors.inkSoft,
                           ),
                         ),

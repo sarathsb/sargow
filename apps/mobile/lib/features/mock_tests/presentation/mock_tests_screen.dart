@@ -83,7 +83,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
             children: [
               if (session.isDemo) const DemoBanner(),
               Text(
-                'Exam-day rehearsal',
+                'Timed full tests',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 8),
@@ -102,7 +102,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: VmColors.card,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                       boxShadow: VmShadows.card,
                     ),
@@ -122,7 +122,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                         Text(
                           _titleOf(item['title']),
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             fontSize: 16,
                             color: VmColors.ink,
                           ),

@@ -71,13 +71,13 @@ class StatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: tone,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: text,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 11,
         ),
       ),
@@ -97,7 +97,7 @@ class StarRow extends StatelessWidget {
         'New teacher',
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: VmColors.tealText,
         ),
       );
@@ -111,7 +111,7 @@ class StarRow extends StatelessWidget {
           '${rating.toStringAsFixed(1)} ($count)',
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: VmColors.ink,
           ),
         ),
@@ -154,11 +154,11 @@ class SessionCard extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  dayLabel(start).split(' ').first.toUpperCase(),
+                  dayLabel(start).split(' ').first,
                   style: const TextStyle(
                     color: VmColors.onNavyMuted,
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
@@ -166,7 +166,7 @@ class SessionCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
@@ -174,7 +174,7 @@ class SessionCard extends StatelessWidget {
                   style: const TextStyle(
                     color: VmColors.marigold,
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -199,7 +199,7 @@ class SessionCard extends StatelessWidget {
                   session['title'] as String? ?? '',
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.ink,
                   ),
                 ),
@@ -214,7 +214,7 @@ class SessionCard extends StatelessWidget {
                     footer!,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.tealText,
                     ),
                   ),
@@ -256,7 +256,7 @@ class TeacherCard extends StatelessWidget {
           VmIconTile(
             label: initials(name),
             size: 52,
-            radius: 16,
+            radius: 12,
             color: VmColors.marigold,
           ),
           const SizedBox(width: 12),
@@ -272,7 +272,7 @@ class TeacherCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: VmColors.ink,
                         ),
                       ),

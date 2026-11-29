@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'study_calendar.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
@@ -77,11 +79,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               if (session.isDemo) const DemoBanner(),
-              Text(
-                'Keep the streak warm',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 16),
+              // Older servers do not send study days: leave the calendar out.
+              if (data['studyDays'] is List) ...[
+                StudyCalendar(
+                  days: {
+                    for (final d in data['studyDays'] as List) d.toString(),
+                  },
+                  strings: ref.watch(appStringsProvider),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -156,7 +163,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   trailing: Text(
                     '${num.tryParse('${item['accuracy']}')?.round() ?? 0}%',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.brand,
                     ),
                   ),

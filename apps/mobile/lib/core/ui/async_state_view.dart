@@ -100,7 +100,7 @@ class DemoBanner extends StatelessWidget {
         'Demo mode — sample data only. Sign in for live APIs.',
         style: TextStyle(
           color: VmColors.marigoldText,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
       ),

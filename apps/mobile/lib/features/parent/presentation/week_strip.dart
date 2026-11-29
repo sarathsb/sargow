@@ -76,7 +76,7 @@ class WeekStrip extends StatelessWidget {
               initial,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                fontWeight: isToday ? FontWeight.w600 : FontWeight.w600,
                 color: isToday ? VmColors.ink : VmColors.muted,
               ),
             ),

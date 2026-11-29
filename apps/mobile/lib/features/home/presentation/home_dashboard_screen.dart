@@ -11,7 +11,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import '../../../core/ui/notebook.dart';
 import '../../family/presentation/role_widgets.dart';
+import '../../countdown/exam_countdown.dart';
+import '../../mistakes/presentation/daily_five_card.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
 import '../../today/presentation/today_card.dart';
@@ -119,6 +122,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   const SizedBox(height: 14),
                   VmReveal(index: 2, child: _ContinueCard(last: last)),
                 ],
+                const DailyFiveCard(),
+                const SizedBox(height: 12),
+                const ExamCountdownCard(),
                 const SizedBox(height: 18),
                 _SectionTitle(
                   s.t('Explore', 'പര്യവേക്ഷണം'),
@@ -216,12 +222,9 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12
-        ? s.t('Good morning', 'സുപ്രഭാതം')
-        : hour < 17
-            ? s.t('Good afternoon', 'ശുഭ ഉച്ച')
-            : s.t('Good evening', 'ശുഭ സന്ധ്യ');
+    final greeting = MaterialLocalizations.of(
+      context,
+    ).formatMediumDate(DateTime.now());
     final initial = name.trim().isEmpty ? 'S' : name.trim()[0].toUpperCase();
     return Row(
       children: [
@@ -245,7 +248,7 @@ class _Header extends ConsumerWidget {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -271,7 +274,7 @@ class _Header extends ConsumerWidget {
         ),
         VmCard(
           padding: const EdgeInsets.all(13),
-          radius: 18,
+          radius: 14,
           onTap: () async {
             await context.push('/notifications');
             await onReturn();
@@ -301,7 +304,7 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return VmCard(
-      radius: 20,
+      radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       onTap: () => context.push('/search'),
       child: Row(
@@ -324,103 +327,44 @@ class _ContinueCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    return VmCard(
-      gradient: VmColors.heroGradient,
-      borderColor: null,
-      radius: 28,
-      padding: EdgeInsets.zero,
-      shadow: VmShadows.glow,
+    return VmNotebookCard(
       onTap: () => context.push('/chapter/${last.trackSlug}/${last.topicId}'),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            right: -34,
-            top: -34,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: VmColors.cyan.withValues(alpha: 0.16),
-              ),
-            ),
+          Text(
+            last.subject,
+            style: TextStyle(color: VmColors.muted, fontSize: 13),
           ),
-          Positioned(
-            right: 40,
-            bottom: -48,
-            child: Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: VmColors.purple.withValues(alpha: 0.35),
-              ),
-            ),
+          const SizedBox(height: 8),
+          Text(
+            last.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    last.subject,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+          VmPenMark(
+            VmMark.underline,
+            color: VmColors.brand,
+            width: 120,
+            height: 12,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  s.t('Continue learning', 'പഠനം തുടരുക'),
+                  style: TextStyle(
+                    color: VmColors.brand,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  last.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                  decoration: BoxDecoration(
-                    color: VmColors.cyan,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        s.t('Continue learning', 'പഠനം തുടരുക'),
-                        style: const TextStyle(
-                          color: VmColors.navy,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: VmColors.navy,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.arrow_forward, size: 16, color: VmColors.brand),
+            ],
           ),
         ],
       ),
@@ -443,7 +387,7 @@ class _SectionTitle extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),
@@ -543,7 +487,7 @@ class _LevelTile extends StatelessWidget {
           color: color,
           foreground: foreground,
           size: 56,
-          radius: 18,
+          radius: 14,
         ),
         const SizedBox(height: 6),
         Text(
@@ -553,7 +497,7 @@ class _LevelTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: VmColors.ink,
           ),
         ),
@@ -572,20 +516,7 @@ class _DailyQuizCard extends ConsumerWidget {
     final id = daily is Map ? daily['id']?.toString() : null;
     final title = daily is Map ? vmLocalized(daily['title'], ml: s.ml) : '';
     return VmCard(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF38D2F0), VmColors.cyan],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderColor: null,
-      radius: 24,
-      shadow: const [
-        BoxShadow(
-          color: Color(0x3316BDE0),
-          blurRadius: 24,
-          offset: Offset(0, 10),
-        ),
-      ],
+      radius: 14,
       onTap: () => id != null && !ref.read(sessionProvider).isDemo
           ? context.push('/quiz/$id')
           : context.go('/quiz'),
@@ -596,14 +527,14 @@ class _DailyQuizCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.bolt_rounded, color: VmColors.navy, size: 20),
+                Icon(Icons.bolt_rounded, color: VmColors.brand, size: 20),
                 const SizedBox(width: 4),
                 Flexible(child: Text(
                   s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
-                  style: const TextStyle(
-                    color: VmColors.navy,
+                  style: TextStyle(
+                    color: VmColors.ink,
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 )),
               ],
@@ -613,10 +544,10 @@ class _DailyQuizCard extends ConsumerWidget {
               title.isEmpty ? s.t('Practice now', 'പരിശീലിക്കുക') : title,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: VmColors.navy,
+              style: TextStyle(
+                color: VmColors.ink,
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 height: 1.25,
               ),
             ),
@@ -635,7 +566,7 @@ class _StreakCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return VmCard(
-      radius: 24,
+      radius: 16,
       onTap: () => context.push('/leaderboard'),
       child: SizedBox(
         height: MediaQuery.textScalerOf(context).scale(104),
@@ -644,7 +575,7 @@ class _StreakCard extends ConsumerWidget {
           children: [
             const Icon(
               Icons.local_fire_department_rounded,
-              color: Color(0xFFF46B3A),
+              color: Color(0xFFC8713F),
               size: 28,
             ),
             const Spacer(),
@@ -653,7 +584,7 @@ class _StreakCard extends ConsumerWidget {
               suffix: s.t(streak == 1 ? ' day' : ' days', ' ദിവസം'),
               style: TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.ink,
               ),
             ),
@@ -663,7 +594,7 @@ class _StreakCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: VmColors.muted,
               ),
             ),
@@ -687,7 +618,7 @@ class _FocusTopicCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: VmCard(
-        radius: 16,
+        radius: 12,
         padding: const EdgeInsets.all(12),
         onTap: slug == null || topicId == null
             ? null
@@ -704,7 +635,7 @@ class _FocusTopicCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: VmColors.ink,
                     ),
                   ),
@@ -718,7 +649,7 @@ class _FocusTopicCard extends ConsumerWidget {
               s.t('$accuracy% correct', '$accuracy% ശരി'),
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: VmColors.muted,
               ),
             ),
@@ -745,7 +676,7 @@ class _ShortcutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return VmCard(
-      radius: 16,
+      radius: 12,
       padding: const EdgeInsets.all(12),
       onTap: onTap,
       child: Column(
@@ -757,7 +688,7 @@ class _ShortcutCard extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),

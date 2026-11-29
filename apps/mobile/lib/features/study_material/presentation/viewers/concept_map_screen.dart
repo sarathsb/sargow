@@ -90,7 +90,7 @@ class _NodeChip extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: isRoot ? Colors.white : VmColors.ink,
         ),
       ),

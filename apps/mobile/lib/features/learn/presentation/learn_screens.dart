@@ -40,7 +40,7 @@ class LearnScreen extends ConsumerWidget {
           itemBuilder: (context, i) {
             final level = levels[i];
             return VmReveal(index: i, child: VmCard(
-              radius: 20,
+              radius: 14,
               padding: const EdgeInsets.all(14),
               onTap: () => context.go('/learn/level/${level.code}'),
               child: Row(
@@ -60,7 +60,7 @@ class LearnScreen extends ConsumerWidget {
                           s.t(level.en, level.ml),
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: VmColors.ink,
                           ),
                         ),
@@ -68,7 +68,7 @@ class LearnScreen extends ConsumerWidget {
                           level.caption,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: VmColors.muted,
                           ),
                         ),
@@ -167,7 +167,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
           itemBuilder: (context, i) {
             final (slug, title) = rows[i];
             return VmReveal(index: i, child: VmCard(
-              radius: 20,
+              radius: 14,
               padding: const EdgeInsets.all(14),
               onTap: () => context.push(
                 '/learn/track/$slug?title=${Uri.encodeQueryComponent(title)}',
@@ -179,7 +179,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                       title,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: VmColors.ink,
                       ),
                     ),
@@ -301,11 +301,11 @@ class _SubjectCard extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: VmColors.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: VmShadows.card,
       ),
       child: ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(14),
       child: Material(
       color: Colors.transparent,
       child: ExpansionTile(
@@ -320,7 +320,7 @@ class _SubjectCard extends ConsumerWidget {
           name,
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: VmColors.ink,
           ),
         ),
@@ -344,7 +344,7 @@ class _SubjectCard extends ConsumerWidget {
                   '${i + 1}',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: VmColors.muted,
                   ),
                 ),
@@ -353,7 +353,7 @@ class _SubjectCard extends ConsumerWidget {
                 vmLocalized((raw as Map)['name'], ml: s.ml),
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: VmColors.ink,
                 ),
               ),

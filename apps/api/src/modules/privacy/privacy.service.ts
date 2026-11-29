@@ -83,7 +83,7 @@ export class PrivacyService {
   async export(parentId: string, childId: string) {
     await assertActiveParentOf(this.prisma, parentId, childId);
     const where = { userId: childId };
-    const [child, link, streak, partner, promise, logs, attempts, progress, planner] =
+    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes] =
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: childId },
@@ -122,6 +122,10 @@ export class PrivacyService {
           where,
           select: { title: true, status: true, scheduledAt: true },
         }),
+        this.prisma.mistakeCard.findMany({
+          where,
+          select: { questionId: true, stage: true, dueOn: true, resolvedAt: true },
+        }),
       ]);
     await this.audit.log({
       actorId: parentId,
@@ -140,6 +144,7 @@ export class PrivacyService {
       attempts,
       topicProgress: progress,
       plannerItems: planner,
+      mistakeCards: mistakes,
       diary: 'Private to the child; never included.',
     };
   }
@@ -170,6 +175,7 @@ export class PrivacyService {
       this.prisma.studyPromise.deleteMany({ where }),
       this.prisma.diaryEntry.deleteMany({ where }),
       this.prisma.userStreak.deleteMany({ where }),
+      this.prisma.mistakeCard.deleteMany({ where }),
     ]);
     await this.audit.log({
       actorId: parentId,

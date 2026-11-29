@@ -13,101 +13,84 @@ class VmColors {
   static bool isDark = false;
 
   /// Card and sheet surface. [white] stays white for text on dark fills.
-  static Color get card => isDark ? const Color(0xFF0D1F40) : white;
+  static Color get card => isDark ? const Color(0xFF1A1C21) : white;
 
   /// Premium accent (copper-gold), used only for paid features.
-  static const gold = Color(0xFFF0C48A);
-  static const goldGradient = LinearGradient(
-    colors: [Color(0xFF7A4A2A), Color(0xFFB77B4B), Color(0xFF8A5634)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const gold = Color(0xFF9CC1F2);
+  static const goldGradient = LinearGradient(colors: [navy, navy]);
 
-  static const navy = Color(0xFF071B35);
-  static const navySoft = Color(0xFF0F2B55);
-  static const navyLine = Color(0xFF1C3A66);
-  static const onNavyMuted = Color(0xFFB4C2D8);
-  static const paper = Color(0xFFF5F7FA);
+  static const navy = Color(0xFF1C2233);
+  static const navySoft = Color(0xFF262D40);
+  static const navyLine = Color(0xFF343B50);
+  static const onNavyMuted = Color(0xFFAEB4C4);
+  static const paper = Color(0xFFF6F6F7);
   static const white = Color(0xFFFFFFFF);
   static Color get sand =>
-      isDark ? const Color(0xFF16294D) : const Color(0xFFEDF1F7);
+      isDark ? const Color(0xFF23262C) : const Color(0xFFECEDF0);
 
   static const royal = Color(0xFF1255A5);
-  static const cyan = Color(0xFF16BDE0);
-  static const purple = Color(0xFF6A2FB3);
+  static const cyan = Color(0xFF9CC1F2);
+  static const purple = Color(0xFF1255A5);
   static Color get purpleTint =>
-      isDark ? const Color(0xFF2A2160) : const Color(0xFFEFE6FA);
+      isDark ? const Color(0xFF1E2838) : const Color(0xFFE8EEF8);
   static Color get success =>
-      isDark ? const Color(0xFF35D39A) : const Color(0xFF127A4F);
+      isDark ? const Color(0xFF6FC29A) : const Color(0xFF2F7D57);
 
   /// Highlight fill (sky cyan), always with [navy] text on it.
   static const marigold = cyan;
   static Color get marigoldText =>
-      isDark ? const Color(0xFF7FE3F7) : const Color(0xFF075E73);
+      isDark ? const Color(0xFF9CC1F2) : const Color(0xFF0D4384);
   static Color get teal =>
-      isDark ? const Color(0xFF6AA8F5) : const Color(0xFF1255A5);
+      isDark ? const Color(0xFF7FB0F0) : const Color(0xFF1255A5);
   static Color get tealText =>
-      isDark ? const Color(0xFF8FC2FF) : const Color(0xFF0D4384);
+      isDark ? const Color(0xFF9CC1F2) : const Color(0xFF0D4384);
   static Color get tealTint =>
-      isDark ? const Color(0xFF142F5C) : const Color(0xFFE4EEFB);
+      isDark ? const Color(0xFF1E2838) : const Color(0xFFE8EEF8);
   static Color get blueTint => purpleTint;
   static Color get alertTint =>
-      isDark ? const Color(0xFF3D1E2A) : const Color(0xFFFCE4E2);
+      isDark ? const Color(0xFF33211F) : const Color(0xFFF8E9E7);
 
   static Color get ink =>
-      isDark ? const Color(0xFFF2F6FF) : const Color(0xFF071B35);
+      isDark ? const Color(0xFFF1F2F5) : const Color(0xFF161A26);
   static Color get inkSoft =>
-      isDark ? const Color(0xFFC9D5EC) : const Color(0xFF23344F);
+      isDark ? const Color(0xFFC9CCD4) : const Color(0xFF333948);
   static Color get muted =>
-      isDark ? const Color(0xFF93A3C0) : const Color(0xFF5A6578);
+      isDark ? const Color(0xFF969CA9) : const Color(0xFF5F6573);
   static Color get brand =>
-      isDark ? const Color(0xFF6AA8F5) : const Color(0xFF1255A5);
+      isDark ? const Color(0xFF7FB0F0) : const Color(0xFF1255A5);
   static const brandDeep = navy;
   static Color get brandSoft => tealTint;
   static const accent = cyan;
   static Color get accentSoft =>
-      isDark ? const Color(0xFF0E3550) : const Color(0xFFDCF5FB);
+      isDark ? const Color(0xFF1E2838) : const Color(0xFFE8EEF8);
   static Color get surface =>
-      isDark ? const Color(0xFF050F22) : const Color(0xFFF5F7FA);
+      isDark ? const Color(0xFF121316) : const Color(0xFFF6F6F7);
   static Color get line =>
-      isDark ? const Color(0xFF1E3358) : const Color(0xFFE3E8F0);
+      isDark ? const Color(0xFF2A2D34) : const Color(0xFFE4E5E9);
   static Color get danger =>
-      isDark ? const Color(0xFFFF8A7D) : const Color(0xFFB42318);
+      isDark ? const Color(0xFFF08C82) : const Color(0xFFB3433A);
 
   /// Dark premium surface used for hero cards (navy → deep royal → violet).
-  static const heroGradient = LinearGradient(
-    colors: [Color(0xFF0B2547), Color(0xFF123F80), Color(0xFF3F1F86)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const heroGradient = LinearGradient(colors: [navy, navy]);
 
   /// Cyan → royal sweep for progress and highlights.
-  static const glowGradient = LinearGradient(
-    colors: [cyan, royal],
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-  );
+  static const glowGradient = LinearGradient(colors: [royal, royal]);
 
   /// Brand gradient for hero cards and the logo (royal blue → purple).
-  static const brandGradient = LinearGradient(
-    colors: [royal, purple],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const brandGradient = LinearGradient(colors: [royal, royal]);
 }
 
 /// Layered soft elevation. Used instead of hard borders on cards.
 class VmShadows {
   static const card = [
-    BoxShadow(color: Color(0x0F071B35), blurRadius: 24, offset: Offset(0, 8)),
-    BoxShadow(color: Color(0x08071B35), blurRadius: 4, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2)),
   ];
   static const lifted = [
-    BoxShadow(color: Color(0x1F071B35), blurRadius: 32, offset: Offset(0, 14)),
+    BoxShadow(color: Color(0x1A000000), blurRadius: 16, offset: Offset(0, 6)),
   ];
-  static const glow = [
-    BoxShadow(color: Color(0x4D1255A5), blurRadius: 28, offset: Offset(0, 12)),
-  ];
+
+  /// Kept for call sites; nothing glows.
+  static const glow = card;
 }
 
 /// Spacing scale (4pt half-step on an 8pt grid). Avoid raw paddings.
@@ -150,16 +133,16 @@ ThemeData buildSargowTheme() {
     ),
     splashFactory: InkSparkle.splashFactory,
     textTheme: body.copyWith(
-      displayLarge: _weighted(body.displayLarge, FontWeight.w700, VmColors.ink),
-      displayMedium: _weighted(body.displayMedium, FontWeight.w800, VmColors.ink),
-      headlineLarge: _weighted(body.headlineLarge, FontWeight.w700, VmColors.ink),
-      headlineMedium: _weighted(body.headlineMedium, FontWeight.w700, VmColors.ink),
-      headlineSmall: _weighted(body.headlineSmall, FontWeight.w700, VmColors.ink),
-      titleLarge: _weighted(body.titleLarge, FontWeight.w800, VmColors.ink),
-      titleMedium: _weighted(body.titleMedium, FontWeight.w700, VmColors.inkSoft),
+      displayLarge: _weighted(body.displayLarge, FontWeight.w600, VmColors.ink),
+      displayMedium: _weighted(body.displayMedium, FontWeight.w600, VmColors.ink),
+      headlineLarge: _weighted(body.headlineLarge, FontWeight.w600, VmColors.ink),
+      headlineMedium: _weighted(body.headlineMedium, FontWeight.w600, VmColors.ink),
+      headlineSmall: _weighted(body.headlineSmall, FontWeight.w600, VmColors.ink),
+      titleLarge: _weighted(body.titleLarge, FontWeight.w600, VmColors.ink),
+      titleMedium: _weighted(body.titleMedium, FontWeight.w600, VmColors.inkSoft),
       bodyLarge: body.bodyLarge?.copyWith(color: VmColors.inkSoft, height: 1.45),
       bodyMedium: body.bodyMedium?.copyWith(color: VmColors.muted, height: 1.4),
-      labelLarge: body.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      labelLarge: body.labelLarge?.copyWith(fontWeight: FontWeight.w600),
     ),
     appBarTheme: AppBarTheme(
       elevation: 0,
@@ -168,7 +151,7 @@ ThemeData buildSargowTheme() {
       foregroundColor: VmColors.ink,
       titleTextStyle: GoogleFonts.montserrat(
         fontSize: 22,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: VmColors.ink,
       ),
     ),
@@ -180,7 +163,7 @@ ThemeData buildSargowTheme() {
         final selected = states.contains(WidgetState.selected);
         return GoogleFonts.montserrat(
           fontSize: 12,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w600,
           color: selected ? VmColors.ink : VmColors.muted,
         );
       }),
@@ -201,9 +184,9 @@ ThemeData buildSargowTheme() {
         elevation: 0,
         minimumSize: const Size(48, 54),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: GoogleFonts.montserrat(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
         ),
       ),
@@ -241,24 +224,24 @@ ThemeData buildSargowTheme() {
       elevation: 3,
       shadowColor: const Color(0x22071B35),
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     listTileTheme: ListTileThemeData(
       iconColor: VmColors.royal,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: VmColors.brandSoft,
       labelStyle: GoogleFonts.montserrat(
         color: VmColors.ink,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         fontSize: 12,
       ),
       side: BorderSide.none,
       showCheckmark: false,
       selectedColor: VmColors.isDark ? VmColors.royal : VmColors.tealTint,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     dividerColor: VmColors.line,
   );

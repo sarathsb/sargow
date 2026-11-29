@@ -8,6 +8,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/material_kind.dart';
+import '../../offline/saved_notes.dart';
+import '../../read_aloud/read_aloud.dart';
 import 'viewers/material_opener.dart';
 
 class MaterialDetailScreen extends ConsumerStatefulWidget {
@@ -187,6 +189,23 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                ReadAloudButton(
+                  text: vmLocalized(
+                    latest['body'],
+                    ml: ref.watch(appStringsProvider).ml,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SaveOfflineButton(
+                  note: SavedNote(
+                    id: widget.materialId,
+                    title: title,
+                    body: vmLocalized(
+                      latest['body'],
+                      ml: ref.watch(appStringsProvider).ml,
+                    ),
+                  ),
+                ),
               ],
             ],
             if (_item != null && kind != MaterialKind.note) ...[

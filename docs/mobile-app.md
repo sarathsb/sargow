@@ -117,3 +117,11 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
 - Screens that build from raw server maps wrap that part in `VmGuard`.
 - Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.
+
+## Visual direction: exam notebook (2026-11-29)
+
+- Near-grey surfaces, one accent (royal blue), no hue gradients, glows or drifting shapes. Weights 600 at most. Radius: controls 10-12, cards 14, panels 18.
+- `core/ui/notebook.dart`: `VmNotebookCard` (continue learning, quiz result) and `VmPenMark` (tick, cross, circle, underline). Keep the hand-drawn marks for real progress and answers.
+- `heroGradient`, `brandGradient`, `goldGradient` are now flat tones kept for call sites.
+- Study calendar reads `studyDays` from `GET /progress`; recent searches stay on the phone and clear on sign-out.
+- Method: unslop by Damir Sokolovsky (CC BY 4.0).

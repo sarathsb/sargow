@@ -140,7 +140,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       isScrollControlled: true,
       backgroundColor: VmColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (_) => _CommentsSheet(
         blogId: blog['id'].toString(),
@@ -237,7 +237,7 @@ class _FeedCard extends StatelessWidget {
     final muted = highlight ? VmColors.onNavyMuted : VmColors.muted;
     final category = (item['category'] ?? '').toString();
     return VmCard(
-      radius: 24,
+      radius: 16,
       gradient: highlight ? VmColors.heroGradient : null,
       borderColor: highlight ? null : VmColors.line,
       shadow: highlight ? VmShadows.glow : null,
@@ -252,13 +252,13 @@ class _FeedCard extends StatelessWidget {
                 color: highlight
                     ? Colors.white.withValues(alpha: 0.14)
                     : VmColors.brandSoft,
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 category,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: highlight ? VmColors.cyan : VmColors.tealText,
                 ),
               ),
@@ -268,7 +268,7 @@ class _FeedCard extends StatelessWidget {
             vmLocalized(item['title'], ml: strings.ml),
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               height: 1.35,
               color: fg,
             ),
@@ -286,7 +286,7 @@ class _FeedCard extends StatelessWidget {
               url == null || url.isEmpty ? source : '$source · $url',
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: muted,
               ),
             ),
@@ -318,7 +318,7 @@ class _BlogCard extends StatelessWidget {
     final counts = blog['_count'] as Map?;
     final excerpt = vmLocalized(blog['excerpt'], ml: s.ml);
     return VmCard(
-      radius: 18,
+      radius: 14,
       padding: const EdgeInsets.fromLTRB(14, 14, 6, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,7 +327,7 @@ class _BlogCard extends StatelessWidget {
             vmLocalized(blog['title'], ml: s.ml),
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
               height: 1.3,
             ),
@@ -499,7 +499,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                   s.t('Learner', 'പഠിതാവ്'),
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: VmColors.ink,
                               ),
                             ),

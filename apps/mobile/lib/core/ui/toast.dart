@@ -139,7 +139,7 @@ class _ToastViewState extends State<_ToastView>
                 elevation: 10,
                 shadowColor: const Color(0x66000000),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(14),
                   side: BorderSide(color: tone.withValues(alpha: 0.45)),
                 ),
                 child: Padding(

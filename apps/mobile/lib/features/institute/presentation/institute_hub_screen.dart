@@ -241,7 +241,7 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Your coaching hub',
+              'Your institute',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 6),
@@ -358,7 +358,7 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: VmColors.card,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                     boxShadow: VmShadows.card,
                   ),
@@ -371,7 +371,7 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
                             Text(
                               e['title']!.toString(),
                               style: TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: VmColors.ink,
                               ),
                             ),

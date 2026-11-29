@@ -457,6 +457,7 @@ model User {
   familyInvites      FamilyInvite[]  @relation("FamilyInviteStudent")
   familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
   dailyStudyLogs     DailyStudyLog[]
+  mistakeCards MistakeCard[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -802,6 +803,7 @@ model Question {
   mockTestQuestions MockTestQuestion[]
   attemptAnswers    AttemptAnswer[]
   reports           Report[]
+  mistakeCards MistakeCard[]
 
   @@index([examId, status])
   @@index([subjectId])
@@ -3074,4 +3076,23 @@ model WaitlistSignup {
   @@index([utmSource, createdAt])
   @@index([role, createdAt])
   @@map("waitlist_signups")
+}
+
+/// A question the learner got wrong; it comes back until it is learnt.
+model MistakeCard {
+  userId     String    @map("user_id") @db.Uuid
+  questionId String    @map("question_id") @db.Uuid
+  stage      Int       @default(0)
+  /// IST calendar day.
+  dueOn      DateTime  @map("due_on") @db.Date
+  resolvedAt DateTime? @map("resolved_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@index([userId, resolvedAt, dueOn])
+  @@map("mistake_cards")
 }

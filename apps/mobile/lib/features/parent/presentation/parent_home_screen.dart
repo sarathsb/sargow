@@ -225,7 +225,7 @@ class _WeekSection extends ConsumerWidget {
             s.parentWeekTitle,
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),
@@ -264,7 +264,7 @@ class _LinkRemoved extends ConsumerWidget {
             s.parentLinkRemoved,
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),
@@ -339,7 +339,7 @@ class _EmptyState extends StatelessWidget {
             s.parentEmptyTitle,
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: VmColors.ink,
             ),
           ),

@@ -258,7 +258,7 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: VmColors.card,
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
                             boxShadow: VmShadows.card,
                           ),
@@ -268,7 +268,7 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                               Text(
                                 plan?['name']?.toString() ?? 'Fee plan',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: VmColors.ink,
                                 ),
                               ),

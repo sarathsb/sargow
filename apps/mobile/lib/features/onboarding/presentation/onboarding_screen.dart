@@ -89,7 +89,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: VmCard(
               gradient: VmColors.heroGradient,
               borderColor: null,
-              radius: 28,
+              radius: 18,
               shadow: VmShadows.glow,
               padding: const EdgeInsets.all(22),
               child: Column(
@@ -100,7 +100,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.4,
                     ),
                   ),

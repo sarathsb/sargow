@@ -53,7 +53,7 @@ class _Body extends StatelessWidget {
     if (partner == null) {
       return InkWell(
         key: const Key('partner-pick'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => context.push('/partner'),
         child: VmCard(
           child: Row(
@@ -78,7 +78,7 @@ class _Body extends StatelessWidget {
     final next = partner.nextStageAt;
     return InkWell(
       key: const Key('partner-card'),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       onTap: () => context.push('/partner'),
       child: VmCard(
         child: Row(
