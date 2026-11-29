@@ -107,6 +107,35 @@ void main() {
     expect(find.text('Back'), findsOneWidget);
   });
 
+  testWidgets('the question grid can submit from any question', (tester) async {
+    await _pump(tester, instant: false);
+    await tester.tap(find.byTooltip('All questions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit quiz?'), findsOneWidget);
+  });
+
+  testWidgets('the last question can finish without checking the pick', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final notifier = await _pump(tester, instant: true);
+    notifier.goToIndex(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Article 14'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Check'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Submit quiz?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('back asks before leaving a running quiz', (tester) async {
     await _pump(tester, instant: true);
     await tester.binding.handlePopRoute();

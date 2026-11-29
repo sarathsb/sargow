@@ -9,6 +9,8 @@ class QuestionNavigatorSheet extends StatelessWidget {
     required this.isAnswered,
     required this.isMarked,
     required this.onSelect,
+    required this.submitLabel,
+    required this.onSubmit,
   });
 
   final int count;
@@ -16,6 +18,8 @@ class QuestionNavigatorSheet extends StatelessWidget {
   final bool Function(int index) isAnswered;
   final bool Function(int index) isMarked;
   final ValueChanged<int> onSelect;
+  final String submitLabel;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
@@ -41,63 +45,72 @@ class QuestionNavigatorSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: List.generate(count, (index) {
-                final answered = isAnswered(index);
-                final marked = isMarked(index);
-                final selected = index == currentIndex;
-                return Semantics(
-                  button: true,
-                  label:
-                      'Question ${index + 1}, ${answered ? 'answered' : 'unanswered'}${marked ? ', marked for review' : ''}',
-                  child: InkWell(
-                    onTap: () => onSelect(index),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Ink(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(count, (index) {
+                    final answered = isAnswered(index);
+                    final marked = isMarked(index);
+                    final selected = index == currentIndex;
+                    return Semantics(
+                      button: true,
+                      label:
+                          'Question ${index + 1}, ${answered ? 'answered' : 'unanswered'}${marked ? ', marked for review' : ''}',
+                      child: InkWell(
+                        onTap: () => onSelect(index),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).dividerColor,
-                          width: selected ? 2 : 1,
-                        ),
-                        color: answered
-                            ? VmColors.tealTint
-                            : Theme.of(context).colorScheme.surface,
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: answered
-                                  ? VmColors.tealText
-                                  : Theme.of(context).colorScheme.onSurface,
+                        child: Ink(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).dividerColor,
+                              width: selected ? 2 : 1,
                             ),
+                            color: answered
+                                ? VmColors.tealTint
+                                : Theme.of(context).colorScheme.surface,
                           ),
-                          if (marked)
-                            Positioned(
-                              top: 2,
-                              right: 2,
-                              child: Icon(
-                                Icons.flag,
-                                size: 14,
-                                color: VmColors.marigoldText,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Text(
+                                '${index + 1}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: answered
+                                      ? VmColors.tealText
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
                               ),
-                            ),
-                        ],
+                              if (marked)
+                                Positioned(
+                                  top: 2,
+                                  right: 2,
+                                  child: Icon(
+                                    Icons.flag,
+                                    size: 14,
+                                    color: VmColors.marigoldText,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                );
-              }),
+                    );
+                  }),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(onPressed: onSubmit, child: Text(submitLabel)),
             ),
           ],
         ),

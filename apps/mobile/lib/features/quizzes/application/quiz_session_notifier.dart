@@ -424,7 +424,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
         isSubmitting: false,
         phase: QuizPlayerPhase.playing,
         errorMessage: auto
-            ? 'Time is up, but submission failed. Tap Submit to retry.'
+            ? 'Time is up, but submission failed. Open the question grid to try again.'
             : e.message,
         requiresAuth: e.message.toLowerCase().contains('sign in'),
       );
@@ -433,7 +433,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       state = state.copyWith(
         isSubmitting: false,
         phase: QuizPlayerPhase.playing,
-        errorMessage: 'Could not read the result. Tap Submit to retry.',
+        errorMessage: 'Could not read the result. Open the question grid to try again.',
       );
       return false;
     }

@@ -121,7 +121,12 @@ class QuizPlayerScreen extends ConsumerWidget {
             SafeArea(
               child: Column(
                 children: [
-                  _Header(state: state, strings: strings, notifier: notifier),
+                  _Header(
+                    state: state,
+                    strings: strings,
+                    notifier: notifier,
+                    onSubmit: () => _confirmSubmit(context, ref),
+                  ),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: VmMotion.base,
@@ -281,11 +286,13 @@ class _Header extends StatelessWidget {
     required this.state,
     required this.strings,
     required this.notifier,
+    required this.onSubmit,
   });
 
   final QuizSessionState state;
   final AppStrings strings;
   final QuizSessionNotifier notifier;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
@@ -336,6 +343,7 @@ class _Header extends StatelessWidget {
             onPressed: state.isSubmitting
                 ? null
                 : () async {
+                    // -1 means the learner asked to submit from the grid.
                     final index = await showModalBottomSheet<int>(
                       context: context,
                       builder: (_) => QuestionNavigatorSheet(
@@ -345,9 +353,18 @@ class _Header extends StatelessWidget {
                             state.isAnswered(state.questions[i].id),
                         isMarked: (i) => state.isMarked(state.questions[i].id),
                         onSelect: (i) => Navigator.pop(context, i),
+                        submitLabel: state.instantFeedback
+                            ? strings.t('Finish', 'പൂർത്തിയാക്കുക')
+                            : strings.t('Submit', 'സമർപ്പിക്കുക'),
+                        onSubmit: () => Navigator.pop(context, -1),
                       ),
                     );
-                    if (index != null) notifier.goToIndex(index);
+                    if (index == null) return;
+                    if (index < 0) {
+                      onSubmit();
+                    } else {
+                      notifier.goToIndex(index);
+                    }
                   },
           ),
         ],
@@ -421,6 +438,11 @@ class _Actions extends StatelessWidget {
             TextButton(
               onPressed: busy ? null : notifier.next,
               child: Text(strings.t('Next', 'അടുത്തത്')),
+            ),
+          if (canCheck && last)
+            TextButton(
+              onPressed: busy ? null : onSubmit,
+              child: Text(strings.t('Finish', 'പൂർത്തിയാക്കുക')),
             ),
           const SizedBox(width: 8),
           Expanded(
