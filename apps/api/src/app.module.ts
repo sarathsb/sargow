@@ -7,6 +7,9 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ContentAdminModule } from './modules/content-admin/content-admin.module';
+import { EngageModule } from './modules/engage/engage.module';
+import { AssessmentsModule } from './modules/assessments/assessments.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BlogsModule } from './modules/blogs/blogs.module';
 import { ExamsModule } from './modules/exams/exams.module';
@@ -30,6 +33,12 @@ import { LmsModule } from './modules/lms/lms.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { FamilyModule } from './modules/family/family.module';
+import { PartnerModule } from './modules/partner/partner.module';
+import { GardenModule } from './modules/garden/garden.module';
+import { DiaryModule } from './modules/diary/diary.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
+import { DailyLoopModule } from './modules/daily-loop/daily-loop.module';
 import { PeopleModule } from './modules/people/people.module';
 import { PlannerModule } from './modules/planner/planner.module';
 import { QueueModule } from './modules/queue/queue.module';
@@ -40,6 +49,7 @@ import { StudyMaterialsModule } from './modules/study-materials/study-materials.
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { UsersModule } from './modules/users/users.module';
+import { WaitlistModule } from './modules/waitlist/waitlist.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -54,6 +64,9 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     QueueModule,
     AuditModule,
+    ContentAdminModule,
+    EngageModule,
+    AssessmentsModule,
     AuthModule,
     UsersModule,
     HomeModule,
@@ -61,6 +74,12 @@ import { PrismaModule } from './prisma/prisma.module';
     QuestionsModule,
     OrganizationsModule,
     AcademicModule,
+    FamilyModule,
+    PartnerModule,
+    GardenModule,
+    DiaryModule,
+    PrivacyModule,
+    DailyLoopModule,
     PeopleModule,
     StorageModule,
     LmsModule,
@@ -85,6 +104,7 @@ import { PrismaModule } from './prisma/prisma.module';
     GrowthModule,
     FeedModule,
     LeadsModule,
+    WaitlistModule,
     AdminModule,
   ],
   controllers: [HealthController],

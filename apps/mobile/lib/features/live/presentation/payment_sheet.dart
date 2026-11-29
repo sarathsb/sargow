@@ -20,7 +20,7 @@ Future<bool> showPaymentSheet(
   final paid = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: VmColors.paper,
+    backgroundColor: VmColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -100,10 +100,10 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
             const SizedBox(height: 6),
             Text(
               rupees(widget.checkout['amountInPaise'] as num? ?? 0),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
             const SizedBox(height: 6),
@@ -135,7 +135,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                     'Test server: no real money is charged.',
                     'ടെസ്റ്റ് സെർവർ: യഥാർത്ഥ പണം ഈടാക്കില്ല.',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: VmColors.marigoldText,
                     fontWeight: FontWeight.w700,
                   ),
@@ -159,11 +159,11 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                   'UPI and card payment inside the app is coming in the next update. Your seat stays held until the timer ends.',
                   'ആപ്പിനുള്ളിൽ UPI, കാർഡ് പേയ്മെന്റ് അടുത്ത അപ്ഡേറ്റിൽ വരും. ടൈമർ തീരുന്നത് വരെ സീറ്റ് മാറ്റിവച്ചിരിക്കും.',
                 ),
-                style: const TextStyle(color: VmColors.inkSoft),
+                style: TextStyle(color: VmColors.inkSoft),
               ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(color: VmColors.danger)),
+              Text(_error!, style: TextStyle(color: VmColors.danger)),
             ],
             const SizedBox(height: 8),
             TextButton(

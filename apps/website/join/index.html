@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Join your family on Sargow</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#071B35" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/brand/sargow-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" />
+    <style>
+      :root { --navy: #071b35; --royal: #1255a5; --cyan: #16bde0; --ink: #fff; --muted: rgb(220 232 255 / 72%); --line: rgb(255 255 255 / 14%); color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; padding: 16px; font-family: Montserrat, 'Noto Sans Malayalam', system-ui, sans-serif; font-weight: 500; line-height: 1.6; background: var(--navy); color: var(--ink); }
+      html:lang(ml) body { line-height: 1.8; }
+      main { max-width: 480px; margin: 0 auto; display: grid; gap: 20px; }
+      header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.08em; }
+      .brand img { width: 36px; height: 36px; }
+      button, .btn { font: inherit; cursor: pointer; }
+      #lang-toggle { background: none; border: 1px solid var(--line); color: var(--ink); padding: 8px 14px; border-radius: 12px; }
+      h1 { margin: 0; font-size: 1.6rem; line-height: 1.25; font-weight: 800; }
+      .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: rgb(255 255 255 / 6%); }
+      #code-label { margin: 0 0 8px; color: var(--muted); font-size: 0.85rem; }
+      #code { display: block; margin: 0 0 14px; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: clamp(2rem, 11vw, 2.8rem); font-weight: 700; letter-spacing: 0.12em; color: var(--cyan); word-break: keep-all; }
+      #copy { padding: 12px 20px; border: 1px solid var(--cyan); border-radius: 12px; background: none; color: var(--cyan); font-weight: 700; }
+      #expiry { margin: 14px 0 0; color: var(--muted); font-size: 0.85rem; }
+      ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+      .btn { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 22px; border-radius: 12px; background: var(--royal); color: #fff; font-weight: 700; text-decoration: none; }
+      #beta, #notice { margin: 0; color: var(--muted); font-size: 0.9rem; }
+      #notice { padding: 20px; border: 1px solid var(--line); border-radius: 16px; font-size: 1.05rem; color: var(--ink); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="brand"><img src="/brand/sargow-mark.svg" alt="" width="36" height="36" />SARGOW</span>
+        <button id="lang-toggle" type="button" lang="ml">മലയാളം</button>
+      </header>
+      <h1 id="heading">Join your child on Sargow</h1>
+      <div id="notice" hidden></div>
+      <section id="code-block" class="card" aria-live="polite">
+        <p id="code-label">Your invite code</p>
+        <strong id="code"></strong>
+        <button id="copy" type="button">Copy code</button>
+        <p id="expiry"></p>
+      </section>
+      <section id="steps-block" class="card">
+        <ol>
+          <li id="step-1"></li>
+          <li id="step-2"></li>
+          <li id="step-3"></li>
+        </ol>
+      </section>
+      <a id="play" class="btn" href="https://sargow.in" rel="noopener"><span id="play-label">Get the Sargow app</span></a>
+      <p id="beta"></p>
+      <noscript><p>Open the Sargow app, go to the Family screen, and type the code your child shared.</p></noscript>
+    </main>
+    <script type="module" src="/src/join.ts"></script>
+  </body>
+</html>

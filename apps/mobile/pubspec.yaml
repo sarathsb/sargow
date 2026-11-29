@@ -18,6 +18,16 @@ dependencies:
   intl: ^0.20.2
   google_fonts: ^8.2.1
   url_launcher: ^6.3.3
+  pdfrx: ^2.4.8
+  share_plus: ^12.0.2
+  path_provider: ^2.1.6
+  crypto: ^3.0.8
+  video_player: ^2.14.1
+  chewie: ^1.13.1
+  webview_flutter: ^4.14.1
+  google_mobile_ads: ^9.2.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

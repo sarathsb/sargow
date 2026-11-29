@@ -1,0 +1,234 @@
+.study-companion {
+  --companion-bottom: max(20px, env(safe-area-inset-bottom));
+  --companion-right: max(clamp(12px, 2vw, 30px), env(safe-area-inset-right));
+  position: fixed;
+  z-index: 8;
+  inset: auto var(--companion-right) var(--companion-bottom) auto;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.study-companion-toggle,
+.study-companion-panel {
+  pointer-events: auto;
+}
+
+.study-companion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 32px 32px 18px;
+  background: transparent;
+  text-align: left;
+}
+
+.study-companion-caption {
+  display: grid;
+  padding: 7px 12px;
+  border: 1px solid #c8d8ec;
+  border-radius: 13px 13px 4px 13px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 0 4px 16px #172c5117;
+  line-height: 1.35;
+}
+
+.study-companion-caption strong { font-size: .8125rem; }
+.study-companion-caption small { color: var(--muted); font-size: .75rem; }
+.study-companion[data-due="true"] .study-companion-caption {
+  border-color: #f0cf80;
+  background: #fff8e5;
+}
+.study-companion[data-due="true"] .study-companion-caption small { color: #704309; font-weight: 750; }
+
+.study-companion-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex: none;
+  border: 2px solid #fff;
+  border-radius: 46% 50% 46% 48%;
+  background: radial-gradient(circle at 30% 20%, #f5fdff 4%, #d6f3fd 55%, #9edbfc 100%);
+  box-shadow: 0 0 0 1px #a4bcde, 0 7px 20px #25518032;
+  transition: box-shadow 180ms, background-color 180ms;
+}
+
+.study-companion-toggle:hover .study-companion-avatar,
+.study-companion-toggle[aria-expanded="true"] .study-companion-avatar {
+  box-shadow: 0 0 0 2px #739bda, 0 8px 21px #25518045;
+}
+
+.study-companion-character {
+  display: grid;
+  place-items: center;
+  font: 2.25rem/1 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  animation: companion-wave 1.25s var(--ease-out) 2;
+}
+
+.study-companion-pencil {
+  position: relative;
+  width: 24px;
+  height: 37px;
+  margin-bottom: 8px;
+  rotate: 19deg;
+  border: 1.5px solid #644026;
+  border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(#ffa7a6 0 21%, #dce8f8 21% 33%, #f4bd4f 33% 100%);
+  box-shadow: inset -4px 0 #6030131e, inset 3px 0 #ffffff34;
+}
+
+.study-companion-pencil::after {
+  content: '';
+  position: absolute;
+  inset: 100% -1px auto;
+  height: 11px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(#d39b64 0 67%, #48312a 67%);
+}
+
+.study-companion-pencil-eyes {
+  position: absolute;
+  inset: 19px auto auto 5px;
+  width: 3px;
+  height: 4px;
+  border-radius: 50%;
+  background: #362820;
+  box-shadow: 9px 0 #362820;
+  animation: companion-blink 2.2s ease-out 2;
+}
+
+.study-companion-pencil-smile {
+  position: absolute;
+  inset: 24px auto auto 8px;
+  width: 6px;
+  height: 4px;
+  border-bottom: 1.5px solid #362820;
+  border-radius: 0 0 50% 50%;
+}
+
+.study-companion-alert {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: #f6ce69;
+  color: #503408;
+}
+
+.study-companion-toggle:hover .study-companion-character,
+.study-companion[data-due="true"] .study-companion-character {
+  animation: companion-nudge 1s var(--ease-out) 2;
+}
+
+.study-companion-panel {
+  width: min(345px, calc(100vw - var(--companion-right) - 12px));
+  max-height: calc(100dvh - var(--companion-bottom) - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #cad7eb;
+  border-radius: 21px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: 0 6px 15px #172c5110, 0 18px 50px #172c512c;
+  animation: companion-panel-in 220ms var(--ease-out) both;
+}
+
+.study-companion-header,
+.study-companion-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px 5px 16px;
+}
+
+.study-companion-header h2 { font-size: 1.06rem; }
+.study-companion-header p { font-size: .75rem; color: var(--muted); }
+
+.study-companion-care {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin: 0 8px;
+  padding: 13px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ground) 81%, #d0eafb);
+}
+
+.study-companion[data-due="true"] .study-companion-care { background: #fff5db; }
+.study-companion-care h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .925rem;
+}
+
+.study-companion-care h3 svg { color: var(--blue); }
+.study-companion-care p, .study-companion-preferences p { font-size: .8125rem; color: var(--muted); }
+.study-companion-care .study-companion-countdown {
+  color: var(--ink);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.study-companion-care progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--blue);
+}
+
+.study-companion-preferences { padding: 2px 16px 7px; }
+.study-companion-preferences p { font-variant-numeric: tabular-nums; }
+.study-companion-links { border-top: 1px solid var(--line); flex-wrap: wrap; padding: 0 16px; }
+.study-companion-links .text-link { font-size: .8125rem; }
+
+.study-companion-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes companion-wave {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  45% { translate: 0 -4px; rotate: -10deg; }
+  70% { translate: 0 -2px; rotate: 5deg; }
+}
+
+@keyframes companion-nudge {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  38% { translate: 0 -5px; rotate: 10deg; }
+  70% { translate: 0 -1px; rotate: -8deg; }
+}
+
+@keyframes companion-blink {
+  0%, 66%, 81%, 100% { scale: 1 1; }
+  74% { scale: 1 .15; }
+}
+
+@keyframes companion-panel-in {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 840px) {
+  .study-companion { --companion-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .study-companion-avatar { width: 60px; height: 60px; }
+}
+
+@media (max-width: 620px) {
+  .study-companion:not([data-due="true"]) .study-companion-caption { display: none; }
+}

@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
-import { Public } from '../../common/decorators/auth.decorators';
+import { RequiresConsent } from '../../common/decorators/requires-consent.decorator';
 import {
   LeaderboardsService,
   type LeaderboardPeriod,
@@ -25,7 +25,8 @@ class LeaderboardQuery {
 export class LeaderboardsController {
   constructor(private readonly leaderboards: LeaderboardsService) {}
 
-  @Public()
+  @ApiBearerAuth()
+  @RequiresConsent()
   @Get()
   list(@Query() query: LeaderboardQuery) {
     return this.leaderboards.listWithUsers({

@@ -55,7 +55,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     try {
       await action();
     } catch (e) {
-      if (mounted) showMessage(context, apiMessage(e));
+      if (mounted) {
+        showMessage(
+          context,
+          ref.read(appStringsProvider).ageBlockMessage(e) ?? apiMessage(e),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -135,7 +140,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        child: b == null ? const SizedBox.shrink() : _body(s, b),
+        child: b == null ? const SizedBox.shrink() : VmGuard(
+onRetry: _load,
+builder: () => _body(s, b),
+),
       ),
     );
   }
@@ -213,7 +221,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               "The class opens in your browser or the Jitsi Meet app. We'll remind you an hour before.",
               'ക്ലാസ് ബ്രൗസറിലോ Jitsi Meet ആപ്പിലോ തുറക്കും. ഒരു മണിക്കൂർ മുമ്പ് ഓർമ്മിപ്പിക്കും.',
             ),
-            style: const TextStyle(fontSize: 12, color: VmColors.muted),
+            style: TextStyle(fontSize: 12, color: VmColors.muted),
           ),
         ],
         if (status == 'HOLD')
@@ -231,7 +239,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           const SizedBox(height: 8),
           Text(
             cancel['reason'] as String,
-            style: const TextStyle(fontSize: 12, color: VmColors.muted),
+            style: TextStyle(fontSize: 12, color: VmColors.muted),
           ),
         ],
         if (review != null) ...[
@@ -251,7 +259,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 '${s.t('Teacher replied', 'അധ്യാപകന്റെ മറുപടി')}: ${review['teacherReply']}',
-                style: const TextStyle(color: VmColors.tealText),
+                style: TextStyle(color: VmColors.tealText),
               ),
             ),
         ] else if (b['canReview'] == true) ...[

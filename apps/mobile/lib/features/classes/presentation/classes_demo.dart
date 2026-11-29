@@ -6,6 +6,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/toast.dart';
 
 /// Demo mode only: sample teachers, nothing is booked.
 class DemoClassesScreen extends ConsumerWidget {
@@ -59,7 +60,7 @@ class _TeacherCard extends ConsumerWidget {
       onTap: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: VmColors.paper,
+        backgroundColor: VmColors.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -80,30 +81,30 @@ class _TeacherCard extends ConsumerWidget {
               children: [
                 Text(
                   teacher['name'] as String,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   teacher['qualification'] as String,
-                  style: const TextStyle(fontSize: 12, color: VmColors.muted),
+                  style: TextStyle(fontSize: 12, color: VmColors.muted),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '★ ${teacher['rating']} (${teacher['reviews']}) · ${teacher['languages']}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: VmColors.muted),
+          Icon(Icons.chevron_right, color: VmColors.muted),
         ],
       ),
     );
@@ -149,10 +150,10 @@ class _BookingSheetState extends State<BookingSheet> {
           children: [
             Text(
               widget.teacher['name'] as String,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
             const SizedBox(height: 14),
@@ -186,7 +187,7 @@ class _BookingSheetState extends State<BookingSheet> {
                 'Classes with students under 18 are recorded for safety.',
                 '18 വയസ്സിൽ താഴെയുള്ളവരുടെ ക്ലാസുകൾ സുരക്ഷയ്ക്കായി റെക്കോർഡ് ചെയ്യും.',
               ),
-              style: const TextStyle(fontSize: 12, color: VmColors.muted),
+              style: TextStyle(fontSize: 12, color: VmColors.muted),
             ),
             const SizedBox(height: 14),
             FilledButton(
@@ -194,16 +195,14 @@ class _BookingSheetState extends State<BookingSheet> {
                   ? null
                   : () {
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            s.t(
+                      VmToast.show(
+        context,
+        s.t(
                               'Demo mode: no class was booked.',
                               'ഡെമോ മോഡ്: ക്ലാസ് ബുക്ക് ചെയ്തിട്ടില്ല.',
                             ),
-                          ),
-                        ),
-                      );
+        type: VmToastType.info,
+      );
                     },
               child: Text(
                 _slot == null
@@ -220,10 +219,10 @@ class _BookingSheetState extends State<BookingSheet> {
     );
   }
 
-  static const _label = TextStyle(
+  static final _label = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w800,
-    color: VmColors.navy,
+    color: VmColors.ink,
   );
 
   Widget _slotButton(AppStrings s, int i, String label) {
@@ -232,10 +231,10 @@ class _BookingSheetState extends State<BookingSheet> {
     return Material(
       color: picked
           ? VmColors.marigold
-          : (taken ? VmColors.sand : VmColors.white),
+          : (taken ? VmColors.sand : VmColors.card),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: picked ? VmColors.navy : VmColors.line),
+        side: BorderSide(color: picked ? VmColors.ink : VmColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -250,7 +249,7 @@ class _BookingSheetState extends State<BookingSheet> {
             style: TextStyle(
               fontSize: taken ? 11 : 14,
               fontWeight: FontWeight.w700,
-              color: taken ? VmColors.muted : VmColors.navy,
+              color: taken ? VmColors.muted : VmColors.ink,
             ),
           ),
         ),

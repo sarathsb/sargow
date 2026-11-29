@@ -17,7 +17,10 @@ class ActiveOrganizationNotifier extends StateNotifier<String?> {
   final FlutterSecureStorage _storage;
 
   Future<void> _load() async {
-    state = await _storage.read(key: _orgKey);
+    final stored = await _storage.read(key: _orgKey);
+    // An organisation chosen while this read was in flight wins.
+    if (state != null || !mounted) return;
+    state = stored;
   }
 
   Future<void> setOrganizationId(String? id) async {

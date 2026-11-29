@@ -77,6 +77,13 @@ class UpdatePreferencesDto {
   @IsOptional()
   @IsString()
   instituteBatchHint?: string;
+
+  /** For DPDP child protections; unknown is treated as under 18. */
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(new Date().getFullYear())
+  birthYear?: number;
 }
 
 class CreateBookmarkDto {
@@ -102,8 +109,21 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get('me')
-  me(@CurrentUser() user: { id: string }) {
-    return this.users.me(user.id);
+  async me(
+    @CurrentUser()
+    user: { id: string; roles?: string[]; permissions?: string[] },
+  ) {
+    const profile = await this.users.me(user.id);
+    // The admin console hides what the user can't do; the API still enforces it.
+    return profile
+      ? {
+          ...profile,
+          access: {
+            roles: user.roles ?? [],
+            permissions: user.permissions ?? [],
+          },
+        }
+      : profile;
   }
 
   @Patch('me')

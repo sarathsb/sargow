@@ -24,14 +24,14 @@ export type QuestionPayload = {
   type?: string;
   difficulty?: string;
   locale?: string;
-  stem: { en: string; ml?: string };
-  explanation?: { en: string; ml?: string };
+  stem: { en: string; ml?: string; hi?: string };
+  explanation?: { en: string; ml?: string; hi?: string };
   year?: number;
   source?: string;
   isPremium?: boolean;
   options: Array<{
     key: string;
-    text: { en: string; ml?: string };
+    text: { en: string; ml?: string; hi?: string };
     isCorrect: boolean;
     sortOrder?: number;
   }>;
@@ -99,8 +99,17 @@ export type ImportReport = {
   total: number;
   valid: number;
   created: number;
+  /** Rows not saved because they exactly match a bank question. */
+  skipped?: number;
   errors: Array<{ row: number; errors: string[] }>;
+  duplicates?: Array<{ row: number; kind: 'exact' | 'near' | 'in-file'; questionId?: string; similarity: number }>;
 };
+
+export type Duplicate = { id: string; status: string; stem: { en?: string }; kind: 'exact' | 'near'; similarity: number };
+
+export function questionDuplicates(id: string) {
+  return api<Duplicate[]>(`/admin/questions/${id}/duplicates`);
+}
 
 /** CSV rows (header -> cell). dryRun true checks only; false saves all rows as drafts or none. */
 export function importQuestions(payload: {

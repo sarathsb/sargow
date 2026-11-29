@@ -28,10 +28,15 @@ android {
         applicationId = "com.sargow.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // google_mobile_ads needs Android 7.0 (API 24) or newer.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // AdMob app ID: pass -PADMOB_APP_ID=ca-app-pub-xxx~yyy for production builds.
+        // The default is Google's public test app ID, which only serves test ads.
+        manifestPlaceholders["admobAppId"] =
+            (project.findProperty("ADMOB_APP_ID") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     signingConfigs {
@@ -51,6 +56,11 @@ android {
             // working. Play Store rejects those, so uploads need the real key.
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
+            // Keep rules for libraries that R8 would otherwise break at startup.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
@@ -63,4 +73,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Push needs android/app/google-services.json (user-supplied, gitignored).
+// Without it the app still builds; Firebase just stays uninitialised.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

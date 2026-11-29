@@ -1,6 +1,6 @@
 # CLAUDE.md — Sargow
 
-**Brand:** Sargow, tagline "Learn Today · Lead Tomorrow" (ml: "ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം"; strings in `AppStrings.appName`/`tagline`). Formerly Vidhyamithru: the repo folder, local Postgres role/database and Docker container names still use the old name on purpose.
+**Brand:** Sargow, tagline "Where Minds Grow Bright" (ml: "മനസ്സുകൾ തെളിയുന്നിടം"; changed from "Learn Today · Lead Tomorrow" on 2026-11-21; strings in `AppStrings.appName`/`tagline`). Formerly Vidhyamithru: the repo folder, local Postgres role/database and Docker container names still use the old name on purpose.
 **One** mobile-first learning super-app (KG → PG, competitive exams, skill/language courses, live classes + tutor
 marketplace, news/CA/GK/blogs, quizzes + leaderboards, planner/reports, AI tutor) for students, parents and teachers,
 plus an **institution CRM that is web-only** (institution admins never log in on mobile).
@@ -26,10 +26,11 @@ apps/api      NestJS 11 modular monolith, Prisma 6, PostgreSQL, BullMQ/Redis (op
   src/config/production-config.ts   fail-closed prod boot checks: keep them strict
   prisma/schema.prisma    ~100 models; migrations in prisma/migrations; seed.ts
   src/worker.ts           BullMQ worker entry (queues: notifications, reminders, campaigns, reports)
-apps/admin    React 19 + Vite + react-router 7. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id)
-  src/features/<domain>/{api.ts,pages/}   preferred structure; pages/FeaturePages.tsx is legacy (split when touching)
+apps/admin    React 19 + Vite + react-router 7 + Tailwind v4/shadcn + TanStack Query/Table. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id); console rules: docs/admin-console.md
+  src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable; pages/FeaturePages.tsx + styles/legacy.css are legacy
 apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
   lib/features/<feature>/{data,application,presentation}
+apps/website  Public coming-soon site for sargow.in: static Vite + TS, no admin/tenant code, waitlist via VITE_WAITLIST_ENDPOINT; see docs/website.md
 packages/shared  TS constants (currently unused)
 infra/        docker-compose.yml (postgres, redis, mailpit, api, worker), Dockerfile.api
 docs/         domain docs (multi-tenancy, fees, notifications, question-bank, quiz-player, leads, mobile-app, ...)
@@ -42,11 +43,12 @@ npm run docker:up            # postgres + redis + mailpit (Docker Desktop must r
 npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 54 suites / 259 tests green
-npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 5 tests
+npm run dev:website          # http://localhost:5174 (build:website, test:website: 56 tests)
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 92 suites / 618 tests; the queue Redis e2e suite needs Docker running
+npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 22 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
-cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change
-cd apps/mobile && flutter analyze && flutter test
+cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change (not on the dev DB: see gotchas)
+cd apps/mobile && flutter analyze && flutter test   # currently 174 tests
 cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-INST`.
@@ -56,6 +58,8 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Responses are wrapped by `ResponseInterceptor`: `{ success, data, requestId }`; errors go through `AllExceptionsFilter`.
 - Platform authz: `@RequirePermissions('content.publish')`, permission-based, never hardcode role names. SUPER_ADMIN bypasses.
 - Online classes and teacher booking: `modules/live-classes` (rules in `live-rules.ts`, overlap blocked by a DB exclusion constraint); see `docs/live-classes.md`.
+- Public waitlist (sargow.in early-access form): `modules/waitlist`, `POST /public/waitlist` (public, throttled, no org) + `/admin/waitlist` (`waitlist.read`/`waitlist.manage`); behind a proxy set `TRUST_PROXY` so per-IP throttles see real visitors. See `docs/website.md`.
+- Family links, invites and minor/consent rules: `modules/family` (`@RequiresConsent()` / `@AdultOnly()` guards). Daily loop (`/me/roles`, `/me/today`, study log, parent/teacher Today, nudges, nightly jobs, `POST /admin/daily-loop/run`): `modules/daily-loop`. Both in `docs/family-and-daily-loop.md`. Take advisory locks with `$executeRaw`, never `$queryRaw` (returns `void`, which Prisma cannot read).
 - Super admin cross-institute reads live in `modules/admin/admin-institutes.*` (`/admin/institutes/*`, permission `organization.read`); the panel's All institutes page is `features/platform`, and one-institute pages sit behind `InstituteRoute`.
 - Tenant routes: `@Controller('organizations/:orgId/...')` + `@UseGuards(TenantGuard)` + `@RequireTenant()` +
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
@@ -74,12 +78,13 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
 
 ## Known gotchas
+- The dev DB role cannot create a shadow database, so `prisma migrate dev` fails. Write the SQL with `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` (timestamp later than the newest folder), then `npx prisma migrate deploy` and `npx prisma generate`. Never reset the dev DB.
 - The branch is `master`; remote `origin` = github.com/sarathsb/sargow (private, pushed as sarathsb; Render deploys from it). Commit and push only when the user asks.
 - `apps/mobile/android/.gitignore` ignores `gradlew*` and `gradle-wrapper.jar` on purpose (Flutter's template; the tool regenerates them).
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
 - Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
-- Admin: `@tanstack/react-query` is installed but unused. New pages: `features/content` (classes, feed, comments), `features/leads`.
+- Admin: new pages use TanStack Query and the shared DataTable; pages not yet rebuilt render inside `.legacy` (see docs/admin-console.md).
 - `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
 - After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.

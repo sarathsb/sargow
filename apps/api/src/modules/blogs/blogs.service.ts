@@ -128,6 +128,7 @@ export class BlogsService {
         locale: dto.locale ?? 'en',
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
+        canonicalUrl: dto.canonicalUrl,
         status: ContentStatus.DRAFT,
       },
     });
@@ -172,7 +173,7 @@ export class BlogsService {
         seoTitle: dto.seoTitle === undefined ? undefined : dto.seoTitle,
         seoDescription:
           dto.seoDescription === undefined ? undefined : dto.seoDescription,
-        status: dto.status,
+        canonicalUrl: dto.canonicalUrl === undefined ? undefined : dto.canonicalUrl,
       },
     });
     await this.audit.log({

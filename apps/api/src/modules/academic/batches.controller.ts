@@ -63,6 +63,17 @@ export class BatchesController {
     return this.batches.get(tenant.organizationId, batchId, tenant);
   }
 
+  @RequireOrgPermissions('assessment.read')
+  @Get(':batchId/syllabus')
+  syllabus(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @CurrentTenant() tenant: TenantContext,
+  ) {
+    assertPathOrg(tenant, orgId);
+    return this.batches.syllabus(tenant.organizationId, batchId, tenant);
+  }
+
   @RequireOrgPermissions('batch.create')
   @Post()
   create(

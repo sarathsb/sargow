@@ -6,6 +6,11 @@ import { AdminRolesController } from './admin-roles.controller';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
 import { AdminDashboardService } from './admin-dashboard.service';
+import { AdminMetricsController } from './admin-metrics.controller';
+import { AdminMetricsService } from './admin-metrics.service';
+import { AdminSavedViewsService } from './admin-saved-views.service';
+import { AdminSearchService } from './admin-search.service';
+import { AdminWorkspaceController } from './admin-workspace.controller';
 
 @Module({
   controllers: [
@@ -13,7 +18,16 @@ import { AdminDashboardService } from './admin-dashboard.service';
     AdminInstitutesController,
     AdminUsersController,
     AdminRolesController,
+    AdminMetricsController,
+    AdminWorkspaceController,
   ],
-  providers: [AdminUsersService, AdminInstitutesService, AdminDashboardService],
+  providers: [
+    AdminUsersService,
+    AdminInstitutesService,
+    AdminDashboardService,
+    AdminMetricsService,
+    AdminSearchService,
+    AdminSavedViewsService,
+  ],
 })
 export class AdminModule {}

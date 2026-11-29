@@ -122,6 +122,8 @@ enum AttemptStatus {
 }
 
 enum SubscriptionStatus {
+  /// Auto-pay mandate created; waiting for the first charge.
+  PENDING
   TRIAL
   ACTIVE
   PAST_DUE
@@ -141,6 +143,16 @@ enum NotificationChannel {
   PUSH
   EMAIL
   IN_APP
+}
+
+enum MaterialKind {
+  NOTE
+  PDF
+  TOPIC_REVIEW
+  IMAGE
+  VIDEO
+  INTERACTIVE
+  CONCEPT_MAP
 }
 
 enum MediaType {
@@ -352,24 +364,34 @@ enum NotificationKind {
 // ─── Identity & RBAC ─────────────────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(uuid()) @db.Uuid
-  email         String?   @unique
-  phone         String?   @unique
-  passwordHash  String?   @map("password_hash")
-  displayName   String?   @map("display_name")
-  locale        String    @default("en")
-  isActive      Boolean   @default(true) @map("is_active")
-  isSuspended   Boolean   @default(false) @map("is_suspended")
-  emailVerified Boolean   @default(false) @map("email_verified")
-  phoneVerified Boolean   @default(false) @map("phone_verified")
-  lastLoginAt   DateTime? @map("last_login_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  deletedAt     DateTime? @map("deleted_at")
+  id                      String    @id @default(uuid()) @db.Uuid
+  email                   String?   @unique
+  phone                   String?   @unique
+  passwordHash            String?   @map("password_hash")
+  displayName             String?   @map("display_name")
+  locale                  String    @default("en")
+  isActive                Boolean   @default(true) @map("is_active")
+  isSuspended             Boolean   @default(false) @map("is_suspended")
+  emailVerified           Boolean   @default(false) @map("email_verified")
+  phoneVerified           Boolean   @default(false) @map("phone_verified")
+  lastLoginAt             DateTime? @map("last_login_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+  deletedAt               DateTime? @map("deleted_at")
+  /// Set when staff ban the account (permanent; suspension is temporary).
+  bannedAt                DateTime? @map("banned_at")
+  /// Kept off public leaderboards (staff moderation).
+  leaderboardHidden       Boolean   @default(false) @map("leaderboard_hidden")
+  /// Why staff suspended or banned the account (staff-only).
+  statusReason            String?   @map("status_reason")
+  /// When a parent confirmed consent for this (under-18) user; denormalised from the first confirmed FamilyLink.
+  parentalConsentAt       DateTime? @map("parental_consent_at")
+  parentalConsentByUserId String?   @map("parental_consent_by_user_id") @db.Uuid
 
   roles                       UserRole[]
   sessions                    UserSession[]
   deviceTokens                DeviceToken[]
+  campaignDeliveries          CampaignDelivery[]
   otpChallenges               OtpChallenge[]
   attempts                    Attempt[]
   progress                    UserTopicProgress[]
@@ -386,6 +408,9 @@ model User {
   blogLikes                   BlogLike[]
   auditLogs                   AuditLog[]
   streak                      UserStreak?
+  studyPartner                StudyPartner?
+  studyPromise                StudyPromise?
+  diaryEntries                DiaryEntry[]
   xp                          UserXp?
   memberships                 OrganizationMembership[]
   staffProfiles               StaffProfile[]
@@ -419,9 +444,66 @@ model User {
   liveAttendance     LiveAttendance[]
   teacherReviews     TeacherReview[]
 
+  staffNotes            UserNote[]         @relation("UserNoteSubject")
+  authoredNotes         UserNote[]         @relation("UserNoteAuthor")
+  adminSavedViews       AdminSavedView[]
+  courseEnrollments     CourseEnrollment[]
+  paymentRefundsCreated PaymentRefund[]    @relation("PaymentRefundCreatedBy")
+
+  parentalConsentBy  User?           @relation("ParentalConsentBy", fields: [parentalConsentByUserId], references: [id], onDelete: SetNull)
+  parentalConsentFor User[]          @relation("ParentalConsentBy")
+  familyAsParent     FamilyLink[]    @relation("FamilyParent")
+  familyAsStudent    FamilyLink[]    @relation("FamilyStudent")
+  familyInvites      FamilyInvite[]  @relation("FamilyInviteStudent")
+  familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
+  dailyStudyLogs     DailyStudyLog[]
+
   @@index([createdAt])
   @@index([isActive, isSuspended])
+  @@index([locale])
   @@map("users")
+}
+
+/// Internal staff notes on a user account (admin console, user detail page).
+model UserNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User  @relation("UserNoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  author User? @relation("UserNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("user_notes")
+}
+
+/// A staff member's saved DataTable view (filters, sort, columns) per table.
+model AdminSavedView {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tableKey  String   @map("table_key")
+  name      String
+  state     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tableKey, name])
+  @@map("admin_saved_views")
+}
+
+/// Pre-computed daily platform metrics for the dashboard. Today is always computed live.
+model DailyMetric {
+  date       DateTime @db.Date
+  metric     String
+  value      Decimal  @db.Decimal(16, 2)
+  computedAt DateTime @default(now()) @map("computed_at")
+
+  @@id([date, metric])
+  @@map("daily_metrics")
 }
 
 model UserPreference {
@@ -435,6 +517,8 @@ model UserPreference {
   streakReminders     Boolean  @default(true) @map("streak_reminders")
   parentShareEnabled  Boolean  @default(false) @map("parent_share_enabled")
   instituteBatchHint  String?  @map("institute_batch_hint")
+  /// Learner's birth year, used for DPDP child protections (ads, leaderboards). Unknown is treated as under 18.
+  birthYear           Int?     @map("birth_year")
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -616,6 +700,8 @@ model Exam {
   deletedBy   String?         @map("deleted_by") @db.Uuid
 
   category       ExamCategory?      @relation(fields: [categoryId], references: [id])
+  courses        Course[]
+  catalogCourses CatalogCourse[]
   subjects       Subject[]
   questions      Question[]
   quizzes        Quiz[]
@@ -692,6 +778,8 @@ model Question {
   explanation  Json?
   year         Int?
   source       String?
+  /// sha256 of the normalised English stem; finds exact duplicates.
+  textHash     String?            @map("text_hash")
   isPremium    Boolean            @default(false) @map("is_premium")
   metadata     Json?
   createdById  String?            @map("created_by_id") @db.Uuid
@@ -720,6 +808,7 @@ model Question {
   @@index([topicId])
   @@index([difficulty])
   @@index([status])
+  @@index([textHash])
   @@map("questions")
 }
 
@@ -781,6 +870,13 @@ model Quiz {
   maxAttempts    Int?          @map("max_attempts")
   dailyDate      DateTime?     @map("daily_date") @db.Date
   publishedAt    DateTime?     @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt    DateTime?     @map("scheduled_at")
+  /// Learners can start attempts only inside this window (both optional).
+  opensAt        DateTime?     @map("opens_at")
+  closesAt       DateTime?     @map("closes_at")
+  /// The last question-picking rules used in the builder (topic/difficulty mix).
+  buildRules     Json?         @map("build_rules")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
   deletedAt      DateTime?     @map("deleted_at")
@@ -790,6 +886,7 @@ model Quiz {
   subject              Subject?              @relation(fields: [subjectId], references: [id])
   topic                Topic?                @relation(fields: [topicId], references: [id])
   questions            QuizQuestion[]
+  sections             AssessmentSection[]
   attempts             Attempt[]
   scheduledAssessments ScheduledAssessment[]
 
@@ -800,10 +897,12 @@ model Quiz {
 }
 
 model QuizQuestion {
-  quizId     String @map("quiz_id") @db.Uuid
-  questionId String @map("question_id") @db.Uuid
-  sortOrder  Int    @default(0) @map("sort_order")
-  marks      Int    @default(1)
+  quizId     String             @map("quiz_id") @db.Uuid
+  questionId String             @map("question_id") @db.Uuid
+  sortOrder  Int                @default(0) @map("sort_order")
+  marks      Int                @default(1)
+  sectionId  String?            @map("section_id") @db.Uuid
+  section    AssessmentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
 
   quiz     Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -826,12 +925,20 @@ model MockTest {
   negativeMark Decimal?      @map("negative_mark") @db.Decimal(5, 2)
   maxAttempts  Int?          @map("max_attempts")
   publishedAt  DateTime?     @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt  DateTime?     @map("scheduled_at")
+  /// Learners can start attempts only inside this window (both optional).
+  opensAt      DateTime?     @map("opens_at")
+  closesAt     DateTime?     @map("closes_at")
+  /// The last question-picking rules used in the builder (topic/difficulty mix).
+  buildRules   Json?         @map("build_rules")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
   deletedAt    DateTime?     @map("deleted_at")
 
-  exam      Exam               @relation(fields: [examId], references: [id])
+  exam      Exam                @relation(fields: [examId], references: [id])
   questions MockTestQuestion[]
+  sections  AssessmentSection[]
   attempts  Attempt[]
 
   @@index([examId, status])
@@ -839,10 +946,12 @@ model MockTest {
 }
 
 model MockTestQuestion {
-  mockTestId String @map("mock_test_id") @db.Uuid
-  questionId String @map("question_id") @db.Uuid
-  sortOrder  Int    @default(0) @map("sort_order")
-  marks      Int    @default(1)
+  mockTestId String             @map("mock_test_id") @db.Uuid
+  questionId String             @map("question_id") @db.Uuid
+  sortOrder  Int                @default(0) @map("sort_order")
+  marks      Int                @default(1)
+  sectionId  String?            @map("section_id") @db.Uuid
+  section    AssessmentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
 
   mockTest MockTest @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -933,11 +1042,71 @@ model UserTopicProgress {
   @@map("user_topic_progress")
 }
 
+enum PromiseTrigger {
+  AFTER_SCHOOL
+  AFTER_TUITION
+  AFTER_TEA
+  BEFORE_DINNER
+}
+
+/// "If it is <trigger>, I study for <minutes> minutes": an if-then plan the learner makes once. No free text, so nothing unsafe can be typed into it.
+model StudyPromise {
+  userId    String         @id @map("user_id") @db.Uuid
+  trigger   PromiseTrigger
+  minutes   Int
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_promises")
+}
+
+/// One private diary page per learner per IST day. Only the learner reads it: no parent or teacher endpoint exists.
+model DiaryEntry {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  date      DateTime @db.Date
+  learned   String?
+  hard      String?
+  good      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("diary_entries")
+}
+
+enum PartnerKind {
+  PENCHO
+  DEEPU
+  VEZHU
+  KIRAN
+}
+
+/// The study partner a learner picked and named (one per learner). Growth stage comes from the longest streak.
+model StudyPartner {
+  userId    String      @id @map("user_id") @db.Uuid
+  kind      PartnerKind
+  /// 1-12 letters (English or Malayalam), checked in modules/partner/nickname.ts. Shown only to the learner.
+  nickname  String
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_partners")
+}
+
 model UserStreak {
   userId           String    @id @map("user_id") @db.Uuid
   currentStreak    Int       @default(0) @map("current_streak")
   longestStreak    Int       @default(0) @map("longest_streak")
   lastActivityDate DateTime? @map("last_activity_date") @db.Date
+  /// Earned by studying (one per 7-day streak, up to 3), never bought; each covers one missed day.
+  shields          Int       @default(0)
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1001,6 +1170,7 @@ model Blog {
   locale         String        @default("en")
   seoTitle       String?       @map("seo_title")
   seoDescription String?       @map("seo_description")
+  canonicalUrl   String?       @map("canonical_url")
   publishedAt    DateTime?     @map("published_at")
   scheduledAt    DateTime?     @map("scheduled_at")
   createdAt      DateTime      @default(now()) @map("created_at")
@@ -1039,12 +1209,18 @@ model StudyMaterial {
   title          Json
   description    Json?
   materialType   String              @default("PDF") @map("material_type")
+  kind           MaterialKind        @default(PDF)
+  durationSec    Int?                @map("duration_sec")
+  interactiveUrl String?             @map("interactive_url")
+  conceptMap     Json?               @map("concept_map")
   locale         String              @default("en")
   difficulty     QuestionDifficulty?
   isPremium      Boolean             @default(false) @map("is_premium")
   status         ContentStatus       @default(DRAFT)
   currentVersion Int                 @default(1) @map("current_version")
   publishedAt    DateTime?           @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt    DateTime?           @map("scheduled_at")
   createdAt      DateTime            @default(now()) @map("created_at")
   updatedAt      DateTime            @updatedAt @map("updated_at")
   deletedAt      DateTime?           @map("deleted_at")
@@ -1058,6 +1234,7 @@ model StudyMaterial {
   @@index([examId, status])
   @@index([subjectId])
   @@index([topicId])
+  @@index([topicId, kind])
   @@map("study_materials")
 }
 
@@ -1119,18 +1296,24 @@ model MediaAsset {
 // ─── Subscriptions & payments ────────────────────────────────────────────────
 
 model SubscriptionPlan {
-  id           String   @id @default(uuid()) @db.Uuid
-  code         String   @unique
-  name         Json
-  description  Json?
-  priceInPaise Int      @map("price_in_paise")
-  currency     String   @default("INR")
-  durationDays Int      @map("duration_days")
-  features     Json
-  isActive     Boolean  @default(true) @map("is_active")
-  sortOrder    Int      @default(0) @map("sort_order")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique
+  name           Json
+  description    Json?
+  priceInPaise   Int      @map("price_in_paise")
+  currency       String   @default("INR")
+  durationDays   Int      @map("duration_days")
+  /// Billing period for auto-pay: month, quarter or year.
+  interval       String   @default("month")
+  /// Learners may choose auto-pay (Razorpay Subscriptions) for this plan.
+  allowAutopay   Boolean  @default(true) @map("allow_autopay")
+  /// Razorpay plan created by "Sync to Razorpay"; changes with the price.
+  razorpayPlanId String?  @map("razorpay_plan_id")
+  features       Json
+  isActive       Boolean  @default(true) @map("is_active")
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   subscriptions Subscription[]
 
@@ -1138,17 +1321,20 @@ model SubscriptionPlan {
 }
 
 model Subscription {
-  id                String             @id @default(uuid()) @db.Uuid
-  userId            String             @map("user_id") @db.Uuid
-  planId            String             @map("plan_id") @db.Uuid
-  status            SubscriptionStatus @default(ACTIVE)
-  startsAt          DateTime           @map("starts_at")
-  endsAt            DateTime           @map("ends_at")
-  autoRenew         Boolean            @default(false) @map("auto_renew")
-  cancelledAt       DateTime?          @map("cancelled_at")
-  externalReference String?            @map("external_reference")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
+  id                     String             @id @default(uuid()) @db.Uuid
+  userId                 String             @map("user_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  status                 SubscriptionStatus @default(ACTIVE)
+  startsAt               DateTime           @map("starts_at")
+  endsAt                 DateTime           @map("ends_at")
+  autoRenew              Boolean            @default(false) @map("auto_renew")
+  /// ONE_TIME (pack that expires) or AUTOPAY (Razorpay mandate renews it).
+  mode                   String             @default("ONE_TIME")
+  providerSubscriptionId String?            @unique @map("provider_subscription_id")
+  cancelledAt            DateTime?          @map("cancelled_at")
+  externalReference      String?            @map("external_reference")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan     SubscriptionPlan @relation(fields: [planId], references: [id])
@@ -1180,6 +1366,8 @@ model Payment {
   idempotencyKey    String?        @unique @map("idempotency_key")
   metadata          Json?
   paidAt            DateTime?      @map("paid_at")
+  /// SGW-RCPT-YYYY-NNNNNN from receipt_number_seq; platform payments only.
+  receiptNumber     String?        @unique @map("receipt_number")
   createdAt         DateTime       @default(now()) @map("created_at")
   updatedAt         DateTime       @updatedAt @map("updated_at")
 
@@ -1192,6 +1380,7 @@ model Payment {
   transactions     PaymentTransaction[]
   receipts         FeeReceipt[]
   refunds          FeeRefund[]
+  platformRefunds  PaymentRefund[]
   couponRedemption CouponRedemption?
   liveBooking      LiveBooking?
 
@@ -1382,6 +1571,7 @@ model Organization {
   deletedAt       DateTime?          @map("deleted_at")
 
   memberships             OrganizationMembership[]
+  familyLinks             FamilyLink[]
   branches                Branch[]
   academicYears           AcademicYear[]
   courses                 Course[]
@@ -1492,23 +1682,125 @@ model MarketingCampaign {
   sentAt      DateTime? @map("sent_at")
   reachCount  Int       @default(0) @map("reach_count")
   openCount   Int       @default(0) @map("open_count")
+  /// PUSH, IN_APP and/or EMAIL. The old `channel` column is kept for legacy rows.
+  channels    String[]  @default([])
+  segmentId   String?   @map("segment_id") @db.Uuid
+  templateId  String?   @map("template_id") @db.Uuid
+  /// Localized { title: {en,ml,hi}, body: {en,ml,hi} }; {{name}} is replaced per learner.
+  content     Json?
+  linkUrl     String?   @map("link_url")
+  createdById String?   @map("created_by_id") @db.Uuid
+  lastError   String?   @map("last_error")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  segment    AudienceSegment?      @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  template   NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  deliveries CampaignDelivery[]
+
   @@index([status, scheduledAt])
   @@map("marketing_campaigns")
+}
+
+/// One row per learner per channel; makes sending resumable and powers delivery stats.
+model CampaignDelivery {
+  id         String    @id @default(uuid()) @db.Uuid
+  campaignId String    @map("campaign_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  channel    String
+  /// SENT, FAILED or SKIPPED
+  status     String
+  error      String?
+  openedAt   DateTime? @map("opened_at")
+  clickedAt  DateTime? @map("clicked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  campaign MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId, channel])
+  @@index([campaignId, channel, status])
+  @@index([channel, status, createdAt])
+  @@map("campaign_deliveries")
+}
+
+/// Saved audience rules (class level, exam, plan, language, activity, age group).
+model AudienceSegment {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  rules       Json
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  campaigns MarketingCampaign[]
+
+  @@map("audience_segments")
+}
+
+/// Reusable message text in en/ml/hi with {{name}} variables.
+model NotificationTemplate {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  title     Json
+  body      Json
+  linkUrl   String?   @map("link_url")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  campaigns MarketingCampaign[]
+
+  @@map("notification_templates")
+}
+
+/// AdMob placement configured from the panel. Free users only; premium learners never get ads.
+model AdPlacement {
+  id             String   @id @default(uuid()) @db.Uuid
+  key            String   @unique
+  name           String
+  screen         String
+  /// BANNER, NATIVE, INTERSTITIAL or REWARDED
+  format         String
+  androidUnitId  String   @map("android_unit_id")
+  iosUnitId      String?  @map("ios_unit_id")
+  /// Most times a learner sees it per day; null means no cap.
+  dailyCap       Int?     @map("daily_cap")
+  /// Minimum seconds between two showings (interstitials).
+  minIntervalSec Int?     @map("min_interval_sec")
+  isEnabled      Boolean  @default(false) @map("is_enabled")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("ad_placements")
+}
+
+model AffiliateClick {
+  id          String   @id @default(uuid()) @db.Uuid
+  affiliateId String   @map("affiliate_id") @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  affiliate AffiliateProduct @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+  @@map("affiliate_clicks")
 }
 
 model AffiliateProduct {
   id              String   @id @default(uuid()) @db.Uuid
   name            String
   url             String
+  partner         String?
   commissionPct   Decimal  @default(0) @map("commission_pct") @db.Decimal(5, 2)
   isActive        Boolean  @default(true) @map("is_active")
   clickCount      Int      @default(0) @map("click_count")
   conversionCount Int      @default(0) @map("conversion_count")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
+
+  clicks AffiliateClick[]
 
   @@map("affiliate_products")
 }
@@ -1650,12 +1942,15 @@ model Course {
   code           String
   description    String?
   duration       String?
+  /// Syllabus the course follows (shared content tree Exam -> Subject -> Topic).
+  examId         String?      @map("exam_id") @db.Uuid
   status         CourseStatus @default(ACTIVE)
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
   deletedAt      DateTime?    @map("deleted_at")
 
   organization         Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  exam                 Exam?                    @relation(fields: [examId], references: [id], onDelete: SetNull)
   batches              Batch[]
   students             StudentProfile[]
   learningTargets      LearningMaterialTarget[]
@@ -1665,6 +1960,7 @@ model Course {
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
+  @@index([examId])
   @@map("courses")
 }
 
@@ -1834,6 +2130,84 @@ model ParentStudentLink {
   @@index([organizationId, parentUserId])
   @@index([organizationId, studentProfileId])
   @@map("parent_student_links")
+}
+
+// ─── Family & daily loop ─────────────────────────────────────────────────────
+
+enum FamilyLinkStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
+enum FamilyLinkSource {
+  INVITE
+  CENTRE
+}
+
+model FamilyLink {
+  id                   String           @id @default(uuid()) @db.Uuid
+  parentUserId         String           @map("parent_user_id") @db.Uuid
+  studentUserId        String           @map("student_user_id") @db.Uuid
+  relationship         String?
+  status               FamilyLinkStatus @default(PENDING)
+  source               FamilyLinkSource
+  sourceOrganizationId String?          @map("source_organization_id") @db.Uuid
+  /// Set only when the parent confirms consent in the app.
+  consentAt            DateTime?        @map("consent_at")
+  consentVersion       String?          @map("consent_version")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  revokedAt            DateTime?        @map("revoked_at")
+
+  parentUser         User          @relation("FamilyParent", fields: [parentUserId], references: [id], onDelete: Cascade)
+  studentUser        User          @relation("FamilyStudent", fields: [studentUserId], references: [id], onDelete: Cascade)
+  sourceOrganization Organization? @relation(fields: [sourceOrganizationId], references: [id], onDelete: SetNull)
+
+  @@unique([parentUserId, studentUserId])
+  @@index([studentUserId, status])
+  @@map("family_links")
+}
+
+model FamilyInvite {
+  id            String    @id @default(uuid()) @db.Uuid
+  code          String    @unique
+  studentUserId String    @map("student_user_id") @db.Uuid
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  usedByUserId  String?   @map("used_by_user_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  studentUser User  @relation("FamilyInviteStudent", fields: [studentUserId], references: [id], onDelete: Cascade)
+  usedByUser  User? @relation("FamilyInviteUsedBy", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([studentUserId])
+  @@map("family_invites")
+}
+
+model DailyStudyLog {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  /// IST calendar day.
+  date              DateTime  @db.Date
+  activeSeconds     Int       @default(0) @map("active_seconds")
+  quizzesDone       Int       @default(0) @map("quizzes_done")
+  questionsAnswered Int       @default(0) @map("questions_answered")
+  correctCount      Int       @default(0) @map("correct_count")
+  tasksDue          Int       @default(0) @map("tasks_due")
+  tasksDone         Int       @default(0) @map("tasks_done")
+  /// Chapters (Topic ids) touched today.
+  topicIds          String[]  @map("topic_ids")
+  /// Topic ids with accuracy < 50% today.
+  weakTopicIds      String[]  @map("weak_topic_ids")
+  lastActivityAt    DateTime? @map("last_activity_at")
+  closedAt          DateTime? @map("closed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([date])
+  @@map("daily_study_logs")
 }
 
 // ─── Institute LMS (Phase 3) ─────────────────────────────────────────────────
@@ -2199,6 +2573,8 @@ model FeedItem {
   isHighlight Boolean       @default(false) @map("is_highlight")
   status      ContentStatus @default(DRAFT)
   publishedAt DateTime?     @map("published_at")
+  /// Publish automatically at this time (approved items only).
+  scheduledAt DateTime?     @map("scheduled_at")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
   deletedAt   DateTime?     @map("deleted_at")
@@ -2499,4 +2875,203 @@ model TeacherReview {
   @@unique([sessionId, studentUserId])
   @@index([teacherId, status, createdAt])
   @@map("teacher_reviews")
+}
+
+/// A part of a quiz or mock test with its own title and optional timer.
+model AssessmentSection {
+  id          String   @id @default(uuid()) @db.Uuid
+  quizId      String?  @map("quiz_id") @db.Uuid
+  mockTestId  String?  @map("mock_test_id") @db.Uuid
+  title       Json
+  sortOrder   Int      @default(0) @map("sort_order")
+  durationSec Int?     @map("duration_sec")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  quiz          Quiz?              @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  mockTest      MockTest?          @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
+  quizQuestions QuizQuestion[]
+  mockQuestions MockTestQuestion[]
+
+  @@index([quizId])
+  @@index([mockTestId])
+  @@map("assessment_sections")
+}
+
+enum CourseLessonKind {
+  MATERIAL
+  QUIZ
+  MOCK_TEST
+  LIVE_SESSION
+  VIDEO
+}
+
+enum CourseEnrollmentSource {
+  PURCHASE
+  PLAN
+  ADMIN
+}
+
+enum CourseEnrollmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+/// A learner course or crash course sold on the platform (not an institute Course).
+model CatalogCourse {
+  id                String        @id @default(uuid()) @db.Uuid
+  slug              String        @unique
+  title             Json
+  description       Json?
+  examId            String?       @map("exam_id") @db.Uuid
+  level             String?
+  coverUrl          String?       @map("cover_url")
+  status            ContentStatus @default(DRAFT)
+  /// Price to buy on its own; null means only through a plan.
+  priceInPaise      Int?          @map("price_in_paise")
+  /// Subscription plans that include this course.
+  includedInPlanIds String[]      @default([]) @map("included_in_plan_ids") @db.Uuid
+  publishedAt       DateTime?     @map("published_at")
+  scheduledAt       DateTime?     @map("scheduled_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  exam        Exam?                 @relation(fields: [examId], references: [id], onDelete: SetNull)
+  modules     CatalogCourseModule[]
+  cohorts     CourseCohort[]
+  enrollments CourseEnrollment[]
+
+  @@index([status])
+  @@map("catalog_courses")
+}
+
+model CatalogCourseModule {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  title     Json
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course  CatalogCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons CatalogCourseLesson[]
+
+  @@index([courseId, sortOrder])
+  @@map("catalog_course_modules")
+}
+
+/// A lesson points at existing content (material, quiz, mock test, live session) or a video link.
+model CatalogCourseLesson {
+  id          String           @id @default(uuid()) @db.Uuid
+  moduleId    String           @map("module_id") @db.Uuid
+  title       Json
+  kind        CourseLessonKind
+  refId       String?          @map("ref_id") @db.Uuid
+  videoUrl    String?          @map("video_url")
+  durationMin Int?             @map("duration_min")
+  isPreview   Boolean          @default(false) @map("is_preview")
+  sortOrder   Int              @default(0) @map("sort_order")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  module CatalogCourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId, sortOrder])
+  @@map("catalog_course_lessons")
+}
+
+model CourseCohort {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  name      String
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  capacity  Int?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  course      CatalogCourse      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments CourseEnrollment[]
+
+  @@index([courseId, startsAt])
+  @@map("course_cohorts")
+}
+
+model CourseEnrollment {
+  id         String                 @id @default(uuid()) @db.Uuid
+  courseId   String                 @map("course_id") @db.Uuid
+  cohortId   String?                @map("cohort_id") @db.Uuid
+  userId     String                 @map("user_id") @db.Uuid
+  source     CourseEnrollmentSource
+  status     CourseEnrollmentStatus @default(ACTIVE)
+  paymentId  String?                @map("payment_id") @db.Uuid
+  enrolledAt DateTime               @default(now()) @map("enrolled_at")
+
+  course CatalogCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  cohort CourseCohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+  @@index([cohortId])
+  @@map("course_enrollments")
+}
+
+enum PaymentRefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+/// Refund of a platform payment (subscriptions). Institute fee refunds use FeeRefund.
+model PaymentRefund {
+  id               String              @id @default(uuid()) @db.Uuid
+  paymentId        String              @map("payment_id") @db.Uuid
+  amountInPaise    Int                 @map("amount_in_paise")
+  reason           String
+  status           PaymentRefundStatus @default(PENDING)
+  providerRefundId String?             @unique @map("provider_refund_id")
+  /// Whether the learner lost premium access with this refund.
+  revokedAccess    Boolean             @default(false) @map("revoked_access")
+  createdByUserId  String?             @map("created_by_user_id") @db.Uuid
+  processedAt      DateTime?           @map("processed_at")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("PaymentRefundCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@index([status, createdAt])
+  @@map("payment_refunds")
+}
+
+/// Early-access sign-ups from the public website (sargow.in). Platform-level, no organization.
+/// One row per contact: a repeat sign-up updates it (see modules/waitlist, docs/website.md).
+model WaitlistSignup {
+  id             String    @id @default(uuid()) @db.Uuid
+  name           String
+  /// E.164 (+91XXXXXXXXXX). Exactly one of phone / email is set by the public endpoint.
+  phone          String?   @unique
+  email          String?   @unique
+  /// student | parent | teacher | institution
+  role           String
+  /// school | higher-secondary | college | competitive | skills
+  interest       String?
+  language       String    @default("en")
+  /// Version of the consent text the person agreed to, and when.
+  consentVersion String    @map("consent_version")
+  consentAt      DateTime  @map("consent_at")
+  /// First-touch campaign of the first sign-up; later sign-ups don't overwrite it.
+  utmSource      String?   @map("utm_source")
+  utmMedium      String?   @map("utm_medium")
+  utmCampaign    String?   @map("utm_campaign")
+  utmContent     String?   @map("utm_content")
+  referrerHost   String?   @map("referrer_host")
+  landingPath    String?   @map("landing_path")
+  signupCount    Int       @default(1) @map("signup_count")
+  contactedAt    DateTime? @map("contacted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@index([utmSource, createdAt])
+  @@index([role, createdAt])
+  @@map("waitlist_signups")
 }

@@ -50,9 +50,11 @@ const IMPORT_TYPES: QuestionType[] = [
 export const IMPORT_COLUMNS: readonly string[] = [
   'stem_en',
   'stem_ml',
+  'stem_hi',
   ...LETTERS.flatMap((l) => [
     `option_${l.toLowerCase()}_en`,
     `option_${l.toLowerCase()}_ml`,
+    `option_${l.toLowerCase()}_hi`,
   ]),
   'correct',
   'type',
@@ -61,6 +63,7 @@ export const IMPORT_COLUMNS: readonly string[] = [
   'topic',
   'explanation_en',
   'explanation_ml',
+  'explanation_hi',
   'year',
   'source',
   'tags',
@@ -74,8 +77,8 @@ export function normalizeName(s: string): string {
   return s.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-function text(en: string, ml: string): LocalizedText {
-  return ml ? { en, ml } : { en };
+function text(en: string, ml: string, hi = ''): LocalizedText {
+  return { en, ...(ml ? { ml } : {}), ...(hi ? { hi } : {}) };
 }
 
 function attempt(errors: string[], fn: () => void) {
@@ -131,7 +134,7 @@ function validateRow(
 
   if (!cell('stem_en'))
     errors.push('stem_en is empty: every question needs English text.');
-  const stem = text(cell('stem_en'), cell('stem_ml'));
+  const stem = text(cell('stem_en'), cell('stem_ml'), cell('stem_hi'));
 
   // Options: letters in order, no gaps.
   const options: QuestionOptionInput[] = [];
@@ -140,9 +143,10 @@ function validateRow(
     const l = letter.toLowerCase();
     const en = cell(`option_${l}_en`);
     const ml = cell(`option_${l}_ml`);
+    const hi = cell(`option_${l}_hi`);
     if (!en) {
-      if (ml)
-        errors.push(`option_${l}_ml is filled but option_${l}_en is empty.`);
+      if (ml || hi)
+        errors.push(`option_${l}_${ml ? 'ml' : 'hi'} is filled but option_${l}_en is empty.`);
       gapAt ??= `option_${l}_en`;
       continue;
     }
@@ -154,7 +158,7 @@ function validateRow(
     }
     options.push({
       key: letter,
-      text: text(en, ml),
+      text: text(en, ml, hi),
       isCorrect: false,
       sortOrder: options.length + 1,
     });
@@ -193,12 +197,12 @@ function validateRow(
   if (cell('explanation_en')) {
     attempt(errors, () => {
       explanation = requireLocalizedText(
-        text(cell('explanation_en'), cell('explanation_ml')),
+        text(cell('explanation_en'), cell('explanation_ml'), cell('explanation_hi')),
         'explanation',
       );
     });
-  } else if (cell('explanation_ml')) {
-    errors.push('explanation_ml is filled but explanation_en is empty.');
+  } else if (cell('explanation_ml') || cell('explanation_hi')) {
+    errors.push('explanation_ml/explanation_hi is filled but explanation_en is empty.');
   }
 
   let subjectId: string | undefined;

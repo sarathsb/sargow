@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/live_api.dart';
+import '../../../core/ui/toast.dart';
 
 String initials(String name) {
   final parts = name
@@ -16,12 +17,13 @@ String initials(String name) {
 }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(
+  StatusPill(
     this.label, {
     super.key,
-    this.tone = VmColors.tealTint,
-    this.text = VmColors.tealText,
-  });
+    Color? tone,
+    Color? text,
+  }) : tone = tone ?? VmColors.tealTint,
+       text = text ?? VmColors.tealText;
 
   factory StatusPill.forBooking(
     String status,
@@ -40,7 +42,7 @@ class StatusPill extends StatelessWidget {
         return StatusPill(
           t('Attended', 'പങ്കെടുത്തു'),
           tone: VmColors.blueTint,
-          text: VmColors.navy,
+          text: VmColors.ink,
         );
       case 'NO_SHOW':
         return StatusPill(
@@ -91,7 +93,7 @@ class StarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count == 0) {
-      return const Text(
+      return Text(
         'New teacher',
         style: TextStyle(
           fontSize: 12,
@@ -107,10 +109,10 @@ class StarRow extends StatelessWidget {
         const SizedBox(width: 2),
         Text(
           '${rating.toStringAsFixed(1)} ($count)',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: VmColors.navy,
+            color: VmColors.ink,
           ),
         ),
       ],
@@ -195,22 +197,22 @@ class SessionCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   session['title'] as String? ?? '',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: VmColors.navy,
+                    color: VmColors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   teacherName(session),
-                  style: const TextStyle(fontSize: 12, color: VmColors.muted),
+                  style: TextStyle(fontSize: 12, color: VmColors.muted),
                 ),
                 if (footer != null) ...[
                   const SizedBox(height: 4),
                   Text(
                     footer!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: VmColors.tealText,
@@ -268,15 +270,15 @@ class TeacherCard extends StatelessWidget {
                       child: Text(
                         name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
+                    Icon(
                       Icons.verified_rounded,
                       size: 16,
                       color: VmColors.teal,
@@ -288,7 +290,7 @@ class TeacherCard extends StatelessWidget {
                   teacher['headline'] as String? ?? '',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: VmColors.muted),
+                  style: TextStyle(fontSize: 12, color: VmColors.muted),
                 ),
                 const SizedBox(height: 6),
                 StarRow(
@@ -301,7 +303,7 @@ class TeacherCard extends StatelessWidget {
                     if (subjects.isNotEmpty) subjects.take(3).join(', '),
                     if (languages.isNotEmpty) languages.join(', '),
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12, color: VmColors.inkSoft),
+                  style: TextStyle(fontSize: 12, color: VmColors.inkSoft),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -319,7 +321,7 @@ class TeacherCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: VmColors.muted),
+          Icon(Icons.chevron_right, color: VmColors.muted),
         ],
       ),
     );
@@ -354,5 +356,9 @@ Future<bool> confirmDialog(
 }
 
 void showMessage(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  VmToast.show(
+        context,
+        message,
+        type: VmToastType.info,
+      );
 }

@@ -9,23 +9,32 @@ Feature flows with diagrams: `docs/feature-flows/index.html` (published at https
 
 Bottom tabs: **Home · Learn · Practice · Classes · Me**. **Institute** appears only for users linked to an organization (`hasInstituteProvider`).
 
-Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderboard`, `/mock`, `/progress`, `/planner`, `/bookmarks`, `/settings`, `/premium`.
+Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderboard`, `/mock`, `/progress`, `/planner`, `/bookmarks`, `/settings`, `/premium`, `/premium/payments`.
 
 ## How a class connects to content
 
-The levels and classes on Home and Learn come from `lib/core/catalog/education_catalog.dart`. Each one has an `Exam.slug`. **Publishing an exam with that slug in the admin makes the class live.** Until then it shows "Content is on its way".
+**Nothing is built into the app.** The classes, exams, subjects and chapters learners see are all created in the admin panel under **Content > Classes & exams**, and the app asks the API:
 
-| Level | Slug pattern | Example |
+- `GET /exams/levels`: the education levels that have at least one published class or exam, with counts. Home and Learn show only these levels; with none, Learn says "Classes are coming soon".
+- `GET /exams?level=<LEVEL>`: the published classes or exams under a level, in the order set in the panel (the arrows). Every level works the same way (KG, LP, UP, HS, HSS, VHSE, UG, PG, COMPETITIVE, SKILL).
+- `GET /exams/<slug>`: one class with its subjects and chapters.
+- Chapter content: `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=`.
+
+Only the **level names, captions and colours** live in the app (`lib/core/catalog/education_catalog.dart`); the levels themselves are the fixed `EducationLevel` values of the API. A class is one exam in both languages: it has an English name and an optional Malayalam name, and the app shows the learner's language (there are no separate English-medium and Malayalam-medium exams).
+
+To make a class appear: add it in the panel, add its subjects and chapters, and keep its **Live** button on. **Draft** hides it from the app at once. A new class needs no app update.
+
+## Chapter tabs and material viewers
+
+Tabs: **Notes · Videos · Resources · PYQ · Quiz**. Materials are grouped by `kind` (`groupChapterMaterials` in `features/study_material/presentation/viewers/material_opener.dart`; older rows without `kind` fall back to `materialType`):
+
+| Tab | Kinds | Opens in |
 |---|---|---|
-| KG, LP, UP, HS | `ker-scert-<class>-<en\|ml>` | `ker-scert-10-en`, `ker-scert-lkg-ml` |
-| HSS | `ker-hse-<1\|2>-<stream>-<en\|ml>` | `ker-hse-2-science-en` |
-| UG, PG | `ug-<programme>`, `pg-<programme>` | `ug-bcom` |
-| Skills | `skill-<course>` | `skill-german-a1` |
-| Competitive | Any published exam (`GET /exams`) | |
+| Notes | `NOTE`, `TOPIC_REVIEW` | note text in the material screen; topic reviews in the PDF viewer |
+| Videos | `VIDEO` | `VideoPlayerScreen` (chewie, speeds 0.75–2×, full screen) |
+| Resources | `PDF`, `IMAGE`, `INTERACTIVE`, `CONCEPT_MAP` | `PdfViewerScreen` (download + share), `ImageViewerScreen` (pinch zoom), `InteractiveScreen` (web view locked to https GeoGebra/PhET), `ConceptMapScreen` (drawn map) |
 
-Admins create these under **Content → Classes & exams** in the admin panel. Competitive lists published exams with `level = COMPETITIVE`. This is a bridge until the fuller curriculum model in `architecture/DATABASE_ARCHITECTURE.md` §8 ships.
-
-Chapter content comes from `GET /study-materials?topicId=` (a `materialType` of `TEXT` or starting with `NOTE` goes under Notes), `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=` (published questions with an exam year).
+`openMaterial()` calls `GET /study-materials/:id/access` every time; a 403 opens the Premium screen. Files served by the API (local storage in dev) get the Bearer token; signed S3 URLs never do. PDFs from signed URLs are cached in the temp folder. Demo mode shows "Sign in to open files". API side: `docs/study-materials.md`.
 
 ## Live data or demo only
 
@@ -44,7 +53,6 @@ Never fall back to sample data when an API call fails.
 ## Known backend gaps found in live testing
 
 - **Level stays at 1:** XP adds up, but nothing raises `UserXp.level`.
-- **Files can't be opened:** a material with an attached file shows "File attached", but the app has no way to open it yet.
 
 ## Streaks and topic progress
 
@@ -52,3 +60,60 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
 
 - **Streak:** one study day counts once. Days roll over at midnight IST. An attempt with every question skipped doesn't count. A stored streak shows as 0 once a full day has been missed (`displayStreak`).
 - **Topic progress:** answered questions only, per the question's topic. Focus areas list topics under 70% on Home and under 60% on Progress.
+
+## Premium and payments
+
+- **Plans.** `/premium` lists plans from `GET /subscription/plans`.
+  - Each plan's features come as on/off flags (`{ premiumQuizzes: true, … }`). `planFeatures()` in `features/premium/data/billing_api.dart` turns them into English or Malayalam lines. Older plans that send a plain list still work.
+  - The price shows with its period: month, 3 months or year.
+- **Pay once:** `POST /subscription/create` with `mode: ONE_TIME`, plus an optional coupon.
+  - On a test server (`stub: true`), the app completes a test payment straight away.
+  - On a live server, the app says that UPI and card payment inside the app comes in the next update: the Razorpay SDK isn't in the app yet.
+- **Auto-pay:** offered only when the plan allows it and is synced to Razorpay. `mode: AUTOPAY` opens Razorpay's approval link (`shortUrl`) in the browser.
+  - Premium starts on the first charge, which the server handles by webhook.
+  - Test servers never charge, so an auto-pay mandate stays "waiting" there.
+  - Learners can stop auto-pay themselves (`POST /subscription/autopay/cancel`). They keep the time they've already paid for.
+- **Payments.** `/premium/payments` (`GET /payments/mine`) lists the learner's own payments and refunds. Tapping a receipt downloads `GET /payments/:id/receipt.pdf` and opens the share sheet.
+- **Tests that are closed.** Quizzes and mock tests outside their open window can't be started. The server's message ("This test opens on … IST") is shown as-is.
+- **Checking it on the web.** Release builds refuse a non-HTTPS API, so build in profile mode:
+
+  ```bash
+  flutter build web --profile --dart-define=API_BASE_URL=http://localhost:3100/api/v1
+  ```
+
+## Practice tab
+Shows today's daily quiz (`GET /quizzes/daily`, India date), then every published platform quiz (`GET /quizzes`, newest first, incl. past daily quizzes), then Mock tests and Leaderboard. Each quiz opens `/quiz/:id`.
+
+## Ads (AdMob)
+`lib/core/ads/ads.dart` reads `GET /ads/config` and shows only what the panel switched on, never for premium learners or in demo mode, and only on Android/iOS. Placement keys the app uses: `home_banner` (Home), `practice_banner` (Practice tab), `quiz_result_interstitial` (leaving a quiz result). Daily cap and minimum gap are kept on the device. Under-18s and learners with no birth year get child-directed, non-personalised, G-rated requests. The AdMob app ID comes from `-PADMOB_APP_ID=...` at build time (default: Google's test app ID, which serves only test ads); iOS uses `GADApplicationIdentifier` in Info.plist. `google_mobile_ads` needs Android 7.0+ (minSdk 24).
+
+Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tapping a campaign notification with a link opens it and reports a click.
+
+## Roles, family invite and join
+`features/family`: `rolesProvider` loads `GET /me/roles` (refetched on login/logout; invalidate after accept, confirm or revoke). `availableRoles` = student / parent / teacher; `activeRoleProvider` stores the chosen role in secure storage (onboarding sets it) and `effectiveRoleProvider` falls back to the first available. `MyRoles.homeRouteFor`: `/home`, `/parent`, `/teach-today`. `/teach-today` (`features/teach_today`) is the teacher Today: org chips (selecting sets the active organisation before loading; every call also sends its own `X-Organization-Id`), a card per batch from `teacherIn` with `GET teacher-today` counts, tap-through to `/teach-today/:orgId/batch/:batchId` (students grouped Stuck, Not started/Overdue, In progress, Done; nudge via `POST teacher-today/nudges`, paused 10 PM-7 AM IST) and the quick-quiz sheet (batch syllabus, or the Learn content tree when the batch has no exam; due times are computed in IST). The `RoleSwitcher` shows in the home shell only with 2+ roles.
+- Students create an invite on Me → Family (`/family`) and share `https://sargow.in/join/<code>`; parents open it (`/join/:code`, also by typing the code on the Family screen), consent and accept. A link opened while signed out is kept in `pendingJoinCodeProvider` and resumed after login.
+- Consent wording is a placeholder: edit `familyConsentBody`/`familyConsentCheckbox` and `familyConsentVersion` (`2026-11-draft`) in `app_strings.dart` only.
+- `needsBirthYear` shows a one-time bottom sheet per session (`BirthYearGate`, never in demo mode); `limited` shows `LimitedModeBanner` on the student home.
+- Today and study time (`features/today`): `TodayCard` on the student home shows `GET /me/today` (tasks with a status chip, overdue/due labels in IST, tap goes to the task route; SUGGESTED titles are localised on the device). The done/due fraction is computed once from that task list (due = non-SUGGESTED tasks, done = those marked DONE), the same helper the parent card uses. `StudyTimeTracker` posts `POST /me/study-time {seconds: 60}` once a minute while a chapter screen is the current route, the app is resumed and the user is signed in (never in demo mode).
+- Parent home (`features/parent`): `/parent` lists linked children with a `ChildDayCard` (`GET /family/children/:id/today`) and a `WeekStrip` (`.../week`); `/parent/child/:id` opens one child. Push taps from the evening card open `/parent`.
+- First launch holds on `/splash` until the session and `GET /me/roles` have loaded, so parent-only users never flash the student home. `/onboarding` asks which role to start in. Signing in rebuilds the router, so the login and sign-up screens cannot navigate themselves: they set `onboardingNeededProvider` and the router sends the user to `/onboarding` (an invite link wins). `/register` (email, name, password) calls `POST /auth/register`, signs in and onboards; `/login` links to it. The parent and teacher homes have an app-bar menu (Family, Settings, Sign out) and are left for `/home` when the role is gone. Sign-in registers the push token (and again on token refresh); sign-out removes it first. Birth year in Settings is write-once (confirm dialog; locked afterwards). Age and consent blocks from the server (`MINOR_PURCHASE_BLOCKED`, `PARENTAL_CONSENT_REQUIRED`) show plain en/ml messages via `AppStrings.ageBlockMessage`.
+- Android App Links: `AndroidManifest.xml` has an `autoVerify` filter for `https://sargow.in/join`; the website must serve `/.well-known/assetlinks.json`.
+
+## UI kit and motion
+
+- `lib/core/ui/motion.dart`: `VmMotion` tokens (no bounce, reduced motion respected), `VmPressable` (0.96 press + haptic), `VmReveal` (staggered entrance), `VmCountUp` / `VmStatValue`, `VmSkeleton`, `VmDriftOrb`. Ambient loops must be finite or `pumpAndSettle` never returns.
+- `lib/core/ui/nav_bar.dart`: `VmNavBar`, the floating tab bar used by `HomeShell`.
+- `core/theme/app_theme.dart`: `VmShadows`, `VmColors.heroGradient`. For a heavier text weight use `GoogleFonts.montserrat(fontWeight: …)`; `copyWith(fontWeight)` keeps the Regular font file.
+
+## Light and dark, toasts
+
+- `VmColors` tokens such as `ink`, `card`, `surface`, `muted` and `line` follow `VmColors.isDark`, so they cannot be used in `const` expressions. `navy`, `white`, `royal` and `cyan` are fixed: use them only on surfaces that look the same in both modes.
+- `core/theme/theme_mode.dart`: System / Light / Dark, chosen in Settings and saved on the device.
+- `core/ui/toast.dart`: `VmToast.show` / `showOn` replace SnackBar.
+- `VmColors.goldGradient` is for paid features only.
+
+## Resilience rules
+
+- Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
+- Screens that build from raw server maps wrap that part in `VmGuard`.
+- Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.

@@ -119,6 +119,10 @@ export class UpdateScheduledAssessmentDto {
 }
 
 export class SubmitAssessmentDto {
+  @IsOptional()
+  @IsUUID()
+  attemptId?: string;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AssessmentAnswerDto)
@@ -136,6 +140,23 @@ export class AssessmentAnswerDto {
   @IsOptional()
   @IsBoolean()
   markedForReview?: boolean;
+}
+
+export class CreateQuickQuizDto {
+  @IsUUID()
+  batchId!: string;
+
+  @IsUUID()
+  topicId!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(20)
+  questionCount?: number;
+
+  @IsDateString()
+  dueAt!: string;
 }
 
 export class AssessmentQueryDto {

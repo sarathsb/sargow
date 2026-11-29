@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../application/quiz_session_notifier.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/motion.dart';
+import '../../../core/ui/vm_widgets.dart';
 import 'widgets/quiz_widgets.dart';
 
 class QuizIntroScreen extends ConsumerStatefulWidget {
@@ -97,7 +100,13 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
     final quiz = state.quiz;
     final listPath = widget.isMock ? '/mock' : '/quiz';
 
-    return Scaffold(
+    final canPop = GoRouter.of(context).canPop();
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(listPath);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.isMock ? 'Mock instructions' : 'Quiz instructions'),
         leading: IconButton(
@@ -122,44 +131,77 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
               : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    Text(
-                      quiz.title,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF0F6B4C),
-                          ),
+                    VmReveal(
+                      child: VmCard(
+                        gradient: VmColors.heroGradient,
+                        borderColor: null,
+                        radius: 28,
+                        shadow: VmShadows.glow,
+                        padding: const EdgeInsets.all(22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quiz.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              quiz.description?.isNotEmpty == true
+                                  ? quiz.description!
+                                  : 'Answer carefully. You can navigate between questions and mark items for review before submitting.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.82),
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      quiz.description?.isNotEmpty == true
-                          ? quiz.description!
-                          : 'Answer carefully. You can navigate between questions and mark items for review before submitting.',
+                    const SizedBox(height: 14),
+                    VmReveal(
+                      index: 2,
+                      child: VmCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: Column(
+                          children: [
+                            _InfoRow(
+                              icon: Icons.help_outline,
+                              label: 'Questions',
+                              value: '${quiz.questionCount ?? '—'}',
+                            ),
+                            _InfoRow(
+                              icon: Icons.timer_outlined,
+                              label: 'Duration',
+                              value: quiz.durationSec == null
+                                  ? 'No time limit'
+                                  : formatDuration(quiz.durationSec),
+                            ),
+                            _InfoRow(
+                              icon: Icons.star_outline,
+                              label: 'Marks',
+                              value: '${quiz.totalMarks ?? '—'}',
+                            ),
+                            if (quiz.isPremium)
+                              const _InfoRow(
+                                icon: Icons.lock_outline,
+                                label: 'Access',
+                                value: 'Premium',
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 20),
-                    _InfoRow(
-                      icon: Icons.help_outline,
-                      label: 'Questions',
-                      value: '${quiz.questionCount ?? '—'}',
-                    ),
-                    _InfoRow(
-                      icon: Icons.timer_outlined,
-                      label: 'Duration',
-                      value: quiz.durationSec == null
-                          ? 'No time limit'
-                          : formatDuration(quiz.durationSec),
-                    ),
-                    _InfoRow(
-                      icon: Icons.star_outline,
-                      label: 'Marks',
-                      value: '${quiz.totalMarks ?? '—'}',
-                    ),
-                    if (quiz.isPremium)
-                      const _InfoRow(
-                        icon: Icons.lock_outline,
-                        label: 'Access',
-                        value: 'Premium',
-                      ),
-                    const SizedBox(height: 16),
                     Text(
                       'Instructions',
                       style: Theme.of(context).textTheme.titleMedium,
@@ -189,6 +231,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                     ),
                   ],
                 ),
+    ),
     );
   }
 }
@@ -208,7 +251,13 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: const Color(0xFF0F6B4C)),
+      leading: VmIconTile(
+        icon: icon,
+        size: 38,
+        radius: 12,
+        color: VmColors.brandSoft,
+        foreground: VmColors.brand,
+      ),
       title: Text(label),
       trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
     );

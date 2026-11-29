@@ -31,7 +31,17 @@ Hourly cron (`@nestjs/schedule`) when `REMINDERS_CRON_ENABLED` is not `false`:
 - Exams starting within 2 days → batch students
 - Scheduled announcements with `publishAt <= now` → publish + deliver
 
-FCM uses `FCM_SERVER_KEY`; without it, push is stubbed and in-app rows are still created.
+FCM uses HTTP v1 (`FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`, client in `fcm.client.ts`); tokens FCM reports as UNREGISTERED are set `isActive=false`. Without config, push is stubbed in dev and in-app rows are still created. Production boot fails without both settings (or with a service account that does not parse) unless `ALLOW_FCM_STUB=true` is set explicitly; then nothing is pushed and boot logs a warning. Sends go per token with at most 10 requests in flight. The old `FCM_SERVER_KEY` is no longer used.
+
+## Daily loop notifications
+
+See `docs/family-and-daily-loop.md` for the rules. In short:
+
+- `NotificationsService.createNotificationRows(tx, params)` inserts the in-app rows inside a caller's transaction and returns them; `pushForRows(rows)` sends the pushes afterwards, only for rows actually inserted. `notifyUsers` is the two steps together. Callers that need dedupe (nudges, parent cards) take an advisory lock with `tx.$executeRaw` (not `$queryRaw`: the lock returns `void`), check, insert, and push after commit.
+- **Quiet hours** (`daily-loop/quiet-hours.ts`, `isQuietHour(now)`): no learner pushes 22:00-06:59 IST. Nudges return 409 `QUIET_HOURS`; the quick-quiz push is skipped; the parent card job stops. In-app rows are still written where the flow allows.
+- **Parent card:** one `ParentCard` notification per parent per IST day at 21:00 IST (`data.cardKey` = `card:<parentId>:<date>`, route `/parent`), summarising each ACTIVE-linked child (minutes, tasks done/due). Run on demand with `POST /admin/daily-loop/run {job:'parent-cards'}`.
+- **Nudges:** `POST /organizations/:orgId/teacher-today/nudges` writes a `DailyNudge` row per student (`data.nudgeKey` = `nudge:<taskId>:<studentProfileId>:<date>`), at most one per task, student and IST day.
+- Push taps are routed by `data.route` (`pushRouteFor` in the mobile app accepts known app routes only).
 
 ## Admin
 
@@ -46,3 +56,14 @@ FCM uses `FCM_SERVER_KEY`; without it, push is stubbed and in-app rows are still
 ## Migration
 
 Announcement / Notification / DeviceToken models ship in the baseline schema (`20261004000000_baseline`).
+
+## Platform campaigns (admin P5)
+Module `apps/api/src/modules/engage`. Panel pages: Engagement → Campaigns, Segments, Templates, Banners, Ads, Affiliates.
+
+- **Segments** (`AudienceSegment`, `admin/segments`, `POST admin/segments/preview` for a live count): rules are ANDed: class level (via the exams of that level), chosen exams (`UserPreference.preferredExamIds`), plan (free/premium), language, active within / inactive for N days, age group (from `UserPreference.birthYear`; unknown age matches neither). Banned, suspended and deleted users are never included.
+- **Templates** (`NotificationTemplate`, `admin/notification-templates`): title/body in en/ml/hi; `{{name}}` becomes the learner's name.
+- **Campaigns** (`MarketingCampaign` + `CampaignDelivery`, `admin/campaigns`): channels PUSH, IN_APP, EMAIL. `POST :id/schedule` with `{scheduledAt}` schedules, an empty body sends now. `CampaignScheduler` runs every minute (`CAMPAIGN_CRON_ENABLED=false` turns it off). Each learner gets one delivery row per channel (unique), so sending resumes after a restart and email stops at `MAIL_DAILY_CAP` (default 300, Brevo free tier) and continues the next day. Stats: `GET :id/stats` (sent, failed, skipped, opened, clicked per channel, top failure reasons).
+- **Opens and clicks:** reading an in-app campaign notification counts as opened; the app posts `POST campaigns/:id/events {type: opened|clicked}` when a learner taps a campaign link; email links go through `GET c/:deliveryId` (public, redirects) when `PUBLIC_API_URL` is set.
+- **Email** (`MailService`, nodemailer): Brevo SMTP via `SMTP_*`; Mailpit in dev; production without `SMTP_HOST` fails closed (deliveries recorded as failed).
+- **Ads** (`AdPlacement`, `admin/ad-placements`, permission `ads.manage`): learner `GET ads/config` returns nothing for premium learners; under-18s or learners with no birth year get `childDirected`, non-personalised, G-rated config (DPDP). Placements start switched off.
+- **Banners** `admin/banners` (full CRUD; the old `GET banners` is the learner list). **Affiliates** `admin/affiliates` (+ `partner`), clicks per India day: `GET admin/affiliates/:id/clicks?from&to` (each public click also writes an `AffiliateClick` row).

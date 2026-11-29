@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AttemptStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { ADULT_AGE } from '../family/minor-rules';
 
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
 
@@ -47,15 +48,23 @@ export class LeaderboardsService {
     examId?: string;
   }) {
     const rows = await this.list(params);
+    // Public listing: leave out limited users (minor without parental consent;
+    // unknown birth year counts as minor). Filtered in the query, not in memory.
+    const adultYear = new Date().getFullYear() - ADULT_AGE;
     const users = await this.prisma.user.findMany({
-      where: { id: { in: rows.map((r) => r.userId) } },
+      where: {
+        id: { in: rows.map((r) => r.userId) },
+        OR: [
+          { parentalConsentAt: { not: null } },
+          { preference: { is: { birthYear: { lte: adultYear } } } },
+        ],
+      },
       select: { id: true, displayName: true },
     });
     const byId = new Map(users.map((u) => [u.id, u]));
-    return rows.map((r) => ({
-      ...r,
-      user: byId.get(r.userId) ?? null,
-    }));
+    return rows
+      .filter((r) => byId.has(r.userId))
+      .map((r) => ({ ...r, user: byId.get(r.userId) ?? null }));
   }
 
   /** Recompute daily + weekly + monthly + all_time for a user's exam scope. */
@@ -86,7 +95,12 @@ export class LeaderboardsService {
         in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
       },
       score: { not: null },
-      user: { deletedAt: null, isActive: true, isSuspended: false },
+      user: {
+        deletedAt: null,
+        isActive: true,
+        isSuspended: false,
+        leaderboardHidden: false,
+      },
       ...(range ? { submittedAt: { gte: range.from, lt: range.to } } : {}),
       ...(examId
         ? {

@@ -121,6 +121,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
         errorMessage: e.message,
         requiresAuth: e.message.toLowerCase().contains('sign in'),
       );
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'We could not read this quiz. Please try again.',
+      );
     }
   }
 
@@ -148,6 +153,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
         requiresAuth: e.message.toLowerCase().contains('sign in'),
         isPremiumBlocked: e.message.toLowerCase().contains('premium'),
       );
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'We could not read this quiz. Please try again.',
+      );
     }
   }
 
@@ -170,6 +180,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       );
     } on QuizApiException catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.message);
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'We could not read this quiz. Please try again.',
+      );
     }
   }
 

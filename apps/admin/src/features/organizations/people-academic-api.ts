@@ -6,6 +6,7 @@ export type Course = {
   code: string;
   description?: string | null;
   duration?: string | null;
+  examId?: string | null;
   status: string;
 };
 
@@ -75,7 +76,13 @@ export function listCourses(orgId: string) {
 
 export function createCourse(
   orgId: string,
-  payload: { name: string; code: string; description?: string; duration?: string },
+  payload: {
+    name: string;
+    code: string;
+    description?: string;
+    duration?: string;
+    examId?: string;
+  },
 ) {
   return api<Course>(
     `/organizations/${orgId}/courses`,
@@ -196,6 +203,37 @@ export function linkParent(
   return api<ParentLink>(
     `/organizations/${orgId}/parents`,
     { method: 'POST', body: JSON.stringify(payload) },
+    orgOpts(orgId),
+  );
+}
+
+export type SyllabusExam = {
+  id: string;
+  name: Record<string, string> | string;
+  level?: string | null;
+};
+
+/** Published exams from the shared content tree, for the course Syllabus select. */
+export async function listSyllabusExams() {
+  // The API caps a page at 100, so page through (up to 500) instead of
+  // silently dropping every exam after the first hundred.
+  const all: SyllabusExam[] = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const res = await api<{ items: SyllabusExam[] }>(`/exams?limit=100&page=${page}`);
+    all.push(...res.items);
+    if (res.items.length < 100) break;
+  }
+  return all;
+}
+
+export function updateCourseSyllabus(
+  orgId: string,
+  courseId: string,
+  patch: { examId: string | null },
+) {
+  return api<Course>(
+    `/organizations/${orgId}/courses/${courseId}`,
+    { method: 'PATCH', body: JSON.stringify(patch) },
     orgOpts(orgId),
   );
 }

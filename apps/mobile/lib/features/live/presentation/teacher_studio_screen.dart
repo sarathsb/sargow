@@ -210,7 +210,7 @@ class _StatusView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    final status = profile['status'] as String;
+    final status = profile['status']?.toString() ?? '';
     final (title, body, icon) = switch (status) {
       'PENDING' => (
         s.t('Application under review', 'അപേക്ഷ പരിശോധനയിലാണ്'),
@@ -245,7 +245,7 @@ class _StatusView extends ConsumerWidget {
         Text(
           body,
           textAlign: TextAlign.center,
-          style: const TextStyle(height: 1.5, color: VmColors.inkSoft),
+          style: TextStyle(height: 1.5, color: VmColors.inkSoft),
         ),
         const SizedBox(height: 20),
         if (status != 'SUSPENDED')
@@ -406,7 +406,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                 'Tell students who you are. Our team verifies every teacher before they appear in search. Students never see your phone number or email.',
                 'നിങ്ങളെക്കുറിച്ച് പറയൂ. തിരയലിൽ കാണിക്കുന്നതിന് മുമ്പ് ഓരോ അധ്യാപകനെയും ഞങ്ങൾ പരിശോധിക്കും. നിങ്ങളുടെ ഫോൺ നമ്പറോ ഇമെയിലോ വിദ്യാർത്ഥികൾ കാണില്ല.',
               ),
-              style: const TextStyle(color: VmColors.inkSoft, height: 1.5),
+              style: TextStyle(color: VmColors.inkSoft, height: 1.5),
             ),
             const SizedBox(height: 16),
           ],
@@ -506,7 +506,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: VmColors.danger)),
+            Text(_error!, style: TextStyle(color: VmColors.danger)),
           ],
           const SizedBox(height: 20),
           FilledButton(
@@ -632,9 +632,9 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
                           const Spacer(),
                           Text(
                             whenLabel(session['startsAt']),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: VmColors.navy,
+                              color: VmColors.ink,
                             ),
                           ),
                         ],
@@ -652,7 +652,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
                         booked.isEmpty
                             ? s.t('No students yet', 'ഇതുവരെ വിദ്യാർത്ഥികളില്ല')
                             : '${booked.length}/${session['capacity']} · ${booked.take(4).join(', ')}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: VmColors.muted,
                         ),
@@ -689,7 +689,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
               final created = await showModalBottomSheet<bool>(
                 context: context,
                 isScrollControlled: true,
-                backgroundColor: VmColors.paper,
+                backgroundColor: VmColors.surface,
                 builder: (_) => const _ScheduleClassSheet(),
               );
               if (created == true) _load();
@@ -888,7 +888,7 @@ class _ScheduleClassSheetState extends ConsumerState<_ScheduleClassSheet> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
-                Text(_error!, style: const TextStyle(color: VmColors.danger)),
+                Text(_error!, style: TextStyle(color: VmColors.danger)),
               ],
               const SizedBox(height: 16),
               FilledButton(
@@ -1012,7 +1012,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
             'When can students book you? Times are in India time.',
             'വിദ്യാർത്ഥികൾക്ക് എപ്പോൾ ബുക്ക് ചെയ്യാം? സമയം ഇന്ത്യൻ സമയത്തിൽ.',
           ),
-          style: const TextStyle(color: VmColors.inkSoft),
+          style: TextStyle(color: VmColors.inkSoft),
         ),
         const SizedBox(height: 10),
         for (var d = 1; d <= 7; d++)
@@ -1047,7 +1047,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
                           if (ranges.isEmpty)
                             Text(
                               s.t('Not available', 'ലഭ്യമല്ല'),
-                              style: const TextStyle(color: VmColors.muted),
+                              style: TextStyle(color: VmColors.muted),
                             ),
                         ],
                       ),
@@ -1055,7 +1055,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
                     IconButton(
                       tooltip: s.t('Add hours', 'സമയം ചേർക്കുക'),
                       onPressed: () => _addRange(weekday),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.add_circle_outline,
                         color: VmColors.teal,
                       ),
@@ -1124,7 +1124,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
         if (daysOff.isEmpty)
           Text(
             s.t('None planned', 'ഒന്നുമില്ല'),
-            style: const TextStyle(color: VmColors.muted),
+            style: TextStyle(color: VmColors.muted),
           ),
         Wrap(
           spacing: 6,
@@ -1174,7 +1174,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
     final created = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: VmColors.paper,
+      backgroundColor: VmColors.surface,
       builder: (_) => const _OfferingSheet(),
     );
     if (created == true) widget.onChanged();
@@ -1195,7 +1195,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
             'Session types students can book. You keep 80% of the price.',
             'വിദ്യാർത്ഥികൾക്ക് ബുക്ക് ചെയ്യാവുന്ന ക്ലാസുകൾ. നിരക്കിന്റെ 80% നിങ്ങൾക്ക്.',
           ),
-          style: const TextStyle(color: VmColors.inkSoft),
+          style: TextStyle(color: VmColors.inkSoft),
         ),
         const SizedBox(height: 10),
         for (final o in offerings)
@@ -1215,7 +1215,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
                         ),
                         Text(
                           '${o['durationMinutes']} min · ${rupees(o['priceInPaise'] as num)}${o['isTrial'] == true ? ' · trial' : ''}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: VmColors.muted,
                           ),
@@ -1363,7 +1363,7 @@ class _OfferingSheetState extends ConsumerState<_OfferingSheet> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 10),
-                Text(_error!, style: const TextStyle(color: VmColors.danger)),
+                Text(_error!, style: TextStyle(color: VmColors.danger)),
               ],
               const SizedBox(height: 16),
               FilledButton(

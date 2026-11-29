@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../auth/application/sign_out.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
@@ -9,6 +10,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
 
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key});
@@ -98,88 +100,133 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
                 if (isDemo) const DemoBanner(),
-                Row(
-                  children: [
-                    VmIconTile(
-                      label: name.isEmpty
-                          ? ''
-                          : name.characters.first.toUpperCase(),
-                      size: 60,
-                      radius: 20,
-                      color: VmColors.navy,
-                      foreground: VmColors.marigold,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
+                VmReveal(
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          gradient: VmColors.goldGradient,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Container(
+                          width: 92,
+                          height: 92,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            gradient: VmColors.brandGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            name.isEmpty
+                                ? ''
+                                : name.characters.first.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
                         name,
                         maxLines: 2,
+                        textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineSmall?.copyWith(fontSize: 21),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                VmCard(
-                  color: VmColors.navy,
-                  borderColor: null,
-                  onTap: () => context.push('/premium'),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.t('YOUR PLAN', 'നിങ്ങളുടെ പ്ലാൻ'),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                letterSpacing: 1,
-                                fontWeight: FontWeight.w800,
-                                color: VmColors.marigold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              plan == null
-                                  ? s.t('Free', 'സൗജന്യം')
-                                  : vmLocalized(plan['name'], ml: s.ml),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: VmColors.paper,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        s.t('Manage', 'മാനേജ്'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: VmColors.paper,
-                        ),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(letterSpacing: -0.5),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
+                VmReveal(
+                  index: 1,
+                  child: VmCard(
+                    gradient: VmColors.goldGradient,
+                    borderColor: null,
+                    radius: 24,
+                    shadow: VmShadows.lifted,
+                    onTap: () => context.push('/premium'),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: VmColors.gold.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.workspace_premium_rounded,
+                            color: VmColors.gold,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.t('Your plan', 'നിങ്ങളുടെ പ്ലാൻ'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              Text(
+                                plan == null
+                                    ? s.t('Free', 'സൗജന്യം')
+                                    : vmLocalized(plan['name'], ml: s.ml),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: VmColors.gold,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            s.t('Manage', 'മാനേജ്'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: VmColors.navy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 VmCard(
-                  radius: 20,
+                  radius: 24,
                   onTap: () => context.push('/progress'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         s.t('Your progress', 'നിങ്ങളുടെ പുരോഗതി'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -218,6 +265,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/mock'),
                 ),
                 _Link(
+                  Icons.family_restroom,
+                  s.familyTitle,
+                  () => context.push('/family'),
+                ),
+                _Link(
                   Icons.co_present_outlined,
                   s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
                   () => context.push('/teach'),
@@ -228,7 +280,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/settings'),
                 ),
                 _Link(Icons.logout, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
-                  await ref.read(sessionProvider.notifier).signOut();
+                  await ref.read(signOutProvider)();
                   if (context.mounted) context.go('/login');
                 }),
               ],
@@ -251,17 +303,19 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          // "62%" counts up with its suffix; "—" (no data yet) stays text.
+          VmStatValue(
             value,
-            style: const TextStyle(
-              fontSize: 22,
+            style: TextStyle(
+              fontSize: 24,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
+              letterSpacing: -0.4,
             ),
           ),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: VmColors.muted,
@@ -284,24 +338,30 @@ class _Link extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: VmCard(
-        radius: 16,
-        padding: const EdgeInsets.all(14),
+        radius: 18,
+        padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Row(
           children: [
-            Icon(icon, color: VmColors.teal),
-            const SizedBox(width: 12),
+            VmIconTile(
+              icon: icon,
+              size: 40,
+              radius: 13,
+              color: VmColors.brandSoft,
+              foreground: VmColors.brand,
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: VmColors.navy,
+                  color: VmColors.ink,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right, color: VmColors.muted),
+            Icon(Icons.chevron_right_rounded, color: VmColors.muted),
           ],
         ),
       ),

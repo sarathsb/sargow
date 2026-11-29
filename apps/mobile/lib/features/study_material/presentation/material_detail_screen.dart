@@ -7,6 +7,8 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../data/material_kind.dart';
+import 'viewers/material_opener.dart';
 
 class MaterialDetailScreen extends ConsumerStatefulWidget {
   const MaterialDetailScreen({super.key, required this.materialId});
@@ -45,7 +47,10 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
     });
     final session = ref.read(sessionProvider);
     if (session.isDemo) {
-      final match = demoRepository.studyMaterials().cast<Map<String, dynamic>?>().firstWhere(
+      final match = demoRepository
+          .studyMaterials()
+          .cast<Map<String, dynamic>?>()
+          .firstWhere(
             (e) => e?['id'] == widget.materialId,
             orElse: () => demoRepository.studyMaterials().first,
           );
@@ -74,23 +79,27 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   Future<void> _bookmark() async {
     final session = ref.read(sessionProvider);
     if (session.isDemo) {
-      setState(() => _message = 'Demo mode — bookmarks are not saved to the server.');
+      setState(
+        () => _message = 'Demo mode — bookmarks are not saved to the server.',
+      );
       return;
     }
     setState(() => _bookmarking = true);
     try {
-      await ref.read(apiClientProvider).post(
-        '/users/me/bookmarks',
-        data: {
-          'entityType': 'MATERIAL',
-          'entityId': widget.materialId,
-          'title': _item?['title'] ?? {'en': 'Material'},
-          'meta': {
-            'materialType': _item?['materialType'],
-            'isPremium': _item?['isPremium'],
-          },
-        },
-      );
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/users/me/bookmarks',
+            data: {
+              'entityType': 'MATERIAL',
+              'entityId': widget.materialId,
+              'title': _item?['title'] ?? {'en': 'Material'},
+              'meta': {
+                'materialType': _item?['materialType'],
+                'isPremium': _item?['isPremium'],
+              },
+            },
+          );
       setState(() => _message = 'Saved to bookmarks');
     } catch (_) {
       setState(() => _message = 'Could not bookmark (maybe already saved).');
@@ -108,6 +117,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
     final latest = versions.isNotEmpty
         ? Map<String, dynamic>.from(versions.first as Map)
         : null;
+    final kind = MaterialKind.fromJson(_item ?? const {});
 
     return Scaffold(
       backgroundColor: VmColors.surface,
@@ -137,7 +147,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             Wrap(
               spacing: 8,
               children: [
-                VmChip(_item?['materialType']?.toString() ?? 'NOTES'),
+                VmChip(labelForKind(kind, ref.watch(appStringsProvider))),
                 if (_item?['isPremium'] == true)
                   const VmChip('Premium', accent: true),
               ],
@@ -145,22 +155,31 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             const SizedBox(height: 16),
             Text(
               description.isEmpty
-                  ? 'Open the latest version below. Premium gating is enforced by the server.'
+                  ? (kind == MaterialKind.note
+                        ? ''
+                        : ref
+                              .watch(appStringsProvider)
+                              .t(
+                                'Tap Open to view it.',
+                                'കാണാൻ "തുറക്കുക" അമർത്തുക.',
+                              ))
                   : description,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
-            if (latest != null) ...[
+            if (latest != null && vmLocalized(latest['body']).isNotEmpty) ...[
               const SizedBox(height: 20),
-              const VmSectionHeader(title: 'Latest version'),
+              VmSectionHeader(
+                title: ref.watch(appStringsProvider).t('Notes', 'നോട്ടുകൾ'),
+              ),
               const SizedBox(height: 8),
-              if (vmLocalized(latest['body']).isNotEmpty) ...[
+              ...[
                 VmCard(
                   child: Text(
                     vmLocalized(
                       latest['body'],
                       ml: ref.watch(appStringsProvider).ml,
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       height: 1.55,
                       color: VmColors.inkSoft,
@@ -169,19 +188,19 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                 ),
                 const SizedBox(height: 10),
               ],
-              ListTile(
-                tileColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: VmColors.line),
+            ],
+            if (_item != null && kind != MaterialKind.note) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => openMaterial(
+                  context,
+                  ref,
+                  id: widget.materialId,
+                  title: title,
                 ),
-                title: Text('Version ${latest['version'] ?? 1}'),
-                subtitle: Text(
-                  latest['media'] != null
-                      ? 'File attached'
-                      : (latest['body'] != null
-                          ? 'Text content available'
-                          : 'No file body'),
+                icon: Icon(iconForKind(kind)),
+                label: Text(
+                  ref.watch(appStringsProvider).t('Open', 'തുറക്കുക'),
                 ),
               ),
             ],

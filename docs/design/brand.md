@@ -2,7 +2,7 @@
 
 Replaces the navy/marigold/teal tokens in `docs/design/project/Main.dc.html`. Layouts in the `.dc.html` screens still apply; colours and type come from here.
 
-**Name and tagline:** SARGOW · "Learn Today. Lead Tomorrow." (ml: "ഇന്ന് പഠിക്കാം · നാളെ നയിക്കാം").
+**Name and tagline:** SARGOW · "Where Minds Grow Bright" (ml: "മനസ്സുകൾ തെളിയുന്നിടം"). Replaced "Learn Today · Lead Tomorrow" on 2026-11-21.
 
 ## Logo
 

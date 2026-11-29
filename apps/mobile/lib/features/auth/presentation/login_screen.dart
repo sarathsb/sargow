@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../family/application/roles_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/ui/brand_mark.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/motion.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -37,17 +39,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         'password': _password.text,
       });
       final data = Map<String, dynamic>.from(res['data'] as Map);
+      // Signing in rebuilds the router and unmounts this screen, so keep what
+      // is needed afterwards instead of reading `ref` again.
+      final needsOnboarding = ref.read(onboardingNeededProvider.notifier);
+      final session = ref.read(sessionProvider.notifier);
       await ref.read(sessionProvider.notifier).setAuthenticated(
             accessToken: data['accessToken'] as String,
             refreshToken: data['refreshToken'] as String,
           );
-      if (!mounted) return;
       final me = await api.get('/users/me');
       final pref = (me['data'] as Map?)?['preference'] as Map?;
       final onboarded = pref?['onboardingCompleted'] == true ||
-          await ref.read(sessionProvider.notifier).isOnboardingDoneLocally();
-      if (!mounted) return;
-      context.go(onboarded ? '/home' : '/onboarding');
+          await session.isOnboardingDoneLocally();
+      needsOnboarding.state = !onboarded;
+      if (mounted) context.go(onboarded ? '/home' : '/onboarding');
     } catch (e) {
       setState(() {
         _error =
@@ -101,49 +106,87 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           Positioned(
-            top: -60,
-            right: -40,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: VmColors.accent.withValues(alpha: 0.22),
-              ),
+            top: -80,
+            right: -70,
+            child: VmDriftOrb(
+              color: VmColors.cyan.withValues(alpha: 0.55),
+              size: 320,
+            ),
+          ),
+          Positioned(
+            top: 220,
+            left: -120,
+            child: VmDriftOrb(
+              color: VmColors.purple.withValues(alpha: 0.6),
+              size: 300,
+              drift: 24,
+              seconds: 9,
             ),
           ),
           SafeArea(
-            child: Padding(
+            // Scrolls on short screens; the card still sits at the bottom on tall ones.
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight - 52),
+              child: IntrinsicHeight(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const BrandMark(size: 64, onDark: true),
+                  const VmReveal(child: BrandMark(size: 64, onDark: true)),
                   const SizedBox(height: 12),
-                  Text(
-                    AppStrings.appName.toUpperCase(),
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          color: Colors.white,
-                          fontSize: 38,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          height: 0.95,
-                        ),
+                  VmReveal(
+                    index: 1,
+                    child: Text(
+                      AppStrings.appName,
+                      style:
+                          Theme.of(context).textTheme.displayMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 44,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.2,
+                                height: 1,
+                              ),
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    ref.watch(appStringsProvider).tagline,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.82),
-                        ),
+                  VmReveal(
+                    index: 2,
+                    child: Text(
+                      ref.watch(appStringsProvider).tagline,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _loading ? null : () => context.go('/register'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      alignment: Alignment.centerLeft,
+                    ),
+                    child: Text(
+                      ref.watch(appStringsProvider).t(
+                            'New here? Create an account',
+                            'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കുക',
+                          ),
+                    ),
                   ),
                   const Spacer(),
-                  Container(
+                  VmReveal(
+                    index: 4,
+                    dy: 28,
+                    child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(24),
+                      color: Colors.white.withValues(alpha: 0.97),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: VmShadows.lifted,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,14 +237,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(color: VmColors.danger),
+                            style: TextStyle(color: VmColors.danger),
                           ),
                         ],
                       ],
                     ),
+                    ),
                   ),
                 ],
               ),
+            ),
+            ),
+            ),
             ),
           ),
         ],

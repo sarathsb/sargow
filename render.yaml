@@ -15,6 +15,8 @@ services:
         value: development
       - key: QUEUE_ENABLED
         value: "false"
+      - key: TRUST_PROXY
+        value: "1" # Render's load balancer; makes per-IP throttles see the real visitor
       - key: DATABASE_URL
         sync: false # Neon pooled connection string
       - key: CORS_ORIGINS

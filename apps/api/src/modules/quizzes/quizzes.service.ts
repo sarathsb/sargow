@@ -15,6 +15,7 @@ import {
   isAttemptExpired,
   scoreAttemptAnswers,
 } from './scoring';
+import { assertAttemptWindow } from '../assessments/window';
 
 export type SubmitAnswer = {
   questionId: string;
@@ -31,8 +32,7 @@ export class QuizzesService {
   ) {}
 
   async getDaily(examId?: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = indiaToday();
     return this.prisma.quiz.findFirst({
       where: {
         isDaily: true,
@@ -57,7 +57,8 @@ export class QuizzesService {
     return this.prisma.quiz.findMany({
       where: {
         organizationId: null,
-        isDaily: false,
+        // Past daily quizzes stay open for practice; today's and future ones are not listed here.
+        OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
         ...(filter.examId ? { examId: filter.examId } : {}),
@@ -74,6 +75,7 @@ export class QuizzesService {
         durationSec: true,
         totalMarks: true,
         isPremium: true,
+        exam: { select: { id: true, slug: true, name: true } },
         _count: { select: { questions: true } },
       },
     });
@@ -131,6 +133,8 @@ export class QuizzesService {
         serverNow: new Date().toISOString(),
       };
     }
+
+    assertAttemptWindow(quiz);
 
     if (quiz.maxAttempts != null && quiz.maxAttempts > 0) {
       const completed = await this.prisma.attempt.count({
@@ -202,9 +206,13 @@ export class QuizzesService {
         quizId,
         status: AttemptStatus.IN_PROGRESS,
       },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
     });
     if (!attempt) throw new NotFoundException('Active attempt not found');
-    if (isAttemptExpired(attempt.startedAt, attempt.durationSec)) {
+    if (
+      isAttemptExpired(attempt.startedAt, attempt.durationSec) ||
+      (attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime())
+    ) {
       throw new ConflictException('Attempt expired; submit instead');
     }
 
@@ -295,6 +303,7 @@ export class QuizzesService {
   ) {
     const attempt = await this.prisma.attempt.findFirst({
       where: { id: attemptId, userId },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
     });
     if (!attempt) throw new NotFoundException('Attempt not found');
     if (
@@ -319,8 +328,10 @@ export class QuizzesService {
 
     const quizId = attempt.quizId;
     const expired = isAttemptExpired(attempt.startedAt, attempt.durationSec);
+    const assessmentClosed =
+      attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime();
     const status =
-      expired || opts?.forceAuto
+      expired || assessmentClosed || opts?.forceAuto
         ? AttemptStatus.AUTO_SUBMITTED
         : AttemptStatus.SUBMITTED;
 
@@ -337,9 +348,9 @@ export class QuizzesService {
       });
     }
     // On expiry, prefer saved answers over late client payload.
-    if (!expired) {
+    if (!expired && !assessmentClosed) {
       for (const a of answers) answerMap.set(a.questionId, a);
-    } else if (answers.length && !saved.length) {
+    } else if (!assessmentClosed && answers.length && !saved.length) {
       // No saved progress — accept last payload once for auto-submit fairness.
       for (const a of answers) answerMap.set(a.questionId, a);
     }
@@ -422,6 +433,7 @@ export class QuizzesService {
         userId,
         submittedAt,
         timeTakenSec,
+        scheduledAssessmentId: attempt.scheduledAssessmentId ?? undefined,
         answers: scored.rows.map((r) => ({
           topicId: topicByQuestion.get(r.questionId) ?? null,
           isCorrect: r.isCorrect,
@@ -566,7 +578,14 @@ export class QuizzesService {
       stem: q.question.stem,
       type: q.question.type,
       marks: q.marks,
+      sectionId: q.sectionId,
       options: q.question.options,
     }));
   }
+}
+
+/** Today's date in India as a UTC-midnight Date, matching a @db.Date column. */
+export function indiaToday(now = new Date()): Date {
+  const day = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  return new Date(day + 'T00:00:00.000Z');
 }

@@ -6,6 +6,11 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
+import '../../study_material/data/material_kind.dart';
+import '../../study_material/presentation/viewers/material_opener.dart';
+import '../../today/application/study_time_tracker.dart';
+import '../../today/data/today_api.dart';
 import '../data/learn_repository.dart';
 
 class ChapterScreen extends ConsumerStatefulWidget {
@@ -31,11 +36,27 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
   bool _loading = true;
   String? _error;
   int _tab = 0;
+  late final StudyTimeTracker _tracker;
 
   @override
   void initState() {
     super.initState();
+    _tracker = StudyTimeTracker(
+      topicId: widget.topicId,
+      isEligible: () =>
+          ref.read(sessionProvider).status == AppSessionStatus.authenticated &&
+          isRouteCurrent(context),
+      send: (seconds, topicId) => ref
+          .read(todayApiProvider)
+          .postStudyTime(seconds, topicId: topicId),
+    )..start();
     Future.microtask(_load);
+  }
+
+  @override
+  void dispose() {
+    _tracker.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -70,7 +91,9 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         _loading = false;
       });
       if (found) {
-        await ref.read(lastChapterProvider.notifier).remember(
+        await ref
+            .read(lastChapterProvider.notifier)
+            .remember(
               LastChapter(
                 trackSlug: widget.trackSlug,
                 topicId: widget.topicId,
@@ -90,18 +113,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     }
   }
 
-  bool _isNote(Map<String, dynamic> m) {
-    final type = (m['materialType'] ?? '').toString().toUpperCase();
-    return type.startsWith('NOTE') || type == 'TEXT';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     final isDemo = ref.watch(sessionProvider).isDemo;
+    final groups = groupChapterMaterials(_materials);
     final tabs = [
       s.t('Notes', 'നോട്ടുകൾ'),
-      s.t('Materials', 'പഠനസാമഗ്രികൾ'),
+      s.t('Videos', 'വീഡിയോകൾ'),
+      s.t('Resources', 'പഠനസാമഗ്രികൾ'),
       s.t('PYQ', 'മുൻ ചോദ്യങ്ങൾ'),
       s.t('Quiz', 'ക്വിസ്'),
     ];
@@ -115,7 +135,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
             if (_subject.isNotEmpty)
               Text(
                 _subject,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: VmColors.muted,
@@ -125,10 +145,10 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               _title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
           ],
@@ -150,21 +170,44 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
               ),
             ),
             Expanded(
-              child: ListView(
+              child: AnimatedSwitcher(
+                duration: VmMotion.base,
+                switchInCurve: VmMotion.curve,
+                switchOutCurve: VmMotion.curveIn,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.02),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: child,
+                  ),
+                ),
+                child: ListView(
+                key: ValueKey(_tab),
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
                   if (isDemo) const DemoBanner(),
                   ...switch (_tab) {
-                    0 => _notes(s, isDemo),
+                    0 => _notes(s, groups.notes, isDemo),
                     1 => _materialList(
-                        s,
-                        _materials.where((m) => !_isNote(m)).toList(),
-                        isDemo,
+                      s,
+                      groups.videos,
+                      isDemo,
+                      emptyIcon: Icons.ondemand_video_outlined,
+                      emptyTitle: s.t('No videos yet', 'വീഡിയോകൾ ഇല്ല'),
+                      emptyMessage: s.t(
+                        'Concept videos and lab experiments will appear here.',
+                        'ആശയ വീഡിയോകളും ലാബ് പരീക്ഷണങ്ങളും ഇവിടെ കാണാം.',
                       ),
-                    2 => _pyq(s),
+                    ),
+                    2 => _materialList(s, groups.resources, isDemo),
+                    3 => _pyq(s),
                     _ => _quizList(s, isDemo),
                   },
                 ],
+              ),
               ),
             ),
           ],
@@ -173,21 +216,32 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-          decoration: const BoxDecoration(
-            color: VmColors.paper,
-            border: Border(top: BorderSide(color: VmColors.line)),
+          decoration: BoxDecoration(
+            color: VmColors.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14071B35),
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
+            ],
           ),
           child: Row(
             children: [
-              FilledButton.icon(
+              Flexible(child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: VmColors.navy,
                   foregroundColor: VmColors.paper,
                 ),
                 onPressed: () => context.push('/ai'),
                 icon: const Icon(Icons.auto_awesome, color: VmColors.marigold),
-                label: Text(s.t('Ask Mithru', 'മിത്രുവിനോട്')),
-              ),
+                label: Text(
+                  s.t('Ask Mithru', 'മിത്രുവിനോട്'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )),
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
@@ -204,8 +258,11 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     );
   }
 
-  List<Widget> _notes(AppStrings s, bool isDemo) {
-    final notes = _materials.where(_isNote).toList();
+  List<Widget> _notes(
+    AppStrings s,
+    List<Map<String, dynamic>> notes,
+    bool isDemo,
+  ) {
     if (isDemo) return [_DemoNote(strings: s)];
     if (notes.isEmpty) {
       return [
@@ -225,17 +282,22 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
   List<Widget> _materialList(
     AppStrings s,
     List<Map<String, dynamic>> items,
-    bool isDemo,
-  ) {
+    bool isDemo, {
+    IconData emptyIcon = Icons.folder_open_outlined,
+    String? emptyTitle,
+    String? emptyMessage,
+  }) {
     if (items.isEmpty) {
       return [
         VmComingSoon(
-          icon: Icons.folder_open_outlined,
-          title: s.t('Nothing here yet', 'ഇതുവരെ ഒന്നുമില്ല'),
-          message: s.t(
-            'PDFs, mind maps and worksheets will appear here.',
-            'പി.ഡി.എഫ്, മൈൻഡ് മാപ്പ്, വർക്ക്ഷീറ്റ് എന്നിവ ഇവിടെ കാണാം.',
-          ),
+          icon: emptyIcon,
+          title: emptyTitle ?? s.t('Nothing here yet', 'ഇതുവരെ ഒന്നുമില്ല'),
+          message:
+              emptyMessage ??
+              s.t(
+                'PDFs, diagrams, activities and concept maps will appear here.',
+                'പി.ഡി.എഫ്, ചിത്രങ്ങൾ, പ്രവർത്തനങ്ങൾ, ആശയ ഭൂപടങ്ങൾ എന്നിവ ഇവിടെ കാണാം.',
+              ),
         ),
       ];
     }
@@ -246,11 +308,11 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           child: VmCard(
             radius: 16,
             padding: const EdgeInsets.all(12),
-            onTap: isDemo ? null : () => context.push('/materials/${m['id']}'),
+            onTap: isDemo ? null : () => _open(m),
             child: Row(
               children: [
-                const VmIconTile(
-                  icon: Icons.description_outlined,
+                VmIconTile(
+                  icon: iconForKind(MaterialKind.fromJson(m)),
                   color: VmColors.blueTint,
                 ),
                 const SizedBox(width: 12),
@@ -260,15 +322,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                     children: [
                       Text(
                         vmLocalized(m['title'], ml: s.ml),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: VmColors.navy,
+                          color: VmColors.ink,
                         ),
                       ),
                       Text(
-                        (m['materialType'] ?? '').toString(),
-                        style: const TextStyle(
+                        _kindLine(m, s),
+                        style: TextStyle(
                           fontSize: 12,
                           color: VmColors.muted,
                         ),
@@ -287,6 +349,31 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           ),
         ),
     ];
+  }
+
+  /// Notes open in the material screen; everything else goes to its viewer.
+  void _open(Map<String, dynamic> m) {
+    final id = m['id'].toString();
+    if (MaterialKind.fromJson(m) == MaterialKind.note) {
+      context.push('/materials/$id');
+      return;
+    }
+    openMaterial(
+      context,
+      ref,
+      id: id,
+      title: vmLocalized(m['title'], ml: ref.read(appStringsProvider).ml),
+    );
+  }
+
+  String _kindLine(Map<String, dynamic> m, AppStrings s) {
+    final label = labelForKind(MaterialKind.fromJson(m), s);
+    final seconds = m['durationSec'];
+    if (seconds is num && seconds > 0) {
+      final minutes = (seconds / 60).ceil();
+      return '$label · $minutes ${s.t('min', 'മിനിറ്റ്')}';
+    }
+    return label;
   }
 
   List<Widget> _pyq(AppStrings s) {
@@ -374,24 +461,25 @@ class _PyqCardState extends State<_PyqCard> {
             runSpacing: 6,
             children: [
               VmChip('${q['year']}'),
-              if (source != null && source.isNotEmpty) VmChip(source, accent: true),
+              if (source != null && source.isNotEmpty)
+                VmChip(source, accent: true),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             vmLocalized(q['stem'], ml: s.ml),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.45,
               fontWeight: FontWeight.w600,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           if (locked) ...[
             const SizedBox(height: 8),
             Text(
               s.t('Answer available with Premium', 'ഉത്തരം പ്രീമിയത്തിൽ ലഭ്യം'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: VmColors.marigoldText,
@@ -402,7 +490,7 @@ class _PyqCardState extends State<_PyqCard> {
               const SizedBox(height: 8),
               Text(
                 answer,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
                   color: VmColors.inkSoft,
@@ -442,18 +530,22 @@ class _DemoNote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '3.1 What is electromagnetic induction?',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: VmColors.navy,
+              color: VmColors.ink,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'When the magnetic flux linked with a coil changes, an emf is induced in it. If the circuit is closed, this emf drives an induced current.',
-            style: TextStyle(fontSize: 15, height: 1.55, color: VmColors.inkSoft),
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.55,
+              color: VmColors.inkSoft,
+            ),
           ),
           const SizedBox(height: 12),
           VmCard(
@@ -476,10 +568,10 @@ class _DemoNote extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'ε = − N · dΦ / dt',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(color: VmColors.paper, fontSize: 22),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: VmColors.paper,
+                    fontSize: 22,
+                  ),
                 ),
               ],
             ),
@@ -495,11 +587,11 @@ class _DemoNote extends StatelessWidget {
                 'Exam tip: practise labelling the AC generator diagram.',
                 'പരീക്ഷാ ടിപ്പ്: എ.സി ജനറേറ്റർ ഡയഗ്രം ലേബൽ ചെയ്ത് പരിശീലിക്കുക.',
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
                 fontWeight: FontWeight.w700,
-                color: VmColors.navy,
+                color: VmColors.ink,
               ),
             ),
           ),

@@ -18,17 +18,22 @@ import {
   createStaff,
   createStudent,
   linkParent,
+  updateCourseSyllabus,
   listBatches,
   listCourses,
   listParentLinks,
   listStaff,
   listStudents,
+  listSyllabusExams,
   type Batch,
   type Course,
   type ParentLink,
   type Staff,
+  type SyllabusExam,
   type Student,
 } from '../people-academic-api';
+import { courseCreatePayload, syllabusPatch } from '../courseSyllabus';
+import { text } from '../../content/api';
 
 export function PeopleAcademicPage() {
   const [orgs, setOrgs] = useState<Organization[]>([]);
@@ -45,6 +50,8 @@ export function PeopleAcademicPage() {
 
   const [courseName, setCourseName] = useState('');
   const [courseCode, setCourseCode] = useState('');
+  const [courseExamId, setCourseExamId] = useState('');
+  const [exams, setExams] = useState<SyllabusExam[]>([]);
   const [batchName, setBatchName] = useState('');
   const [batchCode, setBatchCode] = useState('');
   const [batchCourseId, setBatchCourseId] = useState('');
@@ -72,6 +79,7 @@ export function PeopleAcademicPage() {
         studentList,
         staffList,
         parentList,
+        examList,
       ] = await Promise.all([
         listBranches(orgId),
         listAcademicYears(orgId),
@@ -80,6 +88,8 @@ export function PeopleAcademicPage() {
         listStudents(orgId),
         listStaff(orgId),
         listParentLinks(orgId),
+        // A failing exam list must not take the whole page down.
+        listSyllabusExams().catch(() => [] as SyllabusExam[]),
       ]);
       setBranches(branchList);
       setYears(yearList);
@@ -88,6 +98,7 @@ export function PeopleAcademicPage() {
       setStudents(studentList);
       setStaff(staffList);
       setParents(parentList);
+      setExams(examList);
       setBatchCourseId((id) => id || courseList[0]?.id || '');
       setBatchBranchId((id) => id || branchList[0]?.id || '');
       setBatchYearId((id) => id || yearList[0]?.id || '');
@@ -127,12 +138,26 @@ export function PeopleAcademicPage() {
     e.preventDefault();
     if (!activeId) return;
     try {
-      await createCourse(activeId, { name: courseName, code: courseCode });
+      await createCourse(
+        activeId,
+        courseCreatePayload({ name: courseName, code: courseCode, examId: courseExamId }),
+      );
       setCourseName('');
       setCourseCode('');
+      setCourseExamId('');
       await load(activeId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Create course failed');
+    }
+  }
+
+  async function onChangeSyllabus(courseId: string, examId: string) {
+    if (!activeId) return;
+    try {
+      await updateCourseSyllabus(activeId, courseId, syllabusPatch(examId));
+      await load(activeId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Update syllabus failed');
     }
   }
 
@@ -261,6 +286,25 @@ export function PeopleAcademicPage() {
           {courses.map((c) => (
             <li key={c.id}>
               {c.name} ({c.code}) — {c.status}
+              {' · '}
+              <label>
+                Syllabus{' '}
+                <select
+                  aria-label={`Syllabus for ${c.name}`}
+                  value={c.examId ?? ''}
+                  onChange={(e) => void onChangeSyllabus(c.id, e.target.value)}
+                >
+                  <option value="">None</option>
+                  {c.examId && !exams.some((x) => x.id === c.examId) ? (
+                    <option value={c.examId}>Current syllabus</option>
+                  ) : null}
+                  {exams.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {text(x.name)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </li>
           ))}
         </ul>
@@ -273,6 +317,17 @@ export function PeopleAcademicPage() {
             <label className="field">
               Code
               <input value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required />
+            </label>
+            <label className="field">
+              Syllabus (optional)
+              <select value={courseExamId} onChange={(e) => setCourseExamId(e.target.value)}>
+                <option value="">None</option>
+                {exams.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {text(x.name)}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
           <button className="btn" type="submit">

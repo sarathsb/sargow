@@ -1,6 +1,7 @@
 export type LocalizedText = {
   en: string;
   ml?: string;
+  hi?: string;
 };
 
 export type QuestionStatus =

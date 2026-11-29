@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ads/ads.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../../core/ui/motion.dart';
+import '../../learn/data/learn_repository.dart';
 import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
 import 'widgets/quiz_widgets.dart';
+
+/// Every published platform quiz, newest first.
+final allQuizzesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(learnRepositoryProvider).allQuizzes(),
+);
 
 class QuizzesScreen extends ConsumerStatefulWidget {
   const QuizzesScreen({super.key});
@@ -49,12 +58,15 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
     final session = ref.watch(sessionProvider);
     final state = ref.watch(quizSessionProvider);
     final quiz = session.isDemo ? _demoQuiz : state.quiz;
+    final s = ref.watch(appStringsProvider);
+    final quizzes = ref.watch(allQuizzesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Practice')),
       body: RefreshIndicator(
         onRefresh: () async {
           if (session.isDemo) return;
+          ref.invalidate(allQuizzesProvider);
           await ref.read(quizSessionProvider.notifier).loadDailyIntro();
         },
         child: ListView(
@@ -78,53 +90,81 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (quiz == null)
-              AsyncStateView(
-                loading: false,
-                error: state.errorMessage ?? 'No daily quiz available.',
-                onRetry: () =>
-                    ref.read(quizSessionProvider.notifier).loadDailyIntro(),
-                child: const SizedBox.shrink(),
+              VmActionTile(
+                icon: Icons.today_outlined,
+                title: s.t('No daily quiz today', 'ഇന്ന് ഡെയ്‌ലി ക്വിസ് ഇല്ല'),
+                subtitle: s.t('Tap to check again', 'വീണ്ടും നോക്കാൻ ടാപ്പ് ചെയ്യുക'),
+                onTap: () => ref.read(quizSessionProvider.notifier).loadDailyIntro(),
               )
             else
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: VmColors.line),
-                ),
+              VmReveal(
+                index: 1,
+                child: VmCard(
+                gradient: VmColors.heroGradient,
+                borderColor: null,
+                radius: 28,
+                shadow: VmShadows.glow,
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.bolt_rounded,
+                            color: VmColors.cyan, size: 20),
+                        const SizedBox(width: 4),
+                        Flexible(child: Text(
+                          s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
+                          style: const TextStyle(
+                            color: VmColors.cyan,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        )),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     Text(
                       quiz.title,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            color: VmColors.brandDeep,
-                          ),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       quiz.description ??
                           'Practice today’s questions and track your accuracy.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.82),
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        VmChip('${quiz.questionCount ?? '—'} Qs'),
-                        VmChip(
+                        _HeroChip('${quiz.questionCount ?? '—'} Qs'),
+                        _HeroChip(
                           quiz.durationSec == null
                               ? 'No limit'
                               : formatDuration(quiz.durationSec),
                         ),
-                        VmChip('${quiz.totalMarks ?? '—'} marks'),
+                        _HeroChip('${quiz.totalMarks ?? '—'} marks'),
                       ],
                     ),
                     const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: VmColors.cyan,
+                          foregroundColor: VmColors.navy,
+                        ),
                         onPressed: session.isDemo
                             ? null
                             : () => context.push('/quiz/${quiz.id}'),
@@ -137,7 +177,42 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                     ),
                   ],
                 ),
+                ),
               ),
+            if (!session.isDemo) ...[
+              const SizedBox(height: 22),
+              Text(s.t('All quizzes', 'എല്ലാ ക്വിസുകളും'), style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 10),
+              ...quizzes.when(
+                loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+                error: (e, _) => [
+                  AsyncStateView(
+                    loading: false,
+                    error: s.t('Could not load quizzes.', 'ക്വിസുകൾ ലോഡ് ചെയ്യാനായില്ല.'),
+                    onRetry: () => ref.invalidate(allQuizzesProvider),
+                    child: const SizedBox.shrink(),
+                  ),
+                ],
+                data: (rows) => rows.isEmpty
+                    ? [Text(s.t('New quizzes will show here.', 'പുതിയ ക്വിസുകൾ ഇവിടെ കാണാം.'))]
+                    : [
+                        for (final q in rows)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: VmActionTile(
+                              icon: q['isPremium'] == true ? Icons.workspace_premium_outlined : Icons.quiz_outlined,
+                              title: vmLocalized(q['title'], ml: s.ml),
+                              subtitle: [
+                                if (q['exam'] is Map) vmLocalized((q['exam'] as Map)['name'], ml: s.ml),
+                                s.t('${(q['_count'] as Map?)?['questions'] ?? '—'} questions', '${(q['_count'] as Map?)?['questions'] ?? '—'} ചോദ്യങ്ങൾ'),
+                              ].join(' · '),
+                              onTap: () => context.push('/quiz/${q['id']}'),
+                            ),
+                          ),
+                      ],
+              ),
+            ],
+            const AdBanner(AdKeys.practiceBanner),
             const SizedBox(height: 14),
             VmActionTile(
               icon: Icons.assignment_outlined,
@@ -153,6 +228,30 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
               onTap: () => context.push('/leaderboard'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroChip extends StatelessWidget {
+  const _HeroChip(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

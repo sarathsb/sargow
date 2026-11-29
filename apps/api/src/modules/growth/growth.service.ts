@@ -286,11 +286,15 @@ export class GrowthService {
     return item;
   }
 
-  async trackAffiliateClick(id: string) {
-    return this.prisma.affiliateProduct.update({
-      where: { id },
-      data: { clickCount: { increment: 1 } },
-    });
+  async trackAffiliateClick(id: string, userId?: string) {
+    const [item] = await this.prisma.$transaction([
+      this.prisma.affiliateProduct.update({
+        where: { id },
+        data: { clickCount: { increment: 1 } },
+      }),
+      this.prisma.affiliateClick.create({ data: { affiliateId: id, userId: userId ?? null } }),
+    ]);
+    return item;
   }
 
   // ── Banners / Ads ────────────────────────────────────────────────────────

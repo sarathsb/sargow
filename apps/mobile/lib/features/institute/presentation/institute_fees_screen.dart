@@ -218,7 +218,7 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                       child: VmChip('Presentation mode · sample ledger', accent: true),
                     ),
                   if (_error != null)
-                    Text(_error!, style: const TextStyle(color: VmColors.danger)),
+                    Text(_error!, style: TextStyle(color: VmColors.danger)),
                   if (_message != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -257,16 +257,17 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: VmColors.card,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: VmColors.line),
+                            border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                            boxShadow: VmShadows.card,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 plan?['name']?.toString() ?? 'Fee plan',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: VmColors.ink,
                                 ),
@@ -298,7 +299,7 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                                               _checkout(i['id'] as String),
                                           child: const Text('Pay'),
                                         )
-                                      : const Icon(Icons.check_circle,
+                                      : Icon(Icons.check_circle,
                                           color: VmColors.brand),
                                 );
                               }),
@@ -317,10 +318,10 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                       (r) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
-                          tileColor: Colors.white,
+                          tileColor: VmColors.card,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: VmColors.line),
+                            side: BorderSide(color: VmColors.line),
                           ),
                           title: Text(r['receiptNumber']?.toString() ?? 'Receipt'),
                           subtitle: Text(

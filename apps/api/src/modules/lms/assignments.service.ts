@@ -11,6 +11,7 @@ import {
   SubmissionStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { recordStudyEvent } from '../progress/learner-tracking';
 import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
 import { isOrgWide } from '../organizations/tenant-scope';
@@ -267,13 +268,14 @@ export class AssignmentsService {
       throw new BadRequestException('Late submissions are not allowed');
     }
 
-    const existing = await this.prisma.assignmentSubmission.findUnique({
-      where: {
-        assignmentId_studentProfileId: {
-          assignmentId,
-          studentProfileId: student.id,
-        },
+    const submissionKey = {
+      assignmentId_studentProfileId: {
+        assignmentId,
+        studentProfileId: student.id,
       },
+    };
+    const existing = await this.prisma.assignmentSubmission.findUnique({
+      where: submissionKey,
     });
     if (
       existing &&
@@ -285,33 +287,46 @@ export class AssignmentsService {
       );
     }
 
-    const submission = await this.prisma.assignmentSubmission.upsert({
-      where: {
-        assignmentId_studentProfileId: {
+    const submission = await this.prisma.$transaction(async (tx) => {
+      // Serialise concurrent first submits so the daily log counts it once.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${assignmentId}:${student.id}`}))`;
+      const current = await tx.assignmentSubmission.findUnique({
+        where: submissionKey,
+      });
+      const saved = await tx.assignmentSubmission.upsert({
+        where: submissionKey,
+        update: {
+          textAnswer: dto.textAnswer,
+          mediaAssetId: dto.mediaAssetId,
+          submittedAt: now,
+          status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
+          marksAwarded: null,
+          remarks: null,
+          gradedByUserId: null,
+          gradedAt: null,
+          returnedAt: null,
+        },
+        create: {
+          organizationId,
           assignmentId,
           studentProfileId: student.id,
+          textAnswer: dto.textAnswer,
+          mediaAssetId: dto.mediaAssetId,
+          submittedAt: now,
+          status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
         },
-      },
-      update: {
-        textAnswer: dto.textAnswer,
-        mediaAssetId: dto.mediaAssetId,
-        submittedAt: now,
-        status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
-        marksAwarded: null,
-        remarks: null,
-        gradedByUserId: null,
-        gradedAt: null,
-        returnedAt: null,
-      },
-      create: {
-        organizationId,
-        assignmentId,
-        studentProfileId: student.id,
-        textAnswer: dto.textAnswer,
-        mediaAssetId: dto.mediaAssetId,
-        submittedAt: now,
-        status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
-      },
+      });
+      // Only the first transition to submitted counts as study; an edit does not.
+      const firstSubmit =
+        !current || current.status === SubmissionStatus.NOT_STARTED;
+      if (firstSubmit) {
+        await recordStudyEvent(tx, {
+          userId: tenant.userId,
+          submittedAt: now,
+          kind: 'HOMEWORK',
+        });
+      }
+      return saved;
     });
 
     await this.audit.log({

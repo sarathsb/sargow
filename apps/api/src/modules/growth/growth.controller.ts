@@ -16,6 +16,7 @@ import {
   Public,
   RequirePermissions,
 } from '../../common/decorators/auth.decorators';
+import { RequiresConsent } from '../../common/decorators/requires-consent.decorator';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import {
   CreateAffiliateDto,
@@ -77,6 +78,7 @@ export class GrowthController {
     return this.growth.track(dto, user.id);
   }
 
+  @RequiresConsent()
   @Post('reviews')
   createReview(@Body() dto: CreateReviewDto, @CurrentUser() user: AuthUser) {
     return this.growth.upsertReview(dto, user.id);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/app_config.dart';
@@ -34,7 +35,18 @@ class SessionNotifier extends StateNotifier<AppSession> {
 
   final FlutterSecureStorage _storage;
 
+  /// A broken keystore must not leave the app waiting forever: treat any
+  /// read error as signed out.
   Future<void> _hydrate() async {
+    try {
+      await _restore();
+    } catch (e, st) {
+      debugPrint('Session restore failed: $e\n$st');
+      state = const AppSession(status: AppSessionStatus.unauthenticated);
+    }
+  }
+
+  Future<void> _restore() async {
     final access = await _storage.read(key: kAccessTokenKey);
     final refresh = await _storage.read(key: kRefreshTokenKey);
     final demo = await _storage.read(key: kPresentationModeKey);

@@ -8,7 +8,9 @@ Scalable mobile-first education and exam-preparation platform (Kerala PSC first,
 apps/
   api/      NestJS modular monolith + Prisma + PostgreSQL
   admin/    React + Vite admin CMS shell
+  learner/  React + Vite study space for learners
   mobile/   Flutter app (Riverpod + GoRouter)
+  website/  Public Sargow website
 packages/
   shared/   Shared TS constants/types
 infra/
@@ -44,9 +46,10 @@ cp apps/api/.env.example apps/api/.env
 npm run prisma:generate
 cd apps/api && npx prisma migrate deploy && npx prisma db seed && cd ../..
 
-# 4. Run API + Admin
+# 4. Run API and the web apps you need
 npm run dev:api
 npm run dev:admin
+npm run dev:learner
 
 # 5. Flutter
 cd apps/mobile
@@ -66,6 +69,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 - Health: `http://localhost:3000/api/v1/health`
 - Swagger: `http://localhost:3000/docs`
 - Admin: `http://localhost:5173`
+- Study space: `http://localhost:5175` ([setup and build](apps/learner/README.md))
 - Mailpit: `http://localhost:8025`
 
 ## MVP spine included

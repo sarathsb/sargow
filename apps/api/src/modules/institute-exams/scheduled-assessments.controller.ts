@@ -23,10 +23,12 @@ import {
 } from '../organizations/tenant.service';
 import {
   AssessmentQueryDto,
+  CreateQuickQuizDto,
   CreateScheduledAssessmentDto,
   SubmitAssessmentDto,
   UpdateScheduledAssessmentDto,
 } from './dto/institute-exam.dto';
+import { QuickQuizService } from './quick-quiz.service';
 import { ScheduledAssessmentsService } from './scheduled-assessments.service';
 
 type AuthUser = { id: string };
@@ -38,7 +40,10 @@ type AuthUser = { id: string };
 @RequireTenant()
 @Controller('organizations/:orgId/scheduled-assessments')
 export class ScheduledAssessmentsController {
-  constructor(private readonly assessments: ScheduledAssessmentsService) {}
+  constructor(
+    private readonly assessments: ScheduledAssessmentsService,
+    private readonly quickQuiz: QuickQuizService,
+  ) {}
 
   @RequireOrgPermissions('assessment.read')
   @Get()
@@ -60,6 +65,18 @@ export class ScheduledAssessmentsController {
   ) {
     assertPathOrg(tenant, orgId);
     return this.assessments.get(tenant.organizationId, assessmentId, tenant);
+  }
+
+  @RequireOrgPermissions('assessment.create')
+  @Post('quick')
+  createQuick(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Body() dto: CreateQuickQuizDto,
+    @CurrentUser() user: AuthUser,
+    @CurrentTenant() tenant: TenantContext,
+  ) {
+    assertPathOrg(tenant, orgId);
+    return this.quickQuiz.create(tenant.organizationId, dto, user.id, tenant);
   }
 
   @RequireOrgPermissions('assessment.create')

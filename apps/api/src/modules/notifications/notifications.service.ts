@@ -21,7 +21,46 @@ import {
 } from './dto/notifications.dto';
 import { FcmClient } from './fcm.client';
 
-type Localized = { en: string };
+type Localized = { en: string; ml?: string };
+
+/** A plain string (stored under `en`) or both languages; push picks the recipient's. */
+export type LocalizedText = string | Localized;
+
+const toLocalized = (text: LocalizedText): Localized =>
+  typeof text === 'string' ? { en: text } : text;
+
+const hasMalayalam = (text: LocalizedText) =>
+  typeof text !== 'string' && Boolean(text.ml);
+
+export type NotifyUsersParams = {
+  organizationId?: string;
+  userIds: string[];
+  kind: NotificationKind;
+  title: LocalizedText;
+  body: LocalizedText;
+  announcementId?: string;
+  relatedEntityType?: string;
+  relatedEntityId?: string;
+  data?: Record<string, string>;
+  channel?: NotificationChannel;
+};
+
+/** What a push needs after the in-app rows exist. */
+export type NotificationRows = {
+  userIds: string[];
+  title: LocalizedText;
+  body: LocalizedText;
+  data?: Record<string, string>;
+};
+
+const EMPTY_PUSH = {
+  successCount: 0,
+  failureCount: 0,
+  stub: false,
+  configured: false,
+  delivered: false,
+  invalidTokens: [] as string[],
+};
 
 @Injectable()
 export class NotificationsService {
@@ -92,6 +131,18 @@ export class NotificationsService {
     });
     if (!n) throw new NotFoundException('Notification not found');
     if (n.readAt) return n;
+    if (n.relatedEntityType === 'MarketingCampaign' && n.relatedEntityId) {
+      // Counts as an open in the campaign's delivery stats.
+      await this.prisma.campaignDelivery.updateMany({
+        where: {
+          campaignId: n.relatedEntityId,
+          userId,
+          channel: 'IN_APP',
+          openedAt: null,
+        },
+        data: { openedAt: new Date() },
+      });
+    }
     return this.prisma.notification.update({
       where: { id: notificationId },
       data: { readAt: new Date() },
@@ -260,64 +311,108 @@ export class NotificationsService {
     return this.notifyUsers(payload);
   }
 
-  async notifyUsers(params: {
-    organizationId: string;
-    userIds: string[];
-    kind: NotificationKind;
-    title: string;
-    body: string;
-    announcementId?: string;
-    relatedEntityType?: string;
-    relatedEntityId?: string;
-    data?: Record<string, string>;
-    channel?: NotificationChannel;
-  }) {
-    const unique = [...new Set(params.userIds.filter(Boolean))];
-    if (!unique.length) {
-      return {
-        created: 0,
-        push: {
-          successCount: 0,
-          failureCount: 0,
-          stub: false,
-          configured: false,
-          delivered: false,
-        },
-      };
-    }
+  async notifyUsers(params: NotifyUsersParams) {
+    const rows = await this.createNotificationRows(this.prisma, params);
+    if (!rows.userIds.length) return { created: 0, push: EMPTY_PUSH };
+    const push = await this.pushForRows(rows);
+    return { created: rows.userIds.length, push };
+  }
 
-    const titleJson: Localized = { en: params.title };
-    const bodyJson: Localized = { en: params.body };
+  /** Writes the in-app rows only (no push), so callers can do it inside their own transaction. */
+  async createNotificationRows(
+    db: { notification: Pick<PrismaService['notification'], 'createMany'> },
+    params: NotifyUsersParams,
+  ): Promise<NotificationRows> {
+    const userIds = [...new Set(params.userIds.filter(Boolean))];
+    const rows: NotificationRows = {
+      userIds,
+      title: params.title,
+      body: params.body,
+      data: params.data,
+    };
+    if (!userIds.length) return rows;
+
     const now = new Date();
-
-    await this.prisma.notification.createMany({
-      data: unique.map((userId) => ({
+    await db.notification.createMany({
+      data: userIds.map((userId) => ({
         userId,
         organizationId: params.organizationId,
         announcementId: params.announcementId,
         kind: params.kind,
         channel: params.channel ?? NotificationChannel.IN_APP,
-        title: titleJson,
-        body: bodyJson,
+        title: toLocalized(params.title),
+        body: toLocalized(params.body),
         data: params.data ?? {},
         relatedEntityType: params.relatedEntityType,
         relatedEntityId: params.relatedEntityId,
         sentAt: now,
       })),
     });
+    return rows;
+  }
 
+  /** Delivers the FCM push for rows already created; call after the creating transaction commits. */
+  async pushForRows(rows: NotificationRows) {
     const tokens = await this.prisma.deviceToken.findMany({
-      where: { userId: { in: unique }, isActive: true },
-      select: { token: true },
+      where: { userId: { in: rows.userIds }, isActive: true },
+      select: { token: true, userId: true },
     });
-    const push = await this.fcm.sendToTokens({
-      tokens: tokens.map((t) => t.token),
-      title: params.title,
-      body: params.body,
-      data: params.data,
-    });
+    const title = toLocalized(rows.title);
+    const body = toLocalized(rows.body);
+    const malayalam =
+      hasMalayalam(rows.title) || hasMalayalam(rows.body)
+        ? await this.malayalamReaders(rows.userIds)
+        : new Set<string>();
 
-    return { created: unique.length, push };
+    const groups = [
+      {
+        tokens: tokens.filter((t) => !malayalam.has(t.userId)),
+        title: title.en,
+        body: body.en,
+      },
+      {
+        tokens: tokens.filter((t) => malayalam.has(t.userId)),
+        title: title.ml ?? title.en,
+        body: body.ml ?? body.en,
+      },
+    ].filter((g, i) => i === 0 || g.tokens.length > 0);
+
+    const results = [];
+    for (const g of groups) {
+      results.push(
+        await this.fcm.sendToTokens({
+          tokens: g.tokens.map((t) => t.token),
+          title: g.title,
+          body: g.body,
+          data: rows.data,
+        }),
+      );
+    }
+    const push = results.reduce((acc, r) => ({
+      ...acc,
+      successCount: acc.successCount + r.successCount,
+      failureCount: acc.failureCount + r.failureCount,
+      stub: acc.stub || r.stub,
+      configured: acc.configured || r.configured,
+      delivered: acc.delivered || r.delivered,
+      invalidTokens: [...acc.invalidTokens, ...r.invalidTokens],
+    }));
+    if (push.invalidTokens.length) {
+      await this.prisma.deviceToken.updateMany({
+        where: { token: { in: push.invalidTokens } },
+        data: { isActive: false },
+      });
+    }
+    return push;
+  }
+
+  /** Users who prefer Malayalam (UserPreference.preferMalayalam). */
+  private async malayalamReaders(userIds: string[]) {
+    const prefs = await this.prisma.userPreference.findMany({
+      where: { userId: { in: userIds }, preferMalayalam: true },
+      select: { userId: true },
+    });
+    return new Set(prefs.map((p) => p.userId));
   }
 
   async resolveAudienceUserIds(announcement: {

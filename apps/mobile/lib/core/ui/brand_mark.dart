@@ -83,7 +83,7 @@ class BrandMarkPainter extends CustomPainter {
     canvas.drawPath(
       page,
       Paint()
-        ..color = onDark ? Colors.white : VmColors.navy
+        ..color = onDark ? Colors.white : VmColors.ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,

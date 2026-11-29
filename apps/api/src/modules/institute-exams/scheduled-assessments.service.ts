@@ -360,6 +360,20 @@ export class ScheduledAssessmentsService {
       assessment.startsAt,
       assessment.endsAt,
     );
+    const inProgress = await this.prisma.attempt.findFirst({
+      where: {
+        userId: tenant.userId,
+        scheduledAssessmentId: id,
+        status: 'IN_PROGRESS',
+      },
+    });
+    const deadline = (startedAt: Date, durationSec = assessment.durationSec) =>
+      new Date(Math.min(assessment.endsAt.getTime(), startedAt.getTime() + durationSec * 1000));
+    if (inProgress && Date.now() >= deadline(inProgress.startedAt, inProgress.durationSec ?? undefined).getTime()) {
+      return this.quizzes.submitAttempt(tenant.userId, inProgress.id, [], {
+        forceAuto: true, expectedQuizId: assessment.quizId,
+      });
+    }
     if (effective !== ScheduledAssessmentStatus.LIVE) {
       throw new ForbiddenException(
         `Assessment is not LIVE (current: ${effective})`,
@@ -404,24 +418,16 @@ export class ScheduledAssessmentsService {
       options: q.question.options,
     }));
 
-    const inProgress = await this.prisma.attempt.findFirst({
-      where: {
-        userId: tenant.userId,
-        scheduledAssessmentId: id,
-        status: 'IN_PROGRESS',
-      },
-    });
     if (inProgress) {
-      const expiresAt =
-        inProgress.startedAt.getTime() + assessment.durationSec * 1000;
-      if (Date.now() >= expiresAt || Date.now() > assessment.endsAt.getTime()) {
-        return this.quizzes.submit(tenant.userId, assessment.quizId, [], {
-          forceAuto: true,
-        });
-      }
+      const savedAnswers = await this.prisma.attemptAnswer.findMany({
+        where: { attemptId: inProgress.id },
+        select: { questionId: true, selectedKeys: true, markedForReview: true },
+      });
       return {
         attempt: inProgress,
         questions: playable,
+        savedAnswers,
+        endsAt: deadline(inProgress.startedAt, inProgress.durationSec ?? undefined).toISOString(),
         resumed: true,
         serverNow: new Date().toISOString(),
         scheduledAssessmentId: id,
@@ -451,6 +457,8 @@ export class ScheduledAssessmentsService {
     return {
       attempt,
       questions: playable,
+      savedAnswers: [],
+      endsAt: deadline(attempt.startedAt).toISOString(),
       resumed: false,
       serverNow: new Date().toISOString(),
       scheduledAssessmentId: id,
@@ -467,17 +475,22 @@ export class ScheduledAssessmentsService {
     dto: SubmitAssessmentDto,
     tenant: TenantContext,
   ) {
-    await this.requirePlayable(organizationId, id, tenant);
-    // Delegate scoring to existing quiz engine (includes negative marking).
-    return this.quizzes.submit(
-      tenant.userId,
-      (
-        await this.prisma.scheduledAssessment.findFirstOrThrow({
-          where: { id, organizationId },
-        })
-      ).quizId,
-      dto.answers,
-    );
+    const assessment = await this.requirePlayable(organizationId, id, tenant);
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        id: dto.attemptId,
+        userId: tenant.userId,
+        scheduledAssessmentId: id,
+        status: { in: ['IN_PROGRESS', 'SUBMITTED', 'AUTO_SUBMITTED'] },
+      },
+      orderBy: { startedAt: 'desc' },
+    });
+    if (!attempt) throw new NotFoundException('Assessment attempt not found');
+    const closed = Date.now() >= assessment.endsAt.getTime();
+    return this.quizzes.submitAttempt(tenant.userId, attempt.id, closed ? [] : dto.answers, {
+      expectedQuizId: assessment.quizId,
+      forceAuto: closed,
+    });
   }
 
   async review(

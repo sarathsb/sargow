@@ -23,6 +23,13 @@ const PERMISSIONS = [
   'user.read',
   'user.suspend',
   'user.roles',
+  'user.export',
+  'leaderboard.manage',
+  'catalogCourse.manage',
+  'plan.manage',
+  'payment.read',
+  'payment.refund',
+  'subscription.manage',
   'subscription.read',
   'analytics.read',
   'coupon.manage',
@@ -32,6 +39,7 @@ const PERMISSIONS = [
   'audit.read',
   'featureFlag.manage',
   'banner.manage',
+  'ads.manage',
   'review.moderate',
   'teacher.verify',
   'live.manage',
@@ -107,6 +115,8 @@ const PERMISSIONS = [
   'report.export',
   'timetable.read',
   'timetable.manage',
+  'waitlist.read',
+  'waitlist.manage',
 ];
 
 async function main() {
@@ -224,6 +234,7 @@ async function main() {
       description: { en: 'Premium quizzes and materials for 30 days' },
       priceInPaise: 9900,
       durationDays: 30,
+      interval: 'month',
       features: { premiumQuizzes: true, premiumMaterials: true, adFree: true },
       sortOrder: 1,
     },
@@ -233,6 +244,7 @@ async function main() {
       description: { en: 'Full premium access for 90 days' },
       priceInPaise: 24900,
       durationDays: 90,
+      interval: 'quarter',
       features: {
         premiumQuizzes: true,
         premiumMaterials: true,
@@ -247,15 +259,8 @@ async function main() {
   for (const plan of plans) {
     await prisma.subscriptionPlan.upsert({
       where: { code: plan.code },
-      update: {
-        name: plan.name,
-        description: plan.description,
-        priceInPaise: plan.priceInPaise,
-        durationDays: plan.durationDays,
-        features: plan.features,
-        sortOrder: plan.sortOrder,
-        isActive: true,
-      },
+      // Plans are edited in the admin (Revenue → Plans); re-seeding must not undo that.
+      update: {},
       create: plan,
     });
   }
@@ -410,6 +415,7 @@ async function main() {
       title: { en: 'Fundamental Rights Notes', ml: 'മൗലികാവകാശ കുറിപ്പുകൾ' },
       description: { en: 'Concise notes for PSC aspirants' },
       materialType: 'TEXT',
+      kind: 'NOTE',
       status: 'PUBLISHED',
       publishedAt: new Date(),
       versions: {
@@ -541,9 +547,10 @@ async function main() {
         code: 'PSC-DEG',
       },
     },
-    update: {},
+    update: { examId: exam.id },
     create: {
       organizationId: demoOrg.id,
+      examId: exam.id,
       name: 'Kerala PSC Degree Level',
       code: 'PSC-DEG',
       description: 'Demo course for institute academic structure',
@@ -652,6 +659,48 @@ async function main() {
       emailVerified: true,
     },
   });
+
+  // Demo parent with a known password, its family link and the student's
+  // consent: never in production (a seeded login there would be a backdoor).
+  if (process.env.NODE_ENV !== 'production') {
+    const parentUser = await prisma.user.upsert({
+      where: { email: 'parent@sargow.local' },
+      update: {},
+      create: {
+        email: 'parent@sargow.local',
+        displayName: 'Demo Parent',
+        passwordHash: await bcrypt.hash('Parent@12345', 10),
+        emailVerified: true,
+      },
+    });
+
+    const consentAt = new Date();
+    await prisma.familyLink.upsert({
+      where: {
+        parentUserId_studentUserId: {
+          parentUserId: parentUser.id,
+          studentUserId: studentUser.id,
+        },
+      },
+      update: {},
+      create: {
+        parentUserId: parentUser.id,
+        studentUserId: studentUser.id,
+        relationship: 'parent',
+        status: 'ACTIVE',
+        source: 'INVITE',
+        consentAt,
+        consentVersion: '2026-11-draft',
+      },
+    });
+    await prisma.user.update({
+      where: { id: studentUser.id },
+      data: {
+        parentalConsentAt: consentAt,
+        parentalConsentByUserId: parentUser.id,
+      },
+    });
+  }
 
   const studentMembership = await prisma.organizationMembership.upsert({
     where: {
@@ -980,6 +1029,7 @@ async function main() {
     console.log('Teacher: teacher@sargow.local / Teacher@12345');
     // eslint-disable-next-line no-console
     console.log('Student: student@sargow.local / Student@12345');
+    console.log('Parent: parent@sargow.local / Parent@12345');
   } else {
     // eslint-disable-next-line no-console
     console.log('Seed users created (credentials not printed in production).');

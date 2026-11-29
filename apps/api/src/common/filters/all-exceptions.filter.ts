@@ -23,6 +23,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let code = 'INTERNAL_ERROR';
     let message = 'Something went wrong. Please try again.';
     let details: unknown;
+    let customCode: string | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -34,6 +35,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = (obj.message as string) || message;
         code = (obj.error as string) || code;
         details = obj.message;
+        if (typeof obj.code === 'string') customCode = obj.code;
         if (Array.isArray(obj.message)) {
           code = 'VALIDATION_ERROR';
           message = 'Invalid request';
@@ -44,6 +46,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (status === HttpStatus.FORBIDDEN) code = 'FORBIDDEN';
       if (status === HttpStatus.NOT_FOUND) code = 'NOT_FOUND';
       if (status === HttpStatus.TOO_MANY_REQUESTS) code = 'RATE_LIMITED';
+      // Machine-readable codes thrown on purpose (e.g. PARENTAL_CONSENT_REQUIRED) win.
+      if (customCode) code = customCode;
     } else if (
       exception instanceof Prisma.PrismaClientKnownRequestError &&
       exception.code === 'P2002'
