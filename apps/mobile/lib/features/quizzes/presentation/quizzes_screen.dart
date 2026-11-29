@@ -1,3 +1,4 @@
+import '../../../core/ui/notebook.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,7 +63,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
     final quizzes = ref.watch(allQuizzesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Practice')),
+      appBar: AppBar(title: Text(s.t('Practice', 'പരിശീലനം'))),
       body: RefreshIndicator(
         onRefresh: () async {
           if (session.isDemo) return;
@@ -71,120 +72,90 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             if (session.isDemo) const DemoBanner(),
-            Text(
-              'Daily and topic quizzes',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Daily and topic practice with server-side scoring.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 20),
             if (!session.isDemo && state.isLoading && quiz == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const VmSkeleton(height: 188, radius: 18)
             else if (quiz == null)
               VmActionTile(
                 icon: Icons.today_outlined,
                 title: s.t('No daily quiz today', 'ഇന്ന് ഡെയ്‌ലി ക്വിസ് ഇല്ല'),
                 subtitle: s.t('Tap to check again', 'വീണ്ടും നോക്കാൻ ടാപ്പ് ചെയ്യുക'),
-                onTap: () => ref.read(quizSessionProvider.notifier).loadDailyIntro(),
+                onTap: () =>
+                    ref.read(quizSessionProvider.notifier).loadDailyIntro(),
               )
             else
               VmReveal(
-                index: 1,
-                child: VmCard(
-                gradient: VmColors.heroGradient,
-                borderColor: null,
-                radius: 18,
-                shadow: VmShadows.glow,
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.bolt_rounded,
-                            color: VmColors.cyan, size: 20),
-                        const SizedBox(width: 4),
-                        Flexible(child: Text(
-                          s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
-                          style: const TextStyle(
-                            color: VmColors.cyan,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                child: VmNotebookCard(
+                  onTap: session.isDemo
+                      ? null
+                      : () => context.push('/quiz/${quiz.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.t('Today', 'ഇന്ന്'),
+                        style: TextStyle(color: VmColors.muted, fontSize: 13),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        quiz.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      VmPenMark(
+                        VmMark.underline,
+                        color: VmColors.brand,
+                        width: 120,
+                        height: 12,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        [
+                          s.t(
+                            '${quiz.questionCount ?? '—'} questions',
+                            '${quiz.questionCount ?? '—'} ചോദ്യങ്ങൾ',
                           ),
-                        )),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      quiz.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      quiz.description ??
-                          'Practice today’s questions and track your accuracy.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.82),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _HeroChip('${quiz.questionCount ?? '—'} Qs'),
-                        _HeroChip(
                           quiz.durationSec == null
-                              ? 'No limit'
+                              ? s.t('no time limit', 'സമയപരിധി ഇല്ല')
                               : formatDuration(quiz.durationSec),
-                        ),
-                        _HeroChip('${quiz.totalMarks ?? '—'} marks'),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: VmColors.cyan,
-                          foregroundColor: VmColors.navy,
-                        ),
-                        onPressed: session.isDemo
-                            ? null
-                            : () => context.push('/quiz/${quiz.id}'),
-                        child: Text(
-                          session.isDemo
-                              ? 'Sign in to attempt live quizzes'
-                              : 'Open instructions',
+                        ].join(' · '),
+                        style: TextStyle(color: VmColors.inkSoft),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        session.isDemo
+                            ? s.t(
+                                'Sign in to attempt live quizzes',
+                                'ക്വിസ് എഴുതാൻ സൈൻ ഇൻ ചെയ്യുക',
+                              )
+                            : s.t('Open', 'തുറക്കുക'),
+                        style: TextStyle(
+                          color: VmColors.brand,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 ),
               ),
             if (!session.isDemo) ...[
-              const SizedBox(height: 22),
-              Text(s.t('All quizzes', 'എല്ലാ ക്വിസുകളും'), style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 24),
+              Text(
+                s.t('All quizzes', 'എല്ലാ ക്വിസുകളും'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 10),
               ...quizzes.when(
-                loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+                loading: () => [
+                  for (var i = 0; i < 3; i++)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: VmSkeleton(height: 72, radius: 14),
+                    ),
+                ],
                 error: (e, _) => [
                   AsyncStateView(
                     loading: false,
@@ -196,62 +167,59 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                 data: (rows) => rows.isEmpty
                     ? [Text(s.t('New quizzes will show here.', 'പുതിയ ക്വിസുകൾ ഇവിടെ കാണാം.'))]
                     : [
-                        for (final q in rows)
+                        for (final (i, q) in rows.indexed)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: VmActionTile(
-                              icon: q['isPremium'] == true ? Icons.workspace_premium_outlined : Icons.quiz_outlined,
-                              title: vmLocalized(q['title'], ml: s.ml),
-                              subtitle: [
-                                if (q['exam'] is Map) vmLocalized((q['exam'] as Map)['name'], ml: s.ml),
-                                s.t('${(q['_count'] as Map?)?['questions'] ?? '—'} questions', '${(q['_count'] as Map?)?['questions'] ?? '—'} ചോദ്യങ്ങൾ'),
-                              ].join(' · '),
-                              onTap: () => context.push('/quiz/${q['id']}'),
+                            child: VmReveal(
+                              index: i,
+                              child: VmActionTile(
+                                icon: q['isPremium'] == true
+                                    ? Icons.workspace_premium_outlined
+                                    : Icons.quiz_outlined,
+                                title: vmLocalized(q['title'], ml: s.ml),
+                                subtitle: [
+                                  if (q['exam'] is Map)
+                                    vmLocalized((q['exam'] as Map)['name'], ml: s.ml),
+                                  s.t(
+                                    '${(q['_count'] as Map?)?['questions'] ?? '—'} questions',
+                                    '${(q['_count'] as Map?)?['questions'] ?? '—'} ചോദ്യങ്ങൾ',
+                                  ),
+                                ].join(' · '),
+                                onTap: () => context.push('/quiz/${q['id']}'),
+                              ),
                             ),
                           ),
                       ],
               ),
             ],
             const AdBanner(AdKeys.practiceBanner),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
+            Text(
+              s.t('More practice', 'കൂടുതൽ പരിശീലനം'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 10),
+            VmActionTile(
+              icon: Icons.replay_rounded,
+              title: s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
+              subtitle: s.t('Retry what you got wrong', 'തെറ്റിയവ വീണ്ടും ചെയ്യുക'),
+              onTap: () => context.push('/mistakes'),
+            ),
+            const SizedBox(height: 10),
             VmActionTile(
               icon: Icons.assignment_outlined,
-              title: 'Mock tests',
-              subtitle: 'Full-length timed tests',
+              title: s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
+              subtitle: s.t('Full-length timed tests', 'സമയബന്ധിത മുഴുവൻ പരീക്ഷകൾ'),
               onTap: () => context.push('/mock'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
               icon: Icons.emoji_events_outlined,
-              title: 'Leaderboard',
-              subtitle: 'See how you rank',
+              title: s.t('Leaderboard', 'ലീഡർബോർഡ്'),
+              subtitle: s.t('See how you rank', 'നിങ്ങളുടെ റാങ്ക്'),
               onTap: () => context.push('/leaderboard'),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroChip extends StatelessWidget {
-  const _HeroChip(this.label);
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import '../../../core/ui/notebook.dart';
+import '../../../core/i18n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,32 +50,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
     });
   }
 
-  Future<void> _confirmStart() async {
-    final quiz = ref.read(quizSessionProvider).quiz;
-    if (quiz == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Start quiz?'),
-        content: Text(
-          'You are about to start "${quiz.title}". '
-          '${quiz.durationSec != null ? 'Timer: ${formatDuration(quiz.durationSec)}. ' : ''}'
-          'Answers are scored on the server after submit.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Start'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-
+  Future<void> _start() async {
     final started =
         await ref.read(quizSessionProvider.notifier).startAttempt();
     if (!mounted) return;
@@ -97,21 +74,15 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(quizSessionProvider);
+    final s = ref.watch(appStringsProvider);
     final quiz = state.quiz;
-    final listPath = widget.isMock ? '/mock' : '/quiz';
 
-    final canPop = GoRouter.of(context).canPop();
-    return PopScope(
-      canPop: canPop,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(listPath);
-      },
-      child: Scaffold(
+    return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isMock ? 'Mock instructions' : 'Quiz instructions'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(listPath),
+        title: Text(
+          widget.isMock
+              ? s.t('Mock test', 'മോക്ക് ടെസ്റ്റ്')
+              : s.t('Quiz', 'ക്വിസ്'),
         ),
       ),
       body: state.isLoading && quiz == null
@@ -132,134 +103,144 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                   padding: const EdgeInsets.all(20),
                   children: [
                     VmReveal(
-                      child: VmCard(
-                        gradient: VmColors.heroGradient,
-                        borderColor: null,
-                        radius: 18,
-                        shadow: VmShadows.glow,
-                        padding: const EdgeInsets.all(22),
+                      child: VmNotebookCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               quiz.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                height: 1.25,
-                              ),
+                              style: Theme.of(context).textTheme.headlineSmall,
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              quiz.description?.isNotEmpty == true
-                                  ? quiz.description!
-                                  : 'Answer carefully. You can navigate between questions and mark items for review before submitting.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.82),
-                                height: 1.4,
+                            if (quiz.description?.isNotEmpty == true) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                quiz.description!,
+                                style: TextStyle(
+                                  color: VmColors.inkSoft,
+                                  height: 1.45,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     VmReveal(
-                      index: 2,
-                      child: VmCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        child: Column(
+                      index: 1,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _InfoRow(
-                              icon: Icons.help_outline,
-                              label: 'Questions',
-                              value: '${quiz.questionCount ?? '—'}',
-                            ),
-                            _InfoRow(
-                              icon: Icons.timer_outlined,
-                              label: 'Duration',
-                              value: quiz.durationSec == null
-                                  ? 'No time limit'
-                                  : formatDuration(quiz.durationSec),
-                            ),
-                            _InfoRow(
-                              icon: Icons.star_outline,
-                              label: 'Marks',
-                              value: '${quiz.totalMarks ?? '—'}',
-                            ),
-                            if (quiz.isPremium)
-                              const _InfoRow(
-                                icon: Icons.lock_outline,
-                                label: 'Access',
-                                value: 'Premium',
+                            Expanded(
+                              child: _Fact(
+                                value: '${quiz.questionCount ?? '—'}',
+                                label: s.t('Questions', 'ചോദ്യങ്ങൾ'),
                               ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _Fact(
+                                value: quiz.durationSec == null
+                                    ? '∞'
+                                    : formatDuration(quiz.durationSec),
+                                label: quiz.durationSec == null
+                                    ? s.t('No time limit', 'സമയപരിധി ഇല്ല')
+                                    : s.t('Time', 'സമയം'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _Fact(
+                                value: '${quiz.totalMarks ?? '—'}',
+                                label: s.t('Marks', 'മാർക്ക്'),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      'Instructions',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    VmReveal(
+                      index: 2,
+                      child: Text(
+                        widget.isMock
+                            ? s.t(
+                                'Exam style: answers are shown after you submit. When time ends, it submits itself.',
+                                'പരീക്ഷാ രീതി: സമർപ്പിച്ച ശേഷം ഉത്തരങ്ങൾ കാണാം. സമയം തീർന്നാൽ തനിയെ സമർപ്പിക്കും.',
+                              )
+                            : s.t(
+                                'Pick an answer and press Check to see if you are right. A checked answer cannot be changed.',
+                                'ഉത്തരം തിരഞ്ഞെടുത്ത് പരിശോധിക്കുക അമർത്തുക. പരിശോധിച്ച ഉത്തരം മാറ്റാനാവില്ല.',
+                              ),
+                        style: TextStyle(color: VmColors.muted, height: 1.5),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    const Text('• Choose one option per MCQ question.'),
-                    const Text('• Use Mark for review for uncertain answers.'),
-                    const Text('• Official score is calculated after submit.'),
-                    const Text('• Timer expiry auto-submits your attempt.'),
                     if (state.errorMessage != null) ...[
                       const SizedBox(height: 16),
                       Text(
                         state.errorMessage!,
-                        style: const TextStyle(color: Color(0xFFB42318)),
+                        style: TextStyle(color: VmColors.danger),
                       ),
                     ],
                     if (state.isPremiumBlocked) ...[
                       const SizedBox(height: 8),
-                      const Text(
-                        'Upgrade your subscription to attempt this quiz.',
+                      OutlinedButton(
+                        onPressed: () => context.push('/premium'),
+                        child: Text(s.t('See Premium', 'പ്രീമിയം കാണുക')),
                       ),
                     ],
-                    const SizedBox(height: 28),
-                    FilledButton(
-                      onPressed: state.isLoading ? null : _confirmStart,
-                      child: Text(state.isLoading ? 'Starting…' : 'Start quiz'),
-                    ),
                   ],
                 ),
-    ),
+      bottomNavigationBar: quiz == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: FilledButton(
+                  onPressed: state.isLoading ? null : _start,
+                  child: Text(
+                    state.isLoading
+                        ? s.t('Starting…', 'തുടങ്ങുന്നു…')
+                        : s.t('Start', 'തുടങ്ങുക'),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
+class _Fact extends StatelessWidget {
+  const _Fact({required this.value, required this.label});
   final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: VmIconTile(
-        icon: icon,
-        size: 38,
-        radius: 12,
-        color: VmColors.brandSoft,
-        foreground: VmColors.brand,
+    return VmCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      child: Column(
+        children: [
+          FittedBox(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: VmColors.ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VmColors.muted, fontSize: 12),
+          ),
+        ],
       ),
-      title: Text(label),
-      trailing: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 }

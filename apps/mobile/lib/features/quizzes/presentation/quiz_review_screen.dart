@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,13 +8,23 @@ import '../../../core/theme/app_theme.dart';
 import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
 
-class QuizReviewScreen extends ConsumerWidget {
+class QuizReviewScreen extends ConsumerStatefulWidget {
   const QuizReviewScreen({super.key, required this.quizId});
 
   final String quizId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuizReviewScreen> createState() => _QuizReviewScreenState();
+}
+
+class _QuizReviewScreenState extends ConsumerState<QuizReviewScreen> {
+  /// 0 all, 1 wrong, 2 skipped.
+  int _filter = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final quizId = widget.quizId;
+    final strings = ref.watch(appStringsProvider);
     final state = ref.watch(quizSessionProvider);
     final result = state.result;
     final base =
@@ -42,14 +53,51 @@ class QuizReviewScreen extends ConsumerWidget {
           },
         ),
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: result.review.length,
-        separatorBuilder: (_, index) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final item = result.review[index];
-          return _ReviewCard(index: index, item: item);
-        },
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: VmPillTabs(
+              labels: [
+                strings.t('All', 'എല്ലാം'),
+                strings.t('Wrong', 'തെറ്റ്'),
+                strings.t('Skipped', 'വിട്ടവ'),
+              ],
+              selected: _filter,
+              onSelected: (i) => setState(() => _filter = i),
+            ),
+          ),
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                // Numbers stay those of the paper, whatever is filtered out.
+                final shown = [
+                  for (final (i, item) in result.review.indexed)
+                    if (_filter == 0 ||
+                        (_filter == 1 && item.isCorrect == false) ||
+                        (_filter == 2 && item.isCorrect == null))
+                      (i, item),
+                ];
+                if (shown.isEmpty) {
+                  return Center(
+                    child: Text(
+                      strings.t('Nothing here', 'ഇവിടെ ഒന്നുമില്ല'),
+                      style: TextStyle(color: VmColors.muted),
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  key: ValueKey(_filter),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: shown.length,
+                  separatorBuilder: (_, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) =>
+                      _ReviewCard(index: shown[i].$1, item: shown[i].$2),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
