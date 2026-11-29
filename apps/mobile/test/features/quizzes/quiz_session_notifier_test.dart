@@ -122,6 +122,32 @@ void main() {
     expect(notifier.state.isMarked('q1'), isTrue);
   });
 
+  test('choose, mark and skip are all saved, in order', () async {
+    final repo = _FakeQuizRepository();
+    final notifier = QuizSessionNotifier(repo);
+    notifier.debugSetPlaying(
+      quiz: QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2),
+      attempt: QuizAttempt(
+        id: 'a1',
+        status: 'IN_PROGRESS',
+        startedAt: DateTime.now().toUtc(),
+      ),
+      questions: questions,
+    );
+
+    notifier.selectOption('A');
+    notifier.toggleMarkForReview();
+    notifier.skip();
+    await pumpEventQueue();
+
+    expect([for (final a in repo.saved) a.single['selectedKeys']], [
+      ['A'],
+      ['A'],
+      <String>[],
+    ]);
+    expect(repo.saved.last.single['markedForReview'], isTrue);
+  });
+
   test('skip clears current selection and moves forward', () {
     final notifier = QuizSessionNotifier(_FakeQuizRepository());
     notifier.debugSetPlaying(

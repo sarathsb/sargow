@@ -13,6 +13,19 @@ import '../../offline/saved_notes.dart';
 /// How long sign-out waits for the server to forget this device's token.
 const kUnregisterDeviceTimeout = Duration(seconds: 3);
 
+/// What the app keeps on the phone for one learner. Phones are often shared,
+/// so this runs on sign-out and when a session expires on its own.
+final forgetLearnerDataProvider = Provider<void Function()>((ref) {
+  return () {
+    // Not awaited: signing out never waits on phone storage.
+    unawaited(RecentSearches.clear());
+    unawaited(SavedNotes.clear());
+    unawaited(clearExamGoal());
+    ref.invalidate(examGoalProvider);
+    unawaited(ref.read(diaryPinStoreProvider).clear().catchError((Object _) {}));
+  };
+});
+
 /// Signs the user out. First, best effort, detaches this device's push token
 /// from the account, so the next person to sign in on this phone never gets
 /// the previous account's pushes; a slow or failing call never blocks
@@ -30,13 +43,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) {
         // Best effort only.
       }
     }
-    // Not awaited: sign-out never waits on phone storage.
-    unawaited(RecentSearches.clear());
-    unawaited(SavedNotes.clear());
-    unawaited(clearExamGoal());
-    ref.invalidate(examGoalProvider);
-    // The diary PIN belongs to this phone's current learner: forget it.
-    await ref.read(diaryPinStoreProvider).clear();
+    ref.read(forgetLearnerDataProvider)();
     ref.read(onboardingNeededProvider.notifier).state = false;
     await ref.read(sessionProvider.notifier).signOut();
   };
