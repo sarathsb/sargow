@@ -9,6 +9,7 @@ import '../../learn/data/learn_repository.dart';
 import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
 import '../../../core/ui/toast.dart';
+import '../../../core/ui/loading.dart';
 
 const kMinQuizQuestions = 5;
 const kMaxQuizQuestions = 20;
@@ -429,13 +430,7 @@ class _SettingsStep extends ConsumerWidget {
         FilledButton(
           key: const Key('qq-assign'),
           onPressed: busy || problem != null ? null : onAssign,
-          child: busy
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(s.quizAssign),
+          child: VmBusy(busy: busy, child: Text(s.quizAssign)),
         ),
       ],
     );
@@ -465,7 +460,7 @@ class _ChapterStep extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final syllabus = ref.watch(batchSyllabusProvider((orgId, batchId)));
     return syllabus.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const VmLoading(),
       error: (_, _) => _ErrorRetry(
         message: s.quizTreeError,
         onRetry: () => ref.invalidate(batchSyllabusProvider((orgId, batchId))),
@@ -669,7 +664,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
     final s = ref.watch(appStringsProvider);
     Widget body;
     if (_loading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const VmLoading();
     } else if (_failed) {
       body = _ErrorRetry(message: s.quizTreeError, onRetry: _back);
     } else if (_subjects != null) {

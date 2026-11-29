@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/ui/loading.dart';
 import 'package:sargow/core/org/org_context.dart';
 import 'package:sargow/features/family/application/roles_provider.dart';
 import 'package:sargow/features/family/data/family_api.dart';
@@ -119,7 +120,7 @@ void main() {
     }
     expect(find.text('Fractions quiz'), findsNothing);
     expect(find.byKey(Key('teach-batch-$batchA1')), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(VmLoading), findsOneWidget);
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(Key('teach-batch-$batchB1')), findsOneWidget);

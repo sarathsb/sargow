@@ -11,6 +11,7 @@ import 'widgets/marking_overlay.dart';
 import 'widgets/quiz_progress_bar.dart';
 import 'widgets/quiz_widgets.dart';
 import 'widgets/verdict_panel.dart';
+import '../../../core/ui/loading.dart';
 
 class QuizPlayerScreen extends ConsumerWidget {
   const QuizPlayerScreen({super.key, required this.quizId});
@@ -99,7 +100,7 @@ class QuizPlayerScreen extends ConsumerWidget {
 
     final question = state.currentQuestion;
     if (question == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail)));
     }
 
     final strings = ref.watch(appStringsProvider);
@@ -425,13 +426,14 @@ class _Actions extends StatelessWidget {
           Expanded(
             child: FilledButton(
               onPressed: busy ? null : onPressed,
-              child: state.isChecking
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: VmBusy(
+                busy: state.isChecking,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
           ),
         ],

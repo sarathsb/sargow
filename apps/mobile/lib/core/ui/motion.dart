@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
+
 /// Motion tokens. One place so every screen moves the same way.
 /// Rules: no bounce/overshoot, exits shorter than enters, press = 0.96.
 class VmMotion {
@@ -182,7 +184,7 @@ class VmCountUp extends StatelessWidget {
   }
 }
 
-/// Soft pulsing placeholder block for loading states.
+/// Placeholder block for loading states, with a light sweeping across it.
 class VmSkeleton extends StatefulWidget {
   const VmSkeleton({super.key, this.height = 16, this.width, this.radius = 10});
   final double height;
@@ -197,8 +199,18 @@ class _VmSkeletonState extends State<VmSkeleton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (VmMotion.reduced(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -210,18 +222,22 @@ class _VmSkeletonState extends State<VmSkeleton>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, _) => Container(
-        height: widget.height,
-        width: widget.width,
-        decoration: BoxDecoration(
-          color: Color.lerp(
-            const Color(0xFFE6EBF3),
-            const Color(0xFFF3F6FB),
-            _c.value,
+      builder: (_, _) {
+        // From fully off the left edge to fully off the right.
+        final x = -3 + 6 * _c.value;
+        return Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(x - 1, 0),
+              end: Alignment(x + 1, 0),
+              colors: [VmColors.line, VmColors.card, VmColors.line],
+            ),
+            borderRadius: BorderRadius.circular(widget.radius),
           ),
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-      ),
+        );
+      },
     );
   }
 }

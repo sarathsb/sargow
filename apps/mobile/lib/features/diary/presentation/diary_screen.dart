@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../partner/data/partner_api.dart';
 import '../application/diary_pin.dart';
 import '../data/diary_api.dart';
+import '../../../core/ui/loading.dart';
 
 /// The learner's private diary, behind a 4-digit PIN kept on this phone.
 class DiaryScreen extends ConsumerStatefulWidget {
@@ -39,7 +40,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     final unlocked = ref.watch(diaryUnlockedProvider);
     final Widget body;
     if (_hasPin == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const VmLoading();
     } else if (!_hasPin!) {
       body = _PinForm(
         key: const Key('diary-set-pin'),

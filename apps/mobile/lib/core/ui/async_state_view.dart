@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'loading.dart';
 
 class AsyncStateView extends StatelessWidget {
   const AsyncStateView({
@@ -10,6 +11,7 @@ class AsyncStateView extends StatelessWidget {
     this.emptyTitle = 'Nothing here yet',
     this.emptyMessage = 'Check back later or pull to refresh.',
     this.onRetry,
+    this.shape = VmLoadingShape.list,
     required this.child,
   });
 
@@ -20,11 +22,15 @@ class AsyncStateView extends StatelessWidget {
   final String emptyMessage;
   final VoidCallback? onRetry;
   final Widget child;
+  final VmLoadingShape shape;
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Center(child: CircularProgressIndicator());
+      return Align(
+        alignment: Alignment.topCenter,
+        child: VmLoading(shape: shape),
+      );
     }
     if (error != null) {
       return Center(
@@ -78,7 +84,7 @@ class AsyncStateView extends StatelessWidget {
         ),
       );
     }
-    return child;
+    return VmFadeIn(child: child);
   }
 }
 

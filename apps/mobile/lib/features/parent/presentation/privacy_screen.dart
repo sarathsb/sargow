@@ -6,6 +6,7 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../family/application/roles_provider.dart';
 import '../data/privacy_api.dart';
+import '../../../core/ui/loading.dart';
 
 /// Parent privacy dashboard for one child: what Sargow holds, a download, and
 /// an erase of the learning history. The child's diary is only ever a count.
@@ -95,7 +96,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                 child: Text(s.t('This child is not linked to you.', 'ഈ കുട്ടി നിങ്ങളുമായി ബന്ധിപ്പിച്ചിട്ടില്ല.')),
               )
             : summary!.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const VmLoading(shape: VmLoadingShape.detail),
                 error: (_, _) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

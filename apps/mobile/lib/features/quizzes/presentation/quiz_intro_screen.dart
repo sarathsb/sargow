@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/vm_widgets.dart';
 import 'widgets/quiz_widgets.dart';
+import '../../../core/ui/loading.dart';
 
 class QuizIntroScreen extends ConsumerStatefulWidget {
   const QuizIntroScreen({super.key, required this.quizId, this.isMock = false});
@@ -80,7 +81,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
         ),
       ),
       body: state.isLoading && quiz == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const VmLoading(shape: VmLoadingShape.detail)
           : quiz == null
           ? _ErrorBody(
               message: state.errorMessage ?? 'Assessment unavailable',

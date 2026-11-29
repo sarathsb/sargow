@@ -11,6 +11,7 @@ import 'core/theme/theme_mode.dart';
 import 'core/navigation/back_dispatcher.dart';
 import 'core/i18n/app_strings.dart';
 import 'features/family/application/roles_provider.dart';
+import 'core/ui/loading.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -135,7 +136,7 @@ class _SargowAppState extends ConsumerState<SargowApp>
       backButtonDispatcher: _back,
       // Screens read the session while loading, so hold them until it is known.
       builder: (context, child) => status == AppSessionStatus.unknown
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail)))
           : EyeCareShell(child: child!),
     );
   }

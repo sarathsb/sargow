@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/app_strings.dart';
 import 'garden_api.dart';
+import '../../core/ui/loading.dart';
 
 /// Memory Garden: each chapter you practised is a plant. Practise it again to water it.
 class GardenScreen extends ConsumerWidget {
@@ -16,7 +17,7 @@ class GardenScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('Memory Garden', 'ഓർമ്മത്തോട്ടം'))),
       body: garden.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const VmLoading(shape: VmLoadingShape.grid),
         error: (_, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(gardenProvider),

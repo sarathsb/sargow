@@ -9,6 +9,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../data/live_api.dart';
 import 'live_widgets.dart';
 import 'payment_sheet.dart';
+import '../../../core/ui/loading.dart';
 
 /// A verified teacher's profile, with session types, free slots and booking.
 class TeacherProfileScreen extends ConsumerStatefulWidget {
@@ -356,10 +357,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         if (_offeringId != null) ...[
           const SizedBox(height: 8),
           if (_slotsLoading)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const VmLoading()
           else if (_slotError != null)
             Text(_slotError!, style: TextStyle(color: VmColors.danger))
           else if (_days.isEmpty)

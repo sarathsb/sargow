@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/app_strings.dart';
 import '../partner/data/partner_api.dart';
+import '../../core/ui/loading.dart';
 
 class RoomItem {
   const RoomItem(this.emoji, this.unlockAt, this.en, this.ml);
@@ -40,7 +41,7 @@ class StudyRoomScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('My Study Room', 'എന്റെ പഠനമുറി'))),
       body: data.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const VmLoading(shape: VmLoadingShape.grid),
         error: (_, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(partnerProvider),

@@ -6,6 +6,7 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/institute_repository.dart';
+import '../../../core/ui/loading.dart';
 
 class InstituteAttendanceScreen extends ConsumerStatefulWidget {
   const InstituteAttendanceScreen({super.key});
@@ -118,7 +119,7 @@ class _InstituteAttendanceScreenState
       backgroundColor: VmColors.surface,
       appBar: AppBar(title: const Text('Attendance')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const VmLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
