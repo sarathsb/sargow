@@ -17,6 +17,7 @@ import {
 } from '../../common/decorators/auth.decorators';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import {
+  BulkPublishQuestionsDto,
   CreateQuestionDto,
   ImportQuestionsDto,
   QuestionQueryDto,
@@ -37,6 +38,15 @@ export class AdminQuestionsController {
   @Post('import')
   import(@Body() dto: ImportQuestionsDto, @CurrentUser() user: AuthUser) {
     return this.questions.importQuestions(dto, user.id);
+  }
+
+  @RequirePermissions('question.update', 'question.approve', 'question.publish')
+  @Post('bulk-publish')
+  bulkPublish(
+    @Body() dto: BulkPublishQuestionsDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.questions.bulkPublish(dto.ids, user.id);
   }
 
   @RequirePermissions('question.read')

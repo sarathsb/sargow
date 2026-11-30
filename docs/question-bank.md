@@ -27,6 +27,7 @@ Base: `/api/v1/admin/questions`
 - `GET /` list + filters
 - `GET /:id` detail/preview
 - `POST /` create
+- `POST /bulk-publish` `{ ids }` (1–100): takes each question from Draft, Review or Approved to Published, with the same rules and audit entries as the single actions. Needs `question.update`, `question.approve` and `question.publish`. Returns `{ published, failed: [{ id, message }] }`; a refused question keeps its status. In the panel: select rows in the question list, then **Publish**.
 - `PATCH /:id` update
 - `DELETE /:id` soft delete
 - `POST /:id/submit-for-review`

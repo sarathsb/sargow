@@ -220,3 +220,12 @@ export class ImportQuestionsDto {
   @Type(() => Object)
   rows!: Record<string, string>[];
 }
+
+export class BulkPublishQuestionsDto {
+  /** At most one page of the question list. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
+}

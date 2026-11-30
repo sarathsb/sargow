@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -577,6 +578,57 @@ export class QuestionsService {
     });
 
     return published;
+  }
+
+  /**
+   * Publishes many questions, walking each through the same steps as the
+   * single actions. A question that can't be published keeps its status.
+   */
+  async bulkPublish(ids: string[], actorId: string) {
+    let published = 0;
+    const failed: Array<{ id: string; message: string }> = [];
+    // One at a time: a batch of 100 must not exhaust the database pool.
+    for (const id of new Set(ids)) {
+      try {
+        await this.publishFromAnyStage(id, actorId);
+        published += 1;
+      } catch (error) {
+        // Anything that isn't a rule about this question is a real fault.
+        if (!(error instanceof HttpException)) throw error;
+        failed.push({ id, message: error.message });
+      }
+    }
+    return { published, failed };
+  }
+
+  private async publishFromAnyStage(id: string, actorId: string) {
+    const existing = await this.getById(id);
+    if (existing.status === QuestionStatus.PUBLISHED) {
+      throw new BadRequestException('Already published');
+    }
+    if (existing.status === QuestionStatus.RETIRED) {
+      throw new BadRequestException('Retired questions cannot be published');
+    }
+    // Check before the first transition, so a refused question doesn't move.
+    assertPublishable({
+      type: existing.type,
+      stem: existing.stem,
+      explanation: existing.explanation,
+      examId: existing.examId,
+      options: existing.options.map((o) => ({
+        key: o.key,
+        text: o.text as Record<string, string>,
+        isCorrect: o.isCorrect,
+        sortOrder: o.sortOrder,
+      })),
+    });
+    if (existing.status === QuestionStatus.DRAFT) {
+      await this.submitForReview(id, actorId);
+    }
+    if (existing.status !== QuestionStatus.APPROVED) {
+      await this.approve(id, actorId);
+    }
+    await this.publish(id, actorId);
   }
 
   async unpublish(id: string, actorId: string) {

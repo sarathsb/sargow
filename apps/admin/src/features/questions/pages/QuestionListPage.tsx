@@ -1,8 +1,10 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { FileUpIcon, PlusIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { FileUpIcon, PlusIcon, SendIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { DataTable } from '@/components/common/data-table/DataTable';
 import { toApiQuery, useListParams } from '@/components/common/data-table/useListParams';
 import { PermissionGate } from '@/components/common/PermissionGate';
@@ -14,6 +16,7 @@ import { api, toQuery, type Paged } from '@/lib/api';
 import { usePermission } from '@/lib/session';
 import { timeAgo } from '@/lib/utils';
 import { FilterSelect, LangDots } from '../../content-admin/ContentListPage';
+import { bulkPublishQuestions } from '../api';
 import type { Question } from '../types';
 
 const STATUS_VARIANT: Record<string, 'secondary' | 'warning' | 'default' | 'success' | 'outline'> = {
@@ -39,6 +42,19 @@ export function QuestionListPage() {
     staleTime: 5 * 60_000,
   });
   const canCreate = usePermission('question.create');
+  const canPublish = usePermission(['question.update', 'question.approve', 'question.publish']);
+  const [pending, setPending] = useState<{ ids: string[]; clear: () => void } | null>(null);
+  const queryClient = useQueryClient();
+  const publish = useMutation({
+    mutationFn: bulkPublishQuestions,
+    onSuccess: ({ published, failed }) => {
+      if (published) toast.success(`${published} published`);
+      if (failed.length) toast.error(`${failed.length} not published: ${failed[0].message}`);
+    },
+    onError: (error) => toast.error(error.message),
+    // A request that failed part-way may still have published some.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
+  });
   const f = list.params.filters;
   const queue = f.status === 'REVIEW' ? 'review' : 'all';
 
@@ -141,6 +157,15 @@ export function QuestionListPage() {
         onRowClick={(r) => navigate(r.status === 'REVIEW' ? `/content/questions/${r.id}/review` : `/content/questions/${r.id}`)}
         savedViews
         empty={{ title: 'No questions yet', description: 'Add one, or import a spreadsheet.' }}
+        bulkActions={
+          canPublish
+            ? (rows, clear) => (
+                <Button size="sm" disabled={publish.isPending} onClick={() => setPending({ ids: rows.map((r) => r.id), clear })}>
+                  <SendIcon /> {publish.isPending ? 'Publishing…' : 'Publish'}
+                </Button>
+              )
+            : undefined
+        }
         filters={
           <>
             <FilterSelect
@@ -173,6 +198,19 @@ export function QuestionListPage() {
             />
           </>
         }
+      />
+      <ConfirmDialog
+        open={Boolean(pending)}
+        onOpenChange={(open) => !open && setPending(null)}
+        title={`Publish ${pending?.ids.length ?? 0} ${pending?.ids.length === 1 ? 'question' : 'questions'}?`}
+        description="Learners will see them at once."
+        actionLabel="Publish"
+        destructive={false}
+        onConfirm={() => {
+          if (!pending) return;
+          publish.mutate(pending.ids, { onSuccess: pending.clear });
+          setPending(null);
+        }}
       />
     </PermissionGate>
   );
