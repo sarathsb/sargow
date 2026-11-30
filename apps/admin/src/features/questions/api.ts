@@ -83,6 +83,18 @@ export function transitionQuestion(
   return api<Question>(`/admin/questions/${id}/${action}`, { method: 'POST' });
 }
 
+export type BulkPublishResult = {
+  published: number;
+  failed: Array<{ id: string; message: string }>;
+};
+
+export function bulkPublishQuestions(ids: string[]) {
+  return api<BulkPublishResult>('/admin/questions/bulk-publish', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export function listExams() {
   return api<TaxonomyItem[]>('/admin/taxonomy/exams');
 }
