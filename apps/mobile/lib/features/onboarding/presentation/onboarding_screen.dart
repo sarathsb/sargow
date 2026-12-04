@@ -23,7 +23,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String _exam = 'PSC';
   String _level = 'Beginner';
   int _dailyMinutes = 45;
-  bool _malayalam = false;
+  late bool _malayalam = ref.read(localeControllerProvider);
   bool _loading = false;
   String? _error;
 
@@ -232,7 +232,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   SwitchListTile(
                     value: _malayalam,
-                    onChanged: (v) => setState(() => _malayalam = v),
+                    onChanged: (v) {
+                      setState(() => _malayalam = v);
+                      ref.read(localeControllerProvider.notifier).setMalayalam(v);
+                    },
                     title: const Text('Prefer Malayalam where available'),
                     activeThumbColor: VmColors.brand,
                     contentPadding: EdgeInsets.zero,

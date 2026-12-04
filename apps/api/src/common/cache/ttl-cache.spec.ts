@@ -12,7 +12,9 @@ describe('TtlCache', () => {
 
   it('does not keep a failed load', async () => {
     const cache = new TtlCache<number>(1000);
-    await expect(cache.get('a', () => Promise.reject(new Error('db')), 0)).rejects.toThrow('db');
+    await expect(
+      cache.get('a', () => Promise.reject(new Error('db')), 0),
+    ).rejects.toThrow('db');
     expect(await cache.get('a', async () => 3, 1)).toBe(3);
   });
 

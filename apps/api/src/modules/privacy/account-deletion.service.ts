@@ -1,4 +1,11 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -12,7 +19,8 @@ const DAY_MS = 86_400_000;
 const BATCH = 100;
 const LEARNER_ROLES = ['USER', 'PREMIUM_USER'];
 
-export const removalDate = (requestedAt: Date) => new Date(requestedAt.getTime() + GRACE_DAYS * DAY_MS);
+export const removalDate = (requestedAt: Date) =>
+  new Date(requestedAt.getTime() + GRACE_DAYS * DAY_MS);
 
 const ACCOUNT_SELECT = {
   id: true,
@@ -41,19 +49,25 @@ export class AccountDeletionService {
   ) {}
 
   private find(where: Prisma.UserWhereInput) {
-    return this.prisma.user.findFirst({ where: { ...where, deletedAt: null }, select: ACCOUNT_SELECT });
+    return this.prisma.user.findFirst({
+      where: { ...where, deletedAt: null },
+      select: ACCOUNT_SELECT,
+    });
   }
 
   private emailOf(user: Account) {
-    if (!user.email) throw new BadRequestException('This account has no email address. Contact support.');
+    if (!user.email)
+      throw new BadRequestException(
+        'This account has no email address. Contact support.',
+      );
     return user.email.toLowerCase();
   }
 
   async sendCode(userId: string) {
     const user = await this.find({ id: userId });
     if (!user) throw new NotFoundException('Account not found');
-    const { debugCode } = await this.codes.send(this.emailOf(user), 'DELETE', user.id);
-    return { sent: true, ...(debugCode ? { debugCode } : {}) };
+    await this.codes.send(this.emailOf(user), 'DELETE', user.id);
+    return { sent: true };
   }
 
   async request(userId: string, proof: { password?: string; code?: string }) {
@@ -61,7 +75,11 @@ export class AccountDeletionService {
     if (!user) throw new NotFoundException('Account not found');
     if (proof.code) {
       await this.codes.consume(this.emailOf(user), 'DELETE', proof.code);
-    } else if (!proof.password || !user.passwordHash || !(await bcrypt.compare(proof.password, user.passwordHash))) {
+    } else if (
+      !proof.password ||
+      !user.passwordHash ||
+      !(await bcrypt.compare(proof.password, user.passwordHash))
+    ) {
       throw new UnauthorizedException('Password is not correct');
     }
     return this.schedule(user);
@@ -71,25 +89,34 @@ export class AccountDeletionService {
   async publicCode(rawEmail: string) {
     const email = rawEmail.trim().toLowerCase();
     this.codes.assertAvailable();
-    const user = await this.find({ email: { equals: email, mode: 'insensitive' } });
+    const user = await this.find({
+      email: { equals: email, mode: 'insensitive' },
+    });
     if (!user) return { sent: true };
-    const { debugCode } = await this.codes.send(email, 'DELETE', user.id);
-    return { sent: true, ...(debugCode ? { debugCode } : {}) };
+    await this.codes.send(email, 'DELETE', user.id);
+    return { sent: true };
   }
 
   async publicRequest(rawEmail: string, code: string) {
     const email = rawEmail.trim().toLowerCase();
     await this.codes.consume(email, 'DELETE', code);
-    const user = await this.find({ email: { equals: email, mode: 'insensitive' } });
+    const user = await this.find({
+      email: { equals: email, mode: 'insensitive' },
+    });
     if (!user) throw new UnauthorizedException('Invalid or expired code');
     return this.schedule(user);
   }
 
   private async schedule(user: Account) {
     if (user.roles.some((r) => !LEARNER_ROLES.includes(r.role.code))) {
-      throw new ForbiddenException('Staff accounts are removed by an administrator.');
+      throw new ForbiddenException(
+        'Staff accounts are removed by an administrator.',
+      );
     }
-    if (user.deletionRequestedAt) return { deleteAfter: removalDate(user.deletionRequestedAt).toISOString() };
+    if (user.deletionRequestedAt)
+      return {
+        deleteAfter: removalDate(user.deletionRequestedAt).toISOString(),
+      };
 
     // First, so a failure leaves nothing scheduled while money is still being taken.
     try {
@@ -100,11 +127,22 @@ export class AccountDeletionService {
 
     const now = new Date();
     await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: now } }),
-      this.prisma.userSession.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { deletionRequestedAt: now },
+      }),
+      this.prisma.userSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: now },
+      }),
       this.prisma.deviceToken.deleteMany({ where: { userId: user.id } }),
     ]);
-    await this.audit.log({ actorId: user.id, action: 'ACCOUNT_DELETION_REQUESTED', entityType: 'User', entityId: user.id });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'ACCOUNT_DELETION_REQUESTED',
+      entityType: 'User',
+      entityId: user.id,
+    });
     await this.tellParents(user.id);
     return { deleteAfter: removalDate(now).toISOString() };
   }
@@ -118,7 +156,10 @@ export class AccountDeletionService {
     await this.prisma.notification.createMany({
       data: links.map((l) => ({
         userId: l.parentUserId,
-        title: { en: 'Account deletion requested', ml: 'അക്കൗണ്ട് നീക്കാൻ അപേക്ഷിച്ചു' },
+        title: {
+          en: 'Account deletion requested',
+          ml: 'അക്കൗണ്ട് നീക്കാൻ അപേക്ഷിച്ചു',
+        },
         body: {
           en: `Your child asked to delete their Sargow account. It is removed after ${GRACE_DAYS} days unless they sign in and keep it.`,
           ml: `നിങ്ങളുടെ കുട്ടി സർഗോ അക്കൗണ്ട് നീക്കാൻ അപേക്ഷിച്ചു. ${GRACE_DAYS} ദിവസത്തിനുള്ളിൽ സൈൻ ഇൻ ചെയ്ത് നിലനിർത്തിയില്ലെങ്കിൽ അത് നീക്കും.`,
@@ -134,7 +175,12 @@ export class AccountDeletionService {
       data: { deletionRequestedAt: null },
     });
     if (out.count) {
-      await this.audit.log({ actorId: userId, action: 'ACCOUNT_DELETION_CANCELLED', entityType: 'User', entityId: userId });
+      await this.audit.log({
+        actorId: userId,
+        action: 'ACCOUNT_DELETION_CANCELLED',
+        entityType: 'User',
+        entityId: userId,
+      });
     }
     return { cancelled: true };
   }
@@ -151,19 +197,29 @@ export class AccountDeletionService {
       try {
         if (await this.remove(user, cutoff, now)) removed += 1;
       } catch (err) {
-        this.logger.error(`Account removal failed for ${user.id}: ${(err as Error).message}`);
+        this.logger.error(
+          `Account removal failed for ${user.id}: ${(err as Error).message}`,
+        );
       }
     }
     return { removed };
   }
 
-  private async remove(user: { id: string; email: string | null }, cutoff: Date, now: Date) {
+  private async remove(
+    user: { id: string; email: string | null },
+    cutoff: Date,
+    now: Date,
+  ) {
     const userId = user.id;
     const done = await this.prisma.$transaction(
       async (tx) => {
         // The claim: a cancel or a second instance leaves nothing to match.
         const claimed = await tx.user.updateMany({
-          where: { id: userId, anonymisedAt: null, deletionRequestedAt: { lte: cutoff } },
+          where: {
+            id: userId,
+            anonymisedAt: null,
+            deletionRequestedAt: { lte: cutoff },
+          },
           data: {
             email: null,
             phone: null,
@@ -190,7 +246,12 @@ export class AccountDeletionService {
           tx.notification.deleteMany({ where }),
           tx.campaignDelivery.deleteMany({ where }),
           tx.otpChallenge.deleteMany({
-            where: { OR: [{ userId }, ...(user.email ? [{ target: user.email.toLowerCase() }] : [])] },
+            where: {
+              OR: [
+                { userId },
+                ...(user.email ? [{ target: user.email.toLowerCase() }] : []),
+              ],
+            },
           }),
           tx.leaderboardEntry.deleteMany({ where }),
           tx.studyMaterialDownload.deleteMany({ where }),
@@ -198,24 +259,50 @@ export class AccountDeletionService {
           tx.blogLike.deleteMany({ where }),
           tx.contentReview.deleteMany({ where }),
           tx.userNote.deleteMany({ where }),
-          tx.familyLink.deleteMany({ where: { OR: [{ parentUserId: userId }, { studentUserId: userId }] } }),
+          tx.familyLink.deleteMany({
+            where: {
+              OR: [{ parentUserId: userId }, { studentUserId: userId }],
+            },
+          }),
           tx.familyInvite.deleteMany({ where: { studentUserId: userId } }),
           tx.parentStudentLink.deleteMany({ where: { parentUserId: userId } }),
           tx.analyticsEvent.updateMany({ where, data: { userId: null } }),
           tx.affiliateClick.updateMany({ where, data: { userId: null } }),
-          tx.supportTicket.updateMany({ where: { createdById: userId }, data: { createdById: null } }),
+          tx.supportTicket.updateMany({
+            where: { createdById: userId },
+            data: { createdById: null },
+          }),
           // Institute academic and fee records stay; contact details do not.
-          tx.studentProfile.updateMany({ where, data: { phone: null, address: null, photoUrl: null, dateOfBirth: null } }),
+          tx.studentProfile.updateMany({
+            where,
+            data: {
+              phone: null,
+              address: null,
+              photoUrl: null,
+              dateOfBirth: null,
+            },
+          }),
           tx.staffProfile.updateMany({ where, data: { phone: null } }),
-          tx.organizationMembership.updateMany({ where, data: { status: 'LEFT' } }),
-          tx.teacherProfile.updateMany({ where, data: { status: 'SUSPENDED', headline: '', bio: '' } }),
+          tx.organizationMembership.updateMany({
+            where,
+            data: { status: 'LEFT' },
+          }),
+          tx.teacherProfile.updateMany({
+            where,
+            data: { status: 'SUSPENDED', headline: '', bio: '' },
+          }),
         ];
         for (const op of ops) await op;
         return true;
       },
       { timeout: 60_000 },
     );
-    if (done) await this.audit.log({ action: 'ACCOUNT_REMOVED', entityType: 'User', entityId: userId });
+    if (done)
+      await this.audit.log({
+        action: 'ACCOUNT_REMOVED',
+        entityType: 'User',
+        entityId: userId,
+      });
     return done;
   }
 }

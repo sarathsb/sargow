@@ -158,7 +158,9 @@ function validateRow(
     const hi = cell(`option_${l}_hi`);
     if (!en) {
       if (ml || hi)
-        errors.push(`option_${l}_${ml ? 'ml' : 'hi'} is filled but option_${l}_en is empty.`);
+        errors.push(
+          `option_${l}_${ml ? 'ml' : 'hi'} is filled but option_${l}_en is empty.`,
+        );
       gapAt ??= `option_${l}_en`;
       continue;
     }
@@ -209,12 +211,18 @@ function validateRow(
   if (cell('explanation_en')) {
     attempt(errors, () => {
       explanation = requireLocalizedText(
-        text(cell('explanation_en'), cell('explanation_ml'), cell('explanation_hi')),
+        text(
+          cell('explanation_en'),
+          cell('explanation_ml'),
+          cell('explanation_hi'),
+        ),
         'explanation',
       );
     });
   } else if (cell('explanation_ml') || cell('explanation_hi')) {
-    errors.push('explanation_ml/explanation_hi is filled but explanation_en is empty.');
+    errors.push(
+      'explanation_ml/explanation_hi is filled but explanation_en is empty.',
+    );
   }
 
   let subjectId: string | undefined;
@@ -254,25 +262,33 @@ function validateRow(
   if (cell('source').length > 255)
     errors.push('source is longer than 255 characters.');
 
-  if (cell('paper_code').length > 64) errors.push('paper_code is longer than 64 characters.');
+  if (cell('paper_code').length > 64)
+    errors.push('paper_code is longer than 64 characters.');
   let paperQuestionNo: number | undefined;
   if (cell('question_no')) {
     const n = Number(cell('question_no'));
-    if (!Number.isInteger(n) || n < 1 || n > 999) errors.push('question_no must be a whole number from 1 to 999.');
+    if (!Number.isInteger(n) || n < 1 || n > 999)
+      errors.push('question_no must be a whole number from 1 to 999.');
     else paperQuestionNo = n;
   }
   let examDate: Date | undefined;
   if (cell('exam_date')) {
     const d = new Date(`${cell('exam_date')}T00:00:00.000Z`);
     // The round trip rejects dates such as 31 February, which Date would roll over.
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(cell('exam_date')) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== cell('exam_date'))
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(cell('exam_date')) ||
+      Number.isNaN(d.getTime()) ||
+      d.toISOString().slice(0, 10) !== cell('exam_date')
+    )
       errors.push('exam_date must be a real date written as YYYY-MM-DD.');
     else examDate = d;
   }
   const keyStatus = cell('key_status').toUpperCase() || undefined;
-  if (keyStatus && !['PROVISIONAL', 'FINAL'].includes(keyStatus)) errors.push('key_status must be provisional or final.');
+  if (keyStatus && !['PROVISIONAL', 'FINAL'].includes(keyStatus))
+    errors.push('key_status must be provisional or final.');
   for (const col of ['paper_url', 'key_url']) {
-    if (cell(col) && !/^https:\/\/\S+$/.test(cell(col))) errors.push(`${col} must be a link starting with https://.`);
+    if (cell(col) && !/^https:\/\/\S+$/.test(cell(col)))
+      errors.push(`${col} must be a link starting with https://.`);
   }
 
   const premiumWord = cell('is_premium').toLowerCase();

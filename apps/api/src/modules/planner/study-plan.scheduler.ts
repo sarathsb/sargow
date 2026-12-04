@@ -34,7 +34,10 @@ export class StudyPlanScheduler {
           planId: { not: null },
           status: PlannerItemStatus.PENDING,
           scheduledAt: { lt: start },
-          plan: { status: StudyPlanStatus.ACTIVE, endsOn: { gte: studyDay(now) } },
+          plan: {
+            status: StudyPlanStatus.ACTIVE,
+            endsOn: { gte: studyDay(now) },
+          },
           ...(after ? { userId: { gt: after } } : {}),
         },
         distinct: ['userId'],
@@ -54,7 +57,9 @@ export class StudyPlanScheduler {
       }
       after = page[page.length - 1].userId;
     }
-    this.logger.log(`Study plan re-plan: ${replanned} rebuilt, ${failed} failed`);
+    this.logger.log(
+      `Study plan re-plan: ${replanned} rebuilt, ${failed} failed`,
+    );
     return { replanned, failed };
   }
 }

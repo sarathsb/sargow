@@ -3,7 +3,10 @@
  * Bounded, because the key comes from the query string.
  */
 export class TtlCache<T> {
-  private readonly entries = new Map<string, { until: number; value: Promise<T> }>();
+  private readonly entries = new Map<
+    string,
+    { until: number; value: Promise<T> }
+  >();
 
   constructor(
     private readonly ttlMs: number,

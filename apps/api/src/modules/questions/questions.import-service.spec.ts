@@ -62,7 +62,14 @@ describe('QuestionsService.importQuestions', () => {
       { examId: exam.id, rows: [good(1), good(2)] },
       'actor',
     );
-    expect(report).toEqual({ total: 2, valid: 2, created: 0, skipped: 0, errors: [], duplicates: [] });
+    expect(report).toEqual({
+      total: 2,
+      valid: 2,
+      created: 0,
+      skipped: 0,
+      errors: [],
+      duplicates: [],
+    });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(tx.question.create).not.toHaveBeenCalled();
   });
@@ -130,7 +137,9 @@ describe('QuestionsService.importQuestions duplicates', () => {
   it('reports bank duplicates and skips exact ones on save', async () => {
     const row = good(1);
     const hash = questionTextHash({ en: row.stem_en });
-    const { service, tx } = setup(exam, [{ id: 'q-old', stem: { en: row.stem_en }, textHash: hash }]);
+    const { service, tx } = setup(exam, [
+      { id: 'q-old', stem: { en: row.stem_en }, textHash: hash },
+    ]);
     const report = await service.importQuestions(
       { examId: exam.id, rows: [good(1), good(2)], dryRun: false },
       'actor',

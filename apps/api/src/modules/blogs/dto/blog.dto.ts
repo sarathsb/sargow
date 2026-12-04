@@ -1,10 +1,7 @@
 import { CONTENT_LOCALES, IsLocalizedText } from '../../../common/localized';
-import { ContentStatus } from '@prisma/client';
 import {
   IsIn,
   IsUrl,
-  IsEnum,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,

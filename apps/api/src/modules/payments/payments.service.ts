@@ -268,7 +268,7 @@ export class PaymentsService {
     }
 
     // Auto-pay, refund and failed-payment events.
-    const billingResult = await this.billing?.handleEvent(event as Parameters<BillingService['handleEvent']>[0]);
+    const billingResult = await this.billing?.handleEvent(event);
     if (billingResult) return billingResult;
 
     const entity = event.payload?.payment?.entity;
@@ -605,7 +605,11 @@ export class PaymentsService {
         where: { id: payment.id },
       });
       if (updated.purpose !== PaymentPurpose.INSTITUTE_FEE) {
-        await assignReceiptNumberTx(tx, updated.id, updated.paidAt ?? new Date());
+        await assignReceiptNumberTx(
+          tx,
+          updated.id,
+          updated.paidAt ?? new Date(),
+        );
       }
 
       await tx.paymentTransaction.create({

@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AttemptStatus, AttemptType, ContentStatus, Prisma } from '@prisma/client';
+import {
+  AttemptStatus,
+  AttemptType,
+  ContentStatus,
+  Prisma,
+} from '@prisma/client';
 import {
   pageMeta,
   paginate,
@@ -30,7 +35,16 @@ export type SubmitAnswer = {
   selectedKeys: string[];
   markedForReview?: boolean;
 };
-import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from '../quizzes/served-questions';
+import {
+  askedOnly,
+  askedQuery,
+  hasServable,
+  maxScoreFor,
+  servableRows,
+  servedSet,
+  provenanceOf,
+  toPlayable,
+} from '../quizzes/served-questions';
 import { standingOf } from './standing';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
@@ -317,7 +331,10 @@ export class MockTestsService {
         markedForReview: s.markedForReview,
       });
     }
-    if (!expired || isWithinSubmitGrace(attempt.startedAt, attempt.durationSec)) {
+    if (
+      !expired ||
+      isWithinSubmitGrace(attempt.startedAt, attempt.durationSec)
+    ) {
       for (const a of answers) answerMap.set(a.questionId, a);
     } else if (answers.length && !saved.length) {
       for (const a of answers) answerMap.set(a.questionId, a);
@@ -543,7 +560,11 @@ export class MockTestsService {
   }
 
   /** Rank and percentile against each learner's best score on this paper. */
-  private async standing(attempt: { userId: string; mockTestId: string | null; score: unknown }) {
+  private async standing(attempt: {
+    userId: string;
+    mockTestId: string | null;
+    score: unknown;
+  }) {
     if (attempt.score == null || !attempt.mockTestId) return null;
     const rows = await this.prisma.attempt.groupBy({
       by: ['userId'],
@@ -555,7 +576,10 @@ export class MockTestsService {
       _max: { score: true },
     });
     const score = Number(attempt.score);
-    return standingOf(score, [score, ...rows.map((r) => Number(r._max.score ?? 0))]);
+    return standingOf(score, [
+      score,
+      ...rows.map((r) => Number(r._max.score ?? 0)),
+    ]);
   }
 
   private loadQuestionRows(mockTestId: string) {

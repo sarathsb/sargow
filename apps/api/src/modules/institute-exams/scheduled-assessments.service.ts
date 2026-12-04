@@ -27,7 +27,12 @@ import {
   SubmitAssessmentDto,
   UpdateScheduledAssessmentDto,
 } from './dto/institute-exam.dto';
-import { maxScoreFor, servableRows, servedSet, toPlayable } from '../quizzes/served-questions';
+import {
+  maxScoreFor,
+  servableRows,
+  servedSet,
+  toPlayable,
+} from '../quizzes/served-questions';
 
 @Injectable()
 export class ScheduledAssessmentsService {
@@ -369,10 +374,23 @@ export class ScheduledAssessmentsService {
       },
     });
     const deadline = (startedAt: Date, durationSec = assessment.durationSec) =>
-      new Date(Math.min(assessment.endsAt.getTime(), startedAt.getTime() + durationSec * 1000));
-    if (inProgress && Date.now() >= deadline(inProgress.startedAt, inProgress.durationSec ?? undefined).getTime()) {
+      new Date(
+        Math.min(
+          assessment.endsAt.getTime(),
+          startedAt.getTime() + durationSec * 1000,
+        ),
+      );
+    if (
+      inProgress &&
+      Date.now() >=
+        deadline(
+          inProgress.startedAt,
+          inProgress.durationSec ?? undefined,
+        ).getTime()
+    ) {
       return this.quizzes.submitAttempt(tenant.userId, inProgress.id, [], {
-        forceAuto: true, expectedQuizId: assessment.quizId,
+        forceAuto: true,
+        expectedQuizId: assessment.quizId,
       });
     }
     if (effective !== ScheduledAssessmentStatus.LIVE) {
@@ -420,7 +438,10 @@ export class ScheduledAssessmentsService {
         attempt: inProgress,
         questions: toPlayable(servedSet(questions, inProgress.metadata)),
         savedAnswers,
-        endsAt: deadline(inProgress.startedAt, inProgress.durationSec ?? undefined).toISOString(),
+        endsAt: deadline(
+          inProgress.startedAt,
+          inProgress.durationSec ?? undefined,
+        ).toISOString(),
         resumed: true,
         serverNow: new Date().toISOString(),
         scheduledAssessmentId: id,
@@ -483,10 +504,15 @@ export class ScheduledAssessmentsService {
     });
     if (!attempt) throw new NotFoundException('Assessment attempt not found');
     const closed = Date.now() >= assessment.endsAt.getTime();
-    return this.quizzes.submitAttempt(tenant.userId, attempt.id, closed ? [] : dto.answers, {
-      expectedQuizId: assessment.quizId,
-      forceAuto: closed,
-    });
+    return this.quizzes.submitAttempt(
+      tenant.userId,
+      attempt.id,
+      closed ? [] : dto.answers,
+      {
+        expectedQuizId: assessment.quizId,
+        forceAuto: closed,
+      },
+    );
   }
 
   async review(

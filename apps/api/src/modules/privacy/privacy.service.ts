@@ -87,76 +87,106 @@ export class PrivacyService {
   async export(parentId: string, childId: string) {
     await assertActiveParentOf(this.prisma, parentId, childId);
     const where = { userId: childId };
-    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes, studyPlan, questionReports] =
-      await Promise.all([
-        this.prisma.user.findUnique({
-          where: { id: childId },
-          select: {
-            displayName: true,
-            createdAt: true,
-            preference: { select: { birthYear: true, preferMalayalam: true, district: true, leaderboardNickname: true } },
-          },
-        }),
-        this.prisma.familyLink.findFirst({
-          where: { parentUserId: parentId, studentUserId: childId },
-          select: { consentAt: true, consentVersion: true },
-        }),
-        this.prisma.userStreak.findUnique({ where }),
-        this.prisma.studyPartner.findUnique({ where }),
-        this.prisma.studyPromise.findUnique({ where }),
-        this.prisma.dailyStudyLog.findMany({ where, orderBy: { date: 'asc' } }),
-        this.prisma.attempt.findMany({
-          where,
-          orderBy: { startedAt: 'asc' },
-          select: {
-            id: true,
-            type: true,
-            status: true,
-            startedAt: true,
-            submittedAt: true,
-            durationSec: true,
-            score: true,
-            maxScore: true,
-            correctCount: true,
-            wrongCount: true,
-          },
-        }),
-        this.prisma.userTopicProgress.findMany({ where }),
-        this.prisma.plannerItem.findMany({
-          where,
-          select: { title: true, status: true, scheduledAt: true },
-        }),
-        this.prisma.mistakeCard.findMany({
-          where,
-          select: { questionId: true, stage: true, dueOn: true, resolvedAt: true },
-        }),
-        this.prisma.studyPlan.findUnique({
-          where,
-          select: {
-            status: true,
-            weekdayHours: true,
-            holidayHours: true,
-            saturdayHoliday: true,
-            restDay: true,
-            startsOn: true,
-            endsOn: true,
-            createdAt: true,
-            exam: { select: { name: true } },
-            subjects: {
-              select: {
-                confidence: true,
-                examDate: true,
-                subject: { select: { name: true } },
-              },
+    const [
+      child,
+      link,
+      streak,
+      partner,
+      promise,
+      logs,
+      attempts,
+      progress,
+      planner,
+      mistakes,
+      studyPlan,
+      questionReports,
+    ] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: childId },
+        select: {
+          displayName: true,
+          createdAt: true,
+          preference: {
+            select: {
+              birthYear: true,
+              preferMalayalam: true,
+              district: true,
+              leaderboardNickname: true,
             },
-            breaks: { select: { kind: true, fromDate: true, toDate: true } },
           },
-        }),
-        this.prisma.report.findMany({
-          where: { reporterId: childId },
-          select: { questionId: true, reason: true, details: true, status: true, createdAt: true },
-        }),
-      ]);
+        },
+      }),
+      this.prisma.familyLink.findFirst({
+        where: { parentUserId: parentId, studentUserId: childId },
+        select: { consentAt: true, consentVersion: true },
+      }),
+      this.prisma.userStreak.findUnique({ where }),
+      this.prisma.studyPartner.findUnique({ where }),
+      this.prisma.studyPromise.findUnique({ where }),
+      this.prisma.dailyStudyLog.findMany({ where, orderBy: { date: 'asc' } }),
+      this.prisma.attempt.findMany({
+        where,
+        orderBy: { startedAt: 'asc' },
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          startedAt: true,
+          submittedAt: true,
+          durationSec: true,
+          score: true,
+          maxScore: true,
+          correctCount: true,
+          wrongCount: true,
+        },
+      }),
+      this.prisma.userTopicProgress.findMany({ where }),
+      this.prisma.plannerItem.findMany({
+        where,
+        select: { title: true, status: true, scheduledAt: true },
+      }),
+      this.prisma.mistakeCard.findMany({
+        where,
+        select: {
+          questionId: true,
+          stage: true,
+          dueOn: true,
+          resolvedAt: true,
+        },
+      }),
+      this.prisma.studyPlan.findUnique({
+        where,
+        select: {
+          status: true,
+          weekdayHours: true,
+          holidayHours: true,
+          saturdayHoliday: true,
+          restDay: true,
+          startsOn: true,
+          endsOn: true,
+          createdAt: true,
+          exam: { select: { name: true } },
+          subjects: {
+            select: {
+              confidence: true,
+              examDate: true,
+              subject: { select: { name: true } },
+            },
+          },
+          breaks: { select: { kind: true, fromDate: true, toDate: true } },
+        },
+      }),
+      this.prisma.report.findMany({
+        where: { reporterId: childId },
+        select: {
+          questionId: true,
+          reason: true,
+          details: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+    ]);
     await this.audit.log({
       actorId: parentId,
       action: 'CHILD_DATA_EXPORTED',

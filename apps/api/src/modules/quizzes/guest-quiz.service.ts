@@ -26,13 +26,24 @@ export class GuestQuizService {
       orderBy: { dailyDate: 'desc' },
       include: {
         questions: {
-          where: { question: { status: QuestionStatus.PUBLISHED, deletedAt: null, isPremium: false } },
+          where: {
+            question: {
+              status: QuestionStatus.PUBLISHED,
+              deletedAt: null,
+              isPremium: false,
+            },
+          },
           orderBy: { sortOrder: 'asc' },
-          include: { question: { include: { options: { orderBy: { sortOrder: 'asc' } } } } },
+          include: {
+            question: {
+              include: { options: { orderBy: { sortOrder: 'asc' } } },
+            },
+          },
         },
       },
     });
-    if (!quiz || !quiz.questions.length) throw new NotFoundException('Quiz not found');
+    if (!quiz || !quiz.questions.length)
+      throw new NotFoundException('Quiz not found');
     return quiz;
   }
 
@@ -54,15 +65,23 @@ export class GuestQuizService {
     if (quiz.id !== quizId) throw new NotFoundException('Quiz not found');
     const chosen = new Map(answers.map((a) => [a.questionId, a.selectedKeys]));
     const results = quiz.questions.map(({ question }) => {
-      const correctKeys = question.options.filter((o) => o.isCorrect).map((o) => o.key);
+      const correctKeys = question.options
+        .filter((o) => o.isCorrect)
+        .map((o) => o.key);
       const selected = chosen.get(question.id) ?? [];
       return {
         questionId: question.id,
         correctKeys,
-        isCorrect: selected.length === correctKeys.length && selected.every((k) => correctKeys.includes(k)),
+        isCorrect:
+          selected.length === correctKeys.length &&
+          selected.every((k) => correctKeys.includes(k)),
         explanation: question.explanation,
       };
     });
-    return { correct: results.filter((r) => r.isCorrect).length, total: results.length, results };
+    return {
+      correct: results.filter((r) => r.isCorrect).length,
+      total: results.length,
+      results,
+    };
   }
 }

@@ -113,7 +113,10 @@ export class UsersService {
       else {
         const checked = checkNickname(raw);
         if (!checked.ok) {
-          throw new BadRequestException({ code: `NICKNAME_${checked.reason}`, message: 'That nickname is not allowed.' });
+          throw new BadRequestException({
+            code: `NICKNAME_${checked.reason}`,
+            message: 'That nickname is not allowed.',
+          });
         }
         nickname = checked.nickname;
       }

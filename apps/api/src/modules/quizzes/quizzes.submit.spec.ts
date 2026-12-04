@@ -22,7 +22,11 @@ describe('QuizzesService repeated submit', () => {
       $transaction: jest.fn(),
     };
     const recomputeForUser = jest.fn();
-    const service = new QuizzesService(prisma as never, {} as never, { recomputeForUser } as never);
+    const service = new QuizzesService(
+      prisma as never,
+      {} as never,
+      { recomputeForUser } as never,
+    );
 
     const result = await service.submit('u', 'q', [], { attemptId: 'att' });
 
@@ -48,7 +52,11 @@ describe('QuizzesService repeated submit', () => {
       quizQuestion: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn((run: (t: unknown) => unknown) => run(tx)),
     };
-    const service = new QuizzesService(prisma as never, {} as never, { recomputeForUser } as never);
+    const service = new QuizzesService(
+      prisma as never,
+      {} as never,
+      { recomputeForUser } as never,
+    );
 
     await service.submit('u', 'q', [], { attemptId: 'att' });
 

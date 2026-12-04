@@ -20,7 +20,11 @@ describe('MockTestsService repeated submit', () => {
     const recomputeForUser = jest.fn();
     const prisma = {
       attempt: {
-        findFirst: jest.fn().mockResolvedValue({ ...done, status: 'IN_PROGRESS', startedAt: new Date() }),
+        findFirst: jest.fn().mockResolvedValue({
+          ...done,
+          status: 'IN_PROGRESS',
+          startedAt: new Date(),
+        }),
         findUniqueOrThrow: jest.fn().mockResolvedValue(done),
       },
       attemptAnswer: { findMany: jest.fn().mockResolvedValue([]) },
@@ -28,7 +32,11 @@ describe('MockTestsService repeated submit', () => {
       mockTestQuestion: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn((run: (t: unknown) => unknown) => run(tx)),
     };
-    const service = new MockTestsService(prisma as never, {} as never, { recomputeForUser } as never);
+    const service = new MockTestsService(
+      prisma as never,
+      {} as never,
+      { recomputeForUser } as never,
+    );
 
     await service.submitAttempt('u', 'att', []);
 

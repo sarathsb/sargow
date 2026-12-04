@@ -13,10 +13,18 @@ describe('garden', () => {
 
   it('is healthy before the interval, thirsty at it, wilting a full interval later', () => {
     const practiced = at('2026-11-01T10:00:00+05:30');
-    expect(plantFor(60, practiced, at('2026-11-05T10:00:00+05:30')).state).toBe('HEALTHY');
-    expect(plantFor(60, practiced, at('2026-11-08T10:00:00+05:30')).state).toBe('THIRSTY');
-    expect(plantFor(60, practiced, at('2026-11-14T10:00:00+05:30')).state).toBe('THIRSTY');
-    expect(plantFor(60, practiced, at('2026-11-15T10:00:00+05:30')).state).toBe('WILTING');
+    expect(plantFor(60, practiced, at('2026-11-05T10:00:00+05:30')).state).toBe(
+      'HEALTHY',
+    );
+    expect(plantFor(60, practiced, at('2026-11-08T10:00:00+05:30')).state).toBe(
+      'THIRSTY',
+    );
+    expect(plantFor(60, practiced, at('2026-11-14T10:00:00+05:30')).state).toBe(
+      'THIRSTY',
+    );
+    expect(plantFor(60, practiced, at('2026-11-15T10:00:00+05:30')).state).toBe(
+      'WILTING',
+    );
   });
 
   it('counts IST days, so 11 pm and 1 am are different days', () => {

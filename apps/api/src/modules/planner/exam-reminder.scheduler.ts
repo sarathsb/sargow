@@ -42,7 +42,9 @@ export class ExamReminderScheduler {
 
   async run(now: Date) {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
-    const config = (await this.settings?.get())?.examReminders ?? DEFAULT_SETTINGS.examReminders;
+    const config =
+      (await this.settings?.get())?.examReminders ??
+      DEFAULT_SETTINGS.examReminders;
     const hour = istHour(now);
     if (!config.enabled || !config.hours.includes(hour)) return;
     await this.remind(`h${hour}`, now);
@@ -50,7 +52,9 @@ export class ExamReminderScheduler {
 
   async remind(slot: ReminderSlot, now: Date = new Date()) {
     const today = formatDay(studyDay(now).getTime());
-    const examDay = new Date(`${addDays(today, REMIND_DAYS_BEFORE)}T00:00:00.000Z`);
+    const examDay = new Date(
+      `${addDays(today, REMIND_DAYS_BEFORE)}T00:00:00.000Z`,
+    );
     let after: string | undefined;
     let sent = 0;
     for (;;) {
@@ -74,9 +78,12 @@ export class ExamReminderScheduler {
       for (const plan of plans) {
         try {
           const names = plan.subjects.map((s) => s.subject.name as Localized);
-          if (await this.send(plan.id, plan.userId, names, slot, today)) sent += 1;
+          if (await this.send(plan.id, plan.userId, names, slot, today))
+            sent += 1;
         } catch (err) {
-          this.logger.warn(`Exam reminder failed for a learner: ${String(err)}`);
+          this.logger.warn(
+            `Exam reminder failed for a learner: ${String(err)}`,
+          );
         }
       }
       after = plans[plans.length - 1].id;

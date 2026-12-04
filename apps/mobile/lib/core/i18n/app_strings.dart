@@ -407,6 +407,9 @@ class LocaleController extends StateNotifier<bool> {
 
   final FlutterSecureStorage _storage;
 
+  /// Set by a choice made now, which a slower storage read must not undo.
+  bool _chosen = false;
+
   bool get _forceLocked {
     final f = AppConfig.forceLocale.toLowerCase();
     return f == 'ml' || f == 'en';
@@ -423,11 +426,12 @@ class LocaleController extends StateNotifier<bool> {
       return;
     }
     final v = await _storage.read(key: kPreferMalayalamKey);
-    state = v == '1';
+    if (!_chosen && mounted) state = v == '1';
   }
 
   Future<void> setMalayalam(bool value) async {
     if (_forceLocked) return;
+    _chosen = true;
     state = value;
     await _storage.write(key: kPreferMalayalamKey, value: value ? '1' : '0');
   }

@@ -33,20 +33,26 @@ export class CoursesService {
   }
 
   private async load(id: string) {
-    const c = await this.prisma.catalogCourse.findFirst({ where: { id, deletedAt: null } });
+    const c = await this.prisma.catalogCourse.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!c) throw new NotFoundException('Course not found');
     return c;
   }
 
   private async checkPlans(ids: string[] | undefined) {
     if (!ids?.length) return;
-    const n = await this.prisma.subscriptionPlan.count({ where: { id: { in: ids } } });
-    if (n !== new Set(ids).size) throw new BadRequestException('Unknown plan in includedInPlanIds');
+    const n = await this.prisma.subscriptionPlan.count({
+      where: { id: { in: ids } },
+    });
+    if (n !== new Set(ids).size)
+      throw new BadRequestException('Unknown plan in includedInPlanIds');
   }
 
   async create(dto: SaveCourseDto, caller: Caller) {
     this.need(caller);
-    if (!dto.title || !dto.slug) throw new BadRequestException('Title and slug are required');
+    if (!dto.title || !dto.slug)
+      throw new BadRequestException('Title and slug are required');
     await this.checkPlans(dto.includedInPlanIds);
     try {
       const c = await this.prisma.catalogCourse.create({
@@ -78,12 +84,18 @@ export class CoursesService {
         data: {
           ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
           ...(dto.title !== undefined ? { title: dto.title } : {}),
-          ...(dto.description !== undefined ? { description: dto.description ?? Prisma.JsonNull } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description ?? Prisma.JsonNull }
+            : {}),
           ...(dto.examId !== undefined ? { examId: dto.examId } : {}),
           ...(dto.level !== undefined ? { level: dto.level } : {}),
           ...(dto.coverUrl !== undefined ? { coverUrl: dto.coverUrl } : {}),
-          ...(dto.priceInPaise !== undefined ? { priceInPaise: dto.priceInPaise } : {}),
-          ...(dto.includedInPlanIds !== undefined ? { includedInPlanIds: dto.includedInPlanIds } : {}),
+          ...(dto.priceInPaise !== undefined
+            ? { priceInPaise: dto.priceInPaise }
+            : {}),
+          ...(dto.includedInPlanIds !== undefined
+            ? { includedInPlanIds: dto.includedInPlanIds }
+            : {}),
         },
       });
       await this.log('UPDATED', id, before, after, caller);
@@ -98,8 +110,14 @@ export class CoursesService {
     const c = await this.prisma.catalogCourse.findFirst({
       where: { id, deletedAt: null },
       include: {
-        modules: { orderBy: { sortOrder: 'asc' }, include: { lessons: { orderBy: { sortOrder: 'asc' } } } },
-        cohorts: { orderBy: { startsAt: 'asc' }, include: { _count: { select: { enrollments: true } } } },
+        modules: {
+          orderBy: { sortOrder: 'asc' },
+          include: { lessons: { orderBy: { sortOrder: 'asc' } } },
+        },
+        cohorts: {
+          orderBy: { startsAt: 'asc' },
+          include: { _count: { select: { enrollments: true } } },
+        },
         _count: { select: { enrollments: true } },
       },
     });
@@ -112,27 +130,56 @@ export class CoursesService {
     this.need(caller);
     await this.load(id);
     const lessons = dto.modules.flatMap((m) => m.lessons);
-    const refs = (kind: CourseLessonKind) => lessons.filter((l) => l.kind === kind).map((l) => l.refId!).filter(Boolean);
+    const refs = (kind: CourseLessonKind) =>
+      lessons
+        .filter((l) => l.kind === kind)
+        .map((l) => l.refId!)
+        .filter(Boolean);
     for (const l of lessons) {
       if (l.kind === 'VIDEO') {
-        if (!l.videoUrl?.startsWith('https://')) throw new BadRequestException(`Lesson "${l.title.en}" needs an https video link`);
+        if (!l.videoUrl?.startsWith('https://'))
+          throw new BadRequestException(
+            `Lesson "${l.title.en}" needs an https video link`,
+          );
       } else if (!l.refId) {
-        throw new BadRequestException(`Lesson "${l.title.en}" needs the ${l.kind.toLowerCase().replace('_', ' ')} it points to`);
+        throw new BadRequestException(
+          `Lesson "${l.title.en}" needs the ${l.kind.toLowerCase().replace('_', ' ')} it points to`,
+        );
       }
     }
-    const check = async (kind: CourseLessonKind, count: (ids: string[]) => Promise<number>) => {
+    const check = async (
+      kind: CourseLessonKind,
+      count: (ids: string[]) => Promise<number>,
+    ) => {
       const ids = [...new Set(refs(kind))];
-      if (ids.length && (await count(ids)) !== ids.length) throw new BadRequestException(`A ${kind.toLowerCase().replace('_', ' ')} lesson points to something that doesn't exist`);
+      if (ids.length && (await count(ids)) !== ids.length)
+        throw new BadRequestException(
+          `A ${kind.toLowerCase().replace('_', ' ')} lesson points to something that doesn't exist`,
+        );
     };
-    await check('MATERIAL', (ids) => this.prisma.studyMaterial.count({ where: { id: { in: ids }, deletedAt: null } }));
-    await check('QUIZ', (ids) => this.prisma.quiz.count({ where: { id: { in: ids }, deletedAt: null } }));
-    await check('MOCK_TEST', (ids) => this.prisma.mockTest.count({ where: { id: { in: ids }, deletedAt: null } }));
-    await check('LIVE_SESSION', (ids) => this.prisma.liveSession.count({ where: { id: { in: ids } } }));
+    await check('MATERIAL', (ids) =>
+      this.prisma.studyMaterial.count({
+        where: { id: { in: ids }, deletedAt: null },
+      }),
+    );
+    await check('QUIZ', (ids) =>
+      this.prisma.quiz.count({ where: { id: { in: ids }, deletedAt: null } }),
+    );
+    await check('MOCK_TEST', (ids) =>
+      this.prisma.mockTest.count({
+        where: { id: { in: ids }, deletedAt: null },
+      }),
+    );
+    await check('LIVE_SESSION', (ids) =>
+      this.prisma.liveSession.count({ where: { id: { in: ids } } }),
+    );
 
     await this.prisma.$transaction(async (tx) => {
       await tx.catalogCourseModule.deleteMany({ where: { courseId: id } });
       for (const [mi, m] of dto.modules.entries()) {
-        const mod = await tx.catalogCourseModule.create({ data: { courseId: id, title: m.title, sortOrder: mi } });
+        const mod = await tx.catalogCourseModule.create({
+          data: { courseId: id, title: m.title, sortOrder: mi },
+        });
         if (m.lessons.length) {
           await tx.catalogCourseLesson.createMany({
             data: m.lessons.map((l, li) => ({
@@ -149,27 +196,60 @@ export class CoursesService {
         }
       }
     });
-    await this.log('OUTLINE_SET', id, undefined, { modules: dto.modules.length, lessons: lessons.length }, caller);
+    await this.log(
+      'OUTLINE_SET',
+      id,
+      undefined,
+      { modules: dto.modules.length, lessons: lessons.length },
+      caller,
+    );
     return this.detail(id, caller);
   }
 
-  async saveCohort(courseId: string, cohortId: string | null, dto: CohortDto, caller: Caller) {
+  async saveCohort(
+    courseId: string,
+    cohortId: string | null,
+    dto: CohortDto,
+    caller: Caller,
+  ) {
     this.need(caller);
     await this.load(courseId);
-    if (new Date(dto.startsAt) >= new Date(dto.endsAt)) throw new BadRequestException('The cohort must start before it ends');
-    const data = { name: dto.name.trim(), startsAt: new Date(dto.startsAt), endsAt: new Date(dto.endsAt), capacity: dto.capacity ?? null };
+    if (new Date(dto.startsAt) >= new Date(dto.endsAt))
+      throw new BadRequestException('The cohort must start before it ends');
+    const data = {
+      name: dto.name.trim(),
+      startsAt: new Date(dto.startsAt),
+      endsAt: new Date(dto.endsAt),
+      capacity: dto.capacity ?? null,
+    };
     let row;
     if (cohortId) {
-      const found = await this.prisma.courseCohort.findFirst({ where: { id: cohortId, courseId }, include: { _count: { select: { enrollments: true } } } });
+      const found = await this.prisma.courseCohort.findFirst({
+        where: { id: cohortId, courseId },
+        include: { _count: { select: { enrollments: true } } },
+      });
       if (!found) throw new NotFoundException('Cohort not found');
       if (data.capacity !== null && data.capacity < found._count.enrollments) {
-        throw new BadRequestException(`${found._count.enrollments} learners are already enrolled`);
+        throw new BadRequestException(
+          `${found._count.enrollments} learners are already enrolled`,
+        );
       }
-      row = await this.prisma.courseCohort.update({ where: { id: cohortId }, data });
+      row = await this.prisma.courseCohort.update({
+        where: { id: cohortId },
+        data,
+      });
     } else {
-      row = await this.prisma.courseCohort.create({ data: { ...data, courseId } });
+      row = await this.prisma.courseCohort.create({
+        data: { ...data, courseId },
+      });
     }
-    await this.log(cohortId ? 'COHORT_UPDATED' : 'COHORT_CREATED', courseId, undefined, row, caller);
+    await this.log(
+      cohortId ? 'COHORT_UPDATED' : 'COHORT_CREATED',
+      courseId,
+      undefined,
+      row,
+      caller,
+    );
     return row;
   }
 
@@ -182,7 +262,16 @@ export class CoursesService {
       courseId,
       ...(q.cohortId ? { cohortId: q.cohortId } : {}),
       ...(q.status ? { status: q.status } : {}),
-      ...(search ? { user: { OR: [{ email: { contains: search, mode: 'insensitive' } }, { displayName: { contains: search, mode: 'insensitive' } }] } } : {}),
+      ...(search
+        ? {
+            user: {
+              OR: [
+                { email: { contains: search, mode: 'insensitive' } },
+                { displayName: { contains: search, mode: 'insensitive' } },
+              ],
+            },
+          }
+        : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.courseEnrollment.findMany({
@@ -191,7 +280,9 @@ export class CoursesService {
         take,
         orderBy: { enrolledAt: 'desc' },
         include: {
-          user: { select: { id: true, displayName: true, email: true, phone: true } },
+          user: {
+            select: { id: true, displayName: true, email: true, phone: true },
+          },
           cohort: { select: { id: true, name: true } },
         },
       }),
@@ -204,37 +295,84 @@ export class CoursesService {
   async enroll(courseId: string, dto: EnrollDto, caller: Caller) {
     this.need(caller);
     await this.load(courseId);
-    const user = await this.prisma.user.findFirst({ where: { email: dto.email.trim().toLowerCase(), deletedAt: null }, select: { id: true } });
+    const user = await this.prisma.user.findFirst({
+      where: { email: dto.email.trim().toLowerCase(), deletedAt: null },
+      select: { id: true },
+    });
     if (!user) throw new NotFoundException('No learner with that email');
     if (dto.cohortId) {
-      const cohort = await this.prisma.courseCohort.findFirst({ where: { id: dto.cohortId, courseId }, include: { _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } } } });
+      const cohort = await this.prisma.courseCohort.findFirst({
+        where: { id: dto.cohortId, courseId },
+        include: {
+          _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
+        },
+      });
       if (!cohort) throw new NotFoundException('Cohort not found');
-      if (cohort.capacity !== null && cohort._count.enrollments >= cohort.capacity) throw new ConflictException('This cohort is full');
+      if (
+        cohort.capacity !== null &&
+        cohort._count.enrollments >= cohort.capacity
+      )
+        throw new ConflictException('This cohort is full');
     }
     const row = await this.prisma.courseEnrollment.upsert({
       where: { courseId_userId: { courseId, userId: user.id } },
-      create: { courseId, userId: user.id, cohortId: dto.cohortId ?? null, source: 'ADMIN' },
+      create: {
+        courseId,
+        userId: user.id,
+        cohortId: dto.cohortId ?? null,
+        source: 'ADMIN',
+      },
       update: { status: 'ACTIVE', cohortId: dto.cohortId ?? null },
     });
-    await this.log('ENROLLED', courseId, undefined, { userId: user.id, cohortId: dto.cohortId ?? null }, caller);
+    await this.log(
+      'ENROLLED',
+      courseId,
+      undefined,
+      { userId: user.id, cohortId: dto.cohortId ?? null },
+      caller,
+    );
     return row;
   }
 
-  async cancelEnrollment(courseId: string, enrollmentId: string, caller: Caller) {
+  async cancelEnrollment(
+    courseId: string,
+    enrollmentId: string,
+    caller: Caller,
+  ) {
     this.need(caller);
-    const row = await this.prisma.courseEnrollment.findFirst({ where: { id: enrollmentId, courseId } });
+    const row = await this.prisma.courseEnrollment.findFirst({
+      where: { id: enrollmentId, courseId },
+    });
     if (!row) throw new NotFoundException('Enrolment not found');
-    const after = await this.prisma.courseEnrollment.update({ where: { id: enrollmentId }, data: { status: 'CANCELLED' } });
+    const after = await this.prisma.courseEnrollment.update({
+      where: { id: enrollmentId },
+      data: { status: 'CANCELLED' },
+    });
     await this.log('ENROLLMENT_CANCELLED', courseId, row, after, caller);
     return after;
   }
 
   private conflict(e: unknown) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return new ConflictException('That slug is already used');
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+      return new ConflictException('That slug is already used');
     return e;
   }
 
-  private log(verb: string, id: string, before: unknown, after: unknown, caller: Caller) {
-    return this.audit.log({ actorId: caller.id, action: `CATALOG_COURSE_${verb}`, entityType: 'CatalogCourse', entityId: id, before, after, ipAddress: caller.ip });
+  private log(
+    verb: string,
+    id: string,
+    before: unknown,
+    after: unknown,
+    caller: Caller,
+  ) {
+    return this.audit.log({
+      actorId: caller.id,
+      action: `CATALOG_COURSE_${verb}`,
+      entityType: 'CatalogCourse',
+      entityId: id,
+      before,
+      after,
+      ipAddress: caller.ip,
+    });
   }
 }

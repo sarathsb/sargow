@@ -52,9 +52,13 @@ const userListSelect = () =>
     },
   }) satisfies Prisma.UserSelect;
 
-type ListRow = Prisma.UserGetPayload<{ select: ReturnType<typeof userListSelect> }>;
+type ListRow = Prisma.UserGetPayload<{
+  select: ReturnType<typeof userListSelect>;
+}>;
 
-export function jsonLabel(value: Prisma.JsonValue | null | undefined): string | null {
+export function jsonLabel(
+  value: Prisma.JsonValue | null | undefined,
+): string | null {
   if (value == null) return null;
   if (typeof value === 'string') return value;
   if (typeof value === 'object' && !Array.isArray(value)) {
@@ -115,24 +119,40 @@ export class AdminUsersService {
       });
     }
     if (q.status === 'banned') and.push({ bannedAt: { not: null } });
-    if (q.status === 'suspended') and.push({ bannedAt: null, isSuspended: true });
-    if (q.status === 'inactive') and.push({ bannedAt: null, isSuspended: false, isActive: false });
-    if (q.status === 'active') and.push({ bannedAt: null, isSuspended: false, isActive: true });
+    if (q.status === 'suspended')
+      and.push({ bannedAt: null, isSuspended: true });
+    if (q.status === 'inactive')
+      and.push({ bannedAt: null, isSuspended: false, isActive: false });
+    if (q.status === 'active')
+      and.push({ bannedAt: null, isSuspended: false, isActive: true });
 
-    if (q.plan === 'paid') and.push({ subscriptions: { some: activeSubWhere() } });
-    else if (q.plan === 'free') and.push({ subscriptions: { none: activeSubWhere() } });
-    else if (q.plan) and.push({ subscriptions: { some: { ...activeSubWhere(), planId: q.plan } } });
+    if (q.plan === 'paid')
+      and.push({ subscriptions: { some: activeSubWhere() } });
+    else if (q.plan === 'free')
+      and.push({ subscriptions: { none: activeSubWhere() } });
+    else if (q.plan)
+      and.push({
+        subscriptions: { some: { ...activeSubWhere(), planId: q.plan } },
+      });
 
     if (q.examCategoryId) {
       const exams = await this.prisma.exam.findMany({
         where: { categoryId: q.examCategoryId },
         select: { id: true },
       });
-      and.push({ preference: { preferredExamIds: { hasSome: exams.map((e) => e.id) } } });
+      and.push({
+        preference: { preferredExamIds: { hasSome: exams.map((e) => e.id) } },
+      });
     }
     if (q.locale) and.push({ locale: q.locale });
-    if (q.kind === 'staff') and.push({ roles: { some: { role: { code: { notIn: LEARNER_ROLES } } } } });
-    if (q.kind === 'learner') and.push({ roles: { none: { role: { code: { notIn: LEARNER_ROLES } } } } });
+    if (q.kind === 'staff')
+      and.push({
+        roles: { some: { role: { code: { notIn: LEARNER_ROLES } } } },
+      });
+    if (q.kind === 'learner')
+      and.push({
+        roles: { none: { role: { code: { notIn: LEARNER_ROLES } } } },
+      });
     if (q.joinedFrom || q.joinedTo) {
       and.push({
         createdAt: {
@@ -149,7 +169,8 @@ export class AdminUsersService {
   private orderBy(sort?: string): Prisma.UserOrderByWithRelationInput[] {
     const s = parseSort(sort, SORTABLE, { field: 'createdAt', dir: 'desc' });
     // `nulls` is only valid on nullable columns.
-    const order = s.field === 'createdAt' ? s.dir : { sort: s.dir, nulls: 'last' as const };
+    const order =
+      s.field === 'createdAt' ? s.dir : { sort: s.dir, nulls: 'last' as const };
     return [{ [s.field]: order }, { id: 'asc' }];
   }
 
@@ -199,8 +220,15 @@ export class AdminUsersService {
       }),
     ]);
     return {
-      plans: plans.map((p) => ({ id: p.id, name: jsonLabel(p.name) ?? 'Plan', isActive: p.isActive })),
-      examCategories: categories.map((c) => ({ id: c.id, name: jsonLabel(c.name as Prisma.JsonValue) ?? 'Category' })),
+      plans: plans.map((p) => ({
+        id: p.id,
+        name: jsonLabel(p.name) ?? 'Plan',
+        isActive: p.isActive,
+      })),
+      examCategories: categories.map((c) => ({
+        id: c.id,
+        name: jsonLabel(c.name) ?? 'Category',
+      })),
     };
   }
 
@@ -225,7 +253,13 @@ export class AdminUsersService {
         updatedAt: true,
         streak: { select: { currentStreak: true, longestStreak: true } },
         xp: { select: { totalXp: true } },
-        preference: { select: { preferredExamIds: true, preparationLevel: true, onboardingCompleted: true } },
+        preference: {
+          select: {
+            preferredExamIds: true,
+            preparationLevel: true,
+            onboardingCompleted: true,
+          },
+        },
         roles: {
           select: {
             assignedAt: true,
@@ -234,7 +268,11 @@ export class AdminUsersService {
                 code: true,
                 name: true,
                 description: true,
-                permissions: { select: { permission: { select: { code: true, description: true } } } },
+                permissions: {
+                  select: {
+                    permission: { select: { code: true, description: true } },
+                  },
+                },
               },
             },
           },
@@ -243,7 +281,11 @@ export class AdminUsersService {
           where: activeSubWhere(),
           orderBy: { endsAt: 'desc' },
           take: 1,
-          select: { endsAt: true, autoRenew: true, plan: { select: { id: true, name: true, code: true } } },
+          select: {
+            endsAt: true,
+            autoRenew: true,
+            plan: { select: { id: true, name: true, code: true } },
+          },
         },
       },
     });
@@ -251,12 +293,17 @@ export class AdminUsersService {
     const exams = user.preference?.preferredExamIds.length
       ? await this.prisma.exam.findMany({
           where: { id: { in: user.preference.preferredExamIds } },
-          select: { id: true, name: true, category: { select: { id: true, name: true } } },
+          select: {
+            id: true,
+            name: true,
+            category: { select: { id: true, name: true } },
+          },
         })
       : [];
     const permissionMap = new Map<string, string | null>();
     for (const ur of user.roles) {
-      for (const rp of ur.role.permissions) permissionMap.set(rp.permission.code, rp.permission.description);
+      for (const rp of ur.role.permissions)
+        permissionMap.set(rp.permission.code, rp.permission.description);
     }
     const sub = user.subscriptions[0];
     return {
@@ -281,8 +328,8 @@ export class AdminUsersService {
       onboardingCompleted: user.preference?.onboardingCompleted ?? false,
       exams: exams.map((e) => ({
         id: e.id,
-        name: jsonLabel(e.name as Prisma.JsonValue),
-        category: e.category ? jsonLabel(e.category.name as Prisma.JsonValue) : null,
+        name: jsonLabel(e.name),
+        category: e.category ? jsonLabel(e.category.name) : null,
       })),
       roles: user.roles.map((ur) => ({
         code: ur.role.code,
@@ -291,7 +338,10 @@ export class AdminUsersService {
         assignedAt: ur.assignedAt,
         permissions: ur.role.permissions.map((rp) => rp.permission.code),
       })),
-      permissions: [...permissionMap.entries()].map(([code, description]) => ({ code, description })),
+      permissions: [...permissionMap.entries()].map(([code, description]) => ({
+        code,
+        description,
+      })),
       activePlan: sub
         ? {
             id: sub.plan.id,
@@ -317,10 +367,15 @@ export class AdminUsersService {
         endsAt: true,
         autoRenew: true,
         cancelledAt: true,
-        plan: { select: { id: true, code: true, name: true, priceInPaise: true } },
+        plan: {
+          select: { id: true, code: true, name: true, priceInPaise: true },
+        },
       },
     });
-    return rows.map((r) => ({ ...r, plan: { ...r.plan, name: jsonLabel(r.plan.name) } }));
+    return rows.map((r) => ({
+      ...r,
+      plan: { ...r.plan, name: jsonLabel(r.plan.name) },
+    }));
   }
 
   async payments(id: string) {
@@ -349,7 +404,12 @@ export class AdminUsersService {
     const [agg, topics, byType] = await Promise.all([
       this.prisma.userTopicProgress.aggregate({
         where: { userId: id },
-        _sum: { questionsAttempted: true, correctCount: true, wrongCount: true, timeSpentSec: true },
+        _sum: {
+          questionsAttempted: true,
+          correctCount: true,
+          wrongCount: true,
+          timeSpentSec: true,
+        },
         _count: { _all: true },
       }),
       this.prisma.userTopicProgress.findMany({
@@ -380,7 +440,9 @@ export class AdminUsersService {
     return {
       topicsPracticed: agg._count._all,
       questionsAttempted: attempted,
-      accuracy: attempted ? Math.round((correct / attempted) * 1000) / 10 : null,
+      accuracy: attempted
+        ? Math.round((correct / attempted) * 1000) / 10
+        : null,
       timeSpentMin: Math.round((agg._sum.timeSpentSec ?? 0) / 60),
       attemptsByType: byType.map((b) => ({
         type: b.type,
@@ -391,8 +453,8 @@ export class AdminUsersService {
         const n = names.find((x) => x.id === t.topicId);
         return {
           topicId: t.topicId,
-          topic: jsonLabel(n?.name as Prisma.JsonValue) ?? 'Topic',
-          subject: jsonLabel(n?.subject?.name as Prisma.JsonValue),
+          topic: jsonLabel(n?.name) ?? 'Topic',
+          subject: jsonLabel(n?.subject?.name),
           questionsAttempted: t.questionsAttempted,
           accuracy: Number(t.accuracy),
           masteryScore: Number(t.masteryScore),
@@ -405,7 +467,10 @@ export class AdminUsersService {
   async attempts(id: string, q: UserAttemptsQueryDto) {
     await this.assertUserExists(id);
     const { skip, take, page, limit } = paginate(q.page, q.limit);
-    const where: Prisma.AttemptWhereInput = { userId: id, ...(q.type ? { type: q.type } : {}) };
+    const where: Prisma.AttemptWhereInput = {
+      userId: id,
+      ...(q.type ? { type: q.type } : {}),
+    };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.attempt.findMany({
         where,
@@ -437,7 +502,7 @@ export class AdminUsersService {
         type: r.type,
         status: r.status,
         title:
-          jsonLabel((r.quiz?.title ?? r.mockTest?.title ?? null) as Prisma.JsonValue) ??
+          jsonLabel(r.quiz?.title ?? r.mockTest?.title ?? null) ??
           (r.type === 'PRACTICE' ? 'Practice' : 'Untitled'),
         startedAt: r.startedAt,
         submittedAt: r.submittedAt,
@@ -459,7 +524,13 @@ export class AdminUsersService {
       this.prisma.deviceToken.findMany({
         where: { userId: id },
         orderBy: { updatedAt: 'desc' },
-        select: { id: true, platform: true, isActive: true, createdAt: true, updatedAt: true },
+        select: {
+          id: true,
+          platform: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       }),
       this.prisma.userSession.findMany({
         where: { userId: id },
@@ -482,7 +553,8 @@ export class AdminUsersService {
       sessions: sessions.map((s) => ({
         ...s,
         // Stored as { userAgent, fingerprint }; the panel gets the browser name only.
-        deviceInfo: (s.deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
+        deviceInfo:
+          (s.deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
         active: !s.revokedAt && s.expiresAt.getTime() > now,
       })),
     };
@@ -532,15 +604,25 @@ export class AdminUsersService {
         author: { select: { id: true, displayName: true, email: true } },
       },
     });
-    await this.log(actor, 'USER_NOTE_ADDED', id, undefined, { noteId: note.id });
+    await this.log(actor, 'USER_NOTE_ADDED', id, undefined, {
+      noteId: note.id,
+    });
     return note;
   }
 
   async deleteNote(id: string, noteId: string, actor: Actor) {
-    const note = await this.prisma.userNote.findFirst({ where: { id: noteId, userId: id } });
+    const note = await this.prisma.userNote.findFirst({
+      where: { id: noteId, userId: id },
+    });
     if (!note) throw new NotFoundException('Note not found');
     await this.prisma.userNote.delete({ where: { id: noteId } });
-    await this.log(actor, 'USER_NOTE_DELETED', id, { body: note.body }, undefined);
+    await this.log(
+      actor,
+      'USER_NOTE_DELETED',
+      id,
+      { body: note.body },
+      undefined,
+    );
     return { deleted: true };
   }
 
@@ -550,10 +632,14 @@ export class AdminUsersService {
     if (!action) {
       // Legacy shape from the old users page.
       if (dto.isSuspended === true) action = 'suspend';
-      else if (dto.isSuspended === false || dto.isActive === true) action = 'activate';
+      else if (dto.isSuspended === false || dto.isActive === true)
+        action = 'activate';
       else if (dto.isActive === false) action = 'suspend';
     }
-    if (!action) throw new BadRequestException('Provide action (activate, suspend or ban)');
+    if (!action)
+      throw new BadRequestException(
+        'Provide action (activate, suspend or ban)',
+      );
     await this.applyAction(id, action, dto.reason, actor);
     return this.listRow(id);
   }
@@ -579,13 +665,22 @@ export class AdminUsersService {
       where: { userId: id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    await this.log(actor, 'USER_SESSIONS_REVOKED', id, undefined, { count: res.count });
+    await this.log(actor, 'USER_SESSIONS_REVOKED', id, undefined, {
+      count: res.count,
+    });
     return { revoked: res.count };
   }
 
-  private async applyAction(id: string, action: UserAction, reason: string | undefined, actor: Actor) {
+  private async applyAction(
+    id: string,
+    action: UserAction,
+    reason: string | undefined,
+    actor: Actor,
+  ) {
     if (id === actor.id && action !== 'activate') {
-      throw new BadRequestException("You can't suspend or ban your own account");
+      throw new BadRequestException(
+        "You can't suspend or ban your own account",
+      );
     }
     const before = await this.prisma.user.findFirst({
       where: { id, deletedAt: null },
@@ -598,16 +693,36 @@ export class AdminUsersService {
       },
     });
     if (!before) throw new NotFoundException('User not found');
-    if (action !== 'activate' && before.roles.some((r) => r.role.code === 'SUPER_ADMIN')) {
-      throw new BadRequestException("A super admin can't be suspended or banned here");
+    if (
+      action !== 'activate' &&
+      before.roles.some((r) => r.role.code === 'SUPER_ADMIN')
+    ) {
+      throw new BadRequestException(
+        "A super admin can't be suspended or banned here",
+      );
     }
     const data: Prisma.UserUpdateInput =
       action === 'activate'
-        ? { isActive: true, isSuspended: false, bannedAt: null, statusReason: null }
+        ? {
+            isActive: true,
+            isSuspended: false,
+            bannedAt: null,
+            statusReason: null,
+          }
         : action === 'suspend'
-          ? { isSuspended: true, bannedAt: null, statusReason: reason?.trim() || null }
-          : { isSuspended: true, bannedAt: new Date(), statusReason: reason?.trim() || null };
-    const ops: Prisma.PrismaPromise<unknown>[] = [this.prisma.user.update({ where: { id }, data })];
+          ? {
+              isSuspended: true,
+              bannedAt: null,
+              statusReason: reason?.trim() || null,
+            }
+          : {
+              isSuspended: true,
+              bannedAt: new Date(),
+              statusReason: reason?.trim() || null,
+            };
+    const ops: Prisma.PrismaPromise<unknown>[] = [
+      this.prisma.user.update({ where: { id }, data }),
+    ];
     if (action !== 'activate') {
       ops.push(
         this.prisma.userSession.updateMany({
@@ -621,7 +736,11 @@ export class AdminUsersService {
     void _roles;
     await this.log(
       actor,
-      action === 'activate' ? 'USER_ACTIVATED' : action === 'suspend' ? 'USER_SUSPENDED' : 'USER_BANNED',
+      action === 'activate'
+        ? 'USER_ACTIVATED'
+        : action === 'suspend'
+          ? 'USER_SUSPENDED'
+          : 'USER_BANNED',
       id,
       beforeState,
       { reason: reason ?? null },
@@ -642,11 +761,15 @@ export class AdminUsersService {
     if (roles.length !== uniqueCodes.length) {
       const found = new Set(roles.map((r) => r.code));
       const missing = uniqueCodes.filter((c) => !found.has(c));
-      throw new BadRequestException(`Unknown role codes: ${missing.join(', ')}`);
+      throw new BadRequestException(
+        `Unknown role codes: ${missing.join(', ')}`,
+      );
     }
     await this.prisma.$transaction([
       this.prisma.userRole.deleteMany({ where: { userId: id } }),
-      this.prisma.userRole.createMany({ data: roles.map((r) => ({ userId: id, roleId: r.id })) }),
+      this.prisma.userRole.createMany({
+        data: roles.map((r) => ({ userId: id, roleId: r.id })),
+      }),
     ]);
     await this.log(
       actor,
@@ -668,7 +791,11 @@ export class AdminUsersService {
           name: true,
           description: true,
           _count: { select: { users: true } },
-          permissions: { select: { permission: { select: { code: true, description: true } } } },
+          permissions: {
+            select: {
+              permission: { select: { code: true, description: true } },
+            },
+          },
         },
       })
       .then((roles) =>
@@ -694,18 +821,30 @@ export class AdminUsersService {
       action: 'USERS_EXPORTED',
       entityType: 'User',
       entityId: 'export',
-      after: { filters: { ...query, page: undefined, limit: undefined }, count },
+      after: {
+        filters: { ...query, page: undefined, limit: undefined },
+        count,
+      },
       ipAddress: actor.ip,
       userAgent: actor.userAgent,
     });
   }
 
   private async listRow(id: string) {
-    const row = await this.prisma.user.findUniqueOrThrow({ where: { id }, select: userListSelect() });
+    const row = await this.prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: userListSelect(),
+    });
     return mapListUser(row);
   }
 
-  private log(actor: Actor, action: string, userId: string, before: unknown, after: unknown) {
+  private log(
+    actor: Actor,
+    action: string,
+    userId: string,
+    before: unknown,
+    after: unknown,
+  ) {
     return this.audit.log({
       actorId: actor.id,
       action,
@@ -719,7 +858,10 @@ export class AdminUsersService {
   }
 
   private async assertUserExists(id: string) {
-    const row = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
+    const row = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true },
+    });
     if (!row) throw new NotFoundException('User not found');
   }
 }

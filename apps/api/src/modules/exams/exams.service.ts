@@ -82,7 +82,11 @@ export class ExamsService {
   async levels() {
     const rows = await this.prisma.exam.groupBy({
       by: ['level'],
-      where: { deletedAt: null, status: ContentStatus.PUBLISHED, level: { not: null } },
+      where: {
+        deletedAt: null,
+        status: ContentStatus.PUBLISHED,
+        level: { not: null },
+      },
       _count: { _all: true },
     });
     return {

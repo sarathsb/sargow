@@ -12,7 +12,12 @@ import { GuestQuizService } from './guest-quiz.service';
 @Module({
   imports: [SubscriptionsModule, LeaderboardsModule],
   controllers: [QuizzesController, MistakesController, GuestQuizController],
-  providers: [QuizzesService, MistakesService, DailyQuizService, GuestQuizService],
+  providers: [
+    QuizzesService,
+    MistakesService,
+    DailyQuizService,
+    GuestQuizService,
+  ],
   exports: [QuizzesService],
 })
 export class QuizzesModule {}

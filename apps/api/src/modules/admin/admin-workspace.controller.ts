@@ -71,7 +71,10 @@ export class AdminWorkspaceController {
   }
 
   @Delete('saved-views/:id')
-  deleteView(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() caller: Caller) {
+  deleteView(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() caller: Caller,
+  ) {
     return this.views.remove(staff(caller).id, id);
   }
 }

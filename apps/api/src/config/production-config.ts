@@ -12,19 +12,34 @@ export function isProductionNode(config: ConfigService) {
   return (config.get<string>('NODE_ENV') ?? 'development') === 'production';
 }
 
+const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'postgres'];
+
+/**
+ * A developer machine or test run: not production, not Render, and a database on
+ * this machine or its compose network. Anything else is treated as deployed, so
+ * stubs stay off whatever the other settings say.
+ */
+export function isIsolatedLocal(config: ConfigService) {
+  if (isProductionNode(config) || config.get<string>('RENDER')) return false;
+  try {
+    return LOCAL_DB_HOSTS.includes(
+      new URL(config.get<string>('DATABASE_URL') ?? '').hostname,
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function allowPaymentStub(config: ConfigService) {
-  if (isProductionNode(config)) return false;
-  return config.get<string>('ALLOW_PAYMENT_STUB', 'true') !== 'false';
+  return (
+    isIsolatedLocal(config) &&
+    config.get<string>('ALLOW_PAYMENT_STUB') === 'true'
+  );
 }
 
 export function allowFcmStub(config: ConfigService) {
   if (isProductionNode(config)) return false;
   return config.get<string>('ALLOW_FCM_STUB', 'true') !== 'false';
-}
-
-export function allowOtpDebug(config: ConfigService) {
-  if (isProductionNode(config)) return false;
-  return config.get<string>('ALLOW_OTP_DEBUG', 'true') === 'true';
 }
 
 function looksLikePlaceholder(value: string) {

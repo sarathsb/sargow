@@ -11,7 +11,7 @@ const STAFF_B = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
 
 function tenant(
   scope: TenantContext['scope'],
-  role = OrganizationMemberRole.STAFF,
+  role: OrganizationMemberRole = OrganizationMemberRole.STAFF,
 ): TenantContext {
   return {
     organizationId: ORG,

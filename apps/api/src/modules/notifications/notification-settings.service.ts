@@ -28,7 +28,9 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 
 /** Whole IST hour, 0-23. */
 export function istHour(now: Date): number {
-  return Math.floor((now.getTime() - studyDayBounds(now).start.getTime()) / 3_600_000);
+  return Math.floor(
+    (now.getTime() - studyDayBounds(now).start.getTime()) / 3_600_000,
+  );
 }
 
 /** Admin-managed settings, kept as one feature_flags row. */
@@ -39,8 +41,11 @@ export class NotificationSettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async get(): Promise<NotificationSettings> {
-    if (this.cached && Date.now() - this.cached.at < CACHE_MS) return this.cached.value;
-    const row = await this.prisma.featureFlag.findUnique({ where: { key: SETTINGS_KEY } });
+    if (this.cached && Date.now() - this.cached.at < CACHE_MS)
+      return this.cached.value;
+    const row = await this.prisma.featureFlag.findUnique({
+      where: { key: SETTINGS_KEY },
+    });
     const stored = (row?.rules ?? {}) as Partial<NotificationSettings>;
     const value = { ...DEFAULT_SETTINGS, ...stored };
     this.cached = { at: Date.now(), value };
@@ -53,7 +58,8 @@ export class NotificationSettingsService {
       where: { key: SETTINGS_KEY },
       create: {
         key: SETTINGS_KEY,
-        description: 'Notification settings (edit under Engagement, Push settings)',
+        description:
+          'Notification settings (edit under Engagement, Push settings)',
         enabled: true,
         rules,
       },

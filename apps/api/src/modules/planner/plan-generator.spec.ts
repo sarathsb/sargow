@@ -9,7 +9,9 @@ import {
 const topics = (p: string, n: number) =>
   Array.from({ length: n }, (_, i) => `${p}${i + 1}`);
 
-const subject = (over: Partial<GenSubject> & { subjectId: string }): GenSubject => ({
+const subject = (
+  over: Partial<GenSubject> & { subjectId: string },
+): GenSubject => ({
   confidence: 3,
   examDate: null,
   topicIds: topics(over.subjectId, 6),
@@ -40,15 +42,22 @@ describe('dayCapacityMin', () => {
   });
   it('treats Saturday as a holiday only when asked', () => {
     expect(dayCapacityMin('2027-01-09', cfg)).toBe(120);
-    expect(dayCapacityMin('2027-01-09', { ...cfg, saturdayHoliday: true })).toBe(240);
+    expect(
+      dayCapacityMin('2027-01-09', { ...cfg, saturdayHoliday: true }),
+    ).toBe(240);
   });
   it('gives vacation, practical and model exam days no time, study leave holiday time', () => {
     const day = '2027-01-05';
     for (const kind of ['VACATION', 'PRACTICAL', 'MODEL_EXAM'] as const) {
-      expect(dayCapacityMin(day, { ...cfg, breaks: [{ kind, from: day, to: day }] })).toBe(0);
+      expect(
+        dayCapacityMin(day, { ...cfg, breaks: [{ kind, from: day, to: day }] }),
+      ).toBe(0);
     }
     expect(
-      dayCapacityMin(day, { ...cfg, breaks: [{ kind: 'STUDY_LEAVE', from: day, to: day }] }),
+      dayCapacityMin(day, {
+        ...cfg,
+        breaks: [{ kind: 'STUDY_LEAVE', from: day, to: day }],
+      }),
     ).toBe(240);
   });
   it('gives the weekly rest day no time', () => {
@@ -56,8 +65,12 @@ describe('dayCapacityMin', () => {
     expect(dayCapacityMin('2027-01-04', { ...cfg, restDay: 0 })).toBe(120);
   });
   it('caps hours and rounds down to whole slots', () => {
-    expect(dayCapacityMin('2027-01-04', { ...cfg, weekdayHours: 30 })).toBe(720);
-    expect(dayCapacityMin('2027-01-04', { ...cfg, weekdayHours: 1.4 })).toBe(60);
+    expect(dayCapacityMin('2027-01-04', { ...cfg, weekdayHours: 30 })).toBe(
+      720,
+    );
+    expect(dayCapacityMin('2027-01-04', { ...cfg, weekdayHours: 1.4 })).toBe(
+      60,
+    );
   });
 });
 
@@ -83,7 +96,9 @@ describe('generatePlan', () => {
       }),
     );
     expect(r.items.every((i) => i.date >= '2027-01-11')).toBe(true);
-    expect(r.items.some((i) => i.date >= '2027-01-18' && i.date <= '2027-01-24')).toBe(false);
+    expect(
+      r.items.some((i) => i.date >= '2027-01-18' && i.date <= '2027-01-24'),
+    ).toBe(false);
   });
 
   it('never schedules a subject on or after its own exam date', () => {
@@ -95,10 +110,20 @@ describe('generatePlan', () => {
         ],
       }),
     );
-    expect(r.items.filter((i) => i.subjectId === 'A').every((i) => i.date < '2027-02-10')).toBe(true);
-    expect(r.items.filter((i) => i.subjectId === 'B').every((i) => i.date < '2027-02-25')).toBe(true);
+    expect(
+      r.items
+        .filter((i) => i.subjectId === 'A')
+        .every((i) => i.date < '2027-02-10'),
+    ).toBe(true);
+    expect(
+      r.items
+        .filter((i) => i.subjectId === 'B')
+        .every((i) => i.date < '2027-02-25'),
+    ).toBe(true);
     // After A's exam, all time goes to B.
-    expect(r.items.some((i) => i.subjectId === 'B' && i.date >= '2027-02-10')).toBe(true);
+    expect(
+      r.items.some((i) => i.subjectId === 'B' && i.date >= '2027-02-10'),
+    ).toBe(true);
   });
 
   it('gives a weak subject more time than a strong one of the same size', () => {
@@ -124,9 +149,9 @@ describe('generatePlan', () => {
         ],
       }),
     );
-    expect(minutes(r.items.filter((i) => i.subjectId === 'big'))).toBeGreaterThan(
-      minutes(r.items.filter((i) => i.subjectId === 'small')),
-    );
+    expect(
+      minutes(r.items.filter((i) => i.subjectId === 'big')),
+    ).toBeGreaterThan(minutes(r.items.filter((i) => i.subjectId === 'small')));
   });
 
   it('studies chapters in order, then revises in the last 10 days before the exam', () => {
@@ -139,13 +164,22 @@ describe('generatePlan', () => {
     expect(study).toEqual([...study].sort());
     const rev = r.items.filter((i) => i.revision);
     expect(rev.length).toBeGreaterThan(0);
-    expect(rev.every((i) => i.date >= '2027-02-10' && i.date < '2027-02-20')).toBe(true);
-    expect(r.items.filter((i) => !i.revision).every((i) => i.date < '2027-02-10')).toBe(true);
+    expect(
+      rev.every((i) => i.date >= '2027-02-10' && i.date < '2027-02-20'),
+    ).toBe(true);
+    expect(
+      r.items.filter((i) => !i.revision).every((i) => i.date < '2027-02-10'),
+    ).toBe(true);
   });
 
   it('reports subjects with no chapters and chapters that do not fit', () => {
     const none = generatePlan(
-      base({ subjects: [subject({ subjectId: 'A' }), subject({ subjectId: 'E', topicIds: [] })] }),
+      base({
+        subjects: [
+          subject({ subjectId: 'A' }),
+          subject({ subjectId: 'E', topicIds: [] }),
+        ],
+      }),
     );
     expect(none.subjectsWithoutTopics).toEqual(['E']);
 
@@ -164,13 +198,21 @@ describe('generatePlan', () => {
     const r = generatePlan(
       base({
         subjects: [
-          subject({ subjectId: 'A', examDate: '2027-02-20', doneTopicIds: ['A1', 'A2', 'A3'] }),
+          subject({
+            subjectId: 'A',
+            examDate: '2027-02-20',
+            doneTopicIds: ['A1', 'A2', 'A3'],
+          }),
         ],
       }),
     );
-    const study = new Set(r.items.filter((i) => !i.revision).map((i) => i.topicId));
+    const study = new Set(
+      r.items.filter((i) => !i.revision).map((i) => i.topicId),
+    );
     expect([...study].sort()).toEqual(['A4', 'A5', 'A6']);
-    const revised = new Set(r.items.filter((i) => i.revision).map((i) => i.topicId));
+    const revised = new Set(
+      r.items.filter((i) => i.revision).map((i) => i.topicId),
+    );
     expect(revised.has('A1')).toBe(true);
     expect(r.uncoveredTopicIds).toEqual([]);
   });
@@ -201,17 +243,31 @@ describe('revision quizzes', () => {
     saturdayHoliday: false,
     breaks: [],
     subjects: [
-      { subjectId: 's', confidence: 3, examDate: '2027-02-01', topicIds: ['a', 'b'], quizTopicIds: ['a'] },
+      {
+        subjectId: 's',
+        confidence: 3,
+        examDate: '2027-02-01',
+        topicIds: ['a', 'b'],
+        quizTopicIds: ['a'],
+      },
     ],
   };
 
   it('puts one quiz in revision for a chapter that has one, without adding time', () => {
     const items = generatePlan(input).items;
-    const plain = generatePlan({ ...input, subjects: [{ ...input.subjects[0], quizTopicIds: [] }] }).items;
+    const plain = generatePlan({
+      ...input,
+      subjects: [{ ...input.subjects[0], quizTopicIds: [] }],
+    }).items;
     const quizzes = items.filter((i) => i.quiz);
     expect(quizzes).toHaveLength(1);
-    expect(quizzes[0]).toMatchObject({ topicId: 'a', revision: true, durationMin: 30 });
-    const total = (list: typeof items) => list.reduce((n, i) => n + i.durationMin, 0);
+    expect(quizzes[0]).toMatchObject({
+      topicId: 'a',
+      revision: true,
+      durationMin: 30,
+    });
+    const total = (list: typeof items) =>
+      list.reduce((n, i) => n + i.durationMin, 0);
     expect(total(items)).toBe(total(plain));
   });
 });

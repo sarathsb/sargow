@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode.dart';
 import 'core/navigation/back_dispatcher.dart';
 import 'core/i18n/app_strings.dart';
+import 'core/i18n/locale_sync.dart';
 import 'features/family/application/roles_provider.dart';
 import 'core/ui/loading.dart';
 
@@ -120,6 +121,7 @@ class _SargowAppState extends ConsumerState<SargowApp>
         ref.read(forgetLearnerDataProvider)();
       }
       if (next == AppSessionStatus.authenticated) {
+        if (!ref.read(sessionProvider).isDemo) ref.read(syncLocaleProvider)();
         _startPush();
         _registerDevice();
       }

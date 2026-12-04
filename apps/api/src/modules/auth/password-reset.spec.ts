@@ -4,15 +4,24 @@ import { AuthService } from './auth.service';
 
 function build(user: Record<string, unknown> | null) {
   const prisma = {
-    user: { findFirst: jest.fn().mockResolvedValue(user), update: jest.fn().mockResolvedValue({}) },
+    user: {
+      findFirst: jest.fn().mockResolvedValue(user),
+      update: jest.fn().mockResolvedValue({}),
+    },
     userSession: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
   };
   const codes = {
     assertAvailable: jest.fn(),
-    send: jest.fn().mockResolvedValue({}),
+    send: jest.fn().mockResolvedValue(undefined),
     consume: jest.fn().mockResolvedValue(undefined),
   };
-  const service = new AuthService(prisma as never, {} as never, {} as never, codes as never);
+  const service = new AuthService(
+    prisma as never,
+    {} as never,
+    {} as never,
+    codes as never,
+    {} as never,
+  );
   return { service, prisma, codes };
 }
 
@@ -33,10 +42,14 @@ describe('password reset (FR-AUTH-03)', () => {
 
   it('sets the new password and signs out everywhere', async () => {
     const { service, prisma, codes } = build(active);
-    expect(await service.resetPassword('a@b.test', '123456', 'new-password-1')).toEqual({ reset: true });
+    expect(
+      await service.resetPassword('a@b.test', '123456', 'new-password-1'),
+    ).toEqual({ reset: true });
     expect(codes.consume).toHaveBeenCalledWith('a@b.test', 'RESET', '123456');
     const data = prisma.user.update.mock.calls[0][0].data;
-    expect(await bcrypt.compare('new-password-1', data.passwordHash)).toBe(true);
+    expect(await bcrypt.compare('new-password-1', data.passwordHash)).toBe(
+      true,
+    );
     expect(data.emailVerified).toBe(true);
     expect(prisma.userSession.updateMany).toHaveBeenCalledWith({
       where: { userId: 'u1', revokedAt: null },
@@ -50,7 +63,9 @@ describe('password reset (FR-AUTH-03)', () => {
     ['missing', null],
   ])('refuses a %s account', async (_name, user) => {
     const { service, prisma } = build(user);
-    await expect(service.resetPassword('a@b.test', '123456', 'new-password-1')).rejects.toThrow(UnauthorizedException);
+    await expect(
+      service.resetPassword('a@b.test', '123456', 'new-password-1'),
+    ).rejects.toThrow(UnauthorizedException);
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });

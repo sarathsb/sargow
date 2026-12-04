@@ -46,7 +46,7 @@ describe('FcmClient', () => {
 
   it('posts to https://fcm.googleapis.com/v1/projects/<id>/messages:send with Bearer token', async () => {
     const fetchMock = jest.fn().mockResolvedValue(jsonResponse(200, {}));
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
     const client = new FcmClient(configured());
     jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
 
@@ -96,7 +96,7 @@ describe('FcmClient', () => {
           ],
         },
       }),
-    ) as unknown as typeof fetch;
+    );
     const client = new FcmClient(configured());
     jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
 
@@ -114,9 +114,7 @@ describe('FcmClient', () => {
   it('does not invalidate tokens on other failures', async () => {
     global.fetch = jest
       .fn()
-      .mockResolvedValue(
-        jsonResponse(500, { error: { status: 'INTERNAL' } }),
-      ) as unknown as typeof fetch;
+      .mockResolvedValue(jsonResponse(500, { error: { status: 'INTERNAL' } }));
     const client = new FcmClient(configured());
     jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
     const result = await client.sendToTokens({
@@ -131,9 +129,7 @@ describe('FcmClient', () => {
   it('does not invalidate tokens on 404 NOT_FOUND without UNREGISTERED (wrong project id)', async () => {
     global.fetch = jest
       .fn()
-      .mockResolvedValue(
-        jsonResponse(404, { error: { status: 'NOT_FOUND' } }),
-      ) as unknown as typeof fetch;
+      .mockResolvedValue(jsonResponse(404, { error: { status: 'NOT_FOUND' } }));
     const client = new FcmClient(configured());
     jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
     const result = await client.sendToTokens({
@@ -204,7 +200,7 @@ describe('FcmClient', () => {
       if (token === 't9') throw new Error('network');
       return jsonResponse(200, {});
     });
-    global.fetch = fetchMock as unknown as typeof fetch;
+    global.fetch = fetchMock;
     const client = new FcmClient(configured());
     jest.spyOn(client, 'getAccessToken').mockResolvedValue('test-token');
 

@@ -1,9 +1,17 @@
-import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Injectable, UseGuards } from '@nestjs/common';
+import {
+  applyDecorators,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UseGuards,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
 /** Separate key, so a re-auth token can never pass as an access token. */
-export const reauthSecret = (config: ConfigService) => `${config.getOrThrow<string>('JWT_ACCESS_SECRET')}:reauth`;
+export const reauthSecret = (config: ConfigService) =>
+  `${config.getOrThrow<string>('JWT_ACCESS_SECRET')}:reauth`;
 
 @Injectable()
 export class ReauthGuard implements CanActivate {
@@ -17,14 +25,21 @@ export class ReauthGuard implements CanActivate {
       user?: { id: string; sessionId?: string };
     }>();
     try {
-      const token = this.jwt.verify<{ sub: string; sid: string }>(headers['x-reauth-token'] ?? '', {
-        secret: reauthSecret(this.config),
-      });
-      if (user && token.sub === user.id && token.sid === user.sessionId) return true;
+      const token = this.jwt.verify<{ sub: string; sid: string }>(
+        headers['x-reauth-token'] ?? '',
+        {
+          secret: reauthSecret(this.config),
+        },
+      );
+      if (user && token.sub === user.id && token.sid === user.sessionId)
+        return true;
     } catch {
       // fall through
     }
-    throw new ForbiddenException({ code: 'REAUTH_REQUIRED', message: 'Enter your password to continue' });
+    throw new ForbiddenException({
+      code: 'REAUTH_REQUIRED',
+      message: 'Enter your password to continue',
+    });
   }
 }
 

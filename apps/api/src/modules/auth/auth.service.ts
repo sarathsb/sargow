@@ -10,8 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomInt, randomUUID } from 'crypto';
-import { allowOtpDebug } from '../../config/production-config';
+import { createHash, randomUUID } from 'crypto';
 import { parseTtlToMs } from '../../config/ttl';
 import { removalDate } from '../privacy/account-deletion.service';
 import { reauthSecret } from '../../common/guards/reauth.guard';
@@ -120,9 +119,13 @@ export class AuthService {
 
   /** Password re-entry before sensitive staff actions; the token lasts 5 minutes. */
   async reauth(userId: string, sessionId: string, password: string) {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null } });
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+    });
     if (!user?.passwordHash) {
-      throw new BadRequestException('Set a password first with "Forgot password"');
+      throw new BadRequestException(
+        'Set a password first with "Forgot password"',
+      );
     }
     this.assertNotLocked(user);
     if (!(await bcrypt.compare(password, user.passwordHash))) {
@@ -130,7 +133,10 @@ export class AuthService {
       // 400, not 401: a 401 would make the console think the session ended.
       throw new BadRequestException('Wrong password');
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: 0, lockedUntil: null } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: 0, lockedUntil: null },
+    });
     const reauthToken = await this.jwt.signAsync(
       { sub: userId, sid: sessionId },
       { secret: reauthSecret(this.config), expiresIn: '5m' },
@@ -155,8 +161,14 @@ export class AuthService {
       select: { failedLoginCount: true },
     });
     if (failedLoginCount % LOCK_EVERY !== 0) return;
-    const ms = Math.min(FIRST_LOCK_MS * 2 ** (failedLoginCount / LOCK_EVERY - 1), MAX_LOCK_MS);
-    await this.prisma.user.update({ where: { id: userId }, data: { lockedUntil: new Date(Date.now() + ms) } });
+    const ms = Math.min(
+      FIRST_LOCK_MS * 2 ** (failedLoginCount / LOCK_EVERY - 1),
+      MAX_LOCK_MS,
+    );
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { lockedUntil: new Date(Date.now() + ms) },
+    });
   }
 
   /**
@@ -165,19 +177,33 @@ export class AuthService {
    * person's address first and wait for them to arrive.
    */
   async google(idToken: string, client?: ClientInfo) {
-    const clientIds = (this.config.get<string>('GOOGLE_CLIENT_IDS') ?? '').split(',').map((v) => v.trim()).filter(Boolean);
-    if (!clientIds.length) throw new ServiceUnavailableException('Google sign-in is not set up');
-    const profile = verifyGoogleIdToken(idToken, await this.googleKeys(), clientIds);
-    let user = await this.prisma.user.findUnique({ where: { email: profile.email } });
+    const clientIds = (this.config.get<string>('GOOGLE_CLIENT_IDS') ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (!clientIds.length)
+      throw new ServiceUnavailableException('Google sign-in is not set up');
+    const profile = verifyGoogleIdToken(
+      idToken,
+      await this.googleKeys(),
+      clientIds,
+    );
+    let user = await this.prisma.user.findUnique({
+      where: { email: profile.email },
+    });
     if (user) {
       if (!user.emailVerified) {
-        throw new ConflictException('This email already has an account. Sign in with your password.');
+        throw new ConflictException(
+          'This email already has an account. Sign in with your password.',
+        );
       }
       if (user.isSuspended || !user.isActive || user.deletedAt) {
         throw new UnauthorizedException('Account is not active');
       }
     } else {
-      const role = await this.prisma.role.findUnique({ where: { code: 'USER' } });
+      const role = await this.prisma.role.findUnique({
+        where: { code: 'USER' },
+      });
       user = await this.prisma.user.create({
         data: {
           email: profile.email,
@@ -190,13 +216,19 @@ export class AuthService {
         },
       });
     }
-    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
     return this.issueTokens(user.id, client);
   }
 
   private async googleKeys(): Promise<GoogleKey[]> {
-    const res = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) throw new ServiceUnavailableException('Google sign-in is unavailable');
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/certs', {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok)
+      throw new ServiceUnavailableException('Google sign-in is unavailable');
     return ((await res.json()) as { keys: GoogleKey[] }).keys;
   }
 
@@ -242,10 +274,15 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token reuse detected');
     }
 
-    return this.issueTokens(payload.sub, {
-      userAgent: (session.deviceInfo as { userAgent?: string } | null)?.userAgent,
-      ip: session.ipAddress ?? undefined,
-    }, false);
+    return this.issueTokens(
+      payload.sub,
+      {
+        userAgent: (session.deviceInfo as { userAgent?: string } | null)
+          ?.userAgent,
+        ip: session.ipAddress ?? undefined,
+      },
+      false,
+    );
   }
 
   async logout(userId: string, sessionId?: string) {
@@ -271,112 +308,37 @@ export class AuthService {
     const rows = await this.prisma.userSession.findMany({
       where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { lastUsedAt: 'desc' },
-      select: { id: true, createdAt: true, lastUsedAt: true, ipAddress: true, deviceInfo: true },
+      select: {
+        id: true,
+        createdAt: true,
+        lastUsedAt: true,
+        ipAddress: true,
+        deviceInfo: true,
+      },
     });
     return rows.map(({ deviceInfo, ...row }) => ({
       ...row,
-      userAgent: (deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
+      userAgent:
+        (deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
       current: row.id === currentSessionId,
     }));
   }
 
+  /** The code goes to the mailbox only. There is no SMS provider, so phones are refused. */
   async requestOtp(dto: RequestOtpDto) {
-    const target = dto.target.trim();
+    const target = dto.target.trim().toLowerCase();
     if (!target) throw new BadRequestException('target is required');
-
-    const last = await this.prisma.otpChallenge.findFirst({
-      where: { target, purpose: 'LOGIN' },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (last && Date.now() - last.createdAt.getTime() < 60_000) {
-      throw new BadRequestException(
-        'OTP resend cooldown active. Try again shortly.',
-      );
+    if (!target.includes('@')) {
+      throw new ServiceUnavailableException('SMS delivery is not configured');
     }
-
-    const recent = await this.prisma.otpChallenge.count({
-      where: {
-        target,
-        purpose: 'LOGIN',
-        createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
-      },
-    });
-    if (recent >= 5) {
-      throw new BadRequestException('Too many OTP requests. Try later.');
-    }
-
-    // Invalidate outstanding unused challenges for this target.
-    await this.prisma.otpChallenge.updateMany({
-      where: { target, purpose: 'LOGIN', consumedAt: null },
-      data: { consumedAt: new Date() },
-    });
-
-    // No SMS/email provider is wired yet. Do not claim delivery success unless
-    // explicit OTP debug mode is enabled (non-production only).
-    if (!allowOtpDebug(this.config)) {
-      throw new ServiceUnavailableException(
-        'OTP delivery provider is not configured',
-      );
-    }
-
-    const code = String(randomInt(100000, 999999));
-    const codeHash = await bcrypt.hash(code, 10);
-    await this.prisma.otpChallenge.create({
-      data: {
-        channel: dto.channel,
-        target,
-        codeHash,
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-      },
-    });
-
-    // Never log OTP. Debug code only when explicitly allowed outside production.
-    return { sent: true, debugCode: code, delivery: 'debug' as const };
+    await this.codes.send(target, 'LOGIN');
+    return { sent: true };
   }
 
   async verifyOtp(dto: VerifyOtpDto, client?: ClientInfo) {
-    const target = dto.target.trim();
-    const challenge = await this.prisma.otpChallenge.findFirst({
-      where: {
-        target,
-        purpose: 'LOGIN',
-        consumedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    if (!challenge) {
-      throw new UnauthorizedException('Invalid or expired OTP');
-    }
-    if (challenge.attempts >= 5) {
-      await this.prisma.otpChallenge.update({
-        where: { id: challenge.id },
-        data: { consumedAt: new Date() },
-      });
-      throw new UnauthorizedException('OTP attempts exceeded');
-    }
-
-    const ok = await bcrypt.compare(dto.code, challenge.codeHash);
-    if (!ok) {
-      await this.prisma.otpChallenge.update({
-        where: { id: challenge.id },
-        data: { attempts: { increment: 1 } },
-      });
-      throw new UnauthorizedException('Invalid or expired OTP');
-    }
-
-    await this.prisma.otpChallenge.update({
-      where: { id: challenge.id },
-      data: {
-        attempts: { increment: 1 },
-        consumedAt: new Date(),
-      },
-    });
-
-    const isEmail = target.includes('@');
-    let user = await this.prisma.user.findFirst({
-      where: isEmail ? { email: target } : { phone: target },
-    });
+    const email = dto.target.trim().toLowerCase();
+    await this.codes.consume(email, 'LOGIN', dto.code);
+    let user = await this.findByEmail(email);
 
     if (!user) {
       const userRole = await this.prisma.role.findUnique({
@@ -384,10 +346,8 @@ export class AuthService {
       });
       user = await this.prisma.user.create({
         data: {
-          email: isEmail ? target : undefined,
-          phone: isEmail ? undefined : target,
-          emailVerified: isEmail,
-          phoneVerified: !isEmail,
+          email,
+          emailVerified: true,
           roles: userRole ? { create: [{ roleId: userRole.id }] } : undefined,
           streak: { create: {} },
           xp: { create: {} },
@@ -408,8 +368,8 @@ export class AuthService {
     this.codes.assertAvailable();
     const user = await this.findByEmail(email);
     if (!user || user.isSuspended || !user.isActive) return { sent: true };
-    const { debugCode } = await this.codes.send(email, 'RESET', user.id);
-    return { sent: true, ...(debugCode ? { debugCode } : {}) };
+    await this.codes.send(email, 'RESET', user.id);
+    return { sent: true };
   }
 
   async resetPassword(rawEmail: string, code: string, password: string) {
@@ -421,7 +381,12 @@ export class AuthService {
     }
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcrypt.hash(password, 12), emailVerified: true, failedLoginCount: 0, lockedUntil: null },
+      data: {
+        passwordHash: await bcrypt.hash(password, 12),
+        emailVerified: true,
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
     });
     await this.prisma.userSession.updateMany({
       where: { userId: user.id, revokedAt: null },
@@ -459,7 +424,8 @@ export class AuthService {
 
     const userAgent = client?.userAgent?.slice(0, 300);
     const fingerprint = userAgent ? this.hashToken(userAgent) : undefined;
-    if (alert && fingerprint) await this.alertIfNewDevice(userId, fingerprint, userAgent!);
+    if (alert && fingerprint)
+      await this.alertIfNewDevice(userId, fingerprint, userAgent!);
 
     await this.prisma.userSession.create({
       data: {
@@ -484,13 +450,21 @@ export class AuthService {
       expiresIn: accessTtl,
       // The app offers to keep the account (FR-AUTH-09).
       ...(account?.deletionRequestedAt
-        ? { deletionPendingAt: removalDate(account.deletionRequestedAt).toISOString() }
+        ? {
+            deletionPendingAt: removalDate(
+              account.deletionRequestedAt,
+            ).toISOString(),
+          }
         : {}),
     };
   }
 
   /** Mail failures never block a sign-in; a first sign-in is not news. */
-  private async alertIfNewDevice(userId: string, fingerprint: string, userAgent: string) {
+  private async alertIfNewDevice(
+    userId: string,
+    fingerprint: string,
+    userAgent: string,
+  ) {
     try {
       const sessions = await this.prisma.userSession.findMany({
         where: { userId },
@@ -499,10 +473,15 @@ export class AuthService {
         take: 50,
       });
       const seen = sessions
-        .map((s) => (s.deviceInfo as { fingerprint?: string } | null)?.fingerprint)
+        .map(
+          (s) => (s.deviceInfo as { fingerprint?: string } | null)?.fingerprint,
+        )
         .filter(Boolean);
       if (!seen.length || seen.includes(fingerprint)) return;
-      const user = await this.prisma.user.findFirst({ where: { id: userId }, select: { email: true } });
+      const user = await this.prisma.user.findFirst({
+        where: { id: userId },
+        select: { email: true },
+      });
       if (!user?.email) return;
       // Not awaited: a slow mail server must not slow the sign-in.
       void this.mail

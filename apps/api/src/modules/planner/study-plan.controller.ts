@@ -1,10 +1,7 @@
 import { Body, Controller, Delete, Get, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
-import {
-  CreateStudyPlanDto,
-  UpdateStudyPlanDto,
-} from './dto/study-plan.dto';
+import { CreateStudyPlanDto, UpdateStudyPlanDto } from './dto/study-plan.dto';
 import { StudyPlanService } from './study-plan.service';
 
 type AuthUser = { id: string };

@@ -259,7 +259,12 @@ export class TodayService {
     ]);
     // The stored tasksDue is only a copy; today's truth is what was computed.
     const log = { ...toLogView(date, row), tasksDue: built.dueCount };
-    return { date, tasks: built.tasks, log, streak: displayStreak(streak, now) };
+    return {
+      date,
+      tasks: built.tasks,
+      log,
+      streak: displayStreak(streak, now),
+    };
   }
 
   private async build(
@@ -436,7 +441,9 @@ export class TodayService {
       ...(p.titleMl ? { titleMl: p.titleMl } : {}),
       dueAt: p.scheduledAt ? p.scheduledAt.toISOString() : null,
       status:
-        p.status === PlannerItemStatus.DONE ? ('DONE' as const) : ('TODO' as const),
+        p.status === PlannerItemStatus.DONE
+          ? ('DONE' as const)
+          : ('TODO' as const),
       route:
         p.relatedType === 'QUIZ' && p.relatedId
           ? `/quiz/${p.relatedId}`
@@ -445,7 +452,9 @@ export class TodayService {
   }
 
   /** Topic id to its chapter screen; topics that are gone or unpublished are left out. */
-  private async chapterRoutes(topicIds: string[]): Promise<Map<string, string>> {
+  private async chapterRoutes(
+    topicIds: string[],
+  ): Promise<Map<string, string>> {
     if (topicIds.length === 0) return new Map();
     const topics = await this.prisma.topic.findMany({
       where: {

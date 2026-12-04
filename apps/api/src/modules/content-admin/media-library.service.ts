@@ -26,15 +26,21 @@ export class MediaLibraryService {
 
   async list(q: MediaListQueryDto) {
     const { skip, take, page, limit } = paginate(q.page, q.limit);
-    const sort = parseSort(q.sort, ['createdAt', 'sizeBytes', 'originalName'] as const, {
-      field: 'createdAt',
-      dir: 'desc',
-    });
+    const sort = parseSort(
+      q.sort,
+      ['createdAt', 'sizeBytes', 'originalName'] as const,
+      {
+        field: 'createdAt',
+        dir: 'desc',
+      },
+    );
     const search = q.search?.trim();
     const where: Prisma.MediaAssetWhereInput = {
       organizationId: null,
       ...(q.type ? { type: q.type } : {}),
-      ...(search ? { originalName: { contains: search, mode: 'insensitive' } } : {}),
+      ...(search
+        ? { originalName: { contains: search, mode: 'insensitive' } }
+        : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.mediaAsset.findMany({
@@ -61,7 +67,11 @@ export class MediaLibraryService {
       items: await Promise.all(
         rows.map(async ({ _count, sizeBytes, key, ...r }) => ({
           ...r,
-          url: await viewUrl(this.storage, { key, url: r.url }, _count.materialVersions > 0),
+          url: await viewUrl(
+            this.storage,
+            { key, url: r.url },
+            _count.materialVersions > 0,
+          ),
           sizeBytes: Number(sizeBytes),
           usedBy: _count.materialVersions,
         })),
@@ -72,12 +82,26 @@ export class MediaLibraryService {
 
   /** Replaces the editor's file link with one the browser can open. */
   async withViewableFile<T extends object>(detail: T): Promise<T> {
-    const latest = (detail as { latest?: { media?: { id: string; url: string | null } | null } | null }).latest;
+    const latest = (
+      detail as {
+        latest?: { media?: { id: string; url: string | null } | null } | null;
+      }
+    ).latest;
     if (!this.storage.isPrivate || !latest?.media) return detail;
-    const asset = await this.prisma.mediaAsset.findUnique({ where: { id: latest.media.id }, select: { key: true } });
+    const asset = await this.prisma.mediaAsset.findUnique({
+      where: { id: latest.media.id },
+      select: { key: true },
+    });
     if (!asset) return detail;
-    const url = await viewUrl(this.storage, { key: asset.key, url: latest.media.url }, true);
-    return { ...detail, latest: { ...latest, media: { ...latest.media, url } } };
+    const url = await viewUrl(
+      this.storage,
+      { key: asset.key, url: latest.media.url },
+      true,
+    );
+    return {
+      ...detail,
+      latest: { ...latest, media: { ...latest.media, url } },
+    };
   }
 
   /** Deletes an unused platform file from storage and the library. */
@@ -93,8 +117,13 @@ export class MediaLibraryService {
       );
     }
     if (asset.url) {
-      const blogs = await this.prisma.blog.count({ where: { featuredImage: asset.url, deletedAt: null } });
-      if (blogs) throw new ConflictException(`Used as the image of ${blogs} blog post(s)`);
+      const blogs = await this.prisma.blog.count({
+        where: { featuredImage: asset.url, deletedAt: null },
+      });
+      if (blogs)
+        throw new ConflictException(
+          `Used as the image of ${blogs} blog post(s)`,
+        );
     }
     await this.prisma.mediaAsset.delete({ where: { id } });
     await this.storage.deleteObject(asset.key);
@@ -103,7 +132,11 @@ export class MediaLibraryService {
       action: 'MEDIA_DELETED',
       entityType: 'MediaAsset',
       entityId: id,
-      before: { originalName: asset.originalName, key: asset.key, mimeType: asset.mimeType },
+      before: {
+        originalName: asset.originalName,
+        key: asset.key,
+        mimeType: asset.mimeType,
+      },
       ipAddress: caller.ip,
     });
     return { deleted: true };
@@ -112,30 +145,52 @@ export class MediaLibraryService {
   /** Sets the display order of sibling exams, subjects or chapters. */
   async reorderTaxonomy(dto: TaxonomyOrderDto, caller: Caller) {
     const ids = [...new Set(dto.ids)];
-    if (ids.length !== dto.ids.length) throw new BadRequestException('ids must be unique');
+    if (ids.length !== dto.ids.length)
+      throw new BadRequestException('ids must be unique');
     let parents: Array<string | null>;
     if (dto.level === 'exams') {
-      const rows = await this.prisma.exam.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { categoryId: true } });
-      if (rows.length !== ids.length) throw new NotFoundException('Some exams were not found');
+      const rows = await this.prisma.exam.findMany({
+        where: { id: { in: ids }, deletedAt: null },
+        select: { categoryId: true },
+      });
+      if (rows.length !== ids.length)
+        throw new NotFoundException('Some exams were not found');
       parents = rows.map((r) => r.categoryId);
     } else if (dto.level === 'subjects') {
-      const rows = await this.prisma.subject.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { examId: true } });
-      if (rows.length !== ids.length) throw new NotFoundException('Some subjects were not found');
+      const rows = await this.prisma.subject.findMany({
+        where: { id: { in: ids }, deletedAt: null },
+        select: { examId: true },
+      });
+      if (rows.length !== ids.length)
+        throw new NotFoundException('Some subjects were not found');
       parents = rows.map((r) => r.examId);
     } else {
-      const rows = await this.prisma.topic.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { subjectId: true } });
-      if (rows.length !== ids.length) throw new NotFoundException('Some chapters were not found');
+      const rows = await this.prisma.topic.findMany({
+        where: { id: { in: ids }, deletedAt: null },
+        select: { subjectId: true },
+      });
+      if (rows.length !== ids.length)
+        throw new NotFoundException('Some chapters were not found');
       parents = rows.map((r) => r.subjectId);
     }
-    if (new Set(parents).size > 1) throw new BadRequestException('Only reorder items that share the same parent');
+    if (new Set(parents).size > 1)
+      throw new BadRequestException(
+        'Only reorder items that share the same parent',
+      );
 
     await this.prisma.$transaction(
       ids.map((id, i) =>
         dto.level === 'exams'
           ? this.prisma.exam.update({ where: { id }, data: { sortOrder: i } })
           : dto.level === 'subjects'
-            ? this.prisma.subject.update({ where: { id }, data: { sortOrder: i } })
-            : this.prisma.topic.update({ where: { id }, data: { sortOrder: i } }),
+            ? this.prisma.subject.update({
+                where: { id },
+                data: { sortOrder: i },
+              })
+            : this.prisma.topic.update({
+                where: { id },
+                data: { sortOrder: i },
+              }),
       ),
     );
     await this.audit.log({

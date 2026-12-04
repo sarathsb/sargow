@@ -16,7 +16,10 @@ export type CalendarExam = {
 const CRLF = '\r\n';
 
 const stamp = (d: Date): string =>
-  d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
 
 const dateOnly = (d: string): string => d.replace(/-/g, '');
 

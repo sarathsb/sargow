@@ -292,7 +292,9 @@ export class GrowthService {
         where: { id },
         data: { clickCount: { increment: 1 } },
       }),
-      this.prisma.affiliateClick.create({ data: { affiliateId: id, userId: userId ?? null } }),
+      this.prisma.affiliateClick.create({
+        data: { affiliateId: id, userId: userId ?? null },
+      }),
     ]);
     return item;
   }

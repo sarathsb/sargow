@@ -26,7 +26,9 @@ export function requireLocalizedText(
   const out: LocalizedText = {};
   for (const [k, v] of Object.entries(record)) {
     if (!(CONTENT_LOCALES as readonly string[]).includes(k)) {
-      throw new BadRequestException(`${field}.${k} is not a supported language (en, ml, hi)`);
+      throw new BadRequestException(
+        `${field}.${k} is not a supported language (en, ml, hi)`,
+      );
     }
     if (typeof v === 'string' && v.trim()) out[k] = v.trim();
   }

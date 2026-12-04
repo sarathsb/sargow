@@ -52,7 +52,10 @@ export class FcmClient {
       return this.cachedToken.value;
     }
     this.auth ??= new GoogleAuth({
-      credentials: JSON.parse(this.serviceAccountJson),
+      credentials: JSON.parse(this.serviceAccountJson) as Record<
+        string,
+        string
+      >,
       scopes: [FCM_SCOPE],
     });
     const client = await this.auth.getClient();

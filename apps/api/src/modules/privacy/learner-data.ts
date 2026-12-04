@@ -1,7 +1,10 @@
 import type { Prisma } from '@prisma/client';
 
 /** A learner's own history. Used by the parent's erase and by account removal. */
-export function learnerDataDeletes(db: Prisma.TransactionClient, userId: string): Prisma.PrismaPromise<unknown>[] {
+export function learnerDataDeletes(
+  db: Prisma.TransactionClient,
+  userId: string,
+): Prisma.PrismaPromise<unknown>[] {
   const where = { userId };
   return [
     db.attempt.deleteMany({ where }),

@@ -37,6 +37,11 @@ export class RazorpayClient {
     return Boolean(this.keyId && this.keySecret);
   }
 
+  /** A real provider, or the local test stub. */
+  canCharge() {
+    return this.isConfigured() || allowPaymentStub(this.config);
+  }
+
   isWebhookConfigured() {
     return Boolean(this.webhookSecret);
   }
@@ -161,16 +166,27 @@ export class RazorpayClient {
     return (await res.json()) as { id: string; stub?: boolean };
   }
 
-  private async call<T>(path: string, body: unknown, operation: string): Promise<T> {
-    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64');
+  private async call<T>(
+    path: string,
+    body: unknown,
+    operation: string,
+  ): Promise<T> {
+    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString(
+      'base64',
+    );
     const res = await fetch(`https://api.razorpay.com/v1${path}`, {
       method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(body),
     });
     if (!res.ok) {
       this.logger.error(`Razorpay ${operation} failed: ${res.status}`);
-      throw new ServiceUnavailableException(`Payment provider ${operation} failed`);
+      throw new ServiceUnavailableException(
+        `Payment provider ${operation} failed`,
+      );
     }
     return (await res.json()) as T;
   }
@@ -186,14 +202,21 @@ export class RazorpayClient {
   }) {
     if (!this.isConfigured()) {
       this.assertStubAllowed('createPlan');
-      return { id: `plan_stub_${randomUUID().replace(/-/g, '').slice(0, 12)}`, stub: true as const };
+      return {
+        id: `plan_stub_${randomUUID().replace(/-/g, '').slice(0, 12)}`,
+        stub: true as const,
+      };
     }
     return this.call<{ id: string; stub?: boolean }>(
       '/plans',
       {
         period: params.period,
         interval: params.interval,
-        item: { name: params.name.slice(0, 100), amount: params.amountInPaise, currency: params.currency },
+        item: {
+          name: params.name.slice(0, 100),
+          amount: params.amountInPaise,
+          currency: params.currency,
+        },
         notes: params.notes,
       },
       'plan',
@@ -201,7 +224,11 @@ export class RazorpayClient {
   }
 
   /** An auto-pay mandate; the learner authorises it in Razorpay Checkout with this id. */
-  async createSubscription(params: { planId: string; totalCount: number; notes?: Record<string, string> }) {
+  async createSubscription(params: {
+    planId: string;
+    totalCount: number;
+    notes?: Record<string, string>;
+  }) {
     if (!this.isConfigured()) {
       this.assertStubAllowed('createSubscription');
       return {
@@ -211,18 +238,35 @@ export class RazorpayClient {
         stub: true as const,
       };
     }
-    return this.call<{ id: string; status: string; short_url: string | null; stub?: boolean }>(
+    return this.call<{
+      id: string;
+      status: string;
+      short_url: string | null;
+      stub?: boolean;
+    }>(
       '/subscriptions',
-      { plan_id: params.planId, total_count: params.totalCount, customer_notify: 1, notes: params.notes },
+      {
+        plan_id: params.planId,
+        total_count: params.totalCount,
+        customer_notify: 1,
+        notes: params.notes,
+      },
       'subscription',
     );
   }
 
   /** Stops future charges. With atCycleEnd the learner keeps access until the paid period ends. */
-  async cancelSubscription(providerSubscriptionId: string, atCycleEnd: boolean) {
+  async cancelSubscription(
+    providerSubscriptionId: string,
+    atCycleEnd: boolean,
+  ) {
     if (!this.isConfigured()) {
       this.assertStubAllowed('cancelSubscription');
-      return { id: providerSubscriptionId, status: 'cancelled', stub: true as const };
+      return {
+        id: providerSubscriptionId,
+        status: 'cancelled',
+        stub: true as const,
+      };
     }
     return this.call<{ id: string; status: string; stub?: boolean }>(
       `/subscriptions/${encodeURIComponent(providerSubscriptionId)}/cancel`,

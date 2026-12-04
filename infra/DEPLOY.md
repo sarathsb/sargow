@@ -91,7 +91,7 @@ deployed yet. `docs/production-checklist.md` is still the go-live gate.
 
 ## Free test hosting (Neon + Render + Cloudflare)
 
-For a closed test with a few people only. The API runs with `NODE_ENV=development`, so test payments, debug OTPs and stub push are on. Never use this setup for real users or real money.
+For a closed test with a few people only. The API runs with `NODE_ENV=development`, so stub push is on. Payments are unavailable until Razorpay test keys are set (the fake-payment stub never runs on a hosted service), and password reset, email OTP and web account deletion return "Email is not configured" until `SMTP_HOST` is set. One-time codes are never returned by the API. Never use this setup for real users or real money.
 
 | Part | Service | Free limit to know |
 |---|---|---|

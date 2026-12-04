@@ -34,11 +34,13 @@ describe('Teacher today IDOR', () => {
     batchDetail: jest
       .fn()
       .mockImplementation(async (_o: string, batchId: string) => {
-        if (batchId !== BATCH_OWN) throw new NotFoundException('Batch not found');
+        if (batchId !== BATCH_OWN)
+          throw new NotFoundException('Batch not found');
         return { students: [] };
       }),
     nudge: jest.fn().mockImplementation(async (_o: string, dto: any) => {
-      if (dto.taskId !== TASK_OWN) throw new NotFoundException('Task not found');
+      if (dto.taskId !== TASK_OWN)
+        throw new NotFoundException('Task not found');
       return { sent: 0, skipped: 0 };
     }),
   };

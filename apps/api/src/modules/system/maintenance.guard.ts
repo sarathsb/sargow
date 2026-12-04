@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { SystemService } from './system.service';
 
 const LEARNER_ROLES = ['USER', 'PREMIUM_USER'];
@@ -13,12 +18,17 @@ export class MaintenanceGuard implements CanActivate {
   constructor(private readonly system: SystemService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const { path, user } = context.switchToHttp().getRequest<{ path: string; user?: { roles?: string[] } }>();
+    const { path, user } = context
+      .switchToHttp()
+      .getRequest<{ path: string; user?: { roles?: string[] } }>();
     if (ALWAYS_OPEN.test(path)) return true;
     // A failed read must not lock everybody out.
     const settings = await this.system.settings().catch(() => null);
     if (!settings?.maintenance.enabled) return true;
     if (user?.roles?.some((r) => !LEARNER_ROLES.includes(r))) return true;
-    throw new ServiceUnavailableException({ code: 'MAINTENANCE', message: settings.maintenance.message.en });
+    throw new ServiceUnavailableException({
+      code: 'MAINTENANCE',
+      message: settings.maintenance.message.en,
+    });
   }
 }

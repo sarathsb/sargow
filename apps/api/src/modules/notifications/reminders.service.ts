@@ -42,15 +42,21 @@ export class RemindersService {
 
   async dispatchDueReminders(organizationId?: string) {
     // Switched off in the panel stops the hourly job; an institute can still press dispatch.
-    const off = !organizationId && (await this.settings?.get())?.instituteReminders.enabled === false;
+    const off =
+      !organizationId &&
+      (await this.settings?.get())?.instituteReminders.enabled === false;
     if (this.running) {
       return { skipped: true, reason: 'already_running' };
     }
     this.running = true;
     try {
       const overdue = await this.markOverdueInstallments(organizationId);
-      const fee = off ? { sent: 0 } : await this.dispatchFeeReminders(organizationId);
-      const exam = off ? { sent: 0 } : await this.dispatchExamReminders(organizationId);
+      const fee = off
+        ? { sent: 0 }
+        : await this.dispatchFeeReminders(organizationId);
+      const exam = off
+        ? { sent: 0 }
+        : await this.dispatchExamReminders(organizationId);
       const scheduled =
         await this.publishScheduledAnnouncements(organizationId);
       this.logger.log(

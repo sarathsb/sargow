@@ -1,7 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 
 const istText = (d: Date) =>
-  new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(d) + ' IST';
+  new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(d) + ' IST';
 
 /** New attempts only inside the test's window; resuming one already started is still allowed. */
 export function assertAttemptWindow(

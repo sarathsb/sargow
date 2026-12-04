@@ -54,7 +54,10 @@ export class DiaryService {
     const day = new Date(`${date}T00:00:00.000Z`);
     const ageDays = Math.round((today.getTime() - day.getTime()) / 86_400_000);
     if (Number.isNaN(day.getTime()) || iso(day) !== date) {
-      throw new BadRequestException({ code: 'DIARY_DATE', message: 'Bad date.' });
+      throw new BadRequestException({
+        code: 'DIARY_DATE',
+        message: 'Bad date.',
+      });
     }
     if (ageDays < 0 || ageDays >= DIARY_EDITABLE_DAYS) {
       throw new BadRequestException({

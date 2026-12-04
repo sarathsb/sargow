@@ -3,7 +3,6 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
-  IsEnum,
   IsIn,
   IsOptional,
   IsString,
@@ -14,7 +13,12 @@ import {
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
-export const USER_STATUSES = ['active', 'suspended', 'banned', 'inactive'] as const;
+export const USER_STATUSES = [
+  'active',
+  'suspended',
+  'banned',
+  'inactive',
+] as const;
 export type UserStatusFilter = (typeof USER_STATUSES)[number];
 export const USER_ACTIONS = ['activate', 'suspend', 'ban'] as const;
 export type UserAction = (typeof USER_ACTIONS)[number];
@@ -27,7 +31,9 @@ export class ListAdminUsersQueryDto extends PaginationQueryDto {
   status?: UserStatusFilter;
 
   @IsOptional()
-  @Matches(/^(free|paid|[0-9a-f-]{36})$/i, { message: 'plan must be free, paid or a plan id' })
+  @Matches(/^(free|paid|[0-9a-f-]{36})$/i, {
+    message: 'plan must be free, paid or a plan id',
+  })
   plan?: string;
 
   @IsOptional()

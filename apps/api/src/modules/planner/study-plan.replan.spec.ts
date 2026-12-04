@@ -66,7 +66,9 @@ describe('StudyPlanService.replan', () => {
       relatedId: string;
       revision: boolean;
     }[];
-    const study = new Set(rows.filter((r) => !r.revision).map((r) => r.relatedId));
+    const study = new Set(
+      rows.filter((r) => !r.revision).map((r) => r.relatedId),
+    );
     expect([...study]).toEqual(['t2']);
   });
 
@@ -79,14 +81,19 @@ describe('StudyPlanService.replan', () => {
       data: { replannedAt: NOW, replannedMissed: 3 },
     });
     const plan = await prisma.studyPlan.findUnique();
-    prisma.studyPlan.findUnique.mockResolvedValue({ ...plan, status: 'PAUSED' });
+    prisma.studyPlan.findUnique.mockResolvedValue({
+      ...plan,
+      status: 'PAUSED',
+    });
     await expect(service.replan('u', NOW)).rejects.toThrow('paused');
   });
 
   it('is refused when there is no plan', async () => {
     const { service, prisma } = setup();
     prisma.studyPlan.findUnique.mockResolvedValue(null);
-    await expect(service.replan('u', NOW)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.replan('u', NOW)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
 
@@ -98,7 +105,13 @@ describe('StudyPlanService.get', () => {
     ]);
     const view = await service.get('u', NOW);
     expect(view?.suggestions).toEqual([
-      { subjectId: SUBJ, current: 3, suggested: 5, accuracy: 95, attempted: 20 },
+      {
+        subjectId: SUBJ,
+        current: 3,
+        suggested: 5,
+        accuracy: 95,
+        attempted: 20,
+      },
     ]);
   });
 });
@@ -118,14 +131,42 @@ describe('StudyPlanService.chapters', () => {
       },
     ]);
     prisma.plannerItem.findMany.mockResolvedValue([
-      { id: 'i1', relatedId: 't1', status: 'DONE', scheduledAt: new Date('2027-01-04T01:00:00Z') },
-      { id: 'i2', relatedId: 't2', status: 'PENDING', scheduledAt: new Date('2027-01-06T01:00:00Z') },
+      {
+        id: 'i1',
+        relatedId: 't1',
+        status: 'DONE',
+        scheduledAt: new Date('2027-01-04T01:00:00Z'),
+      },
+      {
+        id: 'i2',
+        relatedId: 't2',
+        status: 'PENDING',
+        scheduledAt: new Date('2027-01-06T01:00:00Z'),
+      },
     ]);
     const out = await service.chapters('u', NOW);
     expect(out[0].topics).toEqual([
-      { topicId: 't1', name: { en: 'Kinematics' }, done: true, itemId: null, plannedOn: null },
-      { topicId: 't2', name: { en: 'Optics' }, done: false, itemId: 'i2', plannedOn: '2027-01-06' },
-      { topicId: 't3', name: { en: 'Heat' }, done: false, itemId: null, plannedOn: null },
+      {
+        topicId: 't1',
+        name: { en: 'Kinematics' },
+        done: true,
+        itemId: null,
+        plannedOn: null,
+      },
+      {
+        topicId: 't2',
+        name: { en: 'Optics' },
+        done: false,
+        itemId: 'i2',
+        plannedOn: '2027-01-06',
+      },
+      {
+        topicId: 't3',
+        name: { en: 'Heat' },
+        done: false,
+        itemId: null,
+        plannedOn: null,
+      },
     ]);
   });
 });
@@ -145,10 +186,17 @@ describe('StudyPlanService.forParent', () => {
       nextExamDate: '2027-02-10',
       subjects: [{ name: { en: 'Physics' }, examDate: '2027-02-10' }],
       today: [
-        { title: 'Study: Physics · Optics', titleMl: null, done: true, durationMin: 60 },
+        {
+          title: 'Study: Physics · Optics',
+          titleMl: null,
+          done: true,
+          durationMin: 60,
+        },
       ],
     });
-    expect(JSON.stringify(view)).not.toMatch(/weekdayHours|confidence|suggestions/);
+    expect(JSON.stringify(view)).not.toMatch(
+      /weekdayHours|confidence|suggestions/,
+    );
   });
 
   it('is null when the child has no plan', async () => {
@@ -161,9 +209,16 @@ describe('StudyPlanService.forParent', () => {
 describe('StudyPlanService.calendar', () => {
   it('lists unfinished items from today and the exam dates', async () => {
     const { service, prisma } = setup();
-    (prisma as any).subject.findMany.mockResolvedValue([{ id: SUBJ, name: { en: 'Physics' } }]);
+    (prisma as any).subject.findMany.mockResolvedValue([
+      { id: SUBJ, name: { en: 'Physics' } },
+    ]);
     prisma.plannerItem.findMany.mockResolvedValue([
-      { id: 'i1', title: 'Study: Physics · Optics', scheduledAt: new Date('2027-01-06T00:30:00Z'), durationMin: 60 },
+      {
+        id: 'i1',
+        title: 'Study: Physics · Optics',
+        scheduledAt: new Date('2027-01-06T00:30:00Z'),
+        durationMin: 60,
+      },
     ]);
     const out = await service.calendar('u', NOW);
     expect(out.filename).toBe('sargow-study-plan.ics');

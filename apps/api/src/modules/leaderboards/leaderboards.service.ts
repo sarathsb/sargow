@@ -12,10 +12,16 @@ const NAME_SELECT = {
 /** FR-LDR-03: a child (or unknown age) is never shown by their real name. */
 export function publicName(user?: {
   displayName: string | null;
-  preference?: { birthYear: number | null; leaderboardNickname: string | null } | null;
+  preference?: {
+    birthYear: number | null;
+    leaderboardNickname: string | null;
+  } | null;
 }): string {
   const child = isMinor(user?.preference?.birthYear ?? null);
-  return (child ? user?.preference?.leaderboardNickname : user?.displayName) ?? 'Learner';
+  return (
+    (child ? user?.preference?.leaderboardNickname : user?.displayName) ??
+    'Learner'
+  );
 }
 
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
@@ -82,18 +88,29 @@ export class LeaderboardsService {
     const byId = new Map(users.map((u) => [u.id, u]));
     return rows
       .filter((r) => byId.has(r.userId))
-      .map((r) => ({ ...r, user: { id: r.userId, displayName: publicName(byId.get(r.userId)) } }));
+      .map((r) => ({
+        ...r,
+        user: { id: r.userId, displayName: publicName(byId.get(r.userId)) },
+      }));
   }
 
   /** Learners who chose this district, ranked among themselves. */
-  async listDistrict(params: { period: LeaderboardPeriod; periodKey?: string; examId?: string; district: string }) {
+  async listDistrict(params: {
+    period: LeaderboardPeriod;
+    periodKey?: string;
+    examId?: string;
+    district: string;
+  }) {
     const adultYear = new Date().getFullYear() - ADULT_AGE;
     const members = await this.prisma.user.findMany({
       where: {
         preference: { is: { district: params.district } },
         leaderboardHidden: false,
         deletionRequestedAt: null,
-        OR: [{ parentalConsentAt: { not: null } }, { preference: { is: { birthYear: { lte: adultYear } } } }],
+        OR: [
+          { parentalConsentAt: { not: null } },
+          { preference: { is: { birthYear: { lte: adultYear } } } },
+        ],
       },
       select: NAME_SELECT,
     });

@@ -44,21 +44,31 @@ export class AssessmentsService {
   ) {}
 
   private need(caller: Caller, permission: string) {
-    if (!can(caller, permission)) throw new ForbiddenException(`You need ${permission}`);
+    if (!can(caller, permission))
+      throw new ForbiddenException(`You need ${permission}`);
   }
 
   private async load(kind: AssessmentKind, id: string) {
     const row =
       kind === 'quizzes'
-        ? await this.prisma.quiz.findFirst({ where: { id, deletedAt: null, organizationId: null } })
-        : await this.prisma.mockTest.findFirst({ where: { id, deletedAt: null } });
+        ? await this.prisma.quiz.findFirst({
+            where: { id, deletedAt: null, organizationId: null },
+          })
+        : await this.prisma.mockTest.findFirst({
+            where: { id, deletedAt: null },
+          });
     if (!row) throw new NotFoundException('Not found');
-    return row as typeof row & { examId: string | null };
+    return row;
   }
 
   private settings(kind: AssessmentKind, dto: SaveAssessmentDto) {
-    const date = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : new Date(v));
-    if (dto.opensAt && dto.closesAt && new Date(dto.opensAt) >= new Date(dto.closesAt)) {
+    const date = (v: string | null | undefined) =>
+      v === undefined ? undefined : v === null ? null : new Date(v);
+    if (
+      dto.opensAt &&
+      dto.closesAt &&
+      new Date(dto.opensAt) >= new Date(dto.closesAt)
+    ) {
       throw new BadRequestException('The window must open before it closes');
     }
     const data: Record<string, unknown> = {
@@ -72,12 +82,14 @@ export class AssessmentsService {
       maxAttempts: dto.maxAttempts,
       opensAt: date(dto.opensAt),
       closesAt: date(dto.closesAt),
-      buildRules: dto.buildRules as Prisma.InputJsonValue | undefined,
+      buildRules: dto.buildRules,
     };
     if (kind === 'quizzes') {
       // The app shows a daily quiz only on its date, so a daily quiz without one is never seen.
-      if (dto.isDaily === true && !dto.dailyDate) throw new BadRequestException('A daily quiz needs its date');
-      if (dto.isDaily === false && dto.dailyDate === undefined) dto.dailyDate = null;
+      if (dto.isDaily === true && !dto.dailyDate)
+        throw new BadRequestException('A daily quiz needs its date');
+      if (dto.isDaily === false && dto.dailyDate === undefined)
+        dto.dailyDate = null;
       Object.assign(data, {
         subjectId: dto.subjectId,
         topicId: dto.topicId,
@@ -85,24 +97,40 @@ export class AssessmentsService {
         isDaily: dto.isDaily,
         dailyDate: date(dto.dailyDate),
       });
-    } else if (dto.subjectId || dto.topicId || dto.quizType || dto.isDaily !== undefined) {
-      throw new BadRequestException('Mock tests cover a whole exam; subject, chapter and quiz type are for quizzes');
+    } else if (
+      dto.subjectId ||
+      dto.topicId ||
+      dto.quizType ||
+      dto.isDaily !== undefined
+    ) {
+      throw new BadRequestException(
+        'Mock tests cover a whole exam; subject, chapter and quiz type are for quizzes',
+      );
     }
-    return Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+    return Object.fromEntries(
+      Object.entries(data).filter(([, v]) => v !== undefined),
+    );
   }
 
   async create(kind: AssessmentKind, dto: SaveAssessmentDto, caller: Caller) {
     this.need(caller, 'quiz.create');
-    if (!dto.title || !dto.slug) throw new BadRequestException('Title and slug are required');
+    if (!dto.title || !dto.slug)
+      throw new BadRequestException('Title and slug are required');
     if (kind === 'mocks' && (!dto.examId || !dto.durationSec)) {
-      throw new BadRequestException('A mock test needs an exam and a time limit');
+      throw new BadRequestException(
+        'A mock test needs an exam and a time limit',
+      );
     }
     const data = this.settings(kind, dto);
     try {
       const row =
         kind === 'quizzes'
-          ? await this.prisma.quiz.create({ data: data as Prisma.QuizUncheckedCreateInput })
-          : await this.prisma.mockTest.create({ data: data as Prisma.MockTestUncheckedCreateInput });
+          ? await this.prisma.quiz.create({
+              data: data as Prisma.QuizUncheckedCreateInput,
+            })
+          : await this.prisma.mockTest.create({
+              data: data as Prisma.MockTestUncheckedCreateInput,
+            });
       await this.log(kind, 'CREATED', row.id, undefined, row, caller);
       return row;
     } catch (e) {
@@ -110,7 +138,12 @@ export class AssessmentsService {
     }
   }
 
-  async update(kind: AssessmentKind, id: string, dto: SaveAssessmentDto, caller: Caller) {
+  async update(
+    kind: AssessmentKind,
+    id: string,
+    dto: SaveAssessmentDto,
+    caller: Caller,
+  ) {
     this.need(caller, 'quiz.create');
     const before = await this.load(kind, id);
     if (before.status === 'PUBLISHED' && !can(caller, 'quiz.publish')) {
@@ -139,34 +172,66 @@ export class AssessmentsService {
         orderBy: { sortOrder: 'asc' },
       }),
       kind === 'quizzes'
-        ? this.prisma.quizQuestion.findMany({ where: { quizId: id }, orderBy: { sortOrder: 'asc' }, include: { question: { select: questionSelect } } })
-        : this.prisma.mockTestQuestion.findMany({ where: { mockTestId: id }, orderBy: { sortOrder: 'asc' }, include: { question: { select: questionSelect } } }),
-      this.prisma.attempt.count({ where: kind === 'quizzes' ? { quizId: id } : { mockTestId: id } }),
+        ? this.prisma.quizQuestion.findMany({
+            where: { quizId: id },
+            orderBy: { sortOrder: 'asc' },
+            include: { question: { select: questionSelect } },
+          })
+        : this.prisma.mockTestQuestion.findMany({
+            where: { mockTestId: id },
+            orderBy: { sortOrder: 'asc' },
+            include: { question: { select: questionSelect } },
+          }),
+      this.prisma.attempt.count({
+        where: kind === 'quizzes' ? { quizId: id } : { mockTestId: id },
+      }),
     ]);
     const perms = CONTENT[kind].perms;
     return {
       ...row,
       attempts,
-      actions: availableActions(row.status, (p) => can(caller, perms[p]), Boolean(row.scheduledAt)),
+      actions: availableActions(
+        row.status,
+        (p) => can(caller, perms[p]),
+        Boolean(row.scheduledAt),
+      ),
       sections: sections.map((s) => ({
         ...s,
-        questions: items.filter((i) => i.sectionId === s.id).map((i) => ({ marks: i.marks, question: i.question })),
+        questions: items
+          .filter((i) => i.sectionId === s.id)
+          .map((i) => ({ marks: i.marks, question: i.question })),
       })),
       // Questions saved before sections existed.
-      unsectioned: items.filter((i) => !i.sectionId).map((i) => ({ marks: i.marks, question: i.question })),
+      unsectioned: items
+        .filter((i) => !i.sectionId)
+        .map((i) => ({ marks: i.marks, question: i.question })),
     };
   }
 
   /** Replaces sections and questions. Locked once live or attempted, so results stay comparable. */
-  async saveItems(kind: AssessmentKind, id: string, dto: SaveItemsDto, caller: Caller) {
+  async saveItems(
+    kind: AssessmentKind,
+    id: string,
+    dto: SaveItemsDto,
+    caller: Caller,
+  ) {
     this.need(caller, 'quiz.create');
     const row = await this.load(kind, id);
-    if (row.status === 'PUBLISHED') throw new ConflictException('Unpublish it before changing questions');
-    const attempts = await this.prisma.attempt.count({ where: kind === 'quizzes' ? { quizId: id } : { mockTestId: id } });
-    if (attempts) throw new ConflictException('Learners have attempted it; duplicate it to make changes');
+    if (row.status === 'PUBLISHED')
+      throw new ConflictException('Unpublish it before changing questions');
+    const attempts = await this.prisma.attempt.count({
+      where: kind === 'quizzes' ? { quizId: id } : { mockTestId: id },
+    });
+    if (attempts)
+      throw new ConflictException(
+        'Learners have attempted it; duplicate it to make changes',
+      );
 
-    const ids = dto.sections.flatMap((s) => s.questions.map((q) => q.questionId));
-    if (new Set(ids).size !== ids.length) throw new BadRequestException('A question is added twice');
+    const ids = dto.sections.flatMap((s) =>
+      s.questions.map((q) => q.questionId),
+    );
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('A question is added twice');
     if (!ids.length) throw new BadRequestException('Add at least one question');
     const found = await this.prisma.question.findMany({
       where: { id: { in: ids }, deletedAt: null },
@@ -176,36 +241,74 @@ export class AssessmentsService {
     const problems = ids.flatMap((qid) => {
       const q = byId.get(qid);
       if (!q) return [`${qid} not found`];
-      if (q.status !== QuestionStatus.PUBLISHED) return [`${qid} is not published`];
-      if (row.examId && q.examId !== row.examId) return [`${qid} belongs to another exam`];
+      if (q.status !== QuestionStatus.PUBLISHED)
+        return [`${qid} is not published`];
+      if (row.examId && q.examId !== row.examId)
+        return [`${qid} belongs to another exam`];
       return [];
     });
-    if (problems.length) throw new BadRequestException(`Fix these questions: ${problems.slice(0, 5).join('; ')}`);
+    if (problems.length)
+      throw new BadRequestException(
+        `Fix these questions: ${problems.slice(0, 5).join('; ')}`,
+      );
 
-    const totalMarks = dto.sections.reduce((t, s) => t + s.questions.reduce((a, q) => a + q.marks, 0), 0);
+    const totalMarks = dto.sections.reduce(
+      (t, s) => t + s.questions.reduce((a, q) => a + q.marks, 0),
+      0,
+    );
     const owner = kind === 'quizzes' ? { quizId: id } : { mockTestId: id };
     await this.prisma.$transaction(async (tx) => {
-      if (kind === 'quizzes') await tx.quizQuestion.deleteMany({ where: { quizId: id } });
+      if (kind === 'quizzes')
+        await tx.quizQuestion.deleteMany({ where: { quizId: id } });
       else await tx.mockTestQuestion.deleteMany({ where: { mockTestId: id } });
       await tx.assessmentSection.deleteMany({ where: owner });
       let order = 0;
       for (const [si, s] of dto.sections.entries()) {
         const section = await tx.assessmentSection.create({
-          data: { ...owner, title: s.title, sortOrder: si, durationSec: s.durationSec ?? null },
+          data: {
+            ...owner,
+            title: s.title,
+            sortOrder: si,
+            durationSec: s.durationSec ?? null,
+          },
         });
-        const rows = s.questions.map((q) => ({ questionId: q.questionId, marks: q.marks, sortOrder: order++, sectionId: section.id }));
-        if (kind === 'quizzes') await tx.quizQuestion.createMany({ data: rows.map((r) => ({ ...r, quizId: id })) });
-        else await tx.mockTestQuestion.createMany({ data: rows.map((r) => ({ ...r, mockTestId: id })) });
+        const rows = s.questions.map((q) => ({
+          questionId: q.questionId,
+          marks: q.marks,
+          sortOrder: order++,
+          sectionId: section.id,
+        }));
+        if (kind === 'quizzes')
+          await tx.quizQuestion.createMany({
+            data: rows.map((r) => ({ ...r, quizId: id })),
+          });
+        else
+          await tx.mockTestQuestion.createMany({
+            data: rows.map((r) => ({ ...r, mockTestId: id })),
+          });
       }
-      if (kind === 'quizzes') await tx.quiz.update({ where: { id }, data: { totalMarks } });
+      if (kind === 'quizzes')
+        await tx.quiz.update({ where: { id }, data: { totalMarks } });
       else await tx.mockTest.update({ where: { id }, data: { totalMarks } });
     });
-    await this.log(kind, 'QUESTIONS_SET', id, undefined, { sections: dto.sections.length, questions: ids.length, totalMarks }, caller);
+    await this.log(
+      kind,
+      'QUESTIONS_SET',
+      id,
+      undefined,
+      { sections: dto.sections.length, questions: ids.length, totalMarks },
+      caller,
+    );
     return this.detail(kind, id, caller);
   }
 
   /** Published questions for the picker, filtered to the assessment's exam. */
-  async pickerQuestions(kind: AssessmentKind, id: string, q: QuestionPickerQueryDto, caller: Caller) {
+  async pickerQuestions(
+    kind: AssessmentKind,
+    id: string,
+    q: QuestionPickerQueryDto,
+    caller: Caller,
+  ) {
     this.need(caller, 'question.read');
     const row = await this.load(kind, id);
     const { skip, take, page, limit } = paginate(q.page, q.limit);
@@ -217,10 +320,22 @@ export class AssessmentsService {
       ...(q.subjectId ? { subjectId: q.subjectId } : {}),
       ...(q.topicId ? { topicId: q.topicId } : {}),
       ...(q.difficulty ? { difficulty: q.difficulty } : {}),
-      ...(search ? { OR: (['en', 'ml', 'hi'] as const).map((l) => ({ stem: { path: [l], string_contains: search } })) } : {}),
+      ...(search
+        ? {
+            OR: (['en', 'ml', 'hi'] as const).map((l) => ({
+              stem: { path: [l], string_contains: search },
+            })),
+          }
+        : {}),
     };
     const [items, total] = await this.prisma.$transaction([
-      this.prisma.question.findMany({ where, skip, take, orderBy: { updatedAt: 'desc' }, select: questionSelect }),
+      this.prisma.question.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { updatedAt: 'desc' },
+        select: questionSelect,
+      }),
       this.prisma.question.count({ where }),
     ]);
     return { items, meta: pageMeta(total, page, limit) };
@@ -230,11 +345,23 @@ export class AssessmentsService {
    * Picks published questions by rules (chapter/subject and difficulty mix).
    * Returns a proposal only; nothing is saved until the builder saves.
    */
-  async generate(kind: AssessmentKind, id: string, dto: GenerateDto, caller: Caller, random = Math.random) {
+  async generate(
+    kind: AssessmentKind,
+    id: string,
+    dto: GenerateDto,
+    caller: Caller,
+    random = Math.random,
+  ) {
     this.need(caller, 'quiz.create');
     const row = await this.load(kind, id);
     const taken = new Set(dto.excludeIds ?? []);
-    const out: Array<{ rule: number; requested: number; questions: Array<Prisma.QuestionGetPayload<{ select: typeof questionSelect }>> }> = [];
+    const out: Array<{
+      rule: number;
+      requested: number;
+      questions: Array<
+        Prisma.QuestionGetPayload<{ select: typeof questionSelect }>
+      >;
+    }> = [];
     for (const [i, rule] of dto.rules.entries()) {
       const pool = await this.prisma.question.findMany({
         where: {
@@ -258,13 +385,19 @@ export class AssessmentsService {
       const picked = ids.slice(0, rule.count);
       picked.forEach((p) => taken.add(p));
       const questions = picked.length
-        ? await this.prisma.question.findMany({ where: { id: { in: picked } }, select: questionSelect })
+        ? await this.prisma.question.findMany({
+            where: { id: { in: picked } },
+            select: questionSelect,
+          })
         : [];
       out.push({ rule: i, requested: rule.count, questions });
     }
     return {
       groups: out,
-      shortfall: out.reduce((t, g) => t + Math.max(0, g.requested - g.questions.length), 0),
+      shortfall: out.reduce(
+        (t, g) => t + Math.max(0, g.requested - g.questions.length),
+        0,
+      ),
     };
   }
 
@@ -274,40 +407,93 @@ export class AssessmentsService {
     const d = await this.detail(kind, id, caller);
     const suffix = Math.random().toString(36).slice(2, 6);
     const {
-      id: _id, status: _s, publishedAt: _p, scheduledAt: _sc, createdAt: _c, updatedAt: _u, deletedAt: _d,
-      attempts: _a, actions: _ac, sections, unsectioned, totalMarks: _t, ...rest
-    } = d as Record<string, unknown> & { sections: typeof d.sections; unsectioned: typeof d.unsectioned };
+      id: _id,
+      status: _s,
+      publishedAt: _p,
+      scheduledAt: _sc,
+      createdAt: _c,
+      updatedAt: _u,
+      deletedAt: _d,
+      attempts: _a,
+      actions: _ac,
+      sections,
+      unsectioned,
+      totalMarks: _t,
+      ...rest
+    } = d as Record<string, unknown> & {
+      sections: typeof d.sections;
+      unsectioned: typeof d.unsectioned;
+    };
     void [_id, _s, _p, _sc, _c, _u, _d, _a, _ac, _t];
-    const base = { ...rest, slug: `${String(rest.slug).slice(0, 110)}-copy-${suffix}`, description: rest.description ?? Prisma.JsonNull, buildRules: rest.buildRules ?? Prisma.JsonNull };
-    if (kind === 'quizzes') delete (base as Record<string, unknown>).organizationId;
+    const base = {
+      ...rest,
+      slug: `${String(rest.slug).slice(0, 110)}-copy-${suffix}`,
+      description: rest.description ?? Prisma.JsonNull,
+      buildRules: rest.buildRules ?? Prisma.JsonNull,
+    };
+    if (kind === 'quizzes')
+      delete (base as Record<string, unknown>).organizationId;
     const created =
       kind === 'quizzes'
-        ? await this.prisma.quiz.create({ data: base as Prisma.QuizUncheckedCreateInput })
-        : await this.prisma.mockTest.create({ data: base as Prisma.MockTestUncheckedCreateInput });
+        ? await this.prisma.quiz.create({
+            data: base as Prisma.QuizUncheckedCreateInput,
+          })
+        : await this.prisma.mockTest.create({
+            data: base as Prisma.MockTestUncheckedCreateInput,
+          });
     await this.log(kind, 'CREATED', created.id, undefined, created, caller);
-    const all = [...sections, ...(unsectioned.length ? [{ title: { en: 'Questions' }, durationSec: null, questions: unsectioned }] : [])];
+    const all = [
+      ...sections,
+      ...(unsectioned.length
+        ? [
+            {
+              title: { en: 'Questions' },
+              durationSec: null,
+              questions: unsectioned,
+            },
+          ]
+        : []),
+    ];
     if (all.some((s) => s.questions.length)) {
-      await this.saveItems(kind, created.id, {
-        sections: all
-          .filter((s) => s.questions.length)
-          .map((s) => ({
-            title: s.title as Record<string, string>,
-            durationSec: s.durationSec,
-            questions: s.questions.map((q) => ({ questionId: q.question.id, marks: q.marks })),
-          })),
-      }, caller);
+      await this.saveItems(
+        kind,
+        created.id,
+        {
+          sections: all
+            .filter((s) => s.questions.length)
+            .map((s) => ({
+              title: s.title as Record<string, string>,
+              durationSec: s.durationSec,
+              questions: s.questions.map((q) => ({
+                questionId: q.question.id,
+                marks: q.marks,
+              })),
+            })),
+        },
+        caller,
+      );
     }
     return created;
   }
 
   private slugConflict(e: unknown) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === 'P2002'
+    ) {
       return new ConflictException('That slug is already used');
     }
     return e;
   }
 
-  private log(kind: AssessmentKind, verb: string, id: string, before: unknown, after: unknown, caller: Caller) {
+  private log(
+    kind: AssessmentKind,
+    verb: string,
+    id: string,
+    before: unknown,
+    after: unknown,
+    caller: Caller,
+  ) {
     return this.audit.log({
       actorId: caller.id,
       action: `${PREFIX[kind]}_${verb}`,

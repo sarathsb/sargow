@@ -46,25 +46,45 @@ export class DailyQuizService {
     let created = 0;
     for (const exam of exams) {
       const existing = await this.prisma.quiz.findFirst({
-        where: { examId: exam.id, organizationId: null, isDaily: true, dailyDate: day, deletedAt: null },
+        where: {
+          examId: exam.id,
+          organizationId: null,
+          isDaily: true,
+          dailyDate: day,
+          deletedAt: null,
+        },
         select: { id: true },
       });
       if (existing) continue;
       const pool = await this.prisma.question.findMany({
-        where: { examId: exam.id, status: QuestionStatus.PUBLISHED, deletedAt: null, isPremium: false },
+        where: {
+          examId: exam.id,
+          status: QuestionStatus.PUBLISHED,
+          deletedAt: null,
+          isPremium: false,
+        },
         select: { id: true },
       });
       if (pool.length < SIZE) continue;
       const used = new Set(
         (
           await this.prisma.quizQuestion.findMany({
-            where: { quiz: { examId: exam.id, isDaily: true, dailyDate: { gte: since, lt: day } } },
+            where: {
+              quiz: {
+                examId: exam.id,
+                isDaily: true,
+                dailyDate: { gte: since, lt: day },
+              },
+            },
             select: { questionId: true },
           })
         ).map((q) => q.questionId),
       );
       const fresh = shuffle(pool.filter((q) => !used.has(q.id)));
-      const picked = [...fresh, ...shuffle(pool.filter((q) => used.has(q.id)))].slice(0, SIZE);
+      const picked = [
+        ...fresh,
+        ...shuffle(pool.filter((q) => used.has(q.id))),
+      ].slice(0, SIZE);
       const name = (exam.name as { en?: string }).en ?? '';
       try {
         await this.prisma.quiz.create({
@@ -78,13 +98,23 @@ export class DailyQuizService {
             isDaily: true,
             dailyDate: day,
             totalMarks: SIZE,
-            questions: { create: picked.map((q, i) => ({ questionId: q.id, sortOrder: i + 1, marks: 1 })) },
+            questions: {
+              create: picked.map((q, i) => ({
+                questionId: q.id,
+                sortOrder: i + 1,
+                marks: 1,
+              })),
+            },
           },
         });
         created += 1;
       } catch (error) {
         // Another server instance made it first.
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+        if (!(
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ))
+          throw error;
       }
     }
     return { created };

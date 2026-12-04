@@ -1,8 +1,5 @@
 import { Logger, OnModuleDestroy } from '@nestjs/common';
-import {
-  ThrottlerStorage,
-  ThrottlerStorageService,
-} from '@nestjs/throttler';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import type { ThrottlerStorageRecord } from '@nestjs/throttler/dist/throttler-storage-record.interface';
 import IORedis from 'ioredis';
 
@@ -30,7 +27,11 @@ return {hits, ttl, 0}
 `;
 
 type RedisLike = {
-  eval(script: string, numKeys: number, ...args: (string | number)[]): Promise<unknown>;
+  eval(
+    script: string,
+    numKeys: number,
+    ...args: (string | number)[]
+  ): Promise<unknown>;
   quit?: () => Promise<unknown>;
   on?: (event: string, cb: (err: Error) => void) => unknown;
 };
@@ -49,7 +50,9 @@ export type RedisThrottlerOptions = {
  * outage degrades to the old behaviour (limits per instance) instead of taking the API
  * down or locking everyone out. After a failure Redis is skipped for `cooldownMs`.
  */
-export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy {
+export class RedisThrottlerStorage
+  implements ThrottlerStorage, OnModuleDestroy
+{
   private readonly logger = new Logger('RedisThrottler');
   private readonly fallback = new ThrottlerStorageService();
   private readonly cooldownMs: number;
@@ -76,7 +79,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
       commandTimeout: 250,
       retryStrategy: (times) => Math.min(times * 500, 10_000),
     });
-    return new RedisThrottlerStorage(client as unknown as RedisLike, options);
+    return new RedisThrottlerStorage(client, options);
   }
 
   async increment(
@@ -87,7 +90,13 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
     throttlerName: string,
   ): Promise<ThrottlerStorageRecord> {
     if (this.now() < this.skipRedisUntil) {
-      return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
+      return this.fallback.increment(
+        key,
+        ttl,
+        limit,
+        blockDuration,
+        throttlerName,
+      );
     }
     const base = `${this.prefix}:${throttlerName}:${key}`;
     try {
@@ -106,7 +115,9 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
         totalHits: hits,
         timeToExpire: Math.max(0, Math.ceil(ttlMs / 1000)),
         isBlocked,
-        timeToBlockExpire: isBlocked ? Math.max(1, Math.ceil((blockedMs || ttlMs) / 1000)) : 0,
+        timeToBlockExpire: isBlocked
+          ? Math.max(1, Math.ceil((blockedMs || ttlMs) / 1000))
+          : 0,
       };
     } catch (err) {
       this.skipRedisUntil = this.now() + this.cooldownMs;
@@ -115,7 +126,13 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnModuleDestroy 
           err instanceof Error ? err.message : String(err)
         }`,
       );
-      return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
+      return this.fallback.increment(
+        key,
+        ttl,
+        limit,
+        blockDuration,
+        throttlerName,
+      );
     }
   }
 

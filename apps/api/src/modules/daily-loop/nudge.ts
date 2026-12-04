@@ -3,11 +3,7 @@ import { istDay } from './today-tasks';
 export type TeacherTaskKind = 'TEST' | 'HOMEWORK';
 
 export type StudentTaskStatus =
-  | 'DONE'
-  | 'NOT_STARTED'
-  | 'IN_PROGRESS'
-  | 'STUCK'
-  | 'OVERDUE';
+  'DONE' | 'NOT_STARTED' | 'IN_PROGRESS' | 'STUCK' | 'OVERDUE';
 
 /** A submitted test attempt scoring below this share of the maximum is "stuck". */
 export const STUCK_BELOW_PCT = 40;
@@ -32,10 +28,7 @@ export function nudgeKey(
 }
 
 /** score / maxScore as a percentage, 1 decimal; null when there is no usable score. */
-export function scorePct(
-  score: unknown,
-  maxScore: unknown,
-): number | null {
+export function scorePct(score: unknown, maxScore: unknown): number | null {
   if (score === null || score === undefined) return null;
   if (maxScore === null || maxScore === undefined) return null;
   const s = Number(score);

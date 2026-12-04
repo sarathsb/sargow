@@ -9,25 +9,43 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../engage/mail.service';
 import { PrismaService } from '../../prisma/prisma.module';
 
-export type Staff = { id: string; roles?: string[]; permissions?: string[]; ip?: string; userAgent?: string };
+export type Staff = {
+  id: string;
+  roles?: string[];
+  permissions?: string[];
+  ip?: string;
+  userAgent?: string;
+};
 
 const LEARNER_ROLES = ['USER', 'PREMIUM_USER'];
 /** Seeded roles: editable (except SUPER_ADMIN) but never deleted. */
 export const BUILT_IN_ROLES = [
-  'SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'QUESTION_EDITOR', 'SUPPORT_AGENT',
-  'MARKETING_MANAGER', 'ANALYST', ...LEARNER_ROLES,
+  'SUPER_ADMIN',
+  'ADMIN',
+  'CONTENT_MANAGER',
+  'QUESTION_EDITOR',
+  'SUPPORT_AGENT',
+  'MARKETING_MANAGER',
+  'ANALYST',
+  ...LEARNER_ROLES,
 ];
 
 const isSuper = (actor: Staff) => !!actor.roles?.includes('SUPER_ADMIN');
-const withPermissions = { permissions: { select: { permission: { select: { code: true } } } } } as const;
-const codesOf = (role: { permissions: Array<{ permission: { code: string } }> }) =>
-  role.permissions.map((p) => p.permission.code);
+const withPermissions = {
+  permissions: { select: { permission: { select: { code: true } } } },
+} as const;
+const codesOf = (role: {
+  permissions: Array<{ permission: { code: string } }>;
+}) => role.permissions.map((p) => p.permission.code);
 
 /** Nobody hands out, or takes away, a permission they do not hold. */
 function assertHolds(actor: Staff, permissions: string[]) {
   if (isSuper(actor)) return;
   const missing = permissions.filter((p) => !actor.permissions?.includes(p));
-  if (missing.length) throw new ForbiddenException(`You do not have: ${[...new Set(missing)].join(', ')}`);
+  if (missing.length)
+    throw new ForbiddenException(
+      `You do not have: ${[...new Set(missing)].join(', ')}`,
+    );
 }
 
 @Injectable()
@@ -41,27 +59,54 @@ export class AdminSecurityService {
   /** Checks a change of one user's roles to `codes` before it is saved. */
   async assertMayAssign(actor: Staff, userId: string, codes: string[]) {
     const held = (
-      await this.prisma.userRole.findMany({ where: { userId }, select: { role: { select: { code: true } } } })
+      await this.prisma.userRole.findMany({
+        where: { userId },
+        select: { role: { select: { code: true } } },
+      })
     ).map((r) => r.role.code);
-    const changed = [...codes.filter((c) => !held.includes(c)), ...held.filter((c) => !codes.includes(c))];
-    if (userId === actor.id && held.includes('SUPER_ADMIN') && !codes.includes('SUPER_ADMIN')) {
-      throw new BadRequestException("You can't remove your own super admin role");
+    const changed = [
+      ...codes.filter((c) => !held.includes(c)),
+      ...held.filter((c) => !codes.includes(c)),
+    ];
+    if (
+      userId === actor.id &&
+      held.includes('SUPER_ADMIN') &&
+      !codes.includes('SUPER_ADMIN')
+    ) {
+      throw new BadRequestException(
+        "You can't remove your own super admin role",
+      );
     }
     await this.assertMayHandle(actor, changed);
   }
 
   private async assertMayHandle(actor: Staff, roleCodes: string[]) {
     if (isSuper(actor) || !roleCodes.length) return;
-    if (roleCodes.includes('SUPER_ADMIN')) throw new ForbiddenException('Only a super admin can do that');
-    const roles = await this.prisma.role.findMany({ where: { code: { in: roleCodes } }, include: withPermissions });
+    if (roleCodes.includes('SUPER_ADMIN'))
+      throw new ForbiddenException('Only a super admin can do that');
+    const roles = await this.prisma.role.findMany({
+      where: { code: { in: roleCodes } },
+      include: withPermissions,
+    });
     assertHolds(actor, roles.flatMap(codesOf));
   }
 
   async listPermissions() {
-    return this.prisma.permission.findMany({ select: { code: true, description: true }, orderBy: { code: 'asc' } });
+    return this.prisma.permission.findMany({
+      select: { code: true, description: true },
+      orderBy: { code: 'asc' },
+    });
   }
 
-  async createRole(dto: { code: string; name: string; description?: string; permissions: string[] }, actor: Staff) {
+  async createRole(
+    dto: {
+      code: string;
+      name: string;
+      description?: string;
+      permissions: string[];
+    },
+    actor: Staff,
+  ) {
     assertHolds(actor, dto.permissions);
     if (await this.prisma.role.findUnique({ where: { code: dto.code } })) {
       throw new ConflictException('A role with this code already exists');
@@ -72,7 +117,9 @@ export class AdminSecurityService {
         code: dto.code,
         name: dto.name,
         description: dto.description,
-        permissions: { create: permissionIds.map((permissionId) => ({ permissionId })) },
+        permissions: {
+          create: permissionIds.map((permissionId) => ({ permissionId })),
+        },
       },
       select: { id: true },
     });
@@ -86,48 +133,92 @@ export class AdminSecurityService {
     actor: Staff,
   ) {
     const role = await this.role(id);
-    if (role.code === 'SUPER_ADMIN') throw new BadRequestException('The super admin role cannot be changed');
+    if (role.code === 'SUPER_ADMIN')
+      throw new BadRequestException('The super admin role cannot be changed');
     const before = codesOf(role);
     if (dto.permissions) {
       const next = dto.permissions;
-      assertHolds(actor, [...next.filter((p) => !before.includes(p)), ...before.filter((p) => !next.includes(p))]);
+      assertHolds(actor, [
+        ...next.filter((p) => !before.includes(p)),
+        ...before.filter((p) => !next.includes(p)),
+      ]);
       const permissionIds = await this.permissionIds(next);
       await this.prisma.$transaction([
         this.prisma.rolePermission.deleteMany({ where: { roleId: id } }),
-        this.prisma.rolePermission.createMany({ data: permissionIds.map((permissionId) => ({ roleId: id, permissionId })) }),
+        this.prisma.rolePermission.createMany({
+          data: permissionIds.map((permissionId) => ({
+            roleId: id,
+            permissionId,
+          })),
+        }),
       ]);
     }
-    await this.prisma.role.update({ where: { id }, data: { name: dto.name, description: dto.description } });
-    await this.log(actor, 'ROLE_UPDATED', 'Role', id, { permissions: before }, dto);
+    await this.prisma.role.update({
+      where: { id },
+      data: { name: dto.name, description: dto.description },
+    });
+    await this.log(
+      actor,
+      'ROLE_UPDATED',
+      'Role',
+      id,
+      { permissions: before },
+      dto,
+    );
     return { updated: true };
   }
 
   async deleteRole(id: string, actor: Staff) {
     const role = await this.role(id);
-    if (BUILT_IN_ROLES.includes(role.code)) throw new BadRequestException('Built-in roles cannot be deleted');
-    if (role._count.users) throw new BadRequestException('Remove this role from its users first');
+    if (BUILT_IN_ROLES.includes(role.code))
+      throw new BadRequestException('Built-in roles cannot be deleted');
+    if (role._count.users)
+      throw new BadRequestException('Remove this role from its users first');
     assertHolds(actor, codesOf(role));
     await this.prisma.role.delete({ where: { id } });
-    await this.log(actor, 'ROLE_DELETED', 'Role', id, { code: role.code, permissions: codesOf(role) });
+    await this.log(actor, 'ROLE_DELETED', 'Role', id, {
+      code: role.code,
+      permissions: codesOf(role),
+    });
     return { deleted: true };
   }
 
   /** A new staff account with no password; they set one with "Forgot password". */
-  async invite(dto: { email: string; displayName?: string; roleCodes: string[] }, actor: Staff) {
+  async invite(
+    dto: { email: string; displayName?: string; roleCodes: string[] },
+    actor: Staff,
+  ) {
     const email = dto.email.trim().toLowerCase();
     const codes = [...new Set(dto.roleCodes)];
-    if (!codes.some((c) => !LEARNER_ROLES.includes(c))) throw new BadRequestException('Pick a staff role');
+    if (!codes.some((c) => !LEARNER_ROLES.includes(c)))
+      throw new BadRequestException('Pick a staff role');
     await this.assertMayHandle(actor, codes);
-    const roles = await this.prisma.role.findMany({ where: { code: { in: codes } }, include: withPermissions });
-    if (roles.length !== codes.length) throw new BadRequestException('Unknown role');
-    if (await this.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } })) {
-      throw new ConflictException('This email already has an account. Give it the role from Users.');
+    const roles = await this.prisma.role.findMany({
+      where: { code: { in: codes } },
+      include: withPermissions,
+    });
+    if (roles.length !== codes.length)
+      throw new BadRequestException('Unknown role');
+    if (
+      await this.prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+      })
+    ) {
+      throw new ConflictException(
+        'This email already has an account. Give it the role from Users.',
+      );
     }
     const user = await this.prisma.user.create({
-      data: { email, displayName: dto.displayName, roles: { create: roles.map((r) => ({ roleId: r.id })) } },
+      data: {
+        email,
+        displayName: dto.displayName,
+        roles: { create: roles.map((r) => ({ roleId: r.id })) },
+      },
       select: { id: true },
     });
-    await this.log(actor, 'STAFF_INVITED', 'User', user.id, undefined, { roles: codes });
+    await this.log(actor, 'STAFF_INVITED', 'User', user.id, undefined, {
+      roles: codes,
+    });
     let emailed = this.mail.isConfigured();
     if (emailed) {
       await this.mail
@@ -164,7 +255,8 @@ export class AdminSecurityService {
     });
     return rows.map(({ deviceInfo, ...row }) => ({
       ...row,
-      userAgent: (deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
+      userAgent:
+        (deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
     }));
   }
 
@@ -178,10 +270,18 @@ export class AdminSecurityService {
   }
 
   async unlock(userId: string, actor: Staff) {
-    if (!(await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { id: true } }))) {
+    if (
+      !(await this.prisma.user.findFirst({
+        where: { id: userId, deletedAt: null },
+        select: { id: true },
+      }))
+    ) {
       throw new NotFoundException('User not found');
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { failedLoginCount: 0, lockedUntil: null } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: 0, lockedUntil: null },
+    });
     await this.log(actor, 'USER_UNLOCKED', 'User', userId);
     return { unlocked: true };
   }
@@ -197,12 +297,22 @@ export class AdminSecurityService {
 
   private async permissionIds(codes: string[]) {
     const unique = [...new Set(codes)];
-    const rows = await this.prisma.permission.findMany({ where: { code: { in: unique } } });
-    if (rows.length !== unique.length) throw new BadRequestException('Unknown permission');
+    const rows = await this.prisma.permission.findMany({
+      where: { code: { in: unique } },
+    });
+    if (rows.length !== unique.length)
+      throw new BadRequestException('Unknown permission');
     return rows.map((r) => r.id);
   }
 
-  private log(actor: Staff, action: string, entityType: string, entityId: string, before?: unknown, after?: unknown) {
+  private log(
+    actor: Staff,
+    action: string,
+    entityType: string,
+    entityId: string,
+    before?: unknown,
+    after?: unknown,
+  ) {
     return this.audit.log({
       actorId: actor.id,
       action,

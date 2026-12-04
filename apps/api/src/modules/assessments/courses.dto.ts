@@ -30,7 +30,9 @@ export class SaveCourseDto {
   description?: Record<string, string> | null;
 
   @IsOptional()
-  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: 'slug must be lowercase words joined by dashes' })
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: 'slug must be lowercase words joined by dashes',
+  })
   @MaxLength(120)
   slug?: string;
 

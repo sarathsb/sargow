@@ -144,7 +144,9 @@ export function generatePlan(input: GenInput): GenResult {
   subjects.forEach((s, idx) => {
     const days = perSubject[idx];
     // A short run-up studies first: revision takes at most a third of the days left.
-    const spanDays = Math.round((parseDay(s.cutoff) - parseDay(first)) / DAY_MS);
+    const spanDays = Math.round(
+      (parseDay(s.cutoff) - parseDay(first)) / DAY_MS,
+    );
     const revisionDays = Math.min(REVISION_DAYS, Math.floor(spanDays / 3));
     const revisionFrom = addDays(s.cutoff, -revisionDays);
     const studyCount = days.filter((d) => d < revisionFrom).length;

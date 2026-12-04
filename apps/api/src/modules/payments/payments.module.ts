@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AdminBillingController, ReceiptsController } from './admin-billing.controller';
+import {
+  AdminBillingController,
+  ReceiptsController,
+} from './admin-billing.controller';
 import { BillingService } from './billing.service';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';

@@ -32,7 +32,8 @@ import {
 type User = { id: string; roles?: string[]; permissions?: string[] };
 const caller = (u: User, req: Request): Caller => ({ ...u, ip: req.ip });
 function kindOf(raw: string): AssessmentKind {
-  if (!(ASSESSMENT_KINDS as readonly string[]).includes(raw)) throw new NotFoundException('Unknown test type');
+  if (!(ASSESSMENT_KINDS as readonly string[]).includes(raw))
+    throw new NotFoundException('Unknown test type');
   return raw as AssessmentKind;
 }
 
@@ -51,62 +52,125 @@ export class AssessmentsController {
   ) {}
 
   @Post('assessments/:kind')
-  create(@Param('kind') kind: string, @Body() dto: SaveAssessmentDto, @CurrentUser() u: User, @Req() req: Request) {
+  create(
+    @Param('kind') kind: string,
+    @Body() dto: SaveAssessmentDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.create(kindOf(kind), dto, caller(u, req));
   }
 
   @Get('assessments/:kind/:id')
-  detail(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+  detail(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.detail(kindOf(kind), id, caller(u, req));
   }
 
   @Patch('assessments/:kind/:id')
-  update(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveAssessmentDto, @CurrentUser() u: User, @Req() req: Request) {
+  update(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveAssessmentDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.update(kindOf(kind), id, dto, caller(u, req));
   }
 
   @Put('assessments/:kind/:id/items')
-  items(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SaveItemsDto, @CurrentUser() u: User, @Req() req: Request) {
+  items(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveItemsDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.saveItems(kindOf(kind), id, dto, caller(u, req));
   }
 
   @Get('assessments/:kind/:id/questions')
-  picker(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Query() q: QuestionPickerQueryDto, @CurrentUser() u: User, @Req() req: Request) {
+  picker(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: QuestionPickerQueryDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.pickerQuestions(kindOf(kind), id, q, caller(u, req));
   }
 
   @Post('assessments/:kind/:id/generate')
-  generate(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: GenerateDto, @CurrentUser() u: User, @Req() req: Request) {
+  generate(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GenerateDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.generate(kindOf(kind), id, dto, caller(u, req));
   }
 
   @Post('assessments/:kind/:id/duplicate')
-  duplicate(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+  duplicate(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.builder.duplicate(kindOf(kind), id, caller(u, req));
   }
 
   @Get('assessments/:kind/:id/results')
-  resultsList(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @Query() q: PaginationQueryDto, @CurrentUser() u: User, @Req() req: Request) {
+  resultsList(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: PaginationQueryDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.results.results(kindOf(kind), id, q, caller(u, req));
   }
 
   @Get('assessments/:kind/:id/analytics')
-  analytics(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+  analytics(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.results.analytics(kindOf(kind), id, caller(u, req));
   }
 
   @Get('leaderboards')
-  leaderboard(@Query() q: LeaderboardQueryDto, @CurrentUser() u: User, @Req() req: Request) {
+  leaderboard(
+    @Query() q: LeaderboardQueryDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.results.leaderboard(q, caller(u, req));
   }
 
   @Post('leaderboards/recompute')
-  recompute(@Body() q: LeaderboardQueryDto, @CurrentUser() u: User, @Req() req: Request) {
+  recompute(
+    @Body() q: LeaderboardQueryDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.results.recompute(q, caller(u, req));
   }
 
   @Patch('leaderboards/users/:userId')
-  moderate(@Param('userId', ParseUUIDPipe) userId: string, @Body() dto: LeaderboardUserDto, @CurrentUser() u: User, @Req() req: Request) {
+  moderate(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: LeaderboardUserDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
     return this.results.moderateUser(userId, dto, caller(u, req));
   }
 }

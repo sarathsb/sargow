@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import type {
@@ -6,7 +10,13 @@ import type {
   UpdateSavedViewDto,
 } from './dto/admin-saved-views.dto';
 
-const select = { id: true, tableKey: true, name: true, state: true, updatedAt: true } as const;
+const select = {
+  id: true,
+  tableKey: true,
+  name: true,
+  state: true,
+  updatedAt: true,
+} as const;
 
 /** A staff member's own saved table views. Other people's views return 404. */
 @Injectable()
@@ -33,7 +43,10 @@ export class AdminSavedViewsService {
         select,
       });
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
         throw new ConflictException('You already have a view with this name');
       }
       throw e;
@@ -46,7 +59,9 @@ export class AdminSavedViewsService {
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(dto.state !== undefined ? { state: dto.state as Prisma.InputJsonValue } : {}),
+        ...(dto.state !== undefined
+          ? { state: dto.state as Prisma.InputJsonValue }
+          : {}),
       },
       select,
     });
@@ -59,7 +74,10 @@ export class AdminSavedViewsService {
   }
 
   private async own(userId: string, id: string) {
-    const row = await this.prisma.adminSavedView.findFirst({ where: { id, userId }, select: { id: true } });
+    const row = await this.prisma.adminSavedView.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
     if (!row) throw new NotFoundException('View not found');
   }
 }

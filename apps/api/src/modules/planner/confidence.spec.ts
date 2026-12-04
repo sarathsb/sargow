@@ -25,7 +25,13 @@ describe('confidence', () => {
     ]);
     expect(suggestConfidence(subjects, results)).toEqual([
       { subjectId: 'a', current: 5, suggested: 2, accuracy: 20, attempted: 30 },
-      { subjectId: 'c', current: 2, suggested: 5, accuracy: 100, attempted: 20 },
+      {
+        subjectId: 'c',
+        current: 2,
+        suggested: 5,
+        accuracy: 100,
+        attempted: 20,
+      },
     ]);
   });
 });

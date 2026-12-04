@@ -19,8 +19,15 @@ describe('QuizzesService.listPublished', () => {
     await service.listPublished({ topicId: 'topic-1' });
     expect(findMany.mock.calls[0][0].where).toEqual({
       organizationId: null,
-      questions: { some: { question: { status: ContentStatus.PUBLISHED, deletedAt: null } } },
-      OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
+      questions: {
+        some: {
+          question: { status: ContentStatus.PUBLISHED, deletedAt: null },
+        },
+      },
+      OR: [
+        { isDaily: false },
+        { isDaily: true, dailyDate: { lt: indiaToday() } },
+      ],
       status: ContentStatus.PUBLISHED,
       deletedAt: null,
       topicId: 'topic-1',
@@ -37,8 +44,12 @@ describe('QuizzesService.listPublished', () => {
 
 describe('indiaToday', () => {
   it('uses the India date, which is ahead of UTC after 18:30 UTC', () => {
-    expect(indiaToday(new Date('2026-11-20T19:00:00Z')).toISOString()).toBe('2026-11-21T00:00:00.000Z');
-    expect(indiaToday(new Date('2026-11-20T10:00:00Z')).toISOString()).toBe('2026-11-20T00:00:00.000Z');
+    expect(indiaToday(new Date('2026-11-20T19:00:00Z')).toISOString()).toBe(
+      '2026-11-21T00:00:00.000Z',
+    );
+    expect(indiaToday(new Date('2026-11-20T10:00:00Z')).toISOString()).toBe(
+      '2026-11-20T00:00:00.000Z',
+    );
   });
 });
 

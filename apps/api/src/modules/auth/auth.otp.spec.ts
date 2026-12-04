@@ -1,173 +1,136 @@
 import {
-  BadRequestException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
+import { EmailCodesService } from './email-codes.service';
+import { otpTable } from './email-codes.testing';
 
-describe('AuthService OTP hardening', () => {
-  function build(opts?: {
-    allowOtpDebug?: boolean;
-    lastChallenge?: Record<string, unknown> | null;
-    recentCount?: number;
-    verifyChallenge?: Record<string, unknown> | null;
-  }) {
-    const prisma = {
-      otpChallenge: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValueOnce(
-            opts && 'lastChallenge' in opts ? opts.lastChallenge : null,
-          )
-          .mockResolvedValue(
-            opts && 'verifyChallenge' in opts ? opts.verifyChallenge : null,
-          ),
-        count: jest.fn().mockResolvedValue(opts?.recentCount ?? 0),
-        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-        create: jest.fn().mockResolvedValue({ id: 'otp-1' }),
-        update: jest.fn().mockResolvedValue({}),
-      },
-      user: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'user-1',
-          isSuspended: false,
-          isActive: true,
-          deletedAt: null,
-        }),
-      },
-      userSession: {
-        create: jest.fn().mockResolvedValue({}),
-      },
-      role: { findUnique: jest.fn() },
-    };
+/** The real code service over an in-memory table, with a capturing mail adapter. */
+function build(opts: { mailConfigured?: boolean; userExists?: boolean } = {}) {
+  const otpChallenge = otpTable();
+  const sent: { to: string; text: string }[] = [];
+  const mail = {
+    isConfigured: () => opts.mailConfigured ?? true,
+    send: jest.fn(async (m: { to: string; text: string }) => void sent.push(m)),
+  };
+  const user = {
+    id: 'user-1',
+    isSuspended: false,
+    isActive: true,
+    deletedAt: null,
+  };
+  const prisma = {
+    otpChallenge,
+    user: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue((opts.userExists ?? true) ? user : null),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    userSession: {
+      create: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+    },
+  };
+  // The old environment switch must have no effect.
+  const config = new ConfigService({
+    NODE_ENV: 'development',
+    ALLOW_OTP_DEBUG: 'true',
+  });
+  const codes = new EmailCodesService(prisma as never, mail as never);
+  const service = new AuthService(
+    prisma as never,
+    {} as never,
+    config,
+    codes,
+    mail as never,
+  );
+  const mailedCode = () => /\b\d{6}\b/.exec(sent.at(-1)?.text ?? '')![0];
+  return { service, prisma, otpChallenge, sent, mailedCode };
+}
 
-    const jwt = {
-      signAsync: jest.fn().mockResolvedValue('token'),
-    };
+describe('one-time codes never reach the caller', () => {
+  const email = 'a@b.test';
+  afterEach(() => jest.useRealTimers());
 
-    const config = new ConfigService({
-      NODE_ENV: 'development',
-      ALLOW_OTP_DEBUG: opts?.allowOtpDebug === false ? 'false' : 'true',
-      JWT_ACCESS_SECRET: 'access-secret-min-32-chars-long!!',
-      JWT_REFRESH_SECRET: 'refresh-secret-min-32-chars-long!',
-      JWT_ACCESS_TTL: '15m',
-      JWT_REFRESH_TTL: '30d',
-    });
-
-    const service = new AuthService(
-      prisma as never,
-      jwt as unknown as JwtService,
-      config,
-    );
-    return { service, prisma };
-  }
-
-  it('enforces resend cooldown', async () => {
-    const { service } = build({
-      lastChallenge: { createdAt: new Date(), id: 'x' },
-    });
+  it('OTP request mails the code and returns only { sent: true }', async () => {
+    const { service, sent, mailedCode, otpChallenge } = build();
     await expect(
-      service.requestOtp({ channel: 'EMAIL', target: 'a@b.c' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+      service.requestOtp({ channel: 'email', target: 'A@b.test' }),
+    ).resolves.toEqual({ sent: true });
+    expect(sent[0].to).toBe(email);
+    expect(
+      await bcrypt.compare(mailedCode(), otpChallenge.rows[0].codeHash),
+    ).toBe(true);
   });
 
-  it('enforces request rate limit', async () => {
-    const { service } = build({ recentCount: 5 });
+  it('refuses phone OTP: there is no SMS provider', async () => {
+    const { service, otpChallenge } = build();
     await expect(
-      service.requestOtp({ channel: 'EMAIL', target: 'a@b.c' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('fails closed when OTP delivery provider missing and debug disabled', async () => {
-    const { service, prisma } = build({ allowOtpDebug: false });
-    prisma.otpChallenge.findFirst = jest.fn().mockResolvedValue(null);
-    await expect(
-      service.requestOtp({
-        channel: 'email',
-        target: 'a@b.c',
-      }),
+      service.requestOtp({ channel: 'phone', target: '+910000000000' }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(prisma.otpChallenge.create).not.toHaveBeenCalled();
+    expect(otpChallenge.rows).toHaveLength(0);
   });
 
-  it('returns debug OTP only when debug delivery is explicitly enabled', async () => {
-    const { service, prisma } = build({ allowOtpDebug: true });
-    prisma.otpChallenge.findFirst = jest.fn().mockResolvedValue(null);
-    const res = await service.requestOtp({
-      channel: 'email',
-      target: 'a@b.c',
+  it.each(['requestOtp', 'forgotPassword'] as const)(
+    '%s fails closed without a mail provider',
+    async (op) => {
+      const { service, otpChallenge } = build({ mailConfigured: false });
+      const call =
+        op === 'requestOtp'
+          ? service.requestOtp({ channel: 'email', target: email })
+          : service.forgotPassword(email);
+      await expect(call).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(otpChallenge.rows).toHaveLength(0);
+    },
+  );
+
+  it('forgot password answers the same for a known and an unknown address', async () => {
+    const known = build();
+    const unknown = build({ userExists: false });
+    await expect(known.service.forgotPassword(email)).resolves.toEqual({
+      sent: true,
     });
-    expect(res.sent).toBe(true);
-    expect(res.delivery).toBe('debug');
-    expect(res.debugCode).toMatch(/^\d{6}$/);
+    await expect(unknown.service.forgotPassword(email)).resolves.toEqual({
+      sent: true,
+    });
+    expect(known.sent).toHaveLength(1);
+    expect(unknown.sent).toHaveLength(0);
   });
 
-  it('rejects expired/missing OTP', async () => {
-    // Force verify path: requestOtp not called — rebuild with verify-only mock
-    const prisma = {
-      otpChallenge: {
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
-      },
-    };
-    const service2 = new AuthService(
-      prisma as never,
-      { signAsync: jest.fn() } as never,
-      new ConfigService({
-        JWT_ACCESS_SECRET: 'access-secret-min-32-chars-long!!',
-        JWT_REFRESH_SECRET: 'refresh-secret-min-32-chars-long!',
-      }),
-    );
+  it('a mailed reset code works once and revokes sessions', async () => {
+    const { service, prisma, mailedCode } = build();
+    await service.forgotPassword(email);
+    const code = mailedCode();
     await expect(
-      service2.verifyOtp({ target: 'a@b.c', code: '123456' }),
+      service.resetPassword(email, code, 'New-pass-123'),
+    ).resolves.toEqual({ reset: true });
+    expect(prisma.userSession.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    await expect(
+      service.resetPassword(email, code, 'Other-pass-123'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
-  it('rejects reused OTP (consumed)', async () => {
-    const prisma = {
-      otpChallenge: {
-        findFirst: jest.fn().mockResolvedValue(null), // consumed filtered out
-        update: jest.fn(),
-      },
-    };
-    const service = new AuthService(
-      prisma as never,
-      { signAsync: jest.fn() } as never,
-      new ConfigService({
-        JWT_ACCESS_SECRET: 'access-secret-min-32-chars-long!!',
-        JWT_REFRESH_SECRET: 'refresh-secret-min-32-chars-long!',
-      }),
-    );
+  it('an expired reset code is rejected', async () => {
+    const { service, mailedCode } = build();
+    await service.forgotPassword(email);
+    const code = mailedCode();
+    jest.useFakeTimers().setSystemTime(Date.now() + 16 * 60_000);
     await expect(
-      service.verifyOtp({ target: 'a@b.c', code: '123456' }),
+      service.resetPassword(email, code, 'New-pass-123'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
-  it('rejects after excessive attempts', async () => {
-    const hash = await bcrypt.hash('123456', 10);
-    const prisma = {
-      otpChallenge: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'c1',
-          codeHash: hash,
-          attempts: 5,
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      },
-    };
-    const service = new AuthService(
-      prisma as never,
-      { signAsync: jest.fn() } as never,
-      new ConfigService({
-        JWT_ACCESS_SECRET: 'access-secret-min-32-chars-long!!',
-        JWT_REFRESH_SECRET: 'refresh-secret-min-32-chars-long!',
-      }),
-    );
+  it('rejects a missing or consumed login OTP', async () => {
+    const { service } = build();
     await expect(
-      service.verifyOtp({ target: 'a@b.c', code: '123456' }),
-    ).rejects.toThrow(/attempts exceeded/i);
+      service.verifyOtp({ target: email, code: '123456' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

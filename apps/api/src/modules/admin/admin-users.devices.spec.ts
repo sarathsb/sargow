@@ -13,16 +13,23 @@ const session = (id: string, deviceInfo: unknown) => ({
 describe('AdminUsersService.devices', () => {
   it('reports each session device as the browser name only', async () => {
     const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ id: 'u1' }), findFirst: jest.fn().mockResolvedValue({ id: 'u1' }) },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'u1' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'u1' }),
+      },
       deviceToken: { findMany: jest.fn().mockResolvedValue([]) },
       userSession: {
-        findMany: jest.fn().mockResolvedValue([
-          session('s1', { userAgent: 'Chrome', fingerprint: 'abc' }),
-          session('s2', null),
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            session('s1', { userAgent: 'Chrome', fingerprint: 'abc' }),
+            session('s2', null),
+          ]),
       },
     };
-    const service = new (AdminUsersService as unknown as new (p: unknown) => AdminUsersService)(prisma);
+    const service = new (
+      AdminUsersService as unknown as new (p: unknown) => AdminUsersService
+    )(prisma);
 
     const { sessions } = await service.devices('u1');
 

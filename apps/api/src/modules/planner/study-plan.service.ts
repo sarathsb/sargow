@@ -16,10 +16,7 @@ import { suggestConfidence } from './confidence';
 import { buildPlanCalendar } from './plan-calendar';
 import { completeFromActivity } from './plan-sync';
 import { studyDay, studyDayBounds } from '../progress/learner-tracking';
-import {
-  CreateStudyPlanDto,
-  UpdateStudyPlanDto,
-} from './dto/study-plan.dto';
+import { CreateStudyPlanDto, UpdateStudyPlanDto } from './dto/study-plan.dto';
 import {
   GenItem,
   GenResult,
@@ -41,7 +38,8 @@ type Localized = { en?: string; ml?: string } | null | undefined;
 
 const textMl = (v: Localized): string => v?.ml?.trim() || '';
 
-export const istToday = (now: Date): string => formatDay(studyDay(now).getTime());
+export const istToday = (now: Date): string =>
+  formatDay(studyDay(now).getTime());
 
 const text = (v: Localized): string => v?.en?.trim() || v?.ml?.trim() || '';
 
@@ -99,7 +97,8 @@ export function toPlannerRows(
 const REPLAN_NOTE_MS = 3 * 86_400_000;
 
 function recentReplan(at: Date | null | undefined, missed: number, now: Date) {
-  if (!at || !missed || now.getTime() - at.getTime() > REPLAN_NOTE_MS) return null;
+  if (!at || !missed || now.getTime() - at.getTime() > REPLAN_NOTE_MS)
+    return null;
   return { at: at.toISOString(), missed };
 }
 
@@ -160,7 +159,9 @@ export class StudyPlanService {
       },
       daysLeft: Math.max(
         0,
-        Math.round((parseDay(exams[0] ?? endsOn) - parseDay(today)) / 86_400_000),
+        Math.round(
+          (parseDay(exams[0] ?? endsOn) - parseDay(today)) / 86_400_000,
+        ),
       ),
       nextExamDate: exams[0] ?? null,
       suggestions,
@@ -173,13 +174,18 @@ export class StudyPlanService {
       select: { id: true },
     });
     if (existing) {
-      throw new ConflictException('You already have a plan. Update it instead.');
+      throw new ConflictException(
+        'You already have a plan. Update it instead.',
+      );
     }
     const today = istToday(now);
     const startsOn = dto.startsOn ?? today;
     const endsOn = this.resolveEndsOn(dto.endsOn, dto.subjects);
     this.checkWindow(startsOn, endsOn, dto.subjects, dto.breaks ?? []);
-    await this.assertSubjects(dto.examId, dto.subjects.map((s) => s.subjectId));
+    await this.assertSubjects(
+      dto.examId,
+      dto.subjects.map((s) => s.subjectId),
+    );
 
     const plan = await this.prisma.studyPlan.create({
       data: {
@@ -195,7 +201,9 @@ export class StudyPlanService {
           create: dto.subjects.map((s) => ({
             subjectId: s.subjectId,
             confidence: s.confidence,
-            examDate: s.examDate ? new Date(`${s.examDate}T00:00:00.000Z`) : null,
+            examDate: s.examDate
+              ? new Date(`${s.examDate}T00:00:00.000Z`)
+              : null,
           })),
         },
         breaks: {
@@ -236,7 +244,10 @@ export class StudyPlanService {
       : (dto.endsOn ?? formatDay(plan.endsOn.getTime()));
     this.checkWindow(startsOn, endsOn, subjects, breaks);
     if (dto.subjects) {
-      await this.assertSubjects(plan.examId, subjects.map((s) => s.subjectId));
+      await this.assertSubjects(
+        plan.examId,
+        subjects.map((s) => s.subjectId),
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -264,7 +275,9 @@ export class StudyPlanService {
             planId: plan.id,
             subjectId: s.subjectId,
             confidence: s.confidence,
-            examDate: s.examDate ? new Date(`${s.examDate}T00:00:00.000Z`) : null,
+            examDate: s.examDate
+              ? new Date(`${s.examDate}T00:00:00.000Z`)
+              : null,
           })),
         });
       }
@@ -346,7 +359,9 @@ export class StudyPlanService {
       where: { id: { in: plan.subjects.map((s) => s.subjectId) } },
       select: { id: true, name: true },
     });
-    const names = new Map(subjects.map((s) => [s.id, text(s.name as Localized)]));
+    const names = new Map(
+      subjects.map((s) => [s.id, text(s.name as Localized)]),
+    );
     const ics = buildPlanCalendar(
       items.flatMap((i) =>
         i.scheduledAt
@@ -392,7 +407,12 @@ export class StudyPlanService {
           },
         })
       : 0;
-    const warnings = await this.regenerate(userId, plan.id, istToday(now), true);
+    const warnings = await this.regenerate(
+      userId,
+      plan.id,
+      istToday(now),
+      true,
+    );
     await this.prisma.studyPlan.update({
       where: { id: plan.id },
       data: { replannedAt: now, replannedMissed: missed },
@@ -409,7 +429,10 @@ export class StudyPlanService {
     const items = await this.prisma.plannerItem.findMany({
       where: {
         planId: plan.id,
-        scheduledAt: { gte: start, lt: new Date(start.getTime() + 7 * 86_400_000) },
+        scheduledAt: {
+          gte: start,
+          lt: new Date(start.getTime() + 7 * 86_400_000),
+        },
       },
       orderBy: { scheduledAt: 'asc' },
       select: {
@@ -426,12 +449,17 @@ export class StudyPlanService {
     const topics = await this.prisma.topic.findMany({
       where: {
         id: {
-          in: items.flatMap((i) => (i.relatedType === 'TOPIC' && i.relatedId ? [i.relatedId] : [])),
+          in: items.flatMap((i) =>
+            i.relatedType === 'TOPIC' && i.relatedId ? [i.relatedId] : [],
+          ),
         },
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
       },
-      select: { id: true, subject: { select: { exam: { select: { slug: true } } } } },
+      select: {
+        id: true,
+        subject: { select: { exam: { select: { slug: true } } } },
+      },
     });
     const chapterRoute = new Map(
       topics.map((t) => [t.id, `/chapter/${t.subject.exam.slug}/${t.id}`]),
@@ -445,7 +473,11 @@ export class StudyPlanService {
       return {
         date,
         items: items
-          .filter((i) => i.scheduledAt && formatDay(studyDay(i.scheduledAt).getTime()) === date)
+          .filter(
+            (i) =>
+              i.scheduledAt &&
+              formatDay(studyDay(i.scheduledAt).getTime()) === date,
+          )
           .map((i) => ({
             id: i.id,
             title: i.title,
@@ -464,7 +496,10 @@ export class StudyPlanService {
     await completeFromActivity(this.prisma, userId, now);
     const [subjects, items] = await Promise.all([
       this.prisma.subject.findMany({
-        where: { id: { in: plan.subjects.map((s) => s.subjectId) }, deletedAt: null },
+        where: {
+          id: { in: plan.subjects.map((s) => s.subjectId) },
+          deletedAt: null,
+        },
         orderBy: { sortOrder: 'asc' },
         select: {
           id: true,
@@ -527,7 +562,10 @@ export class StudyPlanService {
     });
     const results = new Map<string, { attempted: number; correct: number }>();
     for (const r of rows) {
-      const cur = results.get(r.topic.subjectId) ?? { attempted: 0, correct: 0 };
+      const cur = results.get(r.topic.subjectId) ?? {
+        attempted: 0,
+        correct: 0,
+      };
       cur.attempted += r.questionsAttempted;
       cur.correct += r.correctCount;
       results.set(r.topic.subjectId, cur);
@@ -553,7 +591,10 @@ export class StudyPlanService {
   ): Promise<{ subjectsWithoutTopics: number; uncoveredTopics: number }> {
     const plan = await this.prisma.studyPlan.findUniqueOrThrow({
       where: { id: planId },
-      include: { subjects: { include: { subject: { select: { name: true } } } }, breaks: true },
+      include: {
+        subjects: { include: { subject: { select: { name: true } } } },
+        breaks: true,
+      },
     });
     const subjectIds = plan.subjects.map((s) => s.subjectId);
     const topics = await this.prisma.topic.findMany({
@@ -593,7 +634,8 @@ export class StudyPlanService {
     });
     const quizByTopic = new Map<string, string>();
     for (const q of quizzes) {
-      if (q.topicId && !quizByTopic.has(q.topicId)) quizByTopic.set(q.topicId, q.id);
+      if (q.topicId && !quizByTopic.has(q.topicId))
+        quizByTopic.set(q.topicId, q.id);
     }
 
     const result: GenResult = generatePlan({
@@ -613,7 +655,9 @@ export class StudyPlanService {
         subjectId: s.subjectId,
         confidence: s.confidence,
         examDate: s.examDate ? formatDay(s.examDate.getTime()) : null,
-        topicIds: topics.filter((t) => t.subjectId === s.subjectId).map((t) => t.id),
+        topicIds: topics
+          .filter((t) => t.subjectId === s.subjectId)
+          .map((t) => t.id),
         doneTopicIds: topics
           .filter((t) => t.subjectId === s.subjectId && doneTopics.has(t.id))
           .map((t) => t.id),
@@ -625,11 +669,17 @@ export class StudyPlanService {
 
     const rows = toPlannerRows(userId, planId, result.items, {
       subject: new Map(
-        plan.subjects.map((s) => [s.subjectId, text(s.subject.name as Localized)]),
+        plan.subjects.map((s) => [
+          s.subjectId,
+          text(s.subject.name as Localized),
+        ]),
       ),
       topic: new Map(topics.map((t) => [t.id, text(t.name as Localized)])),
       subjectMl: new Map(
-        plan.subjects.map((s) => [s.subjectId, textMl(s.subject.name as Localized)]),
+        plan.subjects.map((s) => [
+          s.subjectId,
+          textMl(s.subject.name as Localized),
+        ]),
       ),
       topicMl: new Map(topics.map((t) => [t.id, textMl(t.name as Localized)])),
       quiz: quizByTopic,
@@ -690,9 +740,13 @@ export class StudyPlanService {
     if (endsOn < startsOn) {
       throw new BadRequestException('The plan ends before it starts.');
     }
-    const days = Math.round((parseDay(endsOn) - parseDay(startsOn)) / 86_400_000);
+    const days = Math.round(
+      (parseDay(endsOn) - parseDay(startsOn)) / 86_400_000,
+    );
     if (days > MAX_PLAN_DAYS) {
-      throw new BadRequestException(`A plan can be at most ${MAX_PLAN_DAYS} days.`);
+      throw new BadRequestException(
+        `A plan can be at most ${MAX_PLAN_DAYS} days.`,
+      );
     }
     if (breaks.some((b) => b.toDate < b.fromDate)) {
       throw new BadRequestException('A break ends before it starts.');
@@ -725,7 +779,9 @@ export class StudyPlanService {
       },
     });
     if (found !== unique.length) {
-      throw new BadRequestException('A subject does not belong to this class or exam.');
+      throw new BadRequestException(
+        'A subject does not belong to this class or exam.',
+      );
     }
   }
 

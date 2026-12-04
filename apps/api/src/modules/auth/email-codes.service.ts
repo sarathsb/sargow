@@ -1,8 +1,11 @@
-import { Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { randomInt } from 'crypto';
-import { allowOtpDebug } from '../../config/production-config';
 import { PrismaService } from '../../prisma/prisma.module';
 import { MailService } from '../engage/mail.service';
 
@@ -22,24 +25,36 @@ export class EmailCodesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
-    private readonly config: ConfigService,
   ) {}
 
   /** Call before looking the account up, so the failure says nothing about it. */
   assertAvailable() {
-    if (!this.mail.isConfigured()) throw new ServiceUnavailableException('Email is not configured');
+    if (!this.mail.isConfigured())
+      throw new ServiceUnavailableException('Email is not configured');
   }
 
   /** Says nothing when rate limited: a different reply would reveal the account. */
-  async send(email: string, purpose: CodePurpose, userId?: string): Promise<{ debugCode?: string }> {
+  async send(
+    email: string,
+    purpose: CodePurpose,
+    userId?: string,
+  ): Promise<void> {
     this.assertAvailable();
     const recent = await this.prisma.otpChallenge.count({
-      where: { target: email, purpose, createdAt: { gte: new Date(Date.now() - COOLDOWN_MS) } },
+      where: {
+        target: email,
+        purpose,
+        createdAt: { gte: new Date(Date.now() - COOLDOWN_MS) },
+      },
     });
     const inWindow = await this.prisma.otpChallenge.count({
-      where: { target: email, purpose, createdAt: { gte: new Date(Date.now() - WINDOW_MS) } },
+      where: {
+        target: email,
+        purpose,
+        createdAt: { gte: new Date(Date.now() - WINDOW_MS) },
+      },
     });
-    if (recent > 0 || inWindow >= MAX_SENDS) return {};
+    if (recent > 0 || inWindow >= MAX_SENDS) return;
 
     await this.prisma.otpChallenge.updateMany({
       where: { target: email, purpose, consumedAt: null },
@@ -63,15 +78,26 @@ export class EmailCodesService {
         text: `Your Sargow code is ${code}. It works once, for 15 minutes.\nIf you did not ask for it, ignore this email.`,
       });
     } catch (err) {
-      this.logger.error(`Code email failed: ${(err as Error).message}`);
+      // The SMTP error text can quote the message, so only its code is logged.
+      this.logger.error(
+        `Code email failed: ${(err as { code?: string }).code ?? 'send error'}`,
+      );
     }
-    return allowOtpDebug(this.config) ? { debugCode: code } : {};
   }
 
-  async consume(email: string, purpose: CodePurpose, code: string): Promise<void> {
+  async consume(
+    email: string,
+    purpose: CodePurpose,
+    code: string,
+  ): Promise<void> {
     const invalid = () => new UnauthorizedException('Invalid or expired code');
     const challenge = await this.prisma.otpChallenge.findFirst({
-      where: { target: email, purpose, consumedAt: null, expiresAt: { gt: new Date() } },
+      where: {
+        target: email,
+        purpose,
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!challenge || challenge.attempts >= MAX_TRIES) throw invalid();

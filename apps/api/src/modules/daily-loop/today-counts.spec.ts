@@ -20,9 +20,11 @@ function build(o: {
 }) {
   const prisma: any = {
     batchEnrollment: {
-      findMany: jest.fn().mockResolvedValue([
-        { batchId: 'b1', organizationId: 'o1', batch: { course: null } },
-      ]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { batchId: 'b1', organizationId: 'o1', batch: { course: null } },
+        ]),
     },
     scheduledAssessment: {
       findMany: jest.fn().mockResolvedValue(o.assessments ?? []),
@@ -52,7 +54,9 @@ function build(o: {
             (h) =>
               !h.subs.some(
                 (s) =>
-                  s.status !== 'NOT_STARTED' && s.submittedAt && s.submittedAt < lt,
+                  s.status !== 'NOT_STARTED' &&
+                  s.submittedAt &&
+                  s.submittedAt < lt,
               ),
           );
         }

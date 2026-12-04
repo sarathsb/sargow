@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AdminWaitlistController, PublicWaitlistController } from './waitlist.controller';
+import {
+  AdminWaitlistController,
+  PublicWaitlistController,
+} from './waitlist.controller';
 import { WaitlistService } from './waitlist.service';
 
 @Module({

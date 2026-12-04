@@ -9,8 +9,15 @@ import {
 import { lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
 import { type ChildDay, type ParentCard, buildParentCard } from './parent-card';
 import { isQuietHour } from './quiet-hours';
-import { istHour, NotificationSettingsService } from '../notifications/notification-settings.service';
-import { buildWeeklyReport, summariseWeek, type ChildWeek } from './weekly-report';
+import {
+  istHour,
+  NotificationSettingsService,
+} from '../notifications/notification-settings.service';
+import {
+  buildWeeklyReport,
+  summariseWeek,
+  type ChildWeek,
+} from './weekly-report';
 import { istDay } from './today-tasks';
 import { TodayService } from './today.service';
 
@@ -33,7 +40,10 @@ export class DailyLoopScheduler {
   @Cron('0 7-21 * * *', { timeZone: 'Asia/Kolkata' })
   async cronParentCards() {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
-    const config = (await this.settings?.get())?.parentCards ?? { enabled: true, hour: 21 };
+    const config = (await this.settings?.get())?.parentCards ?? {
+      enabled: true,
+      hour: 21,
+    };
     if (!config.enabled || istHour(new Date()) !== config.hour) return;
     await this.sendParentCards();
   }
@@ -41,7 +51,10 @@ export class DailyLoopScheduler {
   @Cron('0 7-21 * * 0', { timeZone: 'Asia/Kolkata' })
   async cronWeeklyReport() {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
-    const config = (await this.settings?.get())?.weeklyReport ?? { enabled: true, hour: 18 };
+    const config = (await this.settings?.get())?.weeklyReport ?? {
+      enabled: true,
+      hour: 18,
+    };
     if (!config.enabled || istHour(new Date()) !== config.hour) return;
     await this.sendWeeklyReports();
   }
@@ -56,7 +69,10 @@ export class DailyLoopScheduler {
     let after: string | undefined;
     for (;;) {
       const page = await this.prisma.familyLink.findMany({
-        where: { status: FamilyLinkStatus.ACTIVE, ...(after ? { parentUserId: { gt: after } } : {}) },
+        where: {
+          status: FamilyLinkStatus.ACTIVE,
+          ...(after ? { parentUserId: { gt: after } } : {}),
+        },
         distinct: ['parentUserId'],
         orderBy: { parentUserId: 'asc' },
         take: PAGE,
@@ -65,11 +81,21 @@ export class DailyLoopScheduler {
       if (page.length === 0) break;
       const parentIds = page.map((p) => p.parentUserId);
       const links = await this.prisma.familyLink.findMany({
-        where: { status: FamilyLinkStatus.ACTIVE, parentUserId: { in: parentIds } },
-        select: { parentUserId: true, studentUserId: true, studentUser: { select: { displayName: true } } },
+        where: {
+          status: FamilyLinkStatus.ACTIVE,
+          parentUserId: { in: parentIds },
+        },
+        select: {
+          parentUserId: true,
+          studentUserId: true,
+          studentUser: { select: { displayName: true } },
+        },
       });
       const logs = await this.prisma.dailyStudyLog.findMany({
-        where: { userId: { in: [...new Set(links.map((l) => l.studentUserId))] }, date: { gte: weekStart, lte: day } },
+        where: {
+          userId: { in: [...new Set(links.map((l) => l.studentUserId))] },
+          date: { gte: weekStart, lte: day },
+        },
       });
       for (const parentId of parentIds) {
         const weeks: ChildWeek[] = links
@@ -86,7 +112,10 @@ export class DailyLoopScheduler {
         const rows = await this.recordCard(
           parentId,
           date,
-          { en: buildWeeklyReport(weeks, 'en'), ml: buildWeeklyReport(weeks, 'ml') },
+          {
+            en: buildWeeklyReport(weeks, 'en'),
+            ml: buildWeeklyReport(weeks, 'ml'),
+          },
           'week',
         );
         if (!rows) continue;
@@ -94,7 +123,9 @@ export class DailyLoopScheduler {
         try {
           await this.notifications.pushForRows(rows);
         } catch (err) {
-          this.logger.warn(`Weekly report push failed for ${parentId}: ${(err as Error).message}`);
+          this.logger.warn(
+            `Weekly report push failed for ${parentId}: ${(err as Error).message}`,
+          );
         }
       }
       after = parentIds[parentIds.length - 1];

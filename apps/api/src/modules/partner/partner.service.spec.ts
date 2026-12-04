@@ -116,7 +116,10 @@ describe('PartnerService', () => {
 
 describe('Study Promise', () => {
   it('shows the saved promise and the choices', async () => {
-    const { service } = setup(null, null, { trigger: 'AFTER_SCHOOL', minutes: 15 });
+    const { service } = setup(null, null, {
+      trigger: 'AFTER_SCHOOL',
+      minutes: 15,
+    });
     const view = await service.get('u1');
     expect(view.promise).toEqual({ trigger: 'AFTER_SCHOOL', minutes: 15 });
     expect(view.promiseMinutes).toEqual([5, 10, 15, 20, 30]);

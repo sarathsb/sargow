@@ -300,7 +300,10 @@ describe('QuizzesService.submitAttempt', () => {
         deleteMany: jest.fn().mockResolvedValue({}),
         createMany: jest.fn().mockResolvedValue({}),
       },
-      userXp: { upsert: jest.fn().mockResolvedValue({}), update: jest.fn().mockResolvedValue({}) },
+      userXp: {
+        upsert: jest.fn().mockResolvedValue({}),
+        update: jest.fn().mockResolvedValue({}),
+      },
     };
     const prisma: any = {
       // A retry that races the first submit still reads IN_PROGRESS; only the
@@ -391,12 +394,7 @@ describe('AssignmentsService.submit', () => {
 
   it('homework submit advances streak and tasksDone', async () => {
     const { service, tx } = build(null);
-    await service.submit(
-      'org1',
-      'as1',
-      { textAnswer: 'done' } as never,
-      tenant,
-    );
+    await service.submit('org1', 'as1', { textAnswer: 'done' }, tenant);
     expect(tx.userStreak.upsert).toHaveBeenCalledTimes(1);
     expect(logCalls(tx)).toHaveLength(1);
     expect(logCalls(tx)[0]).toMatchObject({
@@ -409,7 +407,7 @@ describe('AssignmentsService.submit', () => {
 
   it('a resubmission of an already submitted homework adds nothing', async () => {
     const { service, tx } = build({ status: SubmissionStatus.SUBMITTED });
-    await service.submit('org1', 'as1', { textAnswer: 'v2' } as never, tenant);
+    await service.submit('org1', 'as1', { textAnswer: 'v2' }, tenant);
     expect(tx.assignmentSubmission.upsert).toHaveBeenCalledTimes(1);
     expect(tx.userStreak.upsert).not.toHaveBeenCalled();
     expect(logCalls(tx)).toHaveLength(0);

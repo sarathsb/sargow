@@ -20,17 +20,35 @@ export async function completeFromActivity(
 }
 
 /** A quiz submitted today ticks its earliest unfinished plan task that is due today or earlier. */
-async function completeQuizItems(prisma: Db, userId: string, now: Date): Promise<number> {
+async function completeQuizItems(
+  prisma: Db,
+  userId: string,
+  now: Date,
+): Promise<number> {
   const { start, end } = studyDayBounds(now);
   const attempts = await prisma.attempt.findMany({
-    where: { userId, quizId: { not: null }, submittedAt: { gte: start, lt: end } },
+    where: {
+      userId,
+      quizId: { not: null },
+      submittedAt: { gte: start, lt: end },
+    },
     select: { quizId: true },
   });
   const quizIds = attempts.flatMap((a) => (a.quizId ? [a.quizId] : []));
-  return tickEarliest(prisma, userId, end, { relatedType: 'QUIZ', relatedId: { in: quizIds } }, quizIds);
+  return tickEarliest(
+    prisma,
+    userId,
+    end,
+    { relatedType: 'QUIZ', relatedId: { in: quizIds } },
+    quizIds,
+  );
 }
 
-async function completeStudyItems(prisma: Db, userId: string, now: Date): Promise<number> {
+async function completeStudyItems(
+  prisma: Db,
+  userId: string,
+  now: Date,
+): Promise<number> {
   const log = await prisma.dailyStudyLog.findUnique({
     where: { userId_date: { userId, date: studyDay(now) } },
     select: { topicIds: true },
@@ -68,7 +86,8 @@ async function tickEarliest(
   });
   const earliest = new Map<string, string>();
   for (const p of pending) {
-    if (p.relatedId && !earliest.has(p.relatedId)) earliest.set(p.relatedId, p.id);
+    if (p.relatedId && !earliest.has(p.relatedId))
+      earliest.set(p.relatedId, p.id);
   }
   if (earliest.size === 0) return 0;
   const res = await prisma.plannerItem.updateMany({

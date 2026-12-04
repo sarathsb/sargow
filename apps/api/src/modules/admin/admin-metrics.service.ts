@@ -238,7 +238,8 @@ export class AdminMetricsService {
 
   assertRange(from: string, to: string, now = new Date()) {
     if (from > to) throw new BadRequestException('from must be before to');
-    if (to > istDay(now)) throw new BadRequestException('to cannot be in the future');
+    if (to > istDay(now))
+      throw new BadRequestException('to cannot be in the future');
     if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
       throw new BadRequestException(`Pick at most ${MAX_RANGE_DAYS} days`);
     }
@@ -347,14 +348,22 @@ export class AdminMetricsService {
       }),
       this.prisma.attempt.groupBy({
         by: ['quizId'],
-        where: { type: 'QUIZ', quizId: { not: null }, startedAt: { gte: start, lt: end } },
+        where: {
+          type: 'QUIZ',
+          quizId: { not: null },
+          startedAt: { gte: start, lt: end },
+        },
         _count: { _all: true },
         orderBy: { _count: { quizId: 'desc' } },
         take: 5,
       }),
       this.prisma.attempt.groupBy({
         by: ['mockTestId'],
-        where: { type: 'MOCK_TEST', mockTestId: { not: null }, startedAt: { gte: start, lt: end } },
+        where: {
+          type: 'MOCK_TEST',
+          mockTestId: { not: null },
+          startedAt: { gte: start, lt: end },
+        },
         _count: { _all: true },
         orderBy: { _count: { mockTestId: 'desc' } },
         take: 5,
@@ -379,7 +388,8 @@ export class AdminMetricsService {
       if (typeof t === 'string') return t;
       if (t && typeof t === 'object') {
         const rec = t as Record<string, unknown>;
-        return String(rec.en ?? Object.values(rec)[0] ?? 'Untitled');
+        const label = rec.en ?? Object.values(rec)[0];
+        return typeof label === 'string' ? label : 'Untitled';
       }
       return 'Untitled';
     };
@@ -413,7 +423,10 @@ export class AdminMetricsService {
         select: { id: true, displayName: true, email: true, createdAt: true },
       }),
       this.prisma.payment.findMany({
-        where: { status: { in: ['SUCCESS', 'FAILED', 'REFUNDED'] }, purpose: { not: 'INSTITUTE_FEE' } },
+        where: {
+          status: { in: ['SUCCESS', 'FAILED', 'REFUNDED'] },
+          purpose: { not: 'INSTITUTE_FEE' },
+        },
         orderBy: { createdAt: 'desc' },
         take,
         select: {

@@ -255,6 +255,8 @@ const en = {
   'footer.privacy': 'We only use what you type in the form to tell you about the launch. No ad trackers.',
   'footer.contact': 'Contact',
 
+  'nav.delete': 'Delete account',
+
   // SSLC and Kerala PSC focus (homepage section + /sslc/ and /psc/ pages)
   "nav.sslc": "SSLC",
   "nav.psc": "Kerala PSC",
@@ -588,6 +590,8 @@ const ml: Record<MessageKey, string> = {
 
   'footer.privacy': 'ഫോമിൽ നിങ്ങൾ നൽകുന്ന വിവരങ്ങൾ ലോഞ്ച് അറിയിക്കാൻ മാത്രം. പരസ്യ ട്രാക്കറുകൾ ഇല്ല.',
   'footer.contact': 'ബന്ധപ്പെടാൻ',
+
+  'nav.delete': 'അക്കൗണ്ട് നീക്കുക',
 
   "nav.sslc": "SSLC",
   "nav.psc": "കേരള PSC",

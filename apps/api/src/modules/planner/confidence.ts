@@ -10,7 +10,10 @@ export type ConfidenceSuggestion = {
 };
 
 /** 1 to 5 from percent correct: under 20 is 1, 20 to 39 is 2, ... 80 and over is 5. */
-export function confidenceFromAccuracy(correct: number, attempted: number): number {
+export function confidenceFromAccuracy(
+  correct: number,
+  attempted: number,
+): number {
   if (attempted <= 0) return 3;
   return Math.min(5, 1 + Math.floor((correct / attempted) * 5));
 }

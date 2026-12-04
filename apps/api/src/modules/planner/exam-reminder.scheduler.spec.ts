@@ -12,7 +12,13 @@ function setup(existing: unknown = null) {
   const findMany = jest
     .fn()
     .mockResolvedValueOnce([
-      { id: 'p1', userId: 'u1', subjects: [{ subject: { name: { en: 'Physics', ml: 'ഭൗതികശാസ്ത്രം' } } }] },
+      {
+        id: 'p1',
+        userId: 'u1',
+        subjects: [
+          { subject: { name: { en: 'Physics', ml: 'ഭൗതികശാസ്ത്രം' } } },
+        ],
+      },
     ])
     .mockResolvedValue([]);
   const prisma = {
@@ -26,18 +32,25 @@ function setup(existing: unknown = null) {
   return {
     findMany,
     notifications,
-    scheduler: new ExamReminderScheduler(prisma as never, notifications as never),
+    scheduler: new ExamReminderScheduler(
+      prisma as never,
+      notifications as never,
+    ),
   };
 }
 
 describe('exam reminders', () => {
   it('looks for exams two IST days ahead and sends one reminder', async () => {
     const t = setup();
-    await expect(t.scheduler.remind('morning', NOW)).resolves.toEqual({ sent: 1 });
+    await expect(t.scheduler.remind('morning', NOW)).resolves.toEqual({
+      sent: 1,
+    });
     expect(t.findMany.mock.calls[0][0].where.subjects.some.examDate).toEqual(
       new Date('2027-03-09T00:00:00.000Z'),
     );
-    expect(t.notifications.createNotificationRows.mock.calls[0][1]).toMatchObject({
+    expect(
+      t.notifications.createNotificationRows.mock.calls[0][1],
+    ).toMatchObject({
       userIds: ['u1'],
       data: { reminderKey: 'exam:u1:2027-03-07:morning' },
     });
@@ -46,7 +59,9 @@ describe('exam reminders', () => {
 
   it('does not send the same slot twice', async () => {
     const t = setup({ id: 'n1' });
-    await expect(t.scheduler.remind('morning', NOW)).resolves.toEqual({ sent: 0 });
+    await expect(t.scheduler.remind('morning', NOW)).resolves.toEqual({
+      sent: 0,
+    });
     expect(t.notifications.pushForRows).not.toHaveBeenCalled();
   });
 });

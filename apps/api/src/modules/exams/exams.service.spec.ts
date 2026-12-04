@@ -22,7 +22,9 @@ describe('ExamsService.levels', () => {
   });
 
   it('is empty when nothing is published, so the app shows no levels', async () => {
-    const service = new ExamsService({ exam: { groupBy: jest.fn().mockResolvedValue([]) } } as never);
+    const service = new ExamsService({
+      exam: { groupBy: jest.fn().mockResolvedValue([]) },
+    } as never);
     expect(await service.levels()).toEqual({ items: [] });
   });
 });

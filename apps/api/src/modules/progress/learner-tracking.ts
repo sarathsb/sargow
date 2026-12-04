@@ -41,7 +41,10 @@ export function studyDayBounds(at: Date): { start: Date; end: Date } {
 /** The last `n` study days ending with the day of `at`, oldest first. */
 export function lastStudyDays(n: number, at: Date): Date[] {
   const today = studyDay(at).getTime();
-  return Array.from({ length: n }, (_, i) => new Date(today - (n - 1 - i) * DAY_MS));
+  return Array.from(
+    { length: n },
+    (_, i) => new Date(today - (n - 1 - i) * DAY_MS),
+  );
 }
 
 /**
@@ -72,7 +75,9 @@ export function nextStreakWithShields(
       shields,
     };
   }
-  const missed = last ? Math.round((day.getTime() - last.getTime()) / DAY_MS) - 1 : 0;
+  const missed = last
+    ? Math.round((day.getTime() - last.getTime()) / DAY_MS) - 1
+    : 0;
   const continues = last !== null && missed <= shields;
   const currentStreak = continues ? current + 1 : 1;
   let remaining = continues ? shields - missed : shields;

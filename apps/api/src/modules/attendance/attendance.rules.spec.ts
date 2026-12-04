@@ -3,11 +3,13 @@ import { AttendanceMark } from '@prisma/client';
 function attendancePercentage(marks: AttendanceMark[]): number {
   if (!marks.length) return 0;
   const presentLike = marks.filter((m) =>
-    [
-      AttendanceMark.PRESENT,
-      AttendanceMark.LATE,
-      AttendanceMark.EXCUSED,
-    ].includes(m),
+    (
+      [
+        AttendanceMark.PRESENT,
+        AttendanceMark.LATE,
+        AttendanceMark.EXCUSED,
+      ] as AttendanceMark[]
+    ).includes(m),
   ).length;
   return Number(((presentLike / marks.length) * 100).toFixed(2));
 }

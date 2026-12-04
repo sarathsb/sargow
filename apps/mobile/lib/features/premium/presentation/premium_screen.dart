@@ -283,6 +283,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            if (_plans.any((p) => p['purchasable'] == false)) ...[
+              VmChip(s.t('Buying premium is not available yet.', 'പ്രീമിയം വാങ്ങാൻ ഇപ്പോൾ കഴിയില്ല.'), accent: true),
+              const SizedBox(height: 12),
+            ],
             if (_mine != null) ...[_current(s), const SizedBox(height: 12)],
             if (_message != null) ...[VmChip(_message!, accent: true), const SizedBox(height: 12)],
             TextField(
@@ -349,13 +353,13 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       if (!free) ...[
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: _busy ? null : () => _buy(plan, autopay: false),
+                          onPressed: _busy || plan['purchasable'] == false ? null : () => _buy(plan, autopay: false),
                           child: Text(s.t('Pay once', 'ഒരിക്കൽ പണമടയ്ക്കുക')),
                         ),
                         if (canAutopay) ...[
                           const SizedBox(height: 8),
                           OutlinedButton(
-                            onPressed: _busy ? null : () => _buy(plan, autopay: true),
+                            onPressed: _busy || plan['purchasable'] == false ? null : () => _buy(plan, autopay: true),
                             child: Text(s.t('Auto-pay every ${_period(plan, s)}', 'ഓരോ ${_period(plan, s)} ഓട്ടോ-പേ')),
                           ),
                         ],

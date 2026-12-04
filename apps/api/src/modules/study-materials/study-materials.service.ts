@@ -307,7 +307,7 @@ export class StudyMaterialsService {
           topicId: dto.topicId === undefined ? undefined : dto.topicId,
           locale: dto.locale,
           difficulty: dto.difficulty === undefined ? undefined : dto.difficulty,
-          isPremium: dto.isPremium,
+          isPremium: dto.isPremium,
         },
       });
     });

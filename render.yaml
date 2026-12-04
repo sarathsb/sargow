@@ -1,5 +1,6 @@
 # Render Blueprint: free test deploy of the Sargow API (see infra/DEPLOY.md, "Free test hosting").
-# NODE_ENV=development keeps payment/OTP/push stubs on. Test use only, never real users.
+# NODE_ENV=development keeps the push stub on. Payments are off until Razorpay keys are set, and
+# email codes need SMTP_HOST. Test use only, never real users.
 services:
   - type: web
     name: sargow-api
@@ -13,6 +14,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: development
+      - key: ALLOW_PAYMENT_STUB
+        value: "false"
       - key: QUEUE_ENABLED
         value: "false"
       - key: TRUST_PROXY

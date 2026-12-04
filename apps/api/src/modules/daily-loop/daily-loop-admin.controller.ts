@@ -37,7 +37,10 @@ export class DailyLoopAdminController {
       // An early run would use up the day's cardKey and send a part-day card.
       const now = new Date();
       const sinceMidnight = now.getTime() - studyDayBounds(now).start.getTime();
-      if (process.env.NODE_ENV === 'production' && sinceMidnight < SEND_FROM_MS) {
+      if (
+        process.env.NODE_ENV === 'production' &&
+        sinceMidnight < SEND_FROM_MS
+      ) {
         throw new ConflictException({
           code: 'TOO_EARLY',
           message: 'Parent cards can only be sent from 9 pm IST',

@@ -13,13 +13,22 @@ export class GardenService {
         userId,
         questionsAttempted: { gt: 0 },
         lastPracticedAt: { not: null },
-        topic: { deletedAt: null, status: 'PUBLISHED', subject: { deletedAt: null, exam: { deletedAt: null } } },
+        topic: {
+          deletedAt: null,
+          status: 'PUBLISHED',
+          subject: { deletedAt: null, exam: { deletedAt: null } },
+        },
       },
       select: {
         topicId: true,
         masteryScore: true,
         lastPracticedAt: true,
-        topic: { select: { name: true, subject: { select: { exam: { select: { slug: true } } } } } },
+        topic: {
+          select: {
+            name: true,
+            subject: { select: { exam: { select: { slug: true } } } },
+          },
+        },
       },
       take: 200,
     });
@@ -33,6 +42,9 @@ export class GardenService {
         ...plantFor(Number(r.masteryScore), r.lastPracticedAt as Date, now),
       })),
     );
-    return { plants, needWater: plants.filter((p) => p.state !== 'HEALTHY').length };
+    return {
+      plants,
+      needWater: plants.filter((p) => p.state !== 'HEALTHY').length,
+    };
   }
 }

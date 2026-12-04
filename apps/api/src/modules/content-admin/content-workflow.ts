@@ -14,14 +14,24 @@ export const WORKFLOW = {
   schedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'publish' },
   unschedule: { from: ['APPROVED'], to: 'APPROVED', permission: 'publish' },
   unpublish: { from: ['PUBLISHED'], to: 'APPROVED', permission: 'publish' },
-  archive: { from: ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED'], to: 'ARCHIVED', permission: 'publish' },
+  archive: {
+    from: ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED'],
+    to: 'ARCHIVED',
+    permission: 'publish',
+  },
   restore: { from: ['ARCHIVED'], to: 'DRAFT', permission: 'update' },
-} as const satisfies Record<string, { from: ContentStatus[]; to: ContentStatus; permission: 'update' | 'publish' }>;
+} as const satisfies Record<
+  string,
+  { from: ContentStatus[]; to: ContentStatus; permission: 'update' | 'publish' }
+>;
 
 export type WorkflowAction = keyof typeof WORKFLOW;
 export const WORKFLOW_ACTIONS = Object.keys(WORKFLOW) as WorkflowAction[];
 
-export function canTransition(action: WorkflowAction, from: ContentStatus): boolean {
+export function canTransition(
+  action: WorkflowAction,
+  from: ContentStatus,
+): boolean {
   return (WORKFLOW[action].from as readonly ContentStatus[]).includes(from);
 }
 

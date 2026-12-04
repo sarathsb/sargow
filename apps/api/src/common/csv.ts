@@ -2,7 +2,9 @@
  * One RFC 4180 CSV line (with CRLF). Text cells that start with = + - @ get a
  * leading apostrophe so spreadsheets don't run them as formulas.
  */
-export function toCsvLine(cells: Array<string | number | null | undefined>): string {
+export function toCsvLine(
+  cells: Array<string | number | null | undefined>,
+): string {
   return (
     cells
       .map((cell) => {

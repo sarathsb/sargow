@@ -11,7 +11,10 @@ describe('StudyPlanScheduler', () => {
       .fn()
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce({});
-    const s = new StudyPlanScheduler({ plannerItem: { findMany } } as never, { replan } as never);
+    const s = new StudyPlanScheduler(
+      { plannerItem: { findMany } } as never,
+      { replan } as never,
+    );
     const now = new Date('2027-01-05T22:00:00.000Z');
     expect(await s.replanMissed(now)).toEqual({ replanned: 1, failed: 1 });
     expect(replan).toHaveBeenCalledTimes(2);

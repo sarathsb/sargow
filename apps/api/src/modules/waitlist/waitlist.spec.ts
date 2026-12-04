@@ -1,8 +1,18 @@
-import { BadRequestException, NotFoundException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { IS_PUBLIC_KEY, PERMISSIONS_KEY } from '../../common/decorators/auth.decorators';
+import {
+  IS_PUBLIC_KEY,
+  PERMISSIONS_KEY,
+} from '../../common/decorators/auth.decorators';
 import { JoinWaitlistDto, ListWaitlistQueryDto } from './dto/waitlist.dto';
-import { AdminWaitlistController, PublicWaitlistController } from './waitlist.controller';
+import {
+  AdminWaitlistController,
+  PublicWaitlistController,
+} from './waitlist.controller';
 import { WaitlistService } from './waitlist.service';
 
 // Same options as main.ts, so these tests see what the real API accepts.
@@ -13,7 +23,10 @@ const pipe = new ValidationPipe({
   transformOptions: { enableImplicitConversion: true },
 });
 const parse = (body: unknown) =>
-  pipe.transform(body, { type: 'body', metatype: JoinWaitlistDto }) as Promise<JoinWaitlistDto>;
+  pipe.transform(body, {
+    type: 'body',
+    metatype: JoinWaitlistDto,
+  }) as Promise<JoinWaitlistDto>;
 
 const body = (over: Record<string, unknown> = {}) => ({
   name: '  Anu   Mol ',
@@ -22,7 +35,12 @@ const body = (over: Record<string, unknown> = {}) => ({
   language: 'ml',
   consent: true,
   consentVersion: '2026-11-20',
-  attribution: { utmSource: 'Instagram', utmCampaign: 'launch_teaser', referrerHost: 'l.instagram.com', landingPath: '/' },
+  attribution: {
+    utmSource: 'Instagram',
+    utmCampaign: 'launch_teaser',
+    referrerHost: 'l.instagram.com',
+    landingPath: '/',
+  },
   ...over,
 });
 
@@ -35,7 +53,9 @@ describe('JoinWaitlistDto (as the website sends it)', () => {
   });
 
   it('lower-cases email', async () => {
-    const dto = await parse(body({ phone: undefined, email: ' Anu@Example.com ' }));
+    const dto = await parse(
+      body({ phone: undefined, email: ' Anu@Example.com ' }),
+    );
     expect(dto.email).toBe('anu@example.com');
   });
 
@@ -49,7 +69,10 @@ describe('JoinWaitlistDto (as the website sends it)', () => {
     ['unknown top-level field', { organizationId: 'x' }],
     ['unknown attribution field', { attribution: { fbclid: 'abc' } }],
     ['script in a campaign label', { attribution: { utmSource: '<script>' } }],
-    ['full URL as referrer host', { attribution: { referrerHost: 'https://evil.test/x' } }],
+    [
+      'full URL as referrer host',
+      { attribution: { referrerHost: 'https://evil.test/x' } },
+    ],
   ])('rejects %s', async (_label, over) => {
     await expect(parse(body(over))).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -58,15 +81,24 @@ describe('JoinWaitlistDto (as the website sends it)', () => {
 describe('WaitlistService.join', () => {
   const setup = () => {
     const prisma = {
-      waitlistSignup: { upsert: jest.fn().mockResolvedValue({}), update: jest.fn().mockResolvedValue({}) },
+      waitlistSignup: {
+        upsert: jest.fn().mockResolvedValue({}),
+        update: jest.fn().mockResolvedValue({}),
+      },
     };
     const audit = { log: jest.fn() };
-    return { prisma, audit, service: new WaitlistService(prisma as never, audit as never) };
+    return {
+      prisma,
+      audit,
+      service: new WaitlistService(prisma as never, audit as never),
+    };
   };
 
   it('upserts by phone, keeps first-touch campaign on repeat sign-ups', async () => {
     const { prisma, service } = setup();
-    await expect(service.join(await parse(body({ interest: 'competitive' })))).resolves.toEqual({ accepted: true });
+    await expect(
+      service.join(await parse(body({ interest: 'competitive' }))),
+    ).resolves.toEqual({ accepted: true });
     const args = prisma.waitlistSignup.upsert.mock.calls[0][0];
     expect(args.where).toEqual({ phone: '+919876543210' });
     expect(args.create).toMatchObject({
@@ -87,21 +119,32 @@ describe('WaitlistService.join', () => {
   it('does not wipe a saved interest when a repeat sign-up leaves it blank', async () => {
     const { prisma, service } = setup();
     await service.join(await parse(body()));
-    expect(prisma.waitlistSignup.upsert.mock.calls[0][0].update).not.toHaveProperty('interest');
+    expect(
+      prisma.waitlistSignup.upsert.mock.calls[0][0].update,
+    ).not.toHaveProperty('interest');
   });
 
   it('needs exactly one of phone or email', async () => {
     const { service } = setup();
-    await expect(service.join(await parse(body({ phone: undefined })))).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.join(await parse(body({ email: 'a@b.co' })))).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.join(await parse(body({ phone: undefined }))),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.join(await parse(body({ email: 'a@b.co' }))),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('falls back to an update when two sign-ups for the same contact race', async () => {
     const { prisma, service } = setup();
     prisma.waitlistSignup.upsert.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
     );
-    await expect(service.join(await parse(body()))).resolves.toEqual({ accepted: true });
+    await expect(service.join(await parse(body()))).resolves.toEqual({
+      accepted: true,
+    });
     expect(prisma.waitlistSignup.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { phone: '+919876543210' } }),
     );
@@ -118,10 +161,19 @@ describe('WaitlistService admin actions', () => {
   const actor = { id: 'admin-1', ip: '1.2.3.4' };
 
   it('404s on unknown ids', async () => {
-    const prisma = { waitlistSignup: { findUnique: jest.fn().mockResolvedValue(null) } };
-    const service = new WaitlistService(prisma as never, { log: jest.fn() } as never);
-    await expect(service.setContacted('id', true, actor)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.remove('id', actor)).rejects.toBeInstanceOf(NotFoundException);
+    const prisma = {
+      waitlistSignup: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new WaitlistService(
+      prisma as never,
+      { log: jest.fn() } as never,
+    );
+    await expect(
+      service.setContacted('id', true, actor),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('id', actor)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('deletes on request and audits without contact details', async () => {
@@ -133,8 +185,12 @@ describe('WaitlistService admin actions', () => {
     };
     const audit = { log: jest.fn() };
     const service = new WaitlistService(prisma as never, audit as never);
-    await expect(service.remove('w1', actor)).resolves.toEqual({ deleted: true });
-    expect(prisma.waitlistSignup.delete).toHaveBeenCalledWith({ where: { id: 'w1' } });
+    await expect(service.remove('w1', actor)).resolves.toEqual({
+      deleted: true,
+    });
+    expect(prisma.waitlistSignup.delete).toHaveBeenCalledWith({
+      where: { id: 'w1' },
+    });
     const logged = JSON.stringify(audit.log.mock.calls[0][0]);
     expect(logged).toContain('WAITLIST_SIGNUP_DELETED');
     expect(logged).not.toMatch(/phone|email|\+91/);
@@ -142,10 +198,20 @@ describe('WaitlistService admin actions', () => {
 
   it('filters by source, contacted state and search', async () => {
     const prisma = {
-      waitlistSignup: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
+      waitlistSignup: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
     };
-    const service = new WaitlistService(prisma as never, { log: jest.fn() } as never);
-    const query = Object.assign(new ListWaitlistQueryDto(), { source: 'direct', contacted: 'no', search: 'anu' });
+    const service = new WaitlistService(
+      prisma as never,
+      { log: jest.fn() } as never,
+    );
+    const query = Object.assign(new ListWaitlistQueryDto(), {
+      source: 'direct',
+      contacted: 'no',
+      search: 'anu',
+    });
     await service.list(query);
     const where = prisma.waitlistSignup.findMany.mock.calls[0][0].where;
     expect(where.utmSource).toBeNull();
@@ -155,12 +221,15 @@ describe('WaitlistService admin actions', () => {
 });
 
 describe('waitlist routes', () => {
-  const meta = (key: string, target: object) => Reflect.getMetadata(key, target);
+  const meta = (key: string, target: object) =>
+    Reflect.getMetadata(key, target);
 
   it('the sign-up route is public and throttled', () => {
     const join = PublicWaitlistController.prototype.join;
     expect(meta(IS_PUBLIC_KEY, join)).toBe(true);
-    const throttleKeys = Reflect.getMetadataKeys(join).filter((k) => String(k).startsWith('THROTTLER'));
+    const throttleKeys = Reflect.getMetadataKeys(join).filter((k) =>
+      String(k).startsWith('THROTTLER'),
+    );
     expect(throttleKeys.length).toBeGreaterThan(0);
   });
 

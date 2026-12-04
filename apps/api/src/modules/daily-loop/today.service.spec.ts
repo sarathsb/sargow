@@ -23,13 +23,15 @@ function build(o: Opts = {}) {
       findMany: jest.fn().mockResolvedValue(o.enrollments ?? []),
     },
     scheduledAssessment: {
-      findMany: jest.fn().mockImplementation(({ where }: any) =>
-        Promise.resolve(
-          (o.assessments ?? []).filter((a) =>
-            where.batchId.in.includes(a.batchId),
+      findMany: jest
+        .fn()
+        .mockImplementation(({ where }: any) =>
+          Promise.resolve(
+            (o.assessments ?? []).filter((a) =>
+              where.batchId.in.includes(a.batchId),
+            ),
           ),
         ),
-      ),
     },
     attempt: { findMany: jest.fn().mockResolvedValue(o.attempts ?? []) },
     assignment: {
@@ -206,7 +208,11 @@ describe('TodayService.forStudent', () => {
       name: { en: 'Fractions' },
       subject: { exam: { slug: 'class-5' } },
     };
-    const none = build({ logs: [{ topicIds: ['t1'] }], topic, quiz: { id: 'q1' } });
+    const none = build({
+      logs: [{ topicIds: ['t1'] }],
+      topic,
+      quiz: { id: 'q1' },
+    });
     const r = await none.service.forStudent('u1', NOW);
     expect(r.tasks).toHaveLength(1);
     expect(r.tasks[0]).toMatchObject({ kind: 'SUGGESTED', route: '/quiz/q1' });
@@ -347,10 +353,18 @@ describe('TodayService.forChild', () => {
       findUnique: jest.fn().mockResolvedValue({ displayName: 'Anu' }),
     };
     prisma.dailyStudyLog.findUnique.mockResolvedValue({
-      activeSeconds: 0, quizzesDone: 0, questionsAnswered: 0, correctCount: 0,
-      tasksDue: 0, tasksDone: 0, topicIds: [], weakTopicIds: ['w1'],
+      activeSeconds: 0,
+      quizzesDone: 0,
+      questionsAnswered: 0,
+      correctCount: 0,
+      tasksDue: 0,
+      tasksDone: 0,
+      topicIds: [],
+      weakTopicIds: ['w1'],
     });
-    prisma.topic.findMany.mockResolvedValue([{ id: 'w1', name: { en: 'Fractions' } }]);
+    prisma.topic.findMany.mockResolvedValue([
+      { id: 'w1', name: { en: 'Fractions' } },
+    ]);
     const r = await service.forChild('c1', NOW);
     expect(r.child).toEqual({ studentUserId: 'c1', displayName: 'Anu' });
     expect(r.pendingHomework).toEqual([

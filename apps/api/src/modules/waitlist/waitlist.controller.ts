@@ -84,14 +84,31 @@ export class AdminWaitlistController {
     const first = await rows.next();
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="waitlist-${stamp}.csv"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="waitlist-${stamp}.csv"`,
+    );
     res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.write('﻿');
     res.write(
       toCsvLine([
-        'ID', 'Name', 'Phone', 'Email', 'Role', 'Interest', 'Language', 'Source', 'Medium',
-        'Campaign', 'Content', 'Referrer', 'Sign-ups', 'Consent version', 'Consent at',
-        'Contacted at', 'Joined',
+        'ID',
+        'Name',
+        'Phone',
+        'Email',
+        'Role',
+        'Interest',
+        'Language',
+        'Source',
+        'Medium',
+        'Campaign',
+        'Content',
+        'Referrer',
+        'Sign-ups',
+        'Consent version',
+        'Consent at',
+        'Contacted at',
+        'Joined',
       ]),
     );
     let count = 0;
@@ -99,9 +116,22 @@ export class AdminWaitlistController {
       if (!r) return;
       res.write(
         toCsvLine([
-          r.id, r.name, r.phone, r.email, r.role, r.interest, r.language, r.utmSource,
-          r.utmMedium, r.utmCampaign, r.utmContent, r.referrerHost, r.signupCount,
-          r.consentVersion, r.consentAt.toISOString(), r.contactedAt?.toISOString() ?? '',
+          r.id,
+          r.name,
+          r.phone,
+          r.email,
+          r.role,
+          r.interest,
+          r.language,
+          r.utmSource,
+          r.utmMedium,
+          r.utmCampaign,
+          r.utmContent,
+          r.referrerHost,
+          r.signupCount,
+          r.consentVersion,
+          r.consentAt.toISOString(),
+          r.contactedAt?.toISOString() ?? '',
           r.createdAt.toISOString(),
         ]),
       );

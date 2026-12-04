@@ -98,7 +98,9 @@ export class QuizListQueryDto {
 @Controller('quizzes')
 export class QuizzesController {
   /** The public list is the same for everyone. A newly published or archived quiz shows within 30 s. */
-  private readonly listCache = new TtlCache<Awaited<ReturnType<QuizzesService['listPublished']>>>(30_000);
+  private readonly listCache = new TtlCache<
+    Awaited<ReturnType<QuizzesService['listPublished']>>
+  >(30_000);
 
   constructor(private readonly quizzes: QuizzesService) {}
 
@@ -112,8 +114,9 @@ export class QuizzesController {
   @Get()
   list(@Query() query: QuizListQueryDto) {
     const { examId, subjectId, topicId, page, limit } = query;
-    return this.listCache.get(JSON.stringify([examId, subjectId, topicId, page, limit]), () =>
-      this.quizzes.listPublished(query),
+    return this.listCache.get(
+      JSON.stringify([examId, subjectId, topicId, page, limit]),
+      () => this.quizzes.listPublished(query),
     );
   }
 

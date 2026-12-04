@@ -9,6 +9,7 @@ describe('RazorpayClient', () => {
       new ConfigService({
         NODE_ENV: 'development',
         ALLOW_PAYMENT_STUB: 'true',
+        DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
         RAZORPAY_KEY_ID: '',
         RAZORPAY_KEY_SECRET: '',
         RAZORPAY_WEBHOOK_SECRET: '',

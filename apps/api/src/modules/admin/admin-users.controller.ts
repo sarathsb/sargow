@@ -72,12 +72,27 @@ export class AdminUsersController {
     const first = await rows.next();
     const stamp = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="users-${stamp}.csv"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="users-${stamp}.csv"`,
+    );
     // The admin runs on another origin; let it read the file name.
     res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.write('﻿');
     res.write(
-      toCsvLine(['ID', 'Name', 'Email', 'Phone', 'Status', 'Plan', 'Plan ends', 'Language', 'Roles', 'Joined', 'Last login']),
+      toCsvLine([
+        'ID',
+        'Name',
+        'Email',
+        'Phone',
+        'Status',
+        'Plan',
+        'Plan ends',
+        'Language',
+        'Roles',
+        'Joined',
+        'Last login',
+      ]),
     );
     let count = 0;
     const writeRow = (u: Awaited<ReturnType<typeof rows.next>>['value']) => {
@@ -119,7 +134,11 @@ export class AdminUsersController {
 
   @RequirePermissions('user.suspend')
   @Post('bulk')
-  bulk(@Body() dto: BulkAdminUsersDto, @CurrentUser() user: { id: string }, @Req() req: Request) {
+  bulk(
+    @Body() dto: BulkAdminUsersDto,
+    @CurrentUser() user: { id: string },
+    @Req() req: Request,
+  ) {
     return this.adminUsers.bulk(dto, actorOf(user, req));
   }
 
@@ -149,7 +168,10 @@ export class AdminUsersController {
 
   @RequirePermissions('user.read')
   @Get(':id/attempts')
-  attempts(@Param('id', ParseUUIDPipe) id: string, @Query() q: UserAttemptsQueryDto) {
+  attempts(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() q: UserAttemptsQueryDto,
+  ) {
     return this.adminUsers.attempts(id, q);
   }
 
@@ -220,7 +242,8 @@ export class AdminUsersController {
   async setRoles(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PutAdminUserRolesDto,
-    @CurrentUser() user: { id: string; roles?: string[]; permissions?: string[] },
+    @CurrentUser()
+    user: { id: string; roles?: string[]; permissions?: string[] },
     @Req() req: Request,
   ) {
     await this.security.assertMayAssign(user, id, dto.roleCodes);

@@ -125,7 +125,11 @@ export class UsersController {
   @Get('me')
   async me(
     @CurrentUser()
-    user: { id: string; roles?: string[]; permissions?: string[] },
+    user: {
+      id: string;
+      roles?: string[];
+      permissions?: string[];
+    },
   ) {
     const profile = await this.users.me(user.id);
     // The admin console hides what the user can't do; the API still enforces it.

@@ -13,7 +13,12 @@ import {
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
-export const WAITLIST_ROLES = ['student', 'parent', 'teacher', 'institution'] as const;
+export const WAITLIST_ROLES = [
+  'student',
+  'parent',
+  'teacher',
+  'institution',
+] as const;
 export const WAITLIST_INTERESTS = [
   'school',
   'higher-secondary',
@@ -33,7 +38,12 @@ export function normalizeIndianMobile(value: unknown): unknown {
 /** Trim, collapse whitespace, drop control characters. */
 const cleanText = ({ value }: { value: unknown }) =>
   typeof value === 'string'
-    ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().replace(/\s+/g, ' ')
+    ? value
+        // Matching control characters is the point here.
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u001f\u007f]/g, '')
+        .trim()
+        .replace(/\s+/g, ' ')
     : value;
 
 const lower = ({ value }: { value: unknown }) =>
@@ -43,22 +53,45 @@ const CAMPAIGN_LABEL = /^[\w.\-+ ]*$/;
 
 /** Where the visitor came from. Only short campaign labels and a host name. */
 export class WaitlistAttributionDto {
-  @IsOptional() @IsString() @MaxLength(80) @Matches(CAMPAIGN_LABEL) @Transform(lower)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(CAMPAIGN_LABEL)
+  @Transform(lower)
   utmSource?: string;
 
-  @IsOptional() @IsString() @MaxLength(80) @Matches(CAMPAIGN_LABEL) @Transform(lower)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(CAMPAIGN_LABEL)
+  @Transform(lower)
   utmMedium?: string;
 
-  @IsOptional() @IsString() @MaxLength(80) @Matches(CAMPAIGN_LABEL) @Transform(lower)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(CAMPAIGN_LABEL)
+  @Transform(lower)
   utmCampaign?: string;
 
-  @IsOptional() @IsString() @MaxLength(80) @Matches(CAMPAIGN_LABEL) @Transform(lower)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(CAMPAIGN_LABEL)
+  @Transform(lower)
   utmContent?: string;
 
-  @IsOptional() @IsString() @MaxLength(253) @Matches(/^[a-z0-9.-]+$/) @Transform(lower)
+  @IsOptional()
+  @IsString()
+  @MaxLength(253)
+  @Matches(/^[a-z0-9.-]+$/)
+  @Transform(lower)
   referrerHost?: string;
 
-  @IsOptional() @IsString() @MaxLength(120) @Matches(/^\/[\w\-./]*$/)
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  @Matches(/^\/[\w\-./]*$/)
   landingPath?: string;
 }
 
@@ -72,7 +105,9 @@ export class JoinWaitlistDto {
   @IsOptional()
   @Transform(({ value }) => normalizeIndianMobile(value))
   @IsString()
-  @Matches(/^\+91[6-9]\d{9}$/, { message: 'phone must be an Indian mobile number' })
+  @Matches(/^\+91[6-9]\d{9}$/, {
+    message: 'phone must be an Indian mobile number',
+  })
   phone?: string;
 
   @IsOptional()

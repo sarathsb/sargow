@@ -19,7 +19,9 @@ export function localizedTextErrors(
   const errors: string[] = [];
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
     if (!(CONTENT_LOCALES as readonly string[]).includes(k)) {
-      errors.push(`has unknown language "${k}" (use ${CONTENT_LOCALES.join(', ')})`);
+      errors.push(
+        `has unknown language "${k}" (use ${CONTENT_LOCALES.join(', ')})`,
+      );
     } else if (typeof v !== 'string') {
       errors.push(`.${k} must be text`);
     } else if (v.length > opts.max) {
@@ -44,7 +46,8 @@ export function IsLocalizedText(
       propertyName,
       options: validationOptions,
       validator: {
-        validate: (value: unknown) => localizedTextErrors(value, opts).length === 0,
+        validate: (value: unknown) =>
+          localizedTextErrors(value, opts).length === 0,
         defaultMessage: (args) =>
           `${args?.property} ${localizedTextErrors(args?.value, opts).join('; ')}`,
       },
@@ -52,7 +55,10 @@ export function IsLocalizedText(
 }
 
 /** The text in the wanted language, falling back to English, then any. */
-export function pickLocalized(value: unknown, locale: ContentLocale = 'en'): string {
+export function pickLocalized(
+  value: unknown,
+  locale: ContentLocale = 'en',
+): string {
   if (typeof value === 'string') return value;
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const map = value as Record<string, unknown>;

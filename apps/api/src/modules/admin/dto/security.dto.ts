@@ -1,7 +1,17 @@
-import { IsArray, IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsArray,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class CreateRoleDto {
-  @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { message: 'Use capitals, digits and underscores' })
+  @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, {
+    message: 'Use capitals, digits and underscores',
+  })
   code!: string;
 
   @IsString()

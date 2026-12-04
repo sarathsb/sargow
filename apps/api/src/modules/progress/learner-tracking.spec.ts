@@ -242,10 +242,16 @@ describe('streak shields', () => {
   });
 
   it('earns a shield every 7th day of a streak', () => {
-    const next = nextStreakWithShields(st(6, 0, '2026-11-06'), day('2026-11-07'));
+    const next = nextStreakWithShields(
+      st(6, 0, '2026-11-06'),
+      day('2026-11-07'),
+    );
     expect(next.currentStreak).toBe(7);
     expect(next.shields).toBe(1);
-    const mid = nextStreakWithShields(st(7, 1, '2026-11-07'), day('2026-11-08'));
+    const mid = nextStreakWithShields(
+      st(7, 1, '2026-11-07'),
+      day('2026-11-08'),
+    );
     expect(mid.shields).toBe(1);
   });
 
@@ -258,25 +264,37 @@ describe('streak shields', () => {
   });
 
   it('a shield covers one missed day and keeps the streak going', () => {
-    const next = nextStreakWithShields(st(9, 1, '2026-11-09'), day('2026-11-11'));
+    const next = nextStreakWithShields(
+      st(9, 1, '2026-11-09'),
+      day('2026-11-11'),
+    );
     expect(next.currentStreak).toBe(10);
     expect(next.shields).toBe(0);
   });
 
   it('without a shield a missed day resets the streak and keeps the longest', () => {
-    const next = nextStreakWithShields(st(9, 0, '2026-11-09'), day('2026-11-11'));
+    const next = nextStreakWithShields(
+      st(9, 0, '2026-11-09'),
+      day('2026-11-11'),
+    );
     expect(next.currentStreak).toBe(1);
     expect(next.longestStreak).toBe(9);
   });
 
   it('too few shields for the missed days: reset, shields untouched', () => {
-    const next = nextStreakWithShields(st(9, 1, '2026-11-09'), day('2026-11-12'));
+    const next = nextStreakWithShields(
+      st(9, 1, '2026-11-09'),
+      day('2026-11-12'),
+    );
     expect(next.currentStreak).toBe(1);
     expect(next.shields).toBe(1);
   });
 
   it('two shields cover two missed days', () => {
-    const next = nextStreakWithShields(st(9, 2, '2026-11-09'), day('2026-11-12'));
+    const next = nextStreakWithShields(
+      st(9, 2, '2026-11-09'),
+      day('2026-11-12'),
+    );
     expect(next.currentStreak).toBe(10);
     expect(next.shields).toBe(0);
   });

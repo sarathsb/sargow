@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -19,7 +24,9 @@ const MAX_AGE_MS = 15 * 60_000;
  * the app falls back to loading on open.
  */
 @Injectable()
-export class RealtimeService implements OnApplicationBootstrap, OnApplicationShutdown {
+export class RealtimeService
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(RealtimeService.name);
   private readonly sockets = new Map<string, Set<WebSocket>>();
   private readonly jwt = new JwtService();
@@ -34,10 +41,15 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
 
   onApplicationBootstrap() {
     // The worker process has no HTTP server.
-    const http = this.adapter?.httpAdapter?.getHttpServer() as Server | undefined;
+    const http = this.adapter?.httpAdapter?.getHttpServer() as
+      Server | undefined;
     if (!http) return;
     const prefix = this.config.get<string>('API_PREFIX', 'api/v1');
-    this.server = new WebSocketServer({ server: http, path: `/${prefix}/realtime`, maxPayload: 4096 });
+    this.server = new WebSocketServer({
+      server: http,
+      path: `/${prefix}/realtime`,
+      maxPayload: 4096,
+    });
     this.server.on('connection', (socket) => this.accept(socket));
     this.pinger = setInterval(() => {
       for (const socket of this.server?.clients ?? []) socket.ping();
@@ -61,11 +73,14 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
   }
 
   accept(socket: WebSocket) {
-    const unauthenticated = setTimeout(() => socket.close(4001, 'auth timeout'), AUTH_TIMEOUT_MS);
+    const unauthenticated = setTimeout(
+      () => socket.close(4001, 'auth timeout'),
+      AUTH_TIMEOUT_MS,
+    );
     socket.on('error', () => socket.terminate());
     socket.once('message', (data) => {
       clearTimeout(unauthenticated);
-      void this.authenticate(String(data))
+      void this.authenticate((data as Buffer).toString())
         .then((userId) => {
           if (!userId) return socket.close(4001, 'unauthorized');
           this.add(userId, socket);
@@ -108,8 +123,14 @@ export class RealtimeService implements OnApplicationBootstrap, OnApplicationShu
     const own = this.sockets.get(userId) ?? new Set<WebSocket>();
     this.sockets.set(userId, own);
     own.add(socket);
-    if (own.size > MAX_PER_USER) own.values().next().value?.close(4002, 'too many');
-    const expiry = setTimeout(() => socket.close(4003, 'reconnect'), MAX_AGE_MS);
+    if (own.size > MAX_PER_USER) {
+      const [oldest] = own;
+      oldest?.close(4002, 'too many');
+    }
+    const expiry = setTimeout(
+      () => socket.close(4003, 'reconnect'),
+      MAX_AGE_MS,
+    );
     socket.on('close', () => {
       clearTimeout(expiry);
       own.delete(socket);

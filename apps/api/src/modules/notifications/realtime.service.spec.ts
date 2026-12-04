@@ -14,11 +14,15 @@ function make(session: { id: string } | null) {
 }
 
 const hello = (key = secret) =>
-  JSON.stringify({ token: new JwtService().sign({ sub: 'u1', sid: 's1' }, { secret: key }) });
+  JSON.stringify({
+    token: new JwtService().sign({ sub: 'u1', sid: 's1' }, { secret: key }),
+  });
 
 describe('RealtimeService.authenticate', () => {
   it('accepts a good token with a live session', async () => {
-    await expect(make({ id: 's1' }).service.authenticate(hello())).resolves.toBe('u1');
+    await expect(
+      make({ id: 's1' }).service.authenticate(hello()),
+    ).resolves.toBe('u1');
   });
 
   it('refuses a revoked session', async () => {
@@ -27,7 +31,9 @@ describe('RealtimeService.authenticate', () => {
 
   it('refuses a forged token or junk without touching the database', async () => {
     const { service, findFirst } = make({ id: 's1' });
-    await expect(service.authenticate(hello('x'.repeat(40)))).resolves.toBeNull();
+    await expect(
+      service.authenticate(hello('x'.repeat(40))),
+    ).resolves.toBeNull();
     await expect(service.authenticate('not json')).resolves.toBeNull();
     expect(findFirst).not.toHaveBeenCalled();
   });

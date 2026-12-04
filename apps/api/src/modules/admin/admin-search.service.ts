@@ -66,14 +66,18 @@ export class AdminSearchService {
     }
     if (hasAll(perms, isSuper, 'question.read')) {
       tasks.push(
-        this.prisma.$queryRaw<Array<{ id: string; stem: Prisma.JsonValue; status: string }>>`
+        this.prisma.$queryRaw<
+          Array<{ id: string; stem: Prisma.JsonValue; status: string }>
+        >`
           SELECT id, stem, status::text AS status FROM questions
           WHERE deleted_at IS NULL AND stem::text ILIKE ${like}
           ORDER BY updated_at DESC LIMIT ${LIMIT}`.then((rows) =>
           rows.map((r) => ({
             kind: 'question' as const,
             id: r.id,
-            title: (jsonLabel(r.stem) ?? 'Question').replace(/<[^>]+>/g, '').slice(0, 120),
+            title: (jsonLabel(r.stem) ?? 'Question')
+              .replace(/<[^>]+>/g, '')
+              .slice(0, 120),
             subtitle: r.status,
           })),
         ),
@@ -81,7 +85,9 @@ export class AdminSearchService {
     }
     if (hasAll(perms, isSuper, 'content.read')) {
       tasks.push(
-        this.prisma.$queryRaw<Array<{ id: string; title: Prisma.JsonValue; status: string }>>`
+        this.prisma.$queryRaw<
+          Array<{ id: string; title: Prisma.JsonValue; status: string }>
+        >`
           SELECT id, title, status::text AS status FROM study_materials
           WHERE deleted_at IS NULL AND (title::text ILIKE ${like} OR slug ILIKE ${like})
           ORDER BY updated_at DESC LIMIT ${LIMIT}`.then((rows) =>

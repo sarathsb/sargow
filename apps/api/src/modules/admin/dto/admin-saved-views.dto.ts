@@ -10,12 +10,16 @@ import {
 const TABLE_KEY = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 export class SavedViewsQueryDto {
-  @Matches(TABLE_KEY, { message: 'tableKey must be lowercase letters, digits and dashes' })
+  @Matches(TABLE_KEY, {
+    message: 'tableKey must be lowercase letters, digits and dashes',
+  })
   tableKey!: string;
 }
 
 export class CreateSavedViewDto {
-  @Matches(TABLE_KEY, { message: 'tableKey must be lowercase letters, digits and dashes' })
+  @Matches(TABLE_KEY, {
+    message: 'tableKey must be lowercase letters, digits and dashes',
+  })
   tableKey!: string;
 
   @IsString()

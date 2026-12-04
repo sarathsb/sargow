@@ -1,4 +1,7 @@
-jest.mock('@nestjs/schedule', () => ({ Cron: () => () => undefined, CronExpression: {} }));
+jest.mock('@nestjs/schedule', () => ({
+  Cron: () => () => undefined,
+  CronExpression: {},
+}));
 import { AdminSecurityController } from '../../modules/admin/admin-security.controller';
 import { AdminUsersController } from '../../modules/admin/admin-users.controller';
 import { FeesController } from '../../modules/fees/fees.controller';
@@ -11,7 +14,9 @@ import { ReauthGuard } from './reauth.guard';
 const guarded = (controller: { prototype: object }, method: string) => {
   const handler = (controller.prototype as Record<string, unknown>)[method];
   expect(handler).toBeDefined();
-  return (Reflect.getMetadata('__guards__', handler as object) ?? []).includes(ReauthGuard);
+  return (Reflect.getMetadata('__guards__', handler as object) ?? []).includes(
+    ReauthGuard,
+  );
 };
 
 describe('sensitive actions ask for the password again', () => {

@@ -11,15 +11,45 @@ export const NICKNAME_MAX = 12;
  * first filter, not a promise that nothing slips through.
  */
 const BLOCKED = [
-  'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'pussy', 'slut',
-  'whore', 'sex', 'porn', 'nude', 'rape', 'kill', 'suicide', 'nigga', 'nigger',
-  'poda', 'patti', 'thendi', 'kunna', 'koothi', 'pooru', 'thayoli',
-  'പട്ടി', 'തെണ്ടി', 'പൂറ്', 'കുണ്ണ', 'കൂത്തി', 'തായോളി', 'മൈര്',
+  'fuck',
+  'shit',
+  'bitch',
+  'bastard',
+  'asshole',
+  'dick',
+  'pussy',
+  'slut',
+  'whore',
+  'sex',
+  'porn',
+  'nude',
+  'rape',
+  'kill',
+  'suicide',
+  'nigga',
+  'nigger',
+  'poda',
+  'patti',
+  'thendi',
+  'kunna',
+  'koothi',
+  'pooru',
+  'thayoli',
+  'പട്ടി',
+  'തെണ്ടി',
+  'പൂറ്',
+  'കുണ്ണ',
+  'കൂത്തി',
+  'തായോളി',
+  'മൈര്',
 ];
 
 export type NicknameResult =
   | { ok: true; nickname: string }
-  | { ok: false; reason: 'EMPTY' | 'TOO_LONG' | 'BAD_CHARACTERS' | 'NOT_ALLOWED' };
+  | {
+      ok: false;
+      reason: 'EMPTY' | 'TOO_LONG' | 'BAD_CHARACTERS' | 'NOT_ALLOWED';
+    };
 
 /**
  * A partner's nickname: 1 to 12 letters (English or Malayalam) with single
@@ -29,7 +59,8 @@ export type NicknameResult =
 export function checkNickname(raw: string): NicknameResult {
   const nickname = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
   if (nickname.length === 0) return { ok: false, reason: 'EMPTY' };
-  if ([...nickname].length > NICKNAME_MAX) return { ok: false, reason: 'TOO_LONG' };
+  if ([...nickname].length > NICKNAME_MAX)
+    return { ok: false, reason: 'TOO_LONG' };
   if (!/^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u.test(nickname)) {
     return { ok: false, reason: 'BAD_CHARACTERS' };
   }

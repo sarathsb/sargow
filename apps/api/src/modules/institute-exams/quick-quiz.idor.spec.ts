@@ -44,10 +44,13 @@ describe('Quick quiz + syllabus IDOR', () => {
     }),
   };
   const batches = {
-    syllabus: jest.fn().mockImplementation(async (_o: string, batchId: string) => {
-      if (batchId !== BATCH_OWN) throw new NotFoundException('Batch not found');
-      return { examId: null, subjects: [] };
-    }),
+    syllabus: jest
+      .fn()
+      .mockImplementation(async (_o: string, batchId: string) => {
+        if (batchId !== BATCH_OWN)
+          throw new NotFoundException('Batch not found');
+        return { examId: null, subjects: [] };
+      }),
   };
   const body = (batchId: string) => ({
     batchId,

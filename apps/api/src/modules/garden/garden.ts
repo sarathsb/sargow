@@ -17,16 +17,31 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * dueIn: whole IST days until the plant needs water (<= 0 means due now).
  * HEALTHY: not due. THIRSTY: due, but less than one interval overdue. WILTING: a full interval or more overdue.
  */
-export function plantFor(mastery: number, lastPracticedAt: Date, now: Date = new Date()) {
+export function plantFor(
+  mastery: number,
+  lastPracticedAt: Date,
+  now: Date = new Date(),
+) {
   const interval = reviewIntervalDays(mastery);
-  const sinceDays = Math.round((studyDay(now).getTime() - studyDay(lastPracticedAt).getTime()) / DAY_MS);
+  const sinceDays = Math.round(
+    (studyDay(now).getTime() - studyDay(lastPracticedAt).getTime()) / DAY_MS,
+  );
   const dueIn = interval - sinceDays;
-  const state: PlantState = dueIn > 0 ? 'HEALTHY' : dueIn > -interval ? 'THIRSTY' : 'WILTING';
+  const state: PlantState =
+    dueIn > 0 ? 'HEALTHY' : dueIn > -interval ? 'THIRSTY' : 'WILTING';
   return { interval, dueIn, state };
 }
 
-const ORDER: Record<PlantState, number> = { WILTING: 0, THIRSTY: 1, HEALTHY: 2 };
+const ORDER: Record<PlantState, number> = {
+  WILTING: 0,
+  THIRSTY: 1,
+  HEALTHY: 2,
+};
 
-export function sortPlants<T extends { state: PlantState; dueIn: number }>(plants: T[]): T[] {
-  return [...plants].sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.dueIn - b.dueIn);
+export function sortPlants<T extends { state: PlantState; dueIn: number }>(
+  plants: T[],
+): T[] {
+  return [...plants].sort(
+    (a, b) => ORDER[a.state] - ORDER[b.state] || a.dueIn - b.dueIn,
+  );
 }

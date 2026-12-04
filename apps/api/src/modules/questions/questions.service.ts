@@ -48,7 +48,9 @@ function provenanceData(dto: ProvenanceDto) {
   return {
     paperCode: dto.paperCode,
     paperQuestionNo: dto.paperQuestionNo,
-    examDate: dto.examDate ? new Date(`${dto.examDate}T00:00:00.000Z`) : dto.examDate,
+    examDate: dto.examDate
+      ? new Date(`${dto.examDate}T00:00:00.000Z`)
+      : dto.examDate,
     keyStatus: dto.keyStatus,
     paperUrl: dto.paperUrl,
     keyUrl: dto.keyUrl,
@@ -98,7 +100,15 @@ export class QuestionsService {
         : {}),
     };
 
-    if (query.reported === 'true') return this.listReported(where, page, limit, skip, take, query.reportReason);
+    if (query.reported === 'true')
+      return this.listReported(
+        where,
+        page,
+        limit,
+        skip,
+        take,
+        query.reportReason,
+      );
 
     const orderBy = this.resolveSort(query.sort);
 
@@ -113,8 +123,12 @@ export class QuestionsService {
       this.prisma.question.count({ where }),
     ]);
 
-    const counts = await this.openReportCounts({ questionId: { in: items.map((q) => q.id) } });
-    const byId = new Map(counts.map((c) => [c.questionId, c._count.questionId]));
+    const counts = await this.openReportCounts({
+      questionId: { in: items.map((q) => q.id) },
+    });
+    const byId = new Map(
+      counts.map((c) => [c.questionId, c._count.questionId]),
+    );
     return {
       items: items.map((q) => ({ ...q, openReportCount: byId.get(q.id) ?? 0 })),
       meta: pageMeta(total, page, limit),
@@ -130,7 +144,10 @@ export class QuestionsService {
     take: number,
     reason?: ReportReason,
   ) {
-    const counts = await this.openReportCounts({ question: where, ...(reason ? { reason } : {}) });
+    const counts = await this.openReportCounts({
+      question: where,
+      ...(reason ? { reason } : {}),
+    });
     const slice = counts.slice(skip, skip + take);
     const rows = await this.prisma.question.findMany({
       where: { id: { in: slice.map((c) => c.questionId as string) } },
@@ -139,7 +156,9 @@ export class QuestionsService {
     const byId = new Map(rows.map((q) => [q.id, q]));
     const items = slice.flatMap((c) => {
       const question = byId.get(c.questionId as string);
-      return question ? [{ ...question, openReportCount: c._count.questionId }] : [];
+      return question
+        ? [{ ...question, openReportCount: c._count.questionId }]
+        : [];
     });
     return { items, meta: pageMeta(counts.length, page, limit) };
   }
@@ -330,7 +349,8 @@ export class QuestionsService {
       errors,
       duplicates,
     };
-    if (dto.dryRun !== false || errors.length || !toCreate.length) return report;
+    if (dto.dryRun !== false || errors.length || !toCreate.length)
+      return report;
 
     await this.prisma.$transaction(
       async (tx) => {
@@ -397,18 +417,37 @@ export class QuestionsService {
     const hash = q.textHash ?? questionTextHash(q.stem);
     const words = normalizeStem(q.stem);
     const pool = await this.prisma.question.findMany({
-      where: { deletedAt: null, id: { not: id }, OR: [{ examId: q.examId }, ...(hash ? [{ textHash: hash }] : [])] },
+      where: {
+        deletedAt: null,
+        id: { not: id },
+        OR: [{ examId: q.examId }, ...(hash ? [{ textHash: hash }] : [])],
+      },
       orderBy: { updatedAt: 'desc' },
       take: 5000,
-      select: { id: true, stem: true, status: true, textHash: true, examId: true },
+      select: {
+        id: true,
+        stem: true,
+        status: true,
+        textHash: true,
+        examId: true,
+      },
     });
     return pool
       .map((p) => {
-        const exact = Boolean(hash) && (p.textHash ?? questionTextHash(p.stem)) === hash;
+        const exact =
+          Boolean(hash) && (p.textHash ?? questionTextHash(p.stem)) === hash;
         const score = exact ? 1 : similarity(words, normalizeStem(p.stem));
-        return { id: p.id, status: p.status, stem: p.stem, kind: exact ? 'exact' : 'near', similarity: Math.round(score * 100) / 100 };
+        return {
+          id: p.id,
+          status: p.status,
+          stem: p.stem,
+          kind: exact ? 'exact' : 'near',
+          similarity: Math.round(score * 100) / 100,
+        };
       })
-      .filter((d) => d.kind === 'exact' || d.similarity >= NEAR_DUPLICATE_THRESHOLD)
+      .filter(
+        (d) => d.kind === 'exact' || d.similarity >= NEAR_DUPLICATE_THRESHOLD,
+      )
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, 20);
   }
@@ -418,20 +457,52 @@ export class QuestionsService {
     examId: string,
     results: ReturnType<typeof validateImportRows>,
   ) {
-    const rows = results.flatMap((r) => (r.ok ? [{ row: r.row, words: normalizeStem(r.value.stem), hash: questionTextHash(r.value.stem) }] : []));
+    const rows = results.flatMap((r) =>
+      r.ok
+        ? [
+            {
+              row: r.row,
+              words: normalizeStem(r.value.stem),
+              hash: questionTextHash(r.value.stem),
+            },
+          ]
+        : [],
+    );
     if (!rows.length) return [];
     const hashes = rows.flatMap((r) => (r.hash ? [r.hash] : []));
     const [exact, sameExam] = await Promise.all([
-      this.prisma.question.findMany({ where: { deletedAt: null, textHash: { in: hashes } }, select: { id: true, textHash: true } }),
-      this.prisma.question.findMany({ where: { deletedAt: null, examId }, orderBy: { updatedAt: 'desc' }, take: 5000, select: { id: true, stem: true } }),
+      this.prisma.question.findMany({
+        where: { deletedAt: null, textHash: { in: hashes } },
+        select: { id: true, textHash: true },
+      }),
+      this.prisma.question.findMany({
+        where: { deletedAt: null, examId },
+        orderBy: { updatedAt: 'desc' },
+        take: 5000,
+        select: { id: true, stem: true },
+      }),
     ]);
     const byHash = new Map(exact.map((e) => [e.textHash, e.id]));
-    const bank = sameExam.map((q) => ({ id: q.id, words: normalizeStem(q.stem) }));
+    const bank = sameExam.map((q) => ({
+      id: q.id,
+      words: normalizeStem(q.stem),
+    }));
     const seen = new Map<string, number>();
-    const out: Array<{ row: number; kind: 'exact' | 'near' | 'in-file'; questionId?: string; otherRow?: number; similarity: number }> = [];
+    const out: Array<{
+      row: number;
+      kind: 'exact' | 'near' | 'in-file';
+      questionId?: string;
+      otherRow?: number;
+      similarity: number;
+    }> = [];
     for (const r of rows) {
       if (r.hash && seen.has(r.hash)) {
-        out.push({ row: r.row, kind: 'in-file', otherRow: seen.get(r.hash), similarity: 1 });
+        out.push({
+          row: r.row,
+          kind: 'in-file',
+          otherRow: seen.get(r.hash),
+          similarity: 1,
+        });
         continue;
       }
       if (r.hash) seen.set(r.hash, r.row);
@@ -446,7 +517,12 @@ export class QuestionsService {
         if (score > best.score) best = { id: b.id, score };
       }
       if (best.score >= NEAR_DUPLICATE_THRESHOLD) {
-        out.push({ row: r.row, kind: 'near', questionId: best.id, similarity: Math.round(best.score * 100) / 100 });
+        out.push({
+          row: r.row,
+          kind: 'near',
+          questionId: best.id,
+          similarity: Math.round(best.score * 100) / 100,
+        });
       }
     }
     return out;

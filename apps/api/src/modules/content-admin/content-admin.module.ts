@@ -24,7 +24,8 @@ export class ContentScheduler {
     this.running = true;
     try {
       const { published } = await this.content.publishDue();
-      if (published) this.logger.log(`Published ${published} scheduled item(s)`);
+      if (published)
+        this.logger.log(`Published ${published} scheduled item(s)`);
       await this.backfillQuestionHashes();
     } catch (err) {
       this.logger.error('Content scheduler failed', err as Error);

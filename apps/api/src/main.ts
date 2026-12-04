@@ -23,7 +23,8 @@ async function bootstrap() {
   // req.ip is the visitor's address. Otherwise per-IP throttles (e.g. the public waitlist) count
   // every visitor as one client. Leave unset when the API is reached directly.
   const trustProxy = Number(config.get<string>('TRUST_PROXY') ?? 0);
-  if (Number.isInteger(trustProxy) && trustProxy > 0) app.set('trust proxy', trustProxy);
+  if (Number.isInteger(trustProxy) && trustProxy > 0)
+    app.set('trust proxy', trustProxy);
 
   const prefix = config.get<string>('API_PREFIX', 'api/v1');
   app.setGlobalPrefix(prefix);

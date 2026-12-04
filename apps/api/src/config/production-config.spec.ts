@@ -2,7 +2,6 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   allowFcmStub,
-  allowOtpDebug,
   allowPaymentStub,
   assertSafeRuntimeConfig,
   isProductionNode,
@@ -14,12 +13,54 @@ describe('production-config', () => {
       NODE_ENV: 'production',
       ALLOW_PAYMENT_STUB: 'true',
       ALLOW_FCM_STUB: 'true',
-      ALLOW_OTP_DEBUG: 'true',
     });
     expect(isProductionNode(config)).toBe(true);
     expect(allowPaymentStub(config)).toBe(false);
     expect(allowFcmStub(config)).toBe(false);
-    expect(allowOtpDebug(config)).toBe(false);
+  });
+
+  describe('payment stub', () => {
+    const local = 'postgresql://u:p@localhost:5432/db';
+    const allowed = (env: Record<string, string>) =>
+      allowPaymentStub(
+        new ConfigService({
+          NODE_ENV: 'development',
+          DATABASE_URL: local,
+          ...env,
+        }),
+      );
+    const saved = { ...process.env };
+    beforeEach(() => {
+      for (const k of [
+        'NODE_ENV',
+        'DATABASE_URL',
+        'ALLOW_PAYMENT_STUB',
+        'RENDER',
+      ])
+        delete process.env[k];
+    });
+    afterAll(() => Object.assign(process.env, saved));
+
+    it('is off unless asked for', () => {
+      expect(allowed({})).toBe(false);
+    });
+    it('can be turned on against a local database', () => {
+      expect(allowed({ ALLOW_PAYMENT_STUB: 'true' })).toBe(true);
+    });
+    it('stays off on a hosted platform or with a remote database', () => {
+      expect(allowed({ ALLOW_PAYMENT_STUB: 'true', RENDER: 'true' })).toBe(
+        false,
+      );
+      expect(
+        allowed({
+          ALLOW_PAYMENT_STUB: 'true',
+          DATABASE_URL: 'postgresql://u:p@ep-x.neon.tech/db',
+        }),
+      ).toBe(false);
+      expect(allowed({ ALLOW_PAYMENT_STUB: 'true', DATABASE_URL: '' })).toBe(
+        false,
+      );
+    });
   });
 
   it('fails production startup on short JWT secrets', () => {

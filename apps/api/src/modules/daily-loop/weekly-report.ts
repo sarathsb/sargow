@@ -7,11 +7,22 @@ export type ChildWeek = {
   tasksDone: number;
 };
 
-type Log = { activeSeconds: number; quizzesDone: number; questionsAnswered: number; tasksDone: number };
+type Log = {
+  activeSeconds: number;
+  quizzesDone: number;
+  questionsAnswered: number;
+  tasksDone: number;
+};
 
 /** Totals for the last 7 IST days from the child's daily logs. Honest: only what was logged. */
 export function summariseWeek(name: string, logs: Log[]): ChildWeek {
-  const studied = logs.filter((l) => l.activeSeconds > 0 || l.quizzesDone > 0 || l.questionsAnswered > 0 || l.tasksDone > 0);
+  const studied = logs.filter(
+    (l) =>
+      l.activeSeconds > 0 ||
+      l.quizzesDone > 0 ||
+      l.questionsAnswered > 0 ||
+      l.tasksDone > 0,
+  );
   return {
     name,
     minutes: Math.floor(logs.reduce((n, l) => n + l.activeSeconds, 0) / 60),
@@ -39,8 +50,13 @@ const COPY = {
   },
 };
 
-export function buildWeeklyReport(children: ChildWeek[], lang: 'en' | 'ml'): ParentCard {
+export function buildWeeklyReport(
+  children: ChildWeek[],
+  lang: 'en' | 'ml',
+): ParentCard {
   const copy = COPY[lang];
-  const lines = children.map((c) => copy.line({ ...c, name: c.name.trim() || copy.fallback }));
+  const lines = children.map((c) =>
+    copy.line({ ...c, name: c.name.trim() || copy.fallback }),
+  );
   return { title: copy.title, body: lines.join(' · '), route: '/parent' };
 }

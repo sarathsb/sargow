@@ -10,7 +10,7 @@ const BATCH_B = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
 
 function tenant(
   scope: TenantContext['scope'],
-  role = OrganizationMemberRole.STAFF,
+  role: OrganizationMemberRole = OrganizationMemberRole.STAFF,
 ): TenantContext {
   return {
     organizationId: ORG,

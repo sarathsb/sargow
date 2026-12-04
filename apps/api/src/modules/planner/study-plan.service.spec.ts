@@ -94,9 +94,15 @@ describe('StudyPlanService', () => {
         }),
       }),
     );
-    const rows = (prisma.tx.plannerItem.createMany.mock.calls[0][0] as { data: { userId: string; planId: string }[] }).data;
+    const rows = (
+      prisma.tx.plannerItem.createMany.mock.calls[0][0] as {
+        data: { userId: string; planId: string }[];
+      }
+    ).data;
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.userId === 'user-a' && r.planId === 'plan-1')).toBe(true);
+    expect(
+      rows.every((r) => r.userId === 'user-a' && r.planId === 'plan-1'),
+    ).toBe(true);
   });
 
   it('create refuses a second plan', async () => {
@@ -122,7 +128,15 @@ describe('StudyPlanService', () => {
   it('create rejects past exams, backwards windows and breaks', async () => {
     const svc = new StudyPlanService(makePrisma() as never);
     await expect(
-      svc.create('u', dto({ subjects: [{ subjectId: SUBJ, confidence: 3, examDate: '2027-01-04' }] }), NOW),
+      svc.create(
+        'u',
+        dto({
+          subjects: [
+            { subjectId: SUBJ, confidence: 3, examDate: '2027-01-04' },
+          ],
+        }),
+        NOW,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       svc.create('u', dto({ endsOn: '2027-01-01' }), NOW),
@@ -130,7 +144,11 @@ describe('StudyPlanService', () => {
     await expect(
       svc.create(
         'u',
-        dto({ breaks: [{ kind: 'VACATION', fromDate: '2027-01-20', toDate: '2027-01-10' }] }),
+        dto({
+          breaks: [
+            { kind: 'VACATION', fromDate: '2027-01-20', toDate: '2027-01-10' },
+          ],
+        }),
         NOW,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -143,7 +161,11 @@ describe('StudyPlanService', () => {
       new StudyPlanService(prisma as never).create('user-a', dto(), NOW),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.subject.count).toHaveBeenCalledWith({
-      where: expect.objectContaining({ examId: EXAM, status: 'PUBLISHED', deletedAt: null }),
+      where: expect.objectContaining({
+        examId: EXAM,
+        status: 'PUBLISHED',
+        deletedAt: null,
+      }),
     });
   });
 
@@ -159,10 +181,12 @@ describe('StudyPlanService', () => {
     const prisma = makePrisma();
     const svc = new StudyPlanService(prisma as never);
     expect(await svc.get('user-b', NOW)).toBeNull();
-    await expect(svc.update('user-b', { weekdayHours: 3 }, NOW)).rejects.toBeInstanceOf(
+    await expect(
+      svc.update('user-b', { weekdayHours: 3 }, NOW),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.remove('user-b')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    await expect(svc.remove('user-b')).rejects.toBeInstanceOf(NotFoundException);
     for (const call of prisma.studyPlan.findUnique.mock.calls) {
       expect(call[0].where).toEqual({ userId: 'user-b' });
     }
@@ -175,7 +199,11 @@ describe('StudyPlanService', () => {
       ...prisma.planRow,
       subjects: prisma.planRow.subjects,
     });
-    await new StudyPlanService(prisma as never).update('user-a', { weekdayHours: 3 }, NOW);
+    await new StudyPlanService(prisma as never).update(
+      'user-a',
+      { weekdayHours: 3 },
+      NOW,
+    );
     expect(prisma.tx.plannerItem.deleteMany).toHaveBeenCalledWith({
       where: {
         planId: 'plan-1',
@@ -193,8 +221,20 @@ describe('toPlannerRows', () => {
       'u',
       'p',
       [
-        { date: '2027-01-05', subjectId: 's', topicId: 't1', durationMin: 60, revision: false },
-        { date: '2027-01-05', subjectId: 's', topicId: 't2', durationMin: 30, revision: true },
+        {
+          date: '2027-01-05',
+          subjectId: 's',
+          topicId: 't1',
+          durationMin: 60,
+          revision: false,
+        },
+        {
+          date: '2027-01-05',
+          subjectId: 's',
+          topicId: 't2',
+          durationMin: 30,
+          revision: true,
+        },
       ],
       {
         subject: new Map([['s', 'Physics']]),

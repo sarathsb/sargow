@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -17,7 +27,10 @@ import {
   VerifyOtpDto,
 } from './dto/auth.dto';
 
-const clientOf = (req: Request) => ({ userAgent: req.get('user-agent'), ip: req.ip });
+const clientOf = (req: Request) => ({
+  userAgent: req.get('user-agent'),
+  ip: req.ip,
+});
 
 @ApiTags('auth')
 @Controller('auth')
@@ -84,7 +97,10 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('reauth')
-  reauth(@CurrentUser() user: { id: string; sessionId: string }, @Body() dto: ReauthDto) {
+  reauth(
+    @CurrentUser() user: { id: string; sessionId: string },
+    @Body() dto: ReauthDto,
+  ) {
     return this.auth.reauth(user.id, user.sessionId, dto.password);
   }
 
@@ -98,7 +114,10 @@ export class AuthController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Delete('sessions/:id')
-  revokeSession(@CurrentUser() user: { id: string }, @Param('id', ParseUUIDPipe) id: string) {
+  revokeSession(
+    @CurrentUser() user: { id: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     // logout() only touches a session owned by the caller.
     return this.auth.logout(user.id, id);
   }

@@ -53,8 +53,6 @@ envs:
     value: REPLACE_ME
   - key: ALLOW_FCM_STUB
     value: "false"
-  - key: ALLOW_OTP_DEBUG
-    value: "false"
   - key: LIVE_VIDEO_BASE_URL # your own Jitsi server, https
     value: REPLACE_ME
   - key: STORAGE_DRIVER

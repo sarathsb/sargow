@@ -66,7 +66,11 @@ export class TeacherTodayController {
     @CurrentTenant() tenant: TenantContext,
   ) {
     assertPathOrg(tenant, orgId);
-    return this.teacherToday.batchDetail(tenant.organizationId, batchId, tenant);
+    return this.teacherToday.batchDetail(
+      tenant.organizationId,
+      batchId,
+      tenant,
+    );
   }
 
   @RequireOrgPermissions('assessment.update')

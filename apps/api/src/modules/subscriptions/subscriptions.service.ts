@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { PaymentPurpose } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { GrowthService } from '../growth/growth.service';
@@ -12,11 +17,14 @@ export class SubscriptionsService {
     private readonly growth: GrowthService,
   ) {}
 
-  listPlans() {
-    return this.prisma.subscriptionPlan.findMany({
+  /** `purchasable` is false when no payment can be taken, so clients can say so up front. */
+  async listPlans() {
+    const plans = await this.prisma.subscriptionPlan.findMany({
       where: { isActive: true },
       orderBy: { sortOrder: 'asc' },
     });
+    const purchasable = this.razorpay.canCharge();
+    return plans.map((plan) => ({ ...plan, purchasable }));
   }
 
   /** The running subscription, or an auto-pay mandate still waiting for its first charge. */
@@ -44,17 +52,29 @@ export class SubscriptionsService {
    */
   async cancelAutopay(userId: string) {
     const sub = await this.prisma.subscription.findFirst({
-      where: { userId, mode: 'AUTOPAY', autoRenew: true, status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] } },
+      where: {
+        userId,
+        mode: 'AUTOPAY',
+        autoRenew: true,
+        status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] },
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!sub) throw new NotFoundException('No auto-pay to stop');
     const pending = sub.status === 'PENDING';
     if (sub.providerSubscriptionId) {
-      await this.razorpay.cancelSubscription(sub.providerSubscriptionId, !pending);
+      await this.razorpay.cancelSubscription(
+        sub.providerSubscriptionId,
+        !pending,
+      );
     }
     return this.prisma.subscription.update({
       where: { id: sub.id },
-      data: { autoRenew: false, cancelledAt: new Date(), ...(pending ? { status: 'CANCELLED' } : {}) },
+      data: {
+        autoRenew: false,
+        cancelledAt: new Date(),
+        ...(pending ? { status: 'CANCELLED' } : {}),
+      },
       include: { plan: true },
     });
   }
@@ -150,18 +170,38 @@ export class SubscriptionsService {
    */
   private async createAutopay(
     userId: string,
-    plan: { id: string; code: string; priceInPaise: number; currency: string; allowAutopay: boolean; razorpayPlanId: string | null; interval: string },
+    plan: {
+      id: string;
+      code: string;
+      priceInPaise: number;
+      currency: string;
+      allowAutopay: boolean;
+      razorpayPlanId: string | null;
+      interval: string;
+    },
     couponCode?: string,
   ) {
-    if (couponCode?.trim()) throw new BadRequestException('Coupons work with one-time payments only');
-    if (!plan.allowAutopay) throw new BadRequestException('Auto-pay is not offered for this plan');
-    if (!plan.razorpayPlanId) throw new BadRequestException('Auto-pay is not ready for this plan yet; pay once instead');
+    if (couponCode?.trim())
+      throw new BadRequestException('Coupons work with one-time payments only');
+    if (!plan.allowAutopay)
+      throw new BadRequestException('Auto-pay is not offered for this plan');
+    if (!plan.razorpayPlanId)
+      throw new BadRequestException(
+        'Auto-pay is not ready for this plan yet; pay once instead',
+      );
     const running = await this.prisma.subscription.findFirst({
-      where: { userId, mode: 'AUTOPAY', status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] }, autoRenew: true },
+      where: {
+        userId,
+        mode: 'AUTOPAY',
+        status: { in: ['PENDING', 'ACTIVE', 'PAST_DUE'] },
+        autoRenew: true,
+      },
     });
-    if (running) throw new ConflictException('You already have auto-pay set up');
+    if (running)
+      throw new ConflictException('You already have auto-pay set up');
     // Razorpay needs a cycle count: about five years of renewals.
-    const totalCount = plan.interval === 'year' ? 5 : plan.interval === 'quarter' ? 20 : 60;
+    const totalCount =
+      plan.interval === 'year' ? 5 : plan.interval === 'quarter' ? 20 : 60;
     const rp = await this.razorpay.createSubscription({
       planId: plan.razorpayPlanId,
       totalCount,

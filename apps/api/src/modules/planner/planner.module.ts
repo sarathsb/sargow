@@ -21,7 +21,12 @@ import { StudyPlanService } from './study-plan.service';
     ExamChecklistController,
     AdminExamChecklistController,
   ],
-  providers: [PlannerService, StudyPlanService, StudyPlanScheduler, ExamReminderScheduler],
+  providers: [
+    PlannerService,
+    StudyPlanService,
+    StudyPlanScheduler,
+    ExamReminderScheduler,
+  ],
   exports: [PlannerService, StudyPlanService],
 })
 export class PlannerModule {}

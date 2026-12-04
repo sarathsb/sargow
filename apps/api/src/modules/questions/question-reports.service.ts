@@ -13,9 +13,17 @@ export class QuestionReportsService {
   ) {}
 
   /** One open report per learner per question; a repeat returns the first one. */
-  async create(userId: string, questionId: string, dto: CreateQuestionReportDto) {
+  async create(
+    userId: string,
+    questionId: string,
+    dto: CreateQuestionReportDto,
+  ) {
     const question = await this.prisma.question.findFirst({
-      where: { id: questionId, status: QuestionStatus.PUBLISHED, deletedAt: null },
+      where: {
+        id: questionId,
+        status: QuestionStatus.PUBLISHED,
+        deletedAt: null,
+      },
       select: { id: true },
     });
     if (!question) throw new NotFoundException('Question not found');
@@ -42,7 +50,10 @@ export class QuestionReportsService {
       return { id: created.id, alreadyReported: false };
     } catch (error) {
       // Two taps at once: the database keeps one, so answer with it.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         const raced = await open();
         if (raced) return { id: raced.id, alreadyReported: true };
       }
@@ -59,7 +70,11 @@ export class QuestionReportsService {
     });
   }
 
-  async close(questionId: string, status: 'RESOLVED' | 'REJECTED', actorId: string) {
+  async close(
+    questionId: string,
+    status: 'RESOLVED' | 'REJECTED',
+    actorId: string,
+  ) {
     const { count } = await this.prisma.report.updateMany({
       where: { questionId, status: OPEN_REPORT },
       data: { status },

@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
 /** English stem as plain lowercase words (tags, punctuation and extra spaces removed). */
 export function normalizeStem(stem: unknown): string {
   const en =
     typeof stem === 'string'
       ? stem
       : stem && typeof stem === 'object'
-        ? String((stem as Record<string, unknown>).en ?? '')
+        ? text((stem as Record<string, unknown>).en)
         : '';
   return en
     .replace(/<[^>]+>/g, ' ')

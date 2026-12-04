@@ -1,4 +1,8 @@
-import { lastStudyDays, studyDay, studyDayBounds } from '../progress/learner-tracking';
+import {
+  lastStudyDays,
+  studyDay,
+  studyDayBounds,
+} from '../progress/learner-tracking';
 
 /** Homework due this many IST days back still shows up as overdue. */
 export const OVERDUE_WINDOW_DAYS = 7;

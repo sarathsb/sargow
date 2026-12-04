@@ -17,14 +17,22 @@ import { IsLocalizedText } from '../../common/localized';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /** Feature flags a plan can switch on; read by the app and entitlements. */
-export const PLAN_FEATURES = ['premiumQuizzes', 'premiumMaterials', 'advancedMocks', 'analytics', 'adFree'] as const;
+export const PLAN_FEATURES = [
+  'premiumQuizzes',
+  'premiumMaterials',
+  'advancedMocks',
+  'analytics',
+  'adFree',
+] as const;
 
 export const PLAN_INTERVALS = { month: 30, quarter: 90, year: 365 } as const;
 export type PlanInterval = keyof typeof PLAN_INTERVALS;
 
 export class SavePlanDto {
   @IsOptional()
-  @Matches(/^[a-z0-9_]{2,40}$/, { message: 'code must be 2–40 lowercase letters, digits or _' })
+  @Matches(/^[a-z0-9_]{2,40}$/, {
+    message: 'code must be 2–40 lowercase letters, digits or _',
+  })
   code?: string;
 
   @IsOptional()

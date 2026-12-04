@@ -5,9 +5,7 @@ import { NotificationSettingsService } from './notification-settings.service';
 
 @Controller('admin/notification-settings')
 export class NotificationSettingsController {
-  constructor(
-    private readonly settings: NotificationSettingsService,
-  ) {}
+  constructor(private readonly settings: NotificationSettingsService) {}
 
   @RequirePermissions('campaign.manage')
   @Get()

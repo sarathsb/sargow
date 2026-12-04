@@ -34,7 +34,16 @@ export type SubmitAnswer = {
   selectedKeys: string[];
   markedForReview?: boolean;
 };
-import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from './served-questions';
+import {
+  askedOnly,
+  askedQuery,
+  hasServable,
+  maxScoreFor,
+  servableRows,
+  servedSet,
+  provenanceOf,
+  toPlayable,
+} from './served-questions';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
 const SUBMIT_TX = { maxWait: 5_000, timeout: 20_000 };
@@ -81,7 +90,10 @@ export class QuizzesService {
         questions: hasServable,
         organizationId: null,
         // Past daily quizzes stay open for practice; today's and future ones are not listed here.
-        OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
+        OR: [
+          { isDaily: false },
+          { isDaily: true, dailyDate: { lt: indiaToday() } },
+        ],
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
         ...(filter.examId ? { examId: filter.examId } : {}),
@@ -319,7 +331,8 @@ export class QuizzesService {
     if (!attempt) throw new NotFoundException('Active attempt not found');
     if (
       isAttemptExpired(attempt.startedAt, attempt.durationSec) ||
-      (attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime())
+      (attempt.scheduledAssessment &&
+        Date.now() >= attempt.scheduledAssessment.endsAt.getTime())
     ) {
       throw new ConflictException('Attempt expired; submit instead');
     }
@@ -569,7 +582,8 @@ export class QuizzesService {
     const quizId = attempt.quizId;
     const expired = isAttemptExpired(attempt.startedAt, attempt.durationSec);
     const assessmentClosed =
-      attempt.scheduledAssessment && Date.now() >= attempt.scheduledAssessment.endsAt.getTime();
+      attempt.scheduledAssessment &&
+      Date.now() >= attempt.scheduledAssessment.endsAt.getTime();
     const status =
       expired || assessmentClosed || opts?.forceAuto
         ? AttemptStatus.AUTO_SUBMITTED
