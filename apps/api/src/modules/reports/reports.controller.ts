@@ -1,3 +1,4 @@
+import { RequireReauth } from '../../common/guards/reauth.guard';
 import {
   Controller,
   ForbiddenException,
@@ -112,6 +113,7 @@ export class ReportsController {
     return this.reports.membershipSummary(tenant.organizationId, tenant);
   }
 
+  @RequireReauth()
   @RequireOrgPermissions('report.export')
   @Get('export')
   @Header('Content-Type', 'text/csv; charset=utf-8')
@@ -136,6 +138,7 @@ export class ReportsController {
   }
 
   /** Queue CSV generation when Redis/BullMQ is enabled; otherwise runs inline. */
+  @RequireReauth()
   @RequireOrgPermissions('report.export')
   @Post('export/jobs')
   async enqueueExport(

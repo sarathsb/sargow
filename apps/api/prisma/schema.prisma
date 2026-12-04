@@ -9,18 +9,6 @@ datasource db {
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
-enum RoleCode {
-  SUPER_ADMIN
-  ADMIN
-  CONTENT_MANAGER
-  QUESTION_EDITOR
-  SUPPORT_AGENT
-  MARKETING_MANAGER
-  ANALYST
-  USER
-  PREMIUM_USER
-}
-
 enum ContentStatus {
   DRAFT
   REVIEW
@@ -404,6 +392,9 @@ model User {
   deletionRequestedAt     DateTime? @map("deletion_requested_at")
   /// Personal data was removed; the row stays for payment records.
   anonymisedAt            DateTime? @map("anonymised_at")
+  /// Wrong passwords since the last success; every 5th one locks sign-in.
+  failedLoginCount        Int       @default(0) @map("failed_login_count")
+  lockedUntil             DateTime? @map("locked_until")
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -647,7 +638,8 @@ model StudyPlanBreak {
 
 model Role {
   id          String   @id @default(uuid()) @db.Uuid
-  code        RoleCode @unique
+  /// Built-in codes are listed in prisma/seed.ts; staff may add more.
+  code        String   @unique
   name        String
   description String?
   createdAt   DateTime @default(now()) @map("created_at")
@@ -1618,6 +1610,15 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([organizationId, createdAt])
   @@map("audit_logs")
+}
+
+/// Platform-wide settings, one row per key (modules/system).
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
 }
 
 model FeatureFlag {

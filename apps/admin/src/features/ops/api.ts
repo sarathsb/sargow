@@ -1,4 +1,4 @@
-import { api, getActiveOrganizationId } from '../../lib/api';
+import { api, getActiveOrganizationId, downloadFile } from '../../lib/api';
 
 function orgPath(suffix: string) {
   const orgId = getActiveOrganizationId();
@@ -75,25 +75,10 @@ export async function parentPortalSummary() {
 export async function exportReport(type: 'students' | 'dashboard') {
   const orgId = getActiveOrganizationId();
   if (!orgId) throw new Error('Select an organization first');
-  const token = localStorage.getItem('vm_access_token');
-  const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
-  const res = await fetch(
-    `${base}/organizations/${orgId}/reports/export?type=${type}`,
-    {
-      headers: {
-        Authorization: token ? `Bearer ${token}` : '',
-        'X-Organization-Id': orgId,
-      },
-    },
-  );
-  if (!res.ok) throw new Error('Export failed');
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${type}-${orgId}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  // Through downloadFile so the password prompt (re-auth) applies.
+  await downloadFile(`/organizations/${orgId}/reports/export?type=${type}`, `${type}-${orgId}.csv`, {
+    'X-Organization-Id': orgId,
+  });
 }
 
 export async function adminListBlogs() {
@@ -317,14 +302,3 @@ export async function listAdminReviews() {
   >('/admin/reviews');
 }
 
-export async function listAdminRoles() {
-  return api<
-    Array<{
-      id: string;
-      code: string;
-      name: string;
-      description: string | null;
-      permissions: Array<{ code: string; description: string | null }>;
-    }>
-  >('/admin/roles', {}, { skipOrgHeader: true });
-}

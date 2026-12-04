@@ -49,3 +49,8 @@ turns the stubs off and the boot checks in `apps/api/src/config/production-confi
 - [ ] k6: steady, ramp, exam-end submit spike, soak. Targets: errors < 1%, read p95 < 500 ms, submit p95 < 2 s, 0 lost submits, 0 `P2024`
 - [ ] Chaos: kill API under load (recovers), kill Redis, kill DB, add DB latency. Needs Docker running
 - Local baseline 2026-12-02 (dev PC, local DB, GET only): `/home` ~400-450 req/s, p99 525 ms at 200 connections, 0 errors
+
+## Security and settings
+
+- Run migration `20261209090000_security_settings` and then the seed (new admin permissions). See `docs/security.md`.
+- Set `TRUST_PROXY` so sessions and alerts record the real IP address.

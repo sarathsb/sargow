@@ -1,3 +1,4 @@
+import { RequireReauth } from '../../common/guards/reauth.guard';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
@@ -64,6 +65,7 @@ export class AdminBillingController {
     return this.billing.payment(id, caller(u, req));
   }
 
+  @RequireReauth()
   @Post('payments/:id/refund')
   refund(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RefundDto, @CurrentUser() u: User, @Req() req: Request) {
     return this.billing.refund(id, dto, caller(u, req));

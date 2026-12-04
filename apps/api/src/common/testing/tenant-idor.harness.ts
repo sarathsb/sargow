@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import {
   CanActivate,
   ExecutionContext,
@@ -52,6 +53,8 @@ export async function createTenantIdorApp(params: {
     controllers: params.controllers as never[],
     providers: [
       Reflector,
+      // The re-auth guard on export and refund routes reads the app config.
+      { provide: ConfigService, useValue: new ConfigService({ JWT_ACCESS_SECRET: 'test-secret' }) },
       TenantGuard,
       {
         provide: TenantService,

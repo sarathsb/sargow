@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, RoleCode } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { parseSort } from '../../common/dto/list-query';
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -21,7 +21,9 @@ import { istDayStart } from './metrics-days';
 /** Who did it, for the audit log. */
 export type Actor = { id: string; ip?: string; userAgent?: string };
 
-const LEARNER_ROLES: RoleCode[] = ['USER', 'PREMIUM_USER'];
+import { BUILT_IN_ROLES } from './admin-security.service';
+
+const LEARNER_ROLES: string[] = ['USER', 'PREMIUM_USER'];
 const SORTABLE = ['createdAt', 'lastLoginAt', 'displayName', 'email'] as const;
 
 const activeSubWhere = (): Prisma.SubscriptionWhereInput => ({
@@ -663,6 +665,7 @@ export class AdminUsersService {
           code: true,
           name: true,
           description: true,
+          _count: { select: { users: true } },
           permissions: { select: { permission: { select: { code: true, description: true } } } },
         },
       })
@@ -672,6 +675,8 @@ export class AdminUsersService {
           code: role.code,
           name: role.name,
           description: role.description,
+          userCount: role._count?.users ?? 0,
+          builtIn: BUILT_IN_ROLES.includes(role.code),
           permissions: role.permissions.map((rp) => ({
             code: rp.permission.code,
             description: rp.permission.description,

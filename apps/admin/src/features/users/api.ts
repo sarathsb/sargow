@@ -132,6 +132,14 @@ export function useBulkUserAction() {
   });
 }
 
+export function useUnlockUser(id: string) {
+  return useMutation({
+    mutationFn: () => api(`/admin/users/${id}/unlock`, json('POST'), opts),
+    onSuccess: () => toast.success('Sign-in unlocked'),
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
 export function useRevokeSessions(id: string) {
   const qc = useQueryClient();
   return useMutation({

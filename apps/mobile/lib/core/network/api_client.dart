@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../features/maintenance/maintenance.dart';
 import '../config/app_config.dart';
 import '../org/org_context.dart';
 import '../session/session_provider.dart';
@@ -51,6 +52,13 @@ final dioProvider = Provider<Dio>((ref) {
           options.headers['X-Organization-Id'] = orgId;
         }
         handler.next(options);
+      },
+      onError: (error, handler) {
+        final message = maintenanceMessage(error);
+        if (message != null) {
+          ref.read(maintenanceProvider.notifier).state = message;
+        }
+        handler.next(error);
       },
     ),
   );

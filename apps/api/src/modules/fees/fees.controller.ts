@@ -1,3 +1,4 @@
+import { RequireReauth } from '../../common/guards/reauth.guard';
 import {
   Body,
   Controller,
@@ -194,6 +195,7 @@ export class FeesController {
     );
   }
 
+  @RequireReauth()
   @RequireOrgPermissions('fee.collect')
   @Post('refunds')
   createRefund(

@@ -1,11 +1,13 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
 import {
   ForgotPasswordDto,
+  ReauthDto,
   LoginDto,
   ResetPasswordDto,
   RefreshTokenDto,
@@ -15,6 +17,8 @@ import {
   VerifyOtpDto,
 } from './dto/auth.dto';
 
+const clientOf = (req: Request) => ({ userAgent: req.get('user-agent'), ip: req.ip });
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -23,22 +27,22 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto);
+  register(@Body() dto: RegisterDto, @Req() req: Request) {
+    return this.auth.register(dto, clientOf(req));
   }
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  login(@Body() dto: LoginDto, @Req() req: Request) {
+    return this.auth.login(dto, clientOf(req));
   }
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('google')
-  google(@Body() dto: GoogleLoginDto) {
-    return this.auth.google(dto.idToken);
+  google(@Body() dto: GoogleLoginDto, @Req() req: Request) {
+    return this.auth.google(dto.idToken, clientOf(req));
   }
 
   @Public()
@@ -58,8 +62,8 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('otp/verify')
-  verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.auth.verifyOtp(dto);
+  verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
+    return this.auth.verifyOtp(dto, clientOf(req));
   }
 
   @Public()
@@ -74,6 +78,29 @@ export class AuthController {
   @Post('password/reset')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto.email, dto.code, dto.password);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('reauth')
+  reauth(@CurrentUser() user: { id: string; sessionId: string }, @Body() dto: ReauthDto) {
+    return this.auth.reauth(user.id, user.sessionId, dto.password);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get('sessions')
+  sessions(@CurrentUser() user: { id: string; sessionId?: string }) {
+    return this.auth.listSessions(user.id, user.sessionId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Delete('sessions/:id')
+  revokeSession(@CurrentUser() user: { id: string }, @Param('id', ParseUUIDPipe) id: string) {
+    // logout() only touches a session owned by the caller.
+    return this.auth.logout(user.id, id);
   }
 
   @ApiBearerAuth()

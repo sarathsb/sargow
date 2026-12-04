@@ -40,11 +40,14 @@ import { AllInstitutesPage } from './features/platform/pages/AllInstitutesPage';
 import { QuestionImportPage } from './features/questions/pages/QuestionImportPage';
 import { QuestionPreviewPage } from './features/questions/pages/QuestionPreviewPage';
 import { QuestionReviewPage } from './features/questions/pages/QuestionReviewPage';
+import { ReauthDialog } from './features/security/ReauthDialog';
+import { SessionsPage } from './features/security/pages/SessionsPage';
+import { SettingsPage } from './features/security/pages/SettingsPage';
+import { StaffRolesPage } from './features/security/pages/StaffRolesPage';
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
 import {
   AnalyticsPage,
   ParentPortalPage,
-  RolesPage,
   SystemPage,
   TimetablePage,
 } from './pages/FeaturePages';
@@ -60,6 +63,8 @@ function LegacyLayout() {
 
 export default function App() {
   return (
+    <>
+    <ReauthDialog />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -69,6 +74,9 @@ export default function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="settings/audit" element={<AuditLogPage />} />
+        <Route path="roles" element={<StaffRolesPage />} />
+        <Route path="settings/sessions" element={<SessionsPage />} />
+        <Route path="settings/general" element={<SettingsPage />} />
         <Route path="revenue/plans" element={<PlansPage />} />
         <Route path="revenue/coupons" element={<CouponsPage />} />
         <Route path="revenue/transactions" element={<TransactionsPage />} />
@@ -134,12 +142,12 @@ export default function App() {
           <Route path="content/comments" element={<CommentsPage />} />
           <Route path="live/classes" element={<LiveClassesPage />} />
           <Route path="live/teachers" element={<TeachersPage />} />
-          <Route path="roles" element={<RolesPage />} />
           <Route path="monetization" element={<Navigate to="/engage/banners" replace />} />
           <Route path="system" element={<SystemPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

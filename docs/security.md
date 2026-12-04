@@ -1,0 +1,24 @@
+# Security and settings (admin plan P6)
+
+**Lockout.** Every 5th wrong password locks sign-in: 15 minutes, doubling, capped at 24 h (429). A correct sign-in, a password
+reset or `POST /admin/users/:id/unlock` (`user.suspend`) clears it. Per-IP throttles stay as before. A locked account says so.
+
+**New-device alert.** Sessions store a user-agent fingerprint; a sign-in from an unseen one emails the user (never the first one).
+Phones running the app share a user agent, so they are not told apart; a per-install device id would fix that.
+
+**Password re-entry.** `POST /auth/reauth { password }` returns a 5-minute token bound to the session, sent as `X-Reauth-Token`.
+Add `@RequireReauth()` to any new refund, role or export route (403 `REAUTH_REQUIRED`) and list it in `reauth.routes.spec.ts`.
+The console's `api()` and `downloadFile()` ask for the password and repeat the call; do not use raw `fetch` for these.
+
+**Roles.** `roles.code` is text. `GET/POST/PATCH/DELETE /admin/roles`, `GET /admin/permissions` (`role.manage`), `POST /admin/staff/invite`
+(`user.roles`; the person sets a password with "Forgot password"). Nobody grants or removes a permission they do not hold; only a
+super admin touches `SUPER_ADMIN`. The seed gives existing roles only permissions that are new in that run, so console edits survive.
+
+**Sessions.** Own: `GET /auth/sessions`, `DELETE /auth/sessions/:id`. Staff: `GET /admin/sessions`, `DELETE /admin/sessions/:id` (`session.manage`).
+
+**Maintenance mode.** `GET/PATCH /admin/settings` (`settings.manage`, table `system_settings`). While on, `MaintenanceGuard` answers
+503 `MAINTENANCE` to everyone without a staff role; sign-in, health, payment webhooks, feature flags, the deletion page and
+`GET /public/maintenance` stay open. Instances pick up a change within 10 s. Institute admins with no platform staff role are locked out too.
+The app shows `MaintenanceGate` (`features/maintenance`).
+
+**Deploy.** Run `prisma migrate deploy` then the seed (new permissions `role.manage`, `session.manage`, `settings.manage`).

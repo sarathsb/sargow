@@ -140,6 +140,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/roles', label: 'Staff & roles', icon: ShieldIcon, permission: 'user.read' },
       { to: '/settings/audit', label: 'Audit log', icon: ScrollTextIcon, permission: 'audit.read', keywords: ['history', 'activity'] },
+      { to: '/settings/sessions', label: 'Sessions', icon: ShieldIcon, keywords: ['devices', 'sign out'] },
+      { to: '/settings/general', label: 'Settings', icon: SlidersHorizontalIcon, permission: 'settings.manage', keywords: ['maintenance', 'support'] },
       { to: '/system', label: 'System', icon: SlidersHorizontalIcon, permission: 'featureFlag.manage', keywords: ['flags'] },
       { to: '/settings/profile', label: 'My profile', icon: UserCogIcon, keywords: ['account', 'name', 'language'] },
     ],

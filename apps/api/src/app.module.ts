@@ -51,6 +51,8 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { UsersModule } from './modules/users/users.module';
 import { WaitlistModule } from './modules/waitlist/waitlist.module';
+import { MaintenanceGuard } from './modules/system/maintenance.guard';
+import { SystemModule } from './modules/system/system.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -121,6 +123,7 @@ import { PrismaModule } from './prisma/prisma.module';
     LeadsModule,
     WaitlistModule,
     AdminModule,
+    SystemModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -128,6 +131,7 @@ import { PrismaModule } from './prisma/prisma.module';
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: MaintenanceGuard },
   ],
 })
 export class AppModule {}

@@ -18,7 +18,6 @@ import {
   deleteTimetableSlot,
   exportReport,
   listAdminReviews,
-  listAdminRoles,
   listAffiliates,
   listAuditLogs,
   listBanners,
@@ -69,99 +68,6 @@ function LiveBadge({ live }: { live: boolean }) {
     <span className={`badge ${live ? 'badge-ok' : 'badge-warn'}`}>
       {live ? 'Live API' : 'Presentation / empty'}
     </span>
-  );
-}
-
-export function RolesPage() {
-  const [rows, setRows] = useState<
-    Array<{
-      id: string;
-      code: string;
-      name: string;
-      description: string | null;
-      permissions: Array<{ code: string; description: string | null }>;
-    }>
-  >([]);
-  const [live, setLive] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const presentation = isPresentationMode();
-
-  async function load() {
-    if (presentation) {
-      setRows([]);
-      setLive(false);
-      setLoadError(null);
-      return;
-    }
-    try {
-      const res = await listAdminRoles();
-      setRows(res);
-      setLive(true);
-      setLoadError(null);
-    } catch (e) {
-      setRows([]);
-      setLive(false);
-      setLoadError(e instanceof Error ? e.message : 'Failed to load roles');
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, [presentation]);
-
-  return (
-    <>
-      <PageHero
-        chip="RBAC"
-        title="Roles & permissions"
-        blurb="Platform role catalog with attached permission codes."
-        action={<LiveBadge live={presentation ? false : live} />}
-      />
-      {loadError && !presentation ? (
-        <p className="muted" style={{ marginBottom: '1rem' }}>
-          {loadError}
-        </p>
-      ) : null}
-      {presentation ? (
-        <p className="muted">Presentation mode — open live mode to inspect seeded roles.</p>
-      ) : (
-        <section className="panel table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Role</th>
-                <th>Code</th>
-                <th>Permissions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <div className="cell-title">{r.name}</div>
-                    <div className="muted" style={{ fontSize: '0.8rem' }}>
-                      {r.description ?? '—'}
-                    </div>
-                  </td>
-                  <td>
-                    <code>{r.code}</code>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {r.permissions.map((p) => (
-                        <span key={p.code} className="badge">
-                          {p.code}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-    </>
   );
 }
 

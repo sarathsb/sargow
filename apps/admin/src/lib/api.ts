@@ -38,6 +38,25 @@ export function clearTokens() {
   localStorage.removeItem('vm_refresh_token');
 }
 
+type ReauthPrompt = () => Promise<string | null>;
+let askReauth: ReauthPrompt = async () => null;
+
+/** The password dialog registers here; it resolves to a re-auth token, or null if cancelled. */
+export function setReauthPrompt(prompt: ReauthPrompt) {
+  askReauth = prompt;
+}
+
+/** Runs `send` again with a re-auth token when the API asks for the password. */
+async function withReauth(res: Response, headers: Headers, send: () => Promise<Response>) {
+  if (res.status !== 403) return res;
+  const body = (await res.clone().json().catch(() => null)) as ApiResponse<unknown> | null;
+  if (body?.error?.code !== 'REAUTH_REQUIRED') return res;
+  const token = await askReauth();
+  if (!token) return res;
+  headers.set('X-Reauth-Token', token);
+  return send();
+}
+
 let renewing: Promise<string | null> | null = null;
 
 /** Swaps the refresh token for a new access token; parallel calls share one request. */
@@ -100,6 +119,7 @@ export async function api<T>(
     headers.set('Authorization', `Bearer ${renewed}`);
     res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   }
+  res = await withReauth(res, headers, () => fetch(`${API_BASE}${path}`, { ...options, headers }));
   const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
   if (!res.ok || !json || json.success === false) {
     throw new ApiError(
@@ -128,11 +148,15 @@ export class ApiError extends Error {
 }
 
 /** Downloads a file endpoint (e.g. a CSV export) with the user's auth. */
-export async function downloadFile(path: string, fallbackName: string) {
-  const send = (token: string | null) =>
-    fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+export async function downloadFile(path: string, fallbackName: string, extraHeaders?: Record<string, string>) {
+  const headers = new Headers(extraHeaders);
+  const send = (token: string | null) => {
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(`${API_BASE}${path}`, { headers });
+  };
   let res = await send(getToken());
   if (res.status === 401) res = await send(await renewSession());
+  res = await withReauth(res, headers, () => fetch(`${API_BASE}${path}`, { headers }));
   if (!res.ok) {
     const json = (await res.json().catch(() => null)) as ApiResponse<unknown> | null;
     throw new ApiError(json?.error?.message ?? 'Download failed', res.status, json?.error?.code, json?.requestId);

@@ -76,3 +76,9 @@ export class GoogleLoginDto {
   @MaxLength(4096)
   idToken!: string;
 }
+
+export class ReauthDto {
+  @IsString()
+  @MaxLength(200)
+  password!: string;
+}

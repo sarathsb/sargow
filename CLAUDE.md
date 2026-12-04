@@ -65,6 +65,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
   `@RequireOrgPermissions(...)`; call `assertPathOrg(orgId, tenant)` in each handler; get context via `@CurrentTenant()`.
   Client sends header `X-Organization-Id`. Branch/batch scope comes from server-side `TenantContext.scope`; filter in the Prisma `where` (helpers in `modules/organizations/tenant-scope.ts`), never in memory.
 - Out-of-scope resources return **404** (anti-enumeration), wrong org returns 403, unauthenticated returns 401.
+- Refund, role and export routes need `@RequireReauth()`; login lockout, sessions, settings and maintenance mode are in `docs/security.md`.
 - DTOs use class-validator; ValidationPipe is `whitelist + forbidNonWhitelisted`, so every accepted field must be in the DTO.
 - Localized text is JSON `{ "en": "...", "ml": "..." }`.
 - Content lifecycle: `DRAFT → REVIEW → APPROVED → PUBLISHED → ARCHIVED`; learners only ever see PUBLISHED.

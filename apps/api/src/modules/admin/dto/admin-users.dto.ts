@@ -1,4 +1,3 @@
-import { RoleCode } from '@prisma/client';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -105,6 +104,6 @@ export class UserAttemptsQueryDto extends PaginationQueryDto {
 export class PutAdminUserRolesDto {
   @IsArray()
   @ArrayNotEmpty()
-  @IsEnum(RoleCode, { each: true })
-  roleCodes!: RoleCode[];
+  @IsString({ each: true })
+  roleCodes!: string[];
 }

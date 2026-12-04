@@ -1,3 +1,4 @@
+import { RequireReauth } from '../../common/guards/reauth.guard';
 import {
   Body,
   Controller,
@@ -69,6 +70,7 @@ export class AdminWaitlistController {
   }
 
   /** Streams every matching sign-up as CSV (same filters as the list). Audited. */
+  @RequireReauth()
   @RequirePermissions('waitlist.read')
   @Get('export')
   async export(

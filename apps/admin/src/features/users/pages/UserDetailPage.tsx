@@ -4,6 +4,7 @@ import {
   LogOutIcon,
   MoreHorizontalIcon,
   PauseCircleIcon,
+  ShieldCheckIcon,
   PlayCircleIcon,
   Trash2Icon,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
   type UserNote,
   useNoteMutations,
   useRevokeSessions,
+  useUnlockUser,
   useUser,
   useUserAction,
   useUserTab,
@@ -152,6 +154,7 @@ export function UserDetailPage() {
   const user = useUser(id);
   const act = useUserAction(id);
   const revoke = useRevokeSessions(id);
+  const unlock = useUnlockUser(id);
   const canAct = usePermission('user.suspend');
   const canBilling = usePermission('subscription.read');
   const canAudit = usePermission('audit.read');
@@ -212,7 +215,10 @@ export function UserDetailPage() {
                   <PauseCircleIcon /> Suspend
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem onSelect={() => setConfirmRevoke(true)}>
+              <DropdownMenuItem onSelect={() => unlock.mutate()}>
+                  <ShieldCheckIcon /> Unlock sign-in
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setConfirmRevoke(true)}>
                 <LogOutIcon /> Sign out everywhere
               </DropdownMenuItem>
               {u.status !== 'banned' ? (

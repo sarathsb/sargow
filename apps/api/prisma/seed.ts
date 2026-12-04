@@ -1,4 +1,4 @@
-import { PrismaClient, RoleCode } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { seedKeralaPscContent } from './seed-content';
 import * as bcrypt from 'bcrypt';
 
@@ -38,6 +38,9 @@ const PERMISSIONS = [
   'ticket.manage',
   'audit.read',
   'featureFlag.manage',
+  'settings.manage',
+  'session.manage',
+  'role.manage',
   'banner.manage',
   'ads.manage',
   'review.moderate',
@@ -120,6 +123,10 @@ const PERMISSIONS = [
 ];
 
 async function main() {
+  // Permissions added by this run. Existing roles only gain these, so what staff
+  // removed in the console stays removed.
+  const known = new Set((await prisma.permission.findMany({ select: { code: true } })).map((p) => p.code));
+  const added = new Set(PERMISSIONS.filter((code) => !known.has(code)));
   for (const code of PERMISSIONS) {
     await prisma.permission.upsert({
       where: { code },
@@ -128,7 +135,7 @@ async function main() {
     });
   }
 
-  const roleDefs: Array<{ code: RoleCode; name: string; permissions: string[] }> = [
+  const roleDefs: Array<{ code: string; name: string; permissions: string[] }> = [
     {
       code: 'SUPER_ADMIN',
       name: 'Super Admin',
@@ -186,6 +193,7 @@ async function main() {
   ];
 
   for (const role of roleDefs) {
+    const existed = await prisma.role.findUnique({ where: { code: role.code }, select: { id: true } });
     const created = await prisma.role.upsert({
       where: { code: role.code },
       update: { name: role.name },
@@ -193,6 +201,7 @@ async function main() {
     });
 
     for (const permCode of role.permissions) {
+      if (existed && !added.has(permCode)) continue;
       const permission = await prisma.permission.findUniqueOrThrow({
         where: { code: permCode },
       });

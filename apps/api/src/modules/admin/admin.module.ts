@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AdminInstitutesController } from './admin-institutes.controller';
 import { AdminInstitutesService } from './admin-institutes.service';
+import { MailService } from '../engage/mail.service';
+import { AdminSecurityController } from './admin-security.controller';
+import { AdminSecurityService } from './admin-security.service';
 import { AdminRolesController } from './admin-roles.controller';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
@@ -18,11 +21,14 @@ import { AdminWorkspaceController } from './admin-workspace.controller';
     AdminInstitutesController,
     AdminUsersController,
     AdminRolesController,
+    AdminSecurityController,
     AdminMetricsController,
     AdminWorkspaceController,
   ],
   providers: [
     AdminUsersService,
+    AdminSecurityService,
+    MailService,
     AdminInstitutesService,
     AdminDashboardService,
     AdminMetricsService,

@@ -5,6 +5,7 @@ import 'core/push/push_router.dart';
 import 'core/session/session_provider.dart';
 import 'features/auth/application/sign_out.dart';
 import 'features/care/eye_care.dart';
+import 'features/maintenance/maintenance.dart';
 import 'features/notifications/data/notifications_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode.dart';
@@ -137,7 +138,7 @@ class _SargowAppState extends ConsumerState<SargowApp>
       // Screens read the session while loading, so hold them until it is known.
       builder: (context, child) => status == AppSessionStatus.unknown
           ? const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail)))
-          : EyeCareShell(child: child!),
+          : MaintenanceGate(child: EyeCareShell(child: child!)),
     );
   }
 }

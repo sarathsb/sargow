@@ -1,3 +1,4 @@
+import { RequireReauth } from '../../common/guards/reauth.guard';
 import {
   Body,
   Controller,
@@ -102,6 +103,7 @@ export class AdminLiveController {
     return this.live.adminBookings(query);
   }
 
+  @RequireReauth()
   @RequirePermissions('live.manage')
   @Post('live-bookings/:id/refund-processed')
   refunded(

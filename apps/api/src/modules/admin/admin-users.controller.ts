@@ -20,6 +20,8 @@ import {
   RequirePermissions,
 } from '../../common/decorators/auth.decorators';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequireReauth } from '../../common/guards/reauth.guard';
+import { AdminSecurityService } from './admin-security.service';
 import { toCsvLine } from '../../common/csv';
 import { type Actor, AdminUsersService } from './admin-users.service';
 import {
@@ -44,7 +46,10 @@ function actorOf(user: { id: string }, req: Request): Actor {
 @UseGuards(PermissionsGuard)
 @Controller('admin/users')
 export class AdminUsersController {
-  constructor(private readonly adminUsers: AdminUsersService) {}
+  constructor(
+    private readonly adminUsers: AdminUsersService,
+    private readonly security: AdminSecurityService,
+  ) {}
 
   @RequirePermissions('user.read')
   @Get()
@@ -54,6 +59,7 @@ export class AdminUsersController {
 
   /** Streams every matching user as CSV (same filters as the list). */
   @RequirePermissions('user.read', 'user.export')
+  @RequireReauth()
   @Get('export')
   async export(
     @Query() query: ListAdminUsersQueryDto,
@@ -209,13 +215,15 @@ export class AdminUsersController {
   }
 
   @RequirePermissions('user.roles')
+  @RequireReauth()
   @Put(':id/roles')
-  setRoles(
+  async setRoles(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PutAdminUserRolesDto,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; roles?: string[]; permissions?: string[] },
     @Req() req: Request,
   ) {
+    await this.security.assertMayAssign(user, id, dto.roleCodes);
     return this.adminUsers.setRoles(id, dto, actorOf(user, req));
   }
 }
