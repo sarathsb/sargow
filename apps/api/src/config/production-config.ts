@@ -106,7 +106,10 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
         'Production requires RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET',
       );
     }
-    if (!config.get('LIVE_VIDEO_BASE_URL')) {
+    if (
+      config.get<string>('LIVE_CLASSES_ENABLED') !== 'false' &&
+      !config.get('LIVE_VIDEO_BASE_URL')
+    ) {
       throw new Error(
         'Production requires LIVE_VIDEO_BASE_URL (your self-hosted Jitsi server for online classes)',
       );

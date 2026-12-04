@@ -49,6 +49,8 @@ Group classes (up to 10 seats) and webinars (up to 500) are scheduled by a verif
 - `LIVE_VIDEO_BASE_URL`: Jitsi server for rooms (`<base>/sargow-<roomId>`). Development falls back to `https://meet.jit.si`; production refuses to boot without it.
 - `LIVE_CRON_ENABLED=false` stops the 5-minute housekeeping job.
 
+- `LIVE_CLASSES_ENABLED=false`: classes are not launched. Student and teacher writes and admin scheduling answer 503, reads still work, and production boots without `LIVE_VIDEO_BASE_URL`. The app shows "Coming soon" unless built with `--dart-define=LIVE_CLASSES=true`.
+
 ## Not built yet
 
 - In-app Razorpay checkout on mobile (dev servers offer a test payment instead), and automatic refunds and payouts (FR-TCH-09).

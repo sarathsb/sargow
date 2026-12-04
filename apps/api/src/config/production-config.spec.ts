@@ -268,4 +268,29 @@ describe('production-config', () => {
     });
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/STORAGE_DRIVER=s3/);
   });
+
+  describe('live classes switched off', () => {
+    const env = {
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db?connection_limit=5',
+      RAZORPAY_KEY_ID: 'rzp_live_x',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      CORS_ORIGINS: 'https://admin.example.org',
+      QUEUE_ENABLED: 'false',
+      FCM_PROJECT_ID: 'p',
+      FCM_SERVICE_ACCOUNT_JSON: '{}',
+    };
+    const check = (extra: Record<string, string>) => () =>
+      assertSafeRuntimeConfig(new ConfigService({ ...env, ...extra }));
+
+    it('boots in production without LIVE_VIDEO_BASE_URL when LIVE_CLASSES_ENABLED=false', () => {
+      expect(check({ LIVE_CLASSES_ENABLED: 'false' })).not.toThrow();
+    });
+    it('still requires LIVE_VIDEO_BASE_URL when the flag is unset', () => {
+      expect(check({})).toThrow(/LIVE_VIDEO_BASE_URL/);
+    });
+  });
 });

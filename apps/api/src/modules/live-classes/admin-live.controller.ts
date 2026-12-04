@@ -29,6 +29,7 @@ import {
   TeacherDecisionDto,
 } from './dto/live.dto';
 import { LiveClassesService } from './live-classes.service';
+import { LiveEnabledGuard } from './live-enabled.guard';
 import { TeachersService } from './teachers.service';
 
 type AuthUser = { id: string };
@@ -76,6 +77,7 @@ export class AdminLiveController {
   }
 
   @RequirePermissions('live.manage')
+  @UseGuards(LiveEnabledGuard)
   @Post('live-sessions')
   schedule(@CurrentUser() user: AuthUser, @Body() dto: AdminScheduleClassDto) {
     const { teacherId, ...rest } = dto;

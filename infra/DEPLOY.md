@@ -39,27 +39,28 @@ npm run docker:up:stack
 
 ## DigitalOcean production (App Platform, Bangalore)
 
-Spec: [`.do/app.yaml`](../.do/app.yaml). It runs the API, one worker, a pre-deploy migration job and the admin panel
-on one domain (`/api` → API, `/` → admin). The website stays on Cloudflare (`docs/website.md`). The spec has not been
-deployed yet. `docs/production-checklist.md` is still the go-live gate.
+Spec: [`.do/app.yaml`](../.do/app.yaml). It runs one API instance and a pre-deploy migration job at
+`https://api.sargow.in`, with a Managed PostgreSQL. The admin panel and website are on Cloudflare, files in R2. There
+is no Redis and no worker (`QUEUE_ENABLED=false`): the API runs the timed jobs itself, so **keep `instance_count: 1`**.
+The spec has not been deployed yet. `docs/production-checklist.md` is still the go-live gate; the full plan with costs
+and backups is `docs/superpowers/plans/2026-12-04-hosting-digitalocean.md`.
 
-### Blockers: fix before real users
+### Before real users
 
-1. **Try Spaces with a real bucket.** Keep it private. Downloads, previews and deletes are signed. A platform image
+1. **Try R2 with the real bucket.** Keep it private. Downloads, previews and deletes are signed. A platform image
    uploaded while `PUBLIC_API_URL` is set gets a permanent link (`GET /api/v1/media/images/:id`, public, redirects to
    a signed URL) for blog covers and banners; images used by a study material are refused. None of this has run against
    a real bucket: upload a blog image and a material, open both, then delete them.
-2. **OTP login.** No SMS or email OTP provider is wired; production refuses OTP requests. Needs TRAI DLT registration.
-3. **Live classes** need your own Jitsi server (a separate Droplet) for `LIVE_VIDEO_BASE_URL`.
+2. **Email** (Brevo) must send: password reset and account deletion codes depend on it. There is no SMS provider.
+3. **Live classes** are off (`LIVE_CLASSES_ENABLED=false`).
 4. **Razorpay** live keys and webhook secret, and a Firebase service account for push.
+5. **Backups** of your own, with a restore tried (plan Task 9; the workflow is not written yet).
 
 ### Steps
 
 1. Push the code to `master` (the spec deploys that branch; `deploy_on_push` is off).
-2. In DigitalOcean, region **BLR1**, create:
-   - Managed PostgreSQL named `sargow-pg`
-   - Managed Valkey named `sargow-valkey`, eviction policy **noeviction**
-   - a private Spaces bucket and a Spaces access key
+2. In DigitalOcean, region **BLR1**, create a Managed PostgreSQL (1 GB) named `sargow-pg`. In the Cloudflare account,
+   create a private R2 bucket `sargow-files` and an access key for it.
 3. Install `doctl`, run `doctl auth init`, connect GitHub to App Platform, then:
    ```powershell
    doctl apps spec validate .do/app.yaml
@@ -71,23 +72,25 @@ deployed yet. `docs/production-checklist.md` is still the go-live gate.
    The first deploy fails until they are set (the API refuses to boot).
    After this, edit the spec from DigitalOcean (`doctl apps spec get <app-id>`): applying the repo file again would
    overwrite the secrets with `REPLACE_ME`.
-5. Seed roles and permissions once, from your PC (add your IP to the database's trusted sources, then remove it).
-   `NODE_ENV=production` skips the demo data:
+5. In Cloudflare DNS, add the CNAME for `api` that DigitalOcean shows, **DNS only**.
+6. Seed roles and permissions once, from your PC (add your IP to the database's trusted sources, then remove it):
    ```powershell
-   cd apps/api; $env:NODE_ENV="production"; $env:DATABASE_URL="<sargow-pg connection string>"; npx prisma db seed
+   cd apps/api; $env:NODE_ENV="production"; $env:SEED_ADMIN_EMAIL="<your email>"; $env:SEED_ADMIN_PASSWORD="<12+ characters>"; $env:DATABASE_URL="<sargow-pg connection string>"; npx prisma db seed
    ```
-   **The seed creates the admin with the published default password.** Change it right away. It also adds some sample
-   published content even in production; archive it before launch.
-6. Add the Razorpay webhook for the new domain.
+   A hosted seed refuses to run without your own admin email and password; the sample teacher and student get random
+   passwords. It still adds sample content and the `DEMO-INST` institute: archive them before launch. Close that
+   PowerShell window afterwards.
+7. Build and deploy the admin panel and website against `https://api.sargow.in/api/v1` (plan Task 6).
+8. Add the Razorpay webhook `https://api.sargow.in/api/v1/payments/webhooks/razorpay`.
 
 ### Check after deploy
 
-- `https://<app>/api/v1/health/ready` shows the database and Redis up.
+- `https://api.sargow.in/api/v1/health/ready` shows the database up and `redis: "optional_disabled"`.
 - Per-IP limits see real visitors: send the public waitlist more than 5 requests a minute from one network and confirm
   a second network is not blocked. If it is, raise `TRUST_PROXY`.
-- Worker logs say `queues=true, redis=true`.
-- Turn on database backups alerts and an uptime check; test one restore.
-- Point the website's `VITE_WAITLIST_ENDPOINT` and the app's `API_BASE_URL` at the new domain and rebuild them.
+- Timed jobs run: logs show the 21:00 IST parent cards and the 00:10 IST day close.
+- Turn on database and deploy alerts and an uptime check; test one restore.
+- Rebuild the Android app with `API_BASE_URL=https://api.sargow.in/api/v1`.
 
 ## Free test hosting (Neon + Render + Cloudflare)
 
@@ -100,12 +103,15 @@ For a closed test with a few people only. The API runs with `NODE_ENV=developmen
 | Admin | Cloudflare Workers static assets (`apps/admin/wrangler.jsonc`) | free; SPA routing via `not_found_handling` |
 | Redis/worker | none | `QUEUE_ENABLED=false`; cron jobs run inside the API while it is awake |
 
+A hosted database (this one too) seeds only with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) set, and
+replaces any published demo password an earlier seed left. Set them before the seed command below.
+
 1. **Neon:** project `snowy-frog-31976208` (Singapore, Postgres 18) is linked with `neon init --no-agent-setup --no-config`, which wrote `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the gitignored root `.env.local`; `.neon` holds the link. Local dev keeps using `apps/api/.env`.
    Migrate and seed from your PC with the direct URL (PowerShell):
    ```powershell
    cd apps/api; $env:DATABASE_URL="<direct url>"; npx prisma migrate deploy; npx prisma db seed
    ```
-   Then log in once and change the seeded admin password.
+   Then sign in with the admin email and password you set.
 2. **Render:** push the repo to a private GitHub repo, then New → Blueprint → pick the repo. Render reads `render.yaml`
    and asks for `DATABASE_URL` (pooled URL, add `&pgbouncer=true`) and `CORS_ORIGINS` (the admin URL from step 3; you can
    fill it in after). Check `https://<service>.onrender.com/api/v1/health`.

@@ -1,21 +1,22 @@
-# DigitalOcean App Platform spec: Sargow production (API + worker + migrations + admin).
+# DigitalOcean App Platform spec: Sargow production (API + migrations). The admin panel and website are on Cloudflare.
+# No Redis and no worker at launch: the API runs the timed jobs itself, so keep it at exactly one instance.
 # Read infra/DEPLOY.md, "DigitalOcean production", first: it lists the go-live blockers.
-# Create the two database clusters named below BEFORE creating the app.
+# Create the database cluster named below BEFORE creating the app.
 # Every REPLACE_ME is entered in the DigitalOcean control panel. Never commit real secrets.
 name: sargow
 region: blr
+
+domains:
+  - domain: api.sargow.in
+    type: PRIMARY
 
 databases:
   - name: db
     engine: PG
     production: true
     cluster_name: sargow-pg
-  - name: cache
-    engine: VALKEY
-    production: true
-    cluster_name: sargow-valkey # set its eviction policy to noeviction (BullMQ)
 
-# Shared by the API, the worker and the migration job.
+# Shared by the API and the migration job.
 envs:
   - key: NODE_ENV
     value: production
@@ -23,10 +24,8 @@ envs:
   # The bound URL already ends in ?sslmode=require, so options are appended with &.
   - key: DATABASE_URL
     value: ${db.DATABASE_URL}&connection_limit=5
-  - key: REDIS_URL
-    value: ${cache.DATABASE_URL}
   - key: QUEUE_ENABLED
-    value: "true"
+    value: "false"
   - key: JWT_ACCESS_SECRET
     type: SECRET
     value: REPLACE_ME
@@ -34,7 +33,7 @@ envs:
     type: SECRET
     value: REPLACE_ME
   - key: CORS_ORIGINS
-    value: ${APP_URL},https://sargow.in,https://www.sargow.in
+    value: https://admin.sargow.in,https://sargow.in,https://www.sargow.in
   - key: RAZORPAY_KEY_ID
     type: SECRET
     value: REPLACE_ME
@@ -53,16 +52,16 @@ envs:
     value: REPLACE_ME
   - key: ALLOW_FCM_STUB
     value: "false"
-  - key: LIVE_VIDEO_BASE_URL # your own Jitsi server, https
-    value: REPLACE_ME
+  - key: LIVE_CLASSES_ENABLED # not launched: no video server needed
+    value: "false"
   - key: STORAGE_DRIVER
     value: s3
   - key: S3_ENDPOINT
-    value: https://blr1.digitaloceanspaces.com
+    value: https://f12bca6338e50aedfdca06e5be0cfac6.r2.cloudflarestorage.com # Sargow Cloudflare account
   - key: S3_REGION
-    value: us-east-1 # signing region Spaces expects; the location comes from the endpoint
-  - key: S3_BUCKET
-    value: REPLACE_ME
+    value: auto
+  - key: S3_BUCKET # private R2 bucket
+    value: sargow-files
   - key: S3_ACCESS_KEY_ID
     type: SECRET
     value: REPLACE_ME
@@ -102,33 +101,7 @@ services:
       - key: TRUST_PROXY
         value: "1" # check after deploy, see DEPLOY.md
       - key: PUBLIC_API_URL
-        value: ${APP_URL}
-      # Scheduled jobs run on the worker only.
-      - key: REMINDERS_CRON_ENABLED
-        value: "false"
-      - key: DAILY_LOOP_CRON_ENABLED
-        value: "false"
-      - key: CAMPAIGN_CRON_ENABLED
-        value: "false"
-      - key: CONTENT_CRON_ENABLED
-        value: "false"
-      - key: LIVE_CRON_ENABLED
-        value: "false"
-
-workers:
-  - name: worker
-    github:
-      repo: sarathsb/sargow
-      branch: master
-      deploy_on_push: false
-    source_dir: /
-    dockerfile_path: infra/Dockerfile.api
-    run_command: node dist/src/worker.js
-    instance_size_slug: apps-s-1vcpu-1gb
-    instance_count: 1 # keep at 1: scheduled jobs must have a single runner
-    envs:
-      - key: PUBLIC_API_URL
-        value: ${APP_URL}
+        value: https://api.sargow.in
 
 jobs:
   - name: migrate
@@ -143,32 +116,10 @@ jobs:
     instance_size_slug: apps-s-1vcpu-0.5gb
     instance_count: 1
 
-static_sites:
-  - name: admin
-    github:
-      repo: sarathsb/sargow
-      branch: master
-      deploy_on_push: false
-    source_dir: /
-    build_command: npm ci && npm run build:admin
-    output_dir: apps/admin/dist
-    catchall_document: index.html
-    envs:
-      - key: VITE_API_BASE_URL
-        scope: BUILD_TIME
-        value: ${APP_URL}/api/v1
-
-# One domain: /api goes to the API, everything else to the admin panel.
 ingress:
   rules:
     - match:
         path:
-          prefix: /api
-      component:
-        name: api
-        preserve_path_prefix: true
-    - match:
-        path:
           prefix: /
       component:
-        name: admin
+        name: api

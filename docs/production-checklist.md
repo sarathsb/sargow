@@ -5,7 +5,7 @@ turns the stubs off and the boot checks in `apps/api/src/config/production-confi
 
 ## Config (boot fails without these)
 - [ ] `NODE_ENV=production`, JWT secrets 32+ chars, not placeholders
-- [ ] `RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET`, `LIVE_VIDEO_BASE_URL`
+- [ ] `RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET`, `LIVE_VIDEO_BASE_URL` (not needed with `LIVE_CLASSES_ENABLED=false`)
 - [ ] `CORS_ORIGINS` = explicit origins, no `*` (enforced)
 - [ ] `FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`
 - [ ] `REDIS_URL` or `QUEUE_ENABLED=false`

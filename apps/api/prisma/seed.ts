@@ -1,6 +1,13 @@
 import { PrismaClient } from '@prisma/client';
 import { seedKeralaPscContent } from './seed-content';
 import * as bcrypt from 'bcrypt';
+import {
+  assertSeedAdminFree,
+  demoPassword,
+  isHostedSeed,
+  retirePublishedLogins,
+  seedAdminCredentials,
+} from './seed-admin';
 
 const prisma = new PrismaClient();
 
@@ -325,12 +332,17 @@ async function main() {
   const adminRole = await prisma.role.findUniqueOrThrow({
     where: { code: 'SUPER_ADMIN' },
   });
-  const passwordHash = await bcrypt.hash('Admin@12345', 12);
+  const adminLogin = seedAdminCredentials(process.env);
+  await assertSeedAdminFree(prisma, process.env, adminLogin.email);
+  for (const email of await retirePublishedLogins(prisma, process.env)) {
+    console.warn(`Replaced the published demo password of ${email}`);
+  }
+  const passwordHash = await bcrypt.hash(adminLogin.password, 12);
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@sargow.local' },
+    where: { email: adminLogin.email },
     update: {},
     create: {
-      email: 'admin@sargow.local',
+      email: adminLogin.email,
       displayName: 'Sargow Admin',
       passwordHash,
       emailVerified: true,
@@ -596,7 +608,7 @@ async function main() {
     create: {
       email: 'teacher@sargow.local',
       displayName: 'Demo Teacher',
-      passwordHash: await bcrypt.hash('Teacher@12345', 10),
+      passwordHash: await bcrypt.hash(demoPassword(process.env, 'Teacher@12345'), 10),
       emailVerified: true,
     },
   });
@@ -664,14 +676,14 @@ async function main() {
     create: {
       email: 'student@sargow.local',
       displayName: 'Demo Student',
-      passwordHash: await bcrypt.hash('Student@12345', 10),
+      passwordHash: await bcrypt.hash(demoPassword(process.env, 'Student@12345'), 10),
       emailVerified: true,
     },
   });
 
   // Demo parent with a known password, its family link and the student's
-  // consent: never in production (a seeded login there would be a backdoor).
-  if (process.env.NODE_ENV !== 'production') {
+  // consent: never when hosted (a seeded login there would be a backdoor).
+  if (!isHostedSeed(process.env)) {
     const parentUser = await prisma.user.upsert({
       where: { email: 'parent@sargow.local' },
       update: {},
@@ -1030,8 +1042,8 @@ async function main() {
     // eslint-disable-next-line no-console
     console.log(`Demo assessment: ${demoAssessment.title}`);
   }
-  // Seed credentials are for local/demo databases only — never log in production.
-  if (process.env.NODE_ENV !== 'production') {
+  // Seed credentials are for local/demo databases only — never log them when hosted.
+  if (!isHostedSeed(process.env)) {
     // eslint-disable-next-line no-console
     console.log('Admin: admin@sargow.local / Admin@12345');
     // eslint-disable-next-line no-console

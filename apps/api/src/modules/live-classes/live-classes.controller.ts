@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -34,6 +35,7 @@ import {
   UpsertTeacherProfileDto,
 } from './dto/live.dto';
 import { LiveClassesService } from './live-classes.service';
+import { LiveEnabledGuard } from './live-enabled.guard';
 import { TeachersService } from './teachers.service';
 
 type AuthUser = { id: string };
@@ -41,6 +43,7 @@ type AuthUser = { id: string };
 /** Students: find teachers, book, enrol, join and review. */
 @ApiTags('live-classes')
 @ApiBearerAuth()
+@UseGuards(LiveEnabledGuard)
 @Controller()
 export class LiveClassesController {
   constructor(
@@ -146,6 +149,7 @@ export class LiveClassesController {
 /** Teachers manage their own profile, hours, prices and classes. */
 @ApiTags('teacher-studio')
 @ApiBearerAuth()
+@UseGuards(LiveEnabledGuard)
 @Controller('teacher/me')
 export class TeacherStudioController {
   constructor(
