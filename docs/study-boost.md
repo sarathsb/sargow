@@ -15,6 +15,9 @@
 
 Privacy: parents' export and erase include mistake cards.
 
+## Instant feedback
+Ordinary platform quizzes (daily and timed included) check one answer at a time: pick, Check, see the right key and the explanation. `POST /quizzes/:id/check` with `{attemptId, questionId, selectedKeys}` locks the first answer; later calls and the final submit keep it. `start` returns `instantFeedback`, and verdict fields only for locked answers. Mock tests, institute quizzes and scheduled assessments never get this (403). Rules: `modules/quizzes/answer-check.ts`.
+
 ## Not built
 
 - Doubt photo to teacher: needs image upload, a teacher inbox and moderation.

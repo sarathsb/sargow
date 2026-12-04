@@ -9,6 +9,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../../live/data/live_api.dart' show apiMessage, rupees, whenLabel;
 import '../data/billing_api.dart';
 import '../../../core/ui/toast.dart';
+import '../../../core/ui/loading.dart';
 
 /// The learner's own payments with downloadable receipts.
 class PaymentsScreen extends ConsumerStatefulWidget {
@@ -134,7 +135,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       OutlinedButton.icon(
                         onPressed: _downloading == null ? () => _receipt(p) : null,
                         icon: _downloading == p['id']
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            ? const SizedBox(width: 16, height: 16, child: VmDots())
                             : const Icon(Icons.receipt_long_rounded, size: 18),
                         label: Text(s.t('Receipt $receipt', 'രസീത് $receipt')),
                       ),

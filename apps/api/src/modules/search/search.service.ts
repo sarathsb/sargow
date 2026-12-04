@@ -53,6 +53,7 @@ export class SearchService {
   private async searchQuizzes(q: string, take: number) {
     const rows = await this.prisma.quiz.findMany({
       where: {
+        organizationId: null,
         deletedAt: null,
         status: PUBLISHED,
         OR: slugOrLocalizedJsonFilter('title', q),

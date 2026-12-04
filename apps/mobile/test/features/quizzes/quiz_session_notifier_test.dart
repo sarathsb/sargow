@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/features/quizzes/application/quiz_session_notifier.dart';
 import 'package:sargow/features/quizzes/data/quiz_models.dart';
@@ -35,18 +37,48 @@ class _FakeQuizRepository implements QuizRepository {
   Future<QuizStartPayload> startQuiz(String quizId) async => startPayload!;
 
   final saved = <List<Map<String, dynamic>>>[];
+  final savedAsMock = <bool>[];
+  final checks = <List<String>>[];
+
+  /// When set, checkAnswer waits for it; otherwise it answers at once.
+  Completer<AnswerVerdict>? pending;
+  bool failCheck = false;
+
+  @override
+  Future<AnswerVerdict> checkAnswer({
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required List<String> selectedKeys,
+  }) async {
+    checks.add(selectedKeys);
+    if (failCheck) throw QuizApiException('offline');
+    if (pending != null) return pending!.future;
+    return AnswerVerdict(
+      questionId: questionId,
+      correct: selectedKeys.join() == 'B',
+      selectedKeys: selectedKeys,
+      correctKeys: const ['B'],
+      explanation: 'Because.',
+    );
+  }
 
   @override
   Future<void> saveProgress({
     required String quizId,
     required String attemptId,
     required List<Map<String, dynamic>> answers,
-  }) async => saved.add(answers);
+    bool mock = false,
+  }) async {
+    saved.add(answers);
+    savedAsMock.add(mock);
+  }
 
   @override
   Future<QuizResult> submitQuiz({
     required String quizId,
     required List<Map<String, dynamic>> answers,
+    String? attemptId,
   }) async {
     submitCalls += 1;
     return submitResult!;
@@ -62,15 +94,13 @@ class _FakeQuizRepository implements QuizRepository {
   Future<QuizResult> submitMock({
     required String mockId,
     required List<Map<String, dynamic>> answers,
-  }) =>
-      submitQuiz(quizId: mockId, answers: answers);
+  }) => submitQuiz(quizId: mockId, answers: answers);
 
   @override
   Future<QuizResult> fetchMockReview({
     required String mockId,
     required String attemptId,
-  }) =>
-      fetchReview(quizId: mockId, attemptId: attemptId);
+  }) => fetchReview(quizId: mockId, attemptId: attemptId);
 }
 
 void main() {
@@ -137,19 +167,27 @@ void main() {
 
     notifier.selectOption('A');
     notifier.toggleMarkForReview();
-    notifier.skip();
+    notifier.selectOption('B');
     await pumpEventQueue();
 
-    expect([for (final a in repo.saved) a.single['selectedKeys']], [
-      ['A'],
-      ['A'],
-      <String>[],
-    ]);
+    expect(
+      [for (final a in repo.saved) a.single['selectedKeys']],
+      [
+        ['A'],
+        ['A'],
+        ['B'],
+      ],
+    );
     expect(repo.saved.last.single['markedForReview'], isTrue);
   });
 
-  test('skip clears current selection and moves forward', () {
-    final notifier = QuizSessionNotifier(_FakeQuizRepository());
+  QuizSessionNotifier playing(
+    _FakeQuizRepository repo, {
+    bool instant = true,
+    String type = 'MCQ',
+    bool mock = false,
+  }) {
+    final notifier = QuizSessionNotifier(repo);
     notifier.debugSetPlaying(
       quiz: QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2),
       attempt: QuizAttempt(
@@ -157,14 +195,152 @@ void main() {
         status: 'IN_PROGRESS',
         startedAt: DateTime.now().toUtc(),
       ),
-      questions: questions,
-      selectedKeys: {
-        'q1': ['A'],
-      },
+      questions: [
+        QuizQuestion(
+          id: 'q1',
+          stem: 'Pick',
+          type: type,
+          marks: 1,
+          options: questions.first.options,
+        ),
+        questions.last,
+      ],
+      instantFeedback: instant,
+      isMockAssessment: mock,
     );
-    notifier.skip();
-    expect(notifier.state.selectedKeys['q1'], isEmpty);
-    expect(notifier.state.currentIndex, 1);
+    return notifier;
+  }
+
+  test('check locks the question and stores the verdict', () async {
+    final notifier = playing(_FakeQuizRepository());
+    notifier.selectOption('A');
+    await notifier.check();
+
+    expect(notifier.state.verdicts['q1']?.correct, isFalse);
+    expect(notifier.state.isLocked('q1'), isTrue);
+    notifier.selectOption('B');
+    expect(notifier.state.selectedKeys['q1'], ['A']);
+  });
+
+  test('a multiple-correct question keeps several picks', () {
+    final notifier = playing(_FakeQuizRepository(), type: 'MULTIPLE_CORRECT');
+    notifier.selectOption('A');
+    notifier.selectOption('B');
+    expect(notifier.state.selectedKeys['q1'], ['A', 'B']);
+    notifier.selectOption('A');
+    expect(notifier.state.selectedKeys['q1'], ['B']);
+  });
+
+  test('a failed check keeps the pick and stays unlocked', () async {
+    final repo = _FakeQuizRepository()..failCheck = true;
+    final notifier = playing(repo);
+    notifier.selectOption('A');
+    await notifier.check();
+
+    expect(notifier.state.checkError, isNotNull);
+    expect(notifier.state.isLocked('q1'), isFalse);
+    expect(notifier.state.selectedKeys['q1'], ['A']);
+  });
+
+  test('two quick checks send one request', () async {
+    final repo = _FakeQuizRepository()..pending = Completer<AnswerVerdict>();
+    final notifier = playing(repo);
+    notifier.selectOption('B');
+    final first = notifier.check();
+    final second = notifier.check();
+    await pumpEventQueue();
+    repo.pending!.complete(
+      AnswerVerdict(
+        questionId: 'q1',
+        correct: true,
+        selectedKeys: const ['B'],
+        correctKeys: const ['B'],
+      ),
+    );
+    await Future.wait([first, second]);
+
+    expect(repo.checks, hasLength(1));
+  });
+
+  test(
+    'submitting while a check is pending ignores the late verdict',
+    () async {
+      final repo = _FakeQuizRepository()
+        ..pending = Completer<AnswerVerdict>()
+        ..submitResult = QuizResult(
+          attempt: QuizAttempt(
+            id: 'a1',
+            status: 'SUBMITTED',
+            startedAt: DateTime.now().toUtc(),
+          ),
+          review: const [],
+        );
+      final notifier = playing(repo);
+      notifier.selectOption('B');
+      final checking = notifier.check();
+      await pumpEventQueue();
+      await notifier.submit(auto: true);
+      repo.pending!.complete(
+        AnswerVerdict(
+          questionId: 'q1',
+          correct: true,
+          selectedKeys: const ['B'],
+          correctKeys: const ['B'],
+        ),
+      );
+      await checking;
+
+      expect(repo.submitCalls, 1);
+      expect(notifier.state.phase, QuizPlayerPhase.result);
+      expect(notifier.state.verdicts, isEmpty);
+    },
+  );
+
+  test('exam style never checks, and a mock saves as a mock', () async {
+    final repo = _FakeQuizRepository();
+    final notifier = playing(repo, instant: false, mock: true);
+    notifier.selectOption('A');
+    await notifier.check();
+    await pumpEventQueue();
+
+    expect(repo.checks, isEmpty);
+    expect(repo.savedAsMock, [true]);
+  });
+
+  test('resume restores verdicts and the feedback mode', () async {
+    final repo = _FakeQuizRepository()
+      ..quiz = QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2)
+      ..startPayload = QuizStartPayload.fromJson({
+        'attempt': {
+          'id': 'a1',
+          'status': 'IN_PROGRESS',
+          'startedAt': DateTime.now().toUtc().toIso8601String(),
+        },
+        'questions': [],
+        'resumed': true,
+        'instantFeedback': true,
+        'savedAnswers': [
+          {
+            'questionId': 'q1',
+            'selectedKeys': ['A'],
+            'correct': false,
+            'correctKeys': ['B'],
+            'explanation': {'en': 'Because.'},
+          },
+          {
+            'questionId': 'q2',
+            'selectedKeys': ['A'],
+          },
+        ],
+      });
+    final notifier = QuizSessionNotifier(repo);
+    await notifier.loadIntro('quiz-1');
+    await notifier.startAttempt();
+
+    expect(notifier.state.instantFeedback, isTrue);
+    expect(notifier.state.isLocked('q1'), isTrue);
+    expect(notifier.state.verdicts['q1']?.explanation, 'Because.');
+    expect(notifier.state.isLocked('q2'), isFalse);
   });
 
   test('submit ignores calls while a submission is already active', () async {
@@ -199,34 +375,38 @@ void main() {
     expect(repo.submitCalls, 0);
   });
 
-  test('startAttempt moves to result when backend auto-completed expired attempt',
-      () async {
-    final result = QuizResult(
-      attempt: QuizAttempt(
-        id: 'a1',
-        quizId: 'quiz-1',
-        status: 'AUTO_SUBMITTED',
-        startedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 20)),
-        submittedAt: DateTime.now().toUtc(),
-        score: 0,
-        maxScore: 2,
-      ),
-      review: const [],
-    );
-    final repo = _FakeQuizRepository()
-      ..quiz = QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2)
-      ..startPayload = QuizStartPayload(
-        attempt: result.attempt,
-        questions: const [],
-        resumed: false,
-        serverNow: DateTime.now().toUtc(),
-        alreadyCompleted: result,
+  test(
+    'startAttempt moves to result when backend auto-completed expired attempt',
+    () async {
+      final result = QuizResult(
+        attempt: QuizAttempt(
+          id: 'a1',
+          quizId: 'quiz-1',
+          status: 'AUTO_SUBMITTED',
+          startedAt: DateTime.now().toUtc().subtract(
+            const Duration(minutes: 20),
+          ),
+          submittedAt: DateTime.now().toUtc(),
+          score: 0,
+          maxScore: 2,
+        ),
+        review: const [],
       );
-    final notifier = QuizSessionNotifier(repo);
-    await notifier.loadIntro('quiz-1');
-    final ok = await notifier.startAttempt();
-    expect(ok, isTrue);
-    expect(notifier.state.phase, QuizPlayerPhase.result);
-    expect(notifier.state.result?.attempt.status, 'AUTO_SUBMITTED');
-  });
+      final repo = _FakeQuizRepository()
+        ..quiz = QuizSummary(id: 'quiz-1', title: 'Daily', questionCount: 2)
+        ..startPayload = QuizStartPayload(
+          attempt: result.attempt,
+          questions: const [],
+          resumed: false,
+          serverNow: DateTime.now().toUtc(),
+          alreadyCompleted: result,
+        );
+      final notifier = QuizSessionNotifier(repo);
+      await notifier.loadIntro('quiz-1');
+      final ok = await notifier.startAttempt();
+      expect(ok, isTrue);
+      expect(notifier.state.phase, QuizPlayerPhase.result);
+      expect(notifier.state.result?.attempt.status, 'AUTO_SUBMITTED');
+    },
+  );
 }

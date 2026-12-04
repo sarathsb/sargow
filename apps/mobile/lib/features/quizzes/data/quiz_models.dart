@@ -275,16 +275,58 @@ class QuizResult {
   }
 }
 
+/// The server's answer to "was I right?". The question is locked from then on.
+class AnswerVerdict {
+  const AnswerVerdict({
+    required this.questionId,
+    required this.correct,
+    required this.selectedKeys,
+    required this.correctKeys,
+    this.explanation,
+  });
+
+  final String questionId;
+  final bool correct;
+  final List<String> selectedKeys;
+  final List<String> correctKeys;
+  final String? explanation;
+
+  factory AnswerVerdict.fromJson(Map<String, dynamic> json) {
+    List<String> keys(Object? raw) => [
+      for (final k in (raw as List?) ?? const []) k.toString(),
+    ];
+    final explanation = json['explanation'] == null
+        ? null
+        : LocalizedText.fromJson(json['explanation']).en;
+    return AnswerVerdict(
+      questionId: json['questionId'].toString(),
+      correct: json['correct'] == true,
+      selectedKeys: keys(json['selectedKeys']),
+      correctKeys: keys(json['correctKeys']),
+      explanation: (explanation?.isEmpty ?? true) ? null : explanation,
+    );
+  }
+}
+
 class QuizStartPayload {
   QuizStartPayload({
     required this.attempt,
     required this.questions,
     required this.resumed,
     required this.serverNow,
+    this.endsAt,
     this.alreadyCompleted,
     this.savedAnswers = const {},
     this.markedForReview = const {},
+    this.instantFeedback = false,
+    this.verdicts = const {},
   });
+
+  /// True when the learner may check each answer (never for exam papers).
+  final bool instantFeedback;
+
+  /// Already checked answers of a resumed attempt, by question id.
+  final Map<String, AnswerVerdict> verdicts;
 
   /// Answers the server kept from before the app was left, by question id.
   final Map<String, List<String>> savedAnswers;
@@ -294,6 +336,10 @@ class QuizStartPayload {
   final List<QuizQuestion> questions;
   final bool resumed;
   final DateTime serverNow;
+
+  /// Hard deadline set by the server for exam papers: the earlier of the
+  /// paper's own time and the close of the exam window.
+  final DateTime? endsAt;
   final QuizResult? alreadyCompleted;
 
   factory QuizStartPayload.fromJson(Map<String, dynamic> json) {
@@ -317,6 +363,9 @@ class QuizStartPayload {
           .map((e) => QuizQuestion.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       resumed: json['resumed'] == true,
+      endsAt: json['endsAt'] == null
+          ? null
+          : DateTime.parse(json['endsAt'] as String),
       savedAnswers: {
         for (final a in (json['savedAnswers'] as List?) ?? const [])
           if (a is Map && a['questionId'] is String)
@@ -329,6 +378,14 @@ class QuizStartPayload {
         for (final a in (json['savedAnswers'] as List?) ?? const [])
           if (a is Map && a['markedForReview'] == true)
             a['questionId'].toString(),
+      },
+      instantFeedback: json['instantFeedback'] == true,
+      verdicts: {
+        for (final a in (json['savedAnswers'] as List?) ?? const [])
+          if (a is Map && a['correct'] is bool)
+            a['questionId'].toString(): AnswerVerdict.fromJson(
+              Map<String, dynamic>.from(a),
+            ),
       },
       serverNow: json['serverNow'] == null
           ? DateTime.now().toUtc()

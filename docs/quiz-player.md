@@ -40,3 +40,6 @@ Existing quiz module extended (not replaced):
 - **Mock standing:** the mock result carries `standing {rank, total, percentile}` from each learner's best score; null with fewer than two learners.
 - **District board:** `GET /leaderboard?district=<name>`. Learners opt in with `PATCH /users/me/preferences {district}` (null leaves). Minors appear as "Learner".
 - **Score sharing:** the result screen shares a picture of the score card, which names nobody.
+
+## Institute quizzes
+Quizzes with an `organizationId` start only on `POST /organizations/:orgId/scheduled-assessments/:id/start`, which checks the batch, the window and the attempt limit. `POST /quizzes/:id/start` only resumes the attempt that route opened (404 otherwise), `GET /quizzes/:id` returns nothing unless the quiz was set for the caller's batch, and search and the Today suggestion list platform quizzes only. Spec: `modules/quizzes/quizzes.idor.spec.ts`.

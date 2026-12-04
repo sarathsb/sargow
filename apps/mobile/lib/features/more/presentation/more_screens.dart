@@ -18,6 +18,7 @@ import '../../family/application/roles_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/recent_searches.dart';
 import '../../notifications/data/notifications_repository.dart';
+import '../../../core/ui/loading.dart';
 
 class BookmarksScreen extends ConsumerStatefulWidget {
   const BookmarksScreen({super.key});
@@ -660,9 +661,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final session = ref.watch(sessionProvider);
     final s = ref.watch(appStringsProvider);
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: SafeArea(child: VmLoading()));
     }
     return Scaffold(
       backgroundColor: VmColors.surface,
@@ -906,7 +905,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             const SizedBox(height: 16),
           ],
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const VmLoading(),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

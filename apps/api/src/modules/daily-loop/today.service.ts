@@ -473,6 +473,7 @@ export class TodayService {
     const quiz = await this.prisma.quiz.findFirst({
       where: {
         topicId: topic.id,
+        organizationId: null,
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
       },

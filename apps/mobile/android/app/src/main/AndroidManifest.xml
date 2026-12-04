@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Back is handled in the app (core/navigation): the predictive gesture
+         would close it without asking. -->
     <application
+        android:enableOnBackInvokedCallback="false"
         android:label="Sargow"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

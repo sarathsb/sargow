@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ui/loading.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/study_plan_api.dart';
@@ -36,7 +37,7 @@ class StudyPlanWeekScreen extends ConsumerWidget {
       body: ref
           .watch(studyWeekProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const VmLoading(),
             error: (_, _) => Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

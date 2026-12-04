@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,17 +10,28 @@ import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
 import 'widgets/question_provenance.dart';
 
-class QuizReviewScreen extends ConsumerWidget {
+class QuizReviewScreen extends ConsumerStatefulWidget {
   const QuizReviewScreen({super.key, required this.quizId});
 
   final String quizId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuizReviewScreen> createState() => _QuizReviewScreenState();
+}
+
+class _QuizReviewScreenState extends ConsumerState<QuizReviewScreen> {
+  /// 0 all, 1 wrong, 2 skipped.
+  int _filter = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final quizId = widget.quizId;
+    final strings = ref.watch(appStringsProvider);
     final state = ref.watch(quizSessionProvider);
     final result = state.result;
-    final base =
-        state.isMockAssessment ? '/mock-test/$quizId' : '/quiz/$quizId';
+    final base = state.isMockAssessment
+        ? '/mock-test/$quizId'
+        : '/quiz/$quizId';
 
     if (result == null || result.review.isEmpty) {
       return Scaffold(
@@ -33,29 +45,74 @@ class QuizReviewScreen extends ConsumerWidget {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Answer review'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            ref.read(quizSessionProvider.notifier).backToResult();
-            context.go('$base/result');
-          },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        ref.read(quizSessionProvider.notifier).backToResult();
+        context.go('$base/result');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Answer review'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () {
+              ref.read(quizSessionProvider.notifier).backToResult();
+              context.go('$base/result');
+            },
+          ),
         ),
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: result.review.length,
-        separatorBuilder: (_, index) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final item = result.review[index];
-          return _ReviewCard(
-            index: index,
-            item: item,
-            canReport: !state.isMockAssessment,
-          );
-        },
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: VmPillTabs(
+                labels: [
+                  strings.t('All', 'എല്ലാം'),
+                  strings.t('Wrong', 'തെറ്റ്'),
+                  strings.t('Skipped', 'വിട്ടവ'),
+                ],
+                selected: _filter,
+                onSelected: (i) => setState(() => _filter = i),
+              ),
+            ),
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  // Numbers stay those of the paper, whatever is filtered out.
+                  final shown = [
+                    for (final (i, item) in result.review.indexed)
+                      if (_filter == 0 ||
+                          (_filter == 1 && item.isCorrect == false) ||
+                          (_filter == 2 && item.isCorrect == null))
+                        (i, item),
+                  ];
+                  if (shown.isEmpty) {
+                    return Center(
+                      child: Text(
+                        strings.t('Nothing here', 'ഇവിടെ ഒന്നുമില്ല'),
+                        style: TextStyle(color: VmColors.muted),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    key: ValueKey(_filter),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: shown.length,
+                    separatorBuilder: (_, index) => const SizedBox(height: 12),
+                    itemBuilder: (context, i) =>
+                        _ReviewCard(
+                          index: shown[i].$1,
+                          item: shown[i].$2,
+                          canReport: !state.isMockAssessment,
+                        ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -76,13 +133,13 @@ class _ReviewCard extends StatelessWidget {
     final statusLabel = item.isCorrect == null
         ? 'Unanswered'
         : item.isCorrect!
-            ? 'Correct'
-            : 'Incorrect';
+        ? 'Correct'
+        : 'Incorrect';
     final statusColor = item.isCorrect == null
         ? VmColors.muted
         : item.isCorrect!
-            ? VmColors.success
-            : VmColors.danger;
+        ? VmColors.success
+        : VmColors.danger;
 
     return VmCard(
       padding: const EdgeInsets.all(16),
@@ -133,8 +190,8 @@ class _ReviewCard extends StatelessWidget {
                 color: correct
                     ? VmColors.success.withValues(alpha: 0.10)
                     : selected
-                        ? VmColors.danger.withValues(alpha: 0.10)
-                        : null,
+                    ? VmColors.danger.withValues(alpha: 0.10)
+                    : null,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: VmColors.line),
               ),

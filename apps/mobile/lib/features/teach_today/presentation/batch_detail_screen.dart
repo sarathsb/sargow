@@ -10,6 +10,7 @@ import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
 import 'quick_quiz_sheet.dart';
 import '../../../core/ui/toast.dart';
+import '../../../core/ui/loading.dart';
 
 /// Group order on the batch page; OVERDUE sits with NOT_STARTED.
 const _groupOrder = ['STUCK', 'NOT_STARTED', 'IN_PROGRESS', 'DONE'];
@@ -42,7 +43,7 @@ class BatchDetailScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: roles.isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const VmLoading()
             : _Retry(
                 message: s.teachLoadError,
                 onRetry: () => ref.invalidate(rolesProvider),
@@ -180,7 +181,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
         },
       );
     } else if (todayData == null || rosterData == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const VmLoading();
     } else {
       final tasks = todayData.tasksOf(widget.batch.id);
       final selected = tasks.any((t) => t.id == _taskId)

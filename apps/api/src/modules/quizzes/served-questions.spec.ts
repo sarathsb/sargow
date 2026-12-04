@@ -27,7 +27,12 @@ function setup(kind: 'quiz' | 'mock', rows: ReturnType<typeof row>[], existing: 
   const paper = { id: 'p', totalMarks: 4, durationSec: 600, isPremium: false, maxAttempts: null, isDaily: false, negativeMark: null, examId: null };
   const tx = {
     attempt: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    attemptAnswer: { deleteMany: jest.fn(), createMany: jest.fn(), upsert: jest.fn() },
+    attemptAnswer: {
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+      upsert: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
   let claimed = false;
   const prisma = {

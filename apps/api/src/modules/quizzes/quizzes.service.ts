@@ -5,9 +5,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { recordMistakes } from './mistakes';
+import { recordMistakes, sameKeys } from './mistakes';
+import { allowsInstantFeedback, mergeLocked } from './answer-check';
 import { studyDay } from '../progress/learner-tracking';
-import { AttemptStatus, AttemptType, ContentStatus, Prisma } from '@prisma/client';
+import {
+  AttemptStatus,
+  AttemptType,
+  ContentStatus,
+  Prisma,
+  ScheduledAssessmentStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { paginate } from '../../common/dto/pagination.dto';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -100,7 +107,30 @@ export class QuizzesService {
     return quizzes.map(askedOnly);
   }
 
-  async getById(id: string) {
+  /**
+   * Institute quizzes are shown only to learners they were set for; to everyone
+   * else they look like a quiz that does not exist.
+   */
+  async getById(id: string, userId?: string) {
+    const quiz = await this.findPublished(id);
+    if (!quiz?.organizationId) return quiz;
+    if (!userId) return null;
+    const setForUser = await this.prisma.scheduledAssessment.findFirst({
+      where: {
+        quizId: id,
+        organizationId: quiz.organizationId,
+        deletedAt: null,
+        status: { not: ScheduledAssessmentStatus.DRAFT },
+        batch: {
+          enrollments: { some: { status: 'ACTIVE', student: { userId } } },
+        },
+      },
+      select: { id: true },
+    });
+    return setForUser ? quiz : null;
+  }
+
+  private async findPublished(id: string) {
     const quiz = await this.prisma.quiz.findFirst({
       where: { id, deletedAt: null, status: ContentStatus.PUBLISHED },
       include: {
@@ -113,8 +143,9 @@ export class QuizzesService {
   }
 
   async start(userId: string, quizId: string) {
-    const quiz = await this.getById(quizId);
+    const quiz = await this.findPublished(quizId);
     if (!quiz) throw new NotFoundException('Quiz not found');
+    if (quiz.organizationId) return this.resumeExam(userId, quizId);
     if (quiz.isPremium) {
       const premium = await this.entitlements.hasPremiumAccess(userId);
       if (!premium) {
@@ -143,12 +174,14 @@ export class QuizzesService {
           questionId: true,
           selectedKeys: true,
           markedForReview: true,
+          isCorrect: true,
         },
       });
       return {
         attempt: existing,
         questions: toPlayable(servedSet(rows, existing.metadata)),
-        savedAnswers: saved,
+        instantFeedback: allowsInstantFeedback(quiz, existing),
+        savedAnswers: await this.withVerdicts(quizId, saved),
         resumed: true,
         endsAt: attemptEndsAt(existing.startedAt, existing.durationSec),
         serverNow: new Date().toISOString(),
@@ -210,9 +243,59 @@ export class QuizzesService {
     return {
       attempt,
       questions: toPlayable(served),
+      instantFeedback: allowsInstantFeedback(quiz, attempt),
       savedAnswers: [],
       resumed: false,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
+      serverNow: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * An institute paper starts only on the organisation's exam route, which
+   * checks the batch, the window and the attempt limit. Here the learner can
+   * just carry on with the attempt that route opened.
+   */
+  private async resumeExam(userId: string, quizId: string) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+        scheduledAssessmentId: { not: null },
+      },
+      include: { scheduledAssessment: { select: { endsAt: true } } },
+      orderBy: { startedAt: 'desc' },
+    });
+    if (!attempt?.scheduledAssessment) {
+      throw new NotFoundException('Quiz not found');
+    }
+    const windowEnd = attempt.scheduledAssessment.endsAt;
+    if (
+      Date.now() >= windowEnd.getTime() ||
+      isAttemptExpired(attempt.startedAt, attempt.durationSec)
+    ) {
+      return this.submitAttempt(userId, attempt.id, [], { forceAuto: true });
+    }
+
+    const ownEnd = attemptEndsAt(attempt.startedAt, attempt.durationSec);
+    const endsAt =
+      ownEnd && new Date(ownEnd).getTime() < windowEnd.getTime()
+        ? ownEnd
+        : windowEnd.toISOString();
+    const saved = await this.prisma.attemptAnswer.findMany({
+      where: { attemptId: attempt.id },
+      select: { questionId: true, selectedKeys: true, markedForReview: true },
+    });
+    return {
+      attempt,
+      questions: toPlayable(
+        servedSet(await this.loadQuestionRows(quizId), attempt.metadata),
+      ),
+      instantFeedback: false,
+      savedAnswers: saved,
+      resumed: true,
+      endsAt,
       serverNow: new Date().toISOString(),
     };
   }
@@ -251,8 +334,23 @@ export class QuizzesService {
     );
 
     await this.prisma.$transaction(async (tx) => {
+      const locked = new Set(
+        (
+          await tx.attemptAnswer.findMany({
+            where: { attemptId, isCorrect: { not: null } },
+            select: { questionId: true },
+          })
+        ).map((a) => a.questionId),
+      );
       for (const a of answers) {
         if (!questionIds.has(a.questionId)) continue;
+        if (locked.has(a.questionId)) {
+          await tx.attemptAnswer.updateMany({
+            where: { attemptId, questionId: a.questionId },
+            data: { markedForReview: Boolean(a.markedForReview) },
+          });
+          continue;
+        }
         await tx.attemptAnswer.upsert({
           where: {
             attemptId_questionId: {
@@ -277,6 +375,122 @@ export class QuizzesService {
     });
 
     return { saved: true, attemptId, serverNow: new Date().toISOString() };
+  }
+
+  /** Checks one answer and locks it. The first check wins. */
+  async checkAnswer(
+    userId: string,
+    quizId: string,
+    attemptId: string,
+    questionId: string,
+    selectedKeys: string[],
+  ) {
+    const attempt = await this.prisma.attempt.findFirst({
+      where: {
+        id: attemptId,
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+      },
+      include: { quiz: { select: { organizationId: true } } },
+    });
+    if (!attempt?.quiz) {
+      throw new NotFoundException('Active attempt not found');
+    }
+    if (!allowsInstantFeedback(attempt.quiz, attempt)) {
+      throw new ForbiddenException('Answers are shown after you submit');
+    }
+    if (isAttemptExpired(attempt.startedAt, attempt.durationSec)) {
+      throw new ConflictException('Attempt expired; submit instead');
+    }
+    const link = await this.prisma.quizQuestion.findFirst({
+      where: { quizId, questionId },
+      select: {
+        question: {
+          select: {
+            explanation: true,
+            options: { select: { key: true, isCorrect: true } },
+          },
+        },
+      },
+    });
+    // A question left out of this attempt must not give up its key.
+    if (!link || !servedSet([{ questionId }], attempt.metadata).length) {
+      throw new NotFoundException('Question not in this quiz');
+    }
+
+    const keys = [...new Set(selectedKeys)];
+    const options = link.question.options;
+    if (!keys.length || keys.some((k) => !options.some((o) => o.key === k))) {
+      throw new BadRequestException('Choose from the listed options');
+    }
+    const correctKeys = options.filter((o) => o.isCorrect).map((o) => o.key);
+
+    // Atomic lock: only a row that is not yet checked can be written.
+    await this.prisma.attemptAnswer.createMany({
+      data: [{ attemptId, questionId, selectedKeys: keys }],
+      skipDuplicates: true,
+    });
+    await this.prisma.attemptAnswer.updateMany({
+      where: { attemptId, questionId, isCorrect: null },
+      data: {
+        selectedKeys: keys,
+        isCorrect: sameKeys(keys, correctKeys),
+        answeredAt: new Date(),
+      },
+    });
+    const row = await this.prisma.attemptAnswer.findUnique({
+      where: { attemptId_questionId: { attemptId, questionId } },
+    });
+    return {
+      questionId,
+      correct: row?.isCorrect === true,
+      selectedKeys: row?.selectedKeys ?? keys,
+      correctKeys,
+      explanation: link.question.explanation,
+    };
+  }
+
+  /** Adds the verdict to checked answers; unchecked ones never get a key. */
+  private async withVerdicts(
+    quizId: string,
+    saved: Array<{
+      questionId: string;
+      selectedKeys: string[];
+      markedForReview: boolean;
+      isCorrect?: boolean | null;
+    }>,
+  ) {
+    const lockedIds = saved
+      .filter((s) => s.isCorrect != null)
+      .map((s) => s.questionId);
+    const links = lockedIds.length
+      ? await this.prisma.quizQuestion.findMany({
+          where: { quizId, questionId: { in: lockedIds } },
+          select: {
+            questionId: true,
+            question: {
+              select: {
+                explanation: true,
+                options: { select: { key: true, isCorrect: true } },
+              },
+            },
+          },
+        })
+      : [];
+    const byId = new Map(links.map((l) => [l.questionId, l.question]));
+    return saved.map(({ isCorrect, ...answer }) => {
+      const question = byId.get(answer.questionId);
+      if (isCorrect == null || !question) return answer;
+      return {
+        ...answer,
+        correct: isCorrect,
+        correctKeys: question.options
+          .filter((o) => o.isCorrect)
+          .map((o) => o.key),
+        explanation: question.explanation,
+      };
+    });
   }
 
   /** Backward-compatible submit by quizId (uses active attempt). */
@@ -385,6 +599,9 @@ export class QuizzesService {
       for (const a of answers) answerMap.set(a.questionId, a);
     }
 
+    const finalAnswers = mergeLocked([...answerMap.values()], saved);
+    const finalMap = new Map(finalAnswers.map((a) => [a.questionId, a]));
+
     const quiz = await this.prisma.quiz.findUnique({ where: { id: quizId } });
     const quizQuestions = servedSet(
       await this.prisma.quizQuestion.findMany({
@@ -398,7 +615,7 @@ export class QuizzesService {
     const scored = scoreAttemptAnswers({
       negativeMark: quiz?.negativeMark,
       answers: quizQuestions.map((qq) => {
-        const submitted = answerMap.get(qq.questionId);
+        const submitted = finalMap.get(qq.questionId);
         return {
           questionId: qq.questionId,
           selectedKeys: submitted?.selectedKeys ?? [],

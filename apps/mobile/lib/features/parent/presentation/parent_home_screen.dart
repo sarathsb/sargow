@@ -15,6 +15,7 @@ import '../application/parent_providers.dart';
 import 'child_day_card.dart';
 import 'week_strip.dart';
 import '../../study_plan/presentation/child_plan_card.dart';
+import '../../../core/ui/loading.dart';
 
 /// What a parent opens after the evening push: how each linked child did
 /// today and this week. Read-only; every call uses an id from `parentOf`.
@@ -81,7 +82,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen>
 
     Widget body;
     if (data == null && roles.isLoading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const VmLoading();
     } else if (data == null) {
       body = _ErrorRow(
         s: s,
@@ -180,10 +181,7 @@ class _ChildSection extends ConsumerWidget {
     final id = child.studentUserId;
     final today = ref.watch(childTodayProvider(id));
     return today.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const VmLoading(),
       error: (e, _) => familyFailureFrom(e) == FamilyFailure.notFound
           ? _LinkRemoved(s: s)
           : _ErrorRow(
@@ -233,10 +231,7 @@ class _WeekSection extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           week.when(
-            loading: () => const SizedBox(
-              height: 90,
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            loading: () => const SizedBox(height: 90, child: VmLoading()),
             error: (_, _) => _ErrorRow(
               s: s,
               keyPrefix: 'week',

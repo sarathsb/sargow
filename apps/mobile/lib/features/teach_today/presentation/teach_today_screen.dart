@@ -12,6 +12,7 @@ import '../application/teach_today_providers.dart';
 import '../data/teach_today_api.dart';
 import '../../../core/ui/motion.dart';
 import 'quick_quiz_sheet.dart';
+import '../../../core/ui/loading.dart';
 
 /// What a tuition teacher opens each day: every batch they teach, today's
 /// tasks with live counts, and a two-tap way to assign a quick quiz.
@@ -64,7 +65,7 @@ class _TeachTodayScreenState extends ConsumerState<TeachTodayScreen>
 
     Widget body;
     if (data == null && roles.isLoading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const VmLoading();
     } else if (data == null) {
       body = _ErrorRow(
         message: s.teachLoadError,
@@ -130,10 +131,7 @@ class _CentreBatches extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final today = ref.watch(teacherTodayProvider(centre.orgId));
     return today.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const VmLoading(),
       error: (_, _) => _ErrorRow(
         message: s.teachLoadError,
         onRetry: () => ref.invalidate(teacherTodayProvider(centre.orgId)),

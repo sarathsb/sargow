@@ -2,6 +2,8 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsInt,
@@ -27,6 +29,20 @@ class AnswerDto {
   @IsOptional()
   @IsBoolean()
   markedForReview?: boolean;
+}
+
+class CheckAnswerDto {
+  @IsUUID()
+  attemptId!: string;
+
+  @IsUUID()
+  questionId!: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  selectedKeys!: string[];
 }
 
 class SubmitQuizDto {
@@ -103,8 +119,8 @@ export class QuizzesController {
 
   @Public()
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.quizzes.getById(id);
+  get(@Param('id') id: string, @CurrentUser() user?: { id: string }) {
+    return this.quizzes.getById(id, user?.id);
   }
 
   @ApiBearerAuth()
@@ -121,6 +137,23 @@ export class QuizzesController {
     @Body() dto: SaveProgressDto,
   ) {
     return this.quizzes.saveProgress(user.id, id, dto.attemptId, dto.answers);
+  }
+
+  /** Instant feedback: checks one answer and locks it. */
+  @ApiBearerAuth()
+  @Post(':id/check')
+  check(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string },
+    @Body() dto: CheckAnswerDto,
+  ) {
+    return this.quizzes.checkAnswer(
+      user.id,
+      id,
+      dto.attemptId,
+      dto.questionId,
+      dto.selectedKeys,
+    );
   }
 
   @ApiBearerAuth()

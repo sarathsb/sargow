@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/ui/loading.dart';
 import 'package:sargow/core/config/app_router.dart';
 import 'package:sargow/core/network/api_client.dart';
 import 'package:sargow/core/session/session_provider.dart';
@@ -142,7 +143,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(HomeShell), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(VmLoading), findsOneWidget);
   });
 
   testWidgets('a signed-in account that has not onboarded is sent to onboarding', (

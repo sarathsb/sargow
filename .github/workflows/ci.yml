@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "feature/**"]
   pull_request:
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
         run: npm run build
 
   mobile:
-    name: Flutter analyze
+    name: Flutter analyze & test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,6 +61,24 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # The version the app is developed on.
+          flutter-version: 3.44.4
+          cache: true
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      # Findings are repeated as annotations, readable without opening the log.
+      - name: flutter analyze
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee analyze.txt || {
+            grep -E "^ *(error|warning|info) " analyze.txt | head -20 |
+              while read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+      - name: flutter test
+        run: |
+          set -o pipefail
+          flutter test --reporter github 2>&1 | tee test.txt || {
+            grep -E "❌|Expected:|Actual:" test.txt | head -9 |
+              while read -r line; do echo "::error::$line"; done
+            exit 1
+          }

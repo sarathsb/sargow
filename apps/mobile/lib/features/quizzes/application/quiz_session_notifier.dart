@@ -24,7 +24,19 @@ class QuizSessionState {
     this.isLoading = false,
     this.isSubmitting = false,
     this.isMockAssessment = false,
+    this.instantFeedback = false,
+    this.verdicts = const {},
+    this.isChecking = false,
+    this.checkError,
   });
+
+  /// The learner may check each answer. False for mocks and exam papers.
+  final bool instantFeedback;
+  final Map<String, AnswerVerdict> verdicts;
+  final bool isChecking;
+  final String? checkError;
+
+  bool isLocked(String questionId) => verdicts.containsKey(questionId);
 
   final QuizPlayerPhase phase;
   final QuizSummary? quiz;
@@ -70,8 +82,17 @@ class QuizSessionState {
     bool? isLoading,
     bool? isSubmitting,
     bool? isMockAssessment,
+    bool? instantFeedback,
+    Map<String, AnswerVerdict>? verdicts,
+    bool? isChecking,
+    String? checkError,
   }) {
     return QuizSessionState(
+      instantFeedback: instantFeedback ?? this.instantFeedback,
+      verdicts: verdicts ?? this.verdicts,
+      isChecking: isChecking ?? this.isChecking,
+      // Cleared whenever the screen moves on, like errorMessage.
+      checkError: clearError ? null : (checkError ?? this.checkError),
       phase: phase ?? this.phase,
       quiz: quiz ?? this.quiz,
       attempt: attempt ?? this.attempt,
@@ -201,32 +222,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       final payload = state.isMockAssessment
           ? await _repository.startMock(quiz.id)
           : await _repository.startQuiz(quiz.id);
-      if (payload.alreadyCompleted != null) {
-        _stopTimer();
-        state = state.copyWith(
-          isLoading: false,
-          attempt: payload.alreadyCompleted!.attempt,
-          result: payload.alreadyCompleted,
-          phase: QuizPlayerPhase.result,
-        );
-        return true;
-      }
-
-      _configureTimer(payload.attempt, payload.serverNow);
-      state = state.copyWith(
-        isLoading: false,
-        attempt: payload.attempt,
-        questions: payload.questions,
-        // Resume at the first question still unanswered.
-        currentIndex: payload.questions
-            .indexWhere(
-              (q) => payload.savedAnswers[q.id]?.isNotEmpty != true,
-            )
-            .clamp(0, payload.questions.length),
-        selectedKeys: payload.savedAnswers,
-        markedForReview: payload.markedForReview,
-        phase: QuizPlayerPhase.playing,
-      );
+      _open(payload);
       return true;
     } on QuizApiException catch (e) {
       final premium = e.message.toLowerCase().contains('premium');
@@ -248,13 +244,118 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     }
   }
 
+  /// Loads an attempt the institute exam route has already started, so the
+  /// player opens straight on it. Nothing from an earlier quiz is kept.
+  void openExam({
+    required String quizId,
+    required String title,
+    required QuizStartPayload payload,
+  }) {
+    _stopTimer();
+    state = QuizSessionState(
+      quiz: QuizSummary(
+        id: quizId,
+        title: title,
+        durationSec: payload.attempt.durationSec,
+        questionCount: payload.questions.length,
+      ),
+    );
+    _open(payload, examPaper: true);
+  }
+
+  void _open(QuizStartPayload payload, {bool examPaper = false}) {
+    if (payload.alreadyCompleted != null) {
+      _stopTimer();
+      state = state.copyWith(
+        isLoading: false,
+        attempt: payload.alreadyCompleted!.attempt,
+        result: payload.alreadyCompleted,
+        phase: QuizPlayerPhase.result,
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      isLoading: false,
+      attempt: payload.attempt,
+      questions: payload.questions,
+      // Resume at the first question still unanswered.
+      currentIndex: payload.questions
+          .indexWhere((q) => payload.savedAnswers[q.id]?.isNotEmpty != true)
+          .clamp(0, payload.questions.length),
+      selectedKeys: payload.savedAnswers,
+      markedForReview: payload.markedForReview,
+      instantFeedback: !examPaper && payload.instantFeedback,
+      verdicts: examPaper ? const {} : payload.verdicts,
+      isChecking: false,
+      phase: QuizPlayerPhase.playing,
+    );
+    // Last, so that a deadline already passed submits the loaded attempt.
+    _configureTimer(payload);
+  }
+
   void selectOption(String optionKey) {
     final question = state.currentQuestion;
-    if (question == null || state.isSubmitting) return;
+    if (question == null || state.isSubmitting || state.isChecking) return;
+    if (state.isLocked(question.id)) return;
+    final picked = state.selectedKeys[question.id] ?? const <String>[];
+    final List<String> keys;
+    if (question.type == 'MULTIPLE_CORRECT') {
+      keys = picked.contains(optionKey)
+          ? ([...picked]..remove(optionKey))
+          : [...picked, optionKey];
+      keys.sort();
+    } else {
+      keys = [optionKey];
+    }
     final next = Map<String, List<String>>.from(state.selectedKeys);
-    next[question.id] = [optionKey];
+    next[question.id] = keys;
     state = state.copyWith(selectedKeys: next, clearError: true);
     _keep(question.id);
+  }
+
+  /// Asks the server whether the picked answer is right. Locks it.
+  Future<void> check() async {
+    final quiz = state.quiz;
+    final attempt = state.attempt;
+    final question = state.currentQuestion;
+    if (quiz == null || attempt == null || question == null) return;
+    if (!state.instantFeedback || state.isChecking || state.isSubmitting) {
+      return;
+    }
+    if (state.isLocked(question.id) || !state.isAnswered(question.id)) return;
+    final keys = state.selectedKeys[question.id]!;
+    state = state.copyWith(isChecking: true, clearError: true);
+
+    bool stale() =>
+        !mounted ||
+        state.attempt?.id != attempt.id ||
+        state.phase != QuizPlayerPhase.playing;
+    try {
+      // After the earlier saves, so none of them lands on top of the lock.
+      await _saving;
+      final verdict = await _repository.checkAnswer(
+        quizId: quiz.id,
+        attemptId: attempt.id,
+        questionId: question.id,
+        selectedKeys: keys,
+      );
+      if (stale()) return;
+      state = state.copyWith(
+        isChecking: false,
+        verdicts: {...state.verdicts, question.id: verdict},
+        selectedKeys: {
+          ...state.selectedKeys,
+          question.id: verdict.selectedKeys,
+        },
+      );
+    } catch (_) {
+      if (stale()) return;
+      state = state.copyWith(
+        isChecking: false,
+        checkError: 'Could not check. Your answer is kept.',
+      );
+    }
   }
 
   Future<void> _saving = Future.value();
@@ -264,7 +365,8 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
   void _keep(String questionId) {
     final quiz = state.quiz;
     final attempt = state.attempt;
-    if (quiz == null || attempt == null || state.isMockAssessment) return;
+    if (quiz == null || attempt == null) return;
+    final mock = state.isMockAssessment;
     // Taken now: the quiz may have moved on by the time the request goes.
     final answer = {
       'questionId': questionId,
@@ -278,18 +380,10 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
             quizId: quiz.id,
             attemptId: attempt.id,
             answers: [answer],
+            mock: mock,
           ),
         )
         .catchError((Object _) {});
-  }
-
-  void clearSelection() {
-    final question = state.currentQuestion;
-    if (question == null || state.isSubmitting) return;
-    final next = Map<String, List<String>>.from(state.selectedKeys);
-    next[question.id] = [];
-    state = state.copyWith(selectedKeys: next);
-    _keep(question.id);
   }
 
   void toggleMarkForReview() {
@@ -307,18 +401,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
 
   void goToIndex(int index) {
     if (index < 0 || index >= state.questions.length || state.isSubmitting) return;
-    state = state.copyWith(currentIndex: index);
+    state = state.copyWith(currentIndex: index, clearError: true);
   }
 
   void next() => goToIndex(state.currentIndex + 1);
   void previous() => goToIndex(state.currentIndex - 1);
-
-  void skip() {
-    clearSelection();
-    if (state.currentIndex < state.questions.length - 1) {
-      next();
-    }
-  }
 
   Future<bool> submit({bool auto = false}) async {
     final quiz = state.quiz;
@@ -327,6 +414,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
 
     state = state.copyWith(
       isSubmitting: true,
+      isChecking: false,
       phase: QuizPlayerPhase.submitting,
       clearError: true,
     );
@@ -344,7 +432,11 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     try {
       final result = state.isMockAssessment
           ? await _repository.submitMock(mockId: quiz.id, answers: answers)
-          : await _repository.submitQuiz(quizId: quiz.id, answers: answers);
+          : await _repository.submitQuiz(
+              quizId: quiz.id,
+              attemptId: attempt.id,
+              answers: answers,
+            );
       _stopTimer();
       state = state.copyWith(
         isSubmitting: false,
@@ -358,7 +450,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
         isSubmitting: false,
         phase: QuizPlayerPhase.playing,
         errorMessage: auto
-            ? 'Time is up, but submission failed. Tap Submit to retry.'
+            ? 'Time is up, but submission failed. Open the question grid to try again.'
             : e.message,
         requiresAuth: e.message.toLowerCase().contains('sign in'),
       );
@@ -367,7 +459,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       state = state.copyWith(
         isSubmitting: false,
         phase: QuizPlayerPhase.playing,
-        errorMessage: 'Could not read the result. Tap Submit to retry.',
+        errorMessage: 'Could not read the result. Open the question grid to try again.',
       );
       return false;
     }
@@ -401,8 +493,14 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     Set<String> markedForReview = const {},
     int currentIndex = 0,
     bool isSubmitting = false,
+    bool instantFeedback = false,
+    bool isMockAssessment = false,
+    Map<String, AnswerVerdict> verdicts = const {},
   }) {
     state = QuizSessionState(
+      instantFeedback: instantFeedback,
+      isMockAssessment: isMockAssessment,
+      verdicts: verdicts,
       phase: QuizPlayerPhase.playing,
       quiz: quiz,
       attempt: attempt,
@@ -414,17 +512,23 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     );
   }
 
-  void _configureTimer(QuizAttempt attempt, DateTime serverNow) {
+  void _configureTimer(QuizStartPayload payload) {
     _stopTimer();
-    if (attempt.durationSec == null || attempt.durationSec! <= 0) {
+    final attempt = payload.attempt;
+    final durationSec = attempt.durationSec;
+    final deadline =
+        payload.endsAt?.toUtc() ??
+        (durationSec == null || durationSec <= 0
+            ? null
+            : attempt.startedAt.toUtc().add(Duration(seconds: durationSec)));
+    if (deadline == null) {
       state = state.copyWith(remainingSec: null);
       return;
     }
-    final clockSkewMs = serverNow.difference(DateTime.now().toUtc()).inMilliseconds;
-    _endsAt = attempt.startedAt
-        .toUtc()
-        .add(Duration(seconds: attempt.durationSec!))
-        .subtract(Duration(milliseconds: clockSkewMs));
+    final clockSkewMs = payload.serverNow
+        .difference(DateTime.now().toUtc())
+        .inMilliseconds;
+    _endsAt = deadline.subtract(Duration(milliseconds: clockSkewMs));
     _tick();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }

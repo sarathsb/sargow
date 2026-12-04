@@ -60,6 +60,7 @@ import '../../features/study_plan/presentation/study_plan_week_screen.dart';
 import '../../features/study_plan/presentation/study_plan_screen.dart';
 import '../../features/study_plan/presentation/study_plan_wizard_screen.dart';
 import '../session/session_provider.dart';
+import '../ui/loading.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -180,7 +181,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/splash',
         builder: (context, state) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+            const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail))),
       ),
       GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),

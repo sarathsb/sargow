@@ -116,6 +116,7 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 ## Resilience rules
 
 - Quiz screens are top-level routes, above the tab shell. Never `push` a tab route from a page above the shell.
+- Institute exams start on the organisation route. `openExam` loads that response into `quizSessionProvider` and opens `/quiz/:id/play` (or `/result` if the time had already run out): the timer follows the response `endsAt`, there is no instant feedback, and submit sends the `attemptId`, without which the API cannot find an exam attempt.
 - Screens that build from raw server maps wrap that part in `VmGuard`.
 - Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.
 
@@ -134,3 +135,9 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 `/try` (from the login screen) plays the public daily set and ends with a link to create an account. District is chosen under Settings; the leaderboard has a district filter.
 
 **Google sign-in** (Android only): the button sends the Google ID token to `POST /auth/google`. It needs `android/app/google-services.json` with a web OAuth client, the SHA-1 of every signing key (debug, upload, Play app signing) added in Firebase, and `GOOGLE_CLIENT_IDS` on the API set to the web client ID. The API does not link to an existing account whose email is unverified.
+
+## Back button
+`core/navigation`: dialogs, sheets and earlier pages close first. With nothing left to close, `parentRoute()` walks up (for example `/quiz/:id` to `/quiz`, then the role's dashboard). Only a dashboard, login or onboarding closes the app, on a second press within the toast's 4 seconds. A running quiz asks "Leave quiz?"; result and review go back to the list and the result. Android predictive back is switched off in the manifest, because it closes the app without asking Flutter. Add a new nested section to the table in `back_rules.dart`.
+
+## Loading states
+`core/ui/loading.dart`: `VmLoading(shape:)` for pages (`AsyncStateView` shows it and fades the content in), `VmBusy` for a button label (keeps the button's width), `VmDots` for small spots. No bare `CircularProgressIndicator` outside the file viewers; `test/core/loading_test.dart` fails on one.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ui/loading.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/session/session_provider.dart';
@@ -101,7 +102,7 @@ class _State extends ConsumerState<ExamDayChecklistScreen> {
       body: ref
           .watch(examChecklistProvider)
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const VmLoading(),
             error: (_, _) => Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

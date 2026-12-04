@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ui/loading.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
@@ -284,7 +285,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
             : s.t('Make your study plan', 'പഠന പ്ലാൻ ഉണ്ടാക്കുക')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const VmLoading(shape: VmLoadingShape.detail)
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
@@ -312,7 +313,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                   if (_loadingSubjects)
                     const Padding(
                       padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: VmDots()),
                     ),
                   for (final d in _subjects) _subjectCard(d, s, mat),
                   if (!_loadingSubjects && _subjects.isEmpty)
@@ -385,11 +386,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                 FilledButton(
                   onPressed: _saving || _track == null ? null : _save,
                   child: _saving
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const VmDots()
                       : Text(_editing
                           ? s.t('Update my plan', 'പ്ലാൻ പുതുക്കുക')
                           : s.t('Make my plan', 'എന്റെ പ്ലാൻ ഉണ്ടാക്കുക')),
