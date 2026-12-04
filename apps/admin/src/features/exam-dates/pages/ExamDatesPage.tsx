@@ -12,6 +12,8 @@ import { deleteNotice, listNotices, saveNotice, type Notice, type NoticeInput } 
 
 const KINDS = [
   ['APPLY_LAST', 'Last date to apply'],
+  ['SCHOLARSHIP', 'Scholarship last date'],
+  ['FEE_LAST', 'Fee last date'],
   ['EXAM', 'Exam day'],
   ['RESULT', 'Result day'],
 ] as const;

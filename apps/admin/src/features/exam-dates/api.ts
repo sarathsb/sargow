@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 export type Notice = {
   id: string;
   examId: string | null;
-  kind: 'APPLY_LAST' | 'EXAM' | 'RESULT';
+  kind: 'APPLY_LAST' | 'EXAM' | 'RESULT' | 'SCHOLARSHIP' | 'FEE_LAST';
   title: { en?: string; ml?: string };
   date: string;
   sourceUrl: string | null;

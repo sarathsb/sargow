@@ -1,3 +1,4 @@
+import { ExamNoticeKind } from '@prisma/client';
 import {
   IsBoolean,
   IsIn,
@@ -15,8 +16,8 @@ export class SaveNoticeDto {
   @IsUUID()
   examId?: string | null;
 
-  @IsIn(['APPLY_LAST', 'EXAM', 'RESULT'])
-  kind!: 'APPLY_LAST' | 'EXAM' | 'RESULT';
+  @IsIn(Object.values(ExamNoticeKind))
+  kind!: ExamNoticeKind;
 
   @IsLocalizedText({ max: 300, requireEn: true })
   title!: Record<string, string>;

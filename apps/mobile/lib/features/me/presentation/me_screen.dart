@@ -275,8 +275,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 _Link(
                   CupertinoIcons.book,
-                  s.t('Dictionary', 'നിഘണ്ടു'),
-                  () => context.push('/dictionary'),
+                  s.t('Study tools', 'പഠന സഹായികൾ'),
+                  () => context.push('/tools'),
                 ),
                 _Link(
                   CupertinoIcons.square_list,

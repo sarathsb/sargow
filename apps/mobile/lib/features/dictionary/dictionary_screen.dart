@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/session/session_provider.dart';
+import '../read_aloud/read_aloud.dart';
 
 final _wordProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>, String>((ref, word) async {
@@ -17,7 +18,11 @@ final _wordProvider = FutureProvider.autoDispose
 
 /// English word meanings.
 class DictionaryScreen extends ConsumerStatefulWidget {
-  const DictionaryScreen({super.key});
+  const DictionaryScreen({super.key, this.initialWord, this.title});
+
+  /// Opens on this word, with no search box.
+  final String? initialWord;
+  final String? title;
 
   @override
   ConsumerState<DictionaryScreen> createState() => _DictionaryScreenState();
@@ -25,7 +30,7 @@ class DictionaryScreen extends ConsumerStatefulWidget {
 
 class _DictionaryScreenState extends ConsumerState<DictionaryScreen> {
   final _text = TextEditingController();
-  String _word = '';
+  late String _word = widget.initialWord ?? '';
 
   @override
   void dispose() {
@@ -52,13 +57,13 @@ class _DictionaryScreenState extends ConsumerState<DictionaryScreen> {
         ? null
         : ref.watch(_wordProvider(_word));
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('Dictionary', 'നിഘണ്ടു'))),
+      appBar: AppBar(title: Text(widget.title ?? s.t('Dictionary', 'നിഘണ്ടു'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (demo)
             Text(s.t('Sign in to use the dictionary.', 'സൈൻ ഇൻ ചെയ്യൂ.'))
-          else
+          else if (widget.initialWord == null)
             TextField(
               controller: _text,
               autocorrect: false,
@@ -95,7 +100,19 @@ class _DictionaryScreenState extends ConsumerState<DictionaryScreen> {
     final theme = Theme.of(context).textTheme;
     return [
       const SizedBox(height: 12),
-      Text('${entry['word']}', style: theme.headlineSmall),
+      Row(
+        children: [
+          Expanded(child: Text('${entry['word']}', style: theme.headlineSmall)),
+          ReadAloudButton(
+            text: [
+              '${entry['word']}',
+              for (final m in (entry['meanings'] as List).cast<Map>())
+                for (final d in (m['definitions'] as List).cast<Map>())
+                  '${d['text']}',
+            ].join('. '),
+          ),
+        ],
+      ),
       if (entry['phonetic'] != null) Text('${entry['phonetic']}'),
       for (final m in (entry['meanings'] as List).cast<Map>()) ...[
         const SizedBox(height: 12),

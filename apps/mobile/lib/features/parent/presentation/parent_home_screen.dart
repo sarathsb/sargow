@@ -65,7 +65,9 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen>
     if (childId == null) return;
     _invalidateDay();
     await Future.wait([
-      ref.read(childTodayProvider(childId).future).then((_) {}, onError: (_) {}),
+      ref
+          .read(childTodayProvider(childId).future)
+          .then((_) {}, onError: (_) {}),
       ref.read(childWeekProvider(childId).future).then((_) {}, onError: (_) {}),
     ]);
   }
@@ -97,10 +99,7 @@ class _ParentHomeScreenState extends ConsumerState<ParentHomeScreen>
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: RoleSwitcher(),
-            ),
+            const Align(alignment: Alignment.centerLeft, child: RoleSwitcher()),
             if (data.availableRoles.length > 1) const SizedBox(height: 12),
             if (data.pendingConfirmations.isNotEmpty) ...[
               PendingConfirmationsCard(pending: data.pendingConfirmations),
@@ -199,6 +198,13 @@ class _ChildSection extends ConsumerWidget {
           _WeekSection(childId: id, s: s),
           const SizedBox(height: 8),
           TextButton.icon(
+            onPressed: () => context.push('/exam-dates'),
+            icon: const Icon(CupertinoIcons.bell),
+            label: Text(
+              s.t('Scholarships and last dates', 'സ്കോളർഷിപ്പ്, അവസാന തീയതികൾ'),
+            ),
+          ),
+          TextButton.icon(
             key: const Key('parent-privacy'),
             onPressed: () => context.push('/parent/privacy/$id'),
             icon: const Icon(CupertinoIcons.lock),
@@ -238,7 +244,21 @@ class _WeekSection extends ConsumerWidget {
               keyPrefix: 'week',
               onRetry: () => ref.invalidate(childWeekProvider(childId)),
             ),
-            data: (days) => WeekStrip(days: days, s: s),
+            data: (days) {
+              final minutes = days.fold(0, (sum, d) => sum + d.activeMinutes);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WeekStrip(days: days, s: s),
+                  Text(
+                    s.t(
+                      'This week: $minutes minutes of study',
+                      'ഈ ആഴ്ച: $minutes മിനിറ്റ് പഠനം',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

@@ -10,6 +10,11 @@ export function reminderDates(today: Date): Date[] {
 const WHAT = {
   APPLY_LAST: { en: 'Last date to apply', ml: 'അപേക്ഷിക്കാനുള്ള അവസാന തീയതി' },
   EXAM: { en: 'Exam day', ml: 'പരീക്ഷാ ദിവസം' },
+  SCHOLARSHIP: {
+    en: 'Scholarship last date',
+    ml: 'സ്കോളർഷിപ്പ് അവസാന തീയതി',
+  },
+  FEE_LAST: { en: 'Fee last date', ml: 'ഫീസ് അടയ്ക്കാനുള്ള അവസാന തീയതി' },
   RESULT: { en: 'Result day', ml: 'ഫല ദിവസം' },
 };
 

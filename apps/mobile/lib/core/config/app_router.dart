@@ -40,6 +40,8 @@ import '../../features/live/presentation/teacher_profile_screen.dart';
 import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/dictionary/dictionary_screen.dart';
+import '../../features/tools/offline_tools.dart';
+import '../../features/tools/online_tools.dart';
 import '../../features/exam_prep/presentation/exam_prep_lists.dart';
 import '../../features/exam_prep/presentation/exam_prep_screen.dart';
 import '../../features/revision/presentation/challenge_screen.dart';
@@ -314,6 +316,51 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/target',
         builder: (context, state) => const TargetScreen(),
+      ),
+      GoRoute(path: '/tools', builder: (context, state) => const ToolsScreen()),
+      GoRoute(
+        path: '/tools/word',
+        builder: (context, state) => const WordScreen(),
+      ),
+      GoRoute(
+        path: '/tools/elements',
+        builder: (context, state) => const ElementsScreen(),
+      ),
+      GoRoute(
+        path: '/tools/formulas',
+        builder: (context, state) => const FormulasScreen(),
+      ),
+      GoRoute(
+        path: '/tools/units',
+        builder: (context, state) => const UnitsScreen(),
+      ),
+      GoRoute(
+        path: '/tools/percentage',
+        builder: (context, state) => const PercentageScreen(),
+      ),
+      GoRoute(
+        path: '/tools/age',
+        builder: (context, state) => const AgeScreen(),
+      ),
+      GoRoute(
+        path: '/tools/drill',
+        builder: (context, state) => const DrillScreen(),
+      ),
+      GoRoute(
+        path: '/tools/on-this-day',
+        builder: (context, state) => const OnThisDayScreen(),
+      ),
+      GoRoute(
+        path: '/tools/compounds',
+        builder: (context, state) => const CompoundScreen(),
+      ),
+      GoRoute(
+        path: '/tools/picture',
+        builder: (context, state) => const PictureScreen(),
+      ),
+      GoRoute(
+        path: '/tools/books',
+        builder: (context, state) => const BooksScreen(),
       ),
       GoRoute(
         path: '/dictionary',

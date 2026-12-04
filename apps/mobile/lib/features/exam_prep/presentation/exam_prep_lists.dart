@@ -162,6 +162,11 @@ class ExamDatesScreen extends ConsumerWidget {
         final kind = switch (n['kind']) {
           'APPLY_LAST' => s.t('Last date to apply', 'അപേക്ഷ അവസാന തീയതി'),
           'EXAM' => s.t('Exam day', 'പരീക്ഷാ ദിവസം'),
+          'SCHOLARSHIP' => s.t(
+            'Scholarship last date',
+            'സ്കോളർഷിപ്പ് അവസാന തീയതി',
+          ),
+          'FEE_LAST' => s.t('Fee last date', 'ഫീസ് അവസാന തീയതി'),
           _ => s.t('Result day', 'ഫല ദിവസം'),
         };
         final following = n['following'] == true;

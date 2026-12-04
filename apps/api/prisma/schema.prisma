@@ -3215,6 +3215,8 @@ enum ExamNoticeKind {
   APPLY_LAST
   EXAM
   RESULT
+  SCHOLARSHIP
+  FEE_LAST
 }
 
 /// A date from an official notice: last day to apply, exam day or result day.
