@@ -16,6 +16,7 @@ import { LeaderboardsService } from '../leaderboards/leaderboards.service';
 import {
   attemptEndsAt,
   isAttemptExpired,
+  isWithinSubmitGrace,
   scoreAttemptAnswers,
 } from './scoring';
 import { assertAttemptWindow } from '../assessments/window';
@@ -26,6 +27,9 @@ export type SubmitAnswer = {
   markedForReview?: boolean;
 };
 import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from './served-questions';
+
+/** Scoring writes many rows; the 5 s default is too tight for long papers. */
+const SUBMIT_TX = { maxWait: 5_000, timeout: 20_000 };
 
 @Injectable()
 export class QuizzesService {
@@ -369,7 +373,12 @@ export class QuizzesService {
       });
     }
     // On expiry, prefer saved answers over late client payload.
-    if (!expired && !assessmentClosed) {
+    // Institute and scheduled papers keep the hard deadline.
+    const onTime =
+      !expired ||
+      (!attempt.scheduledAssessmentId &&
+        isWithinSubmitGrace(attempt.startedAt, attempt.durationSec));
+    if (onTime && !assessmentClosed) {
       for (const a of answers) answerMap.set(a.questionId, a);
     } else if (!assessmentClosed && answers.length && !saved.length) {
       // No saved progress — accept last payload once for auto-submit fairness.
@@ -478,7 +487,7 @@ export class QuizzesService {
       });
 
       return true;
-    });
+    }, SUBMIT_TX);
 
     if (!locked) {
       return this.buildResultPayload(attempt.id);

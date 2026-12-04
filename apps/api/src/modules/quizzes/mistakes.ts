@@ -45,11 +45,18 @@ export async function recordMistakes(
   questionIds: string[],
   today: Date,
 ) {
-  for (const questionId of questionIds) {
-    await tx.mistakeCard.upsert({
-      where: { userId_questionId: { userId, questionId } },
-      create: { userId, questionId, dueOn: today },
-      update: { stage: 0, dueOn: today, resolvedAt: null },
-    });
-  }
+  if (questionIds.length === 0) return;
+  // Two queries, not one per question: a long paper must not time out.
+  await tx.mistakeCard.updateMany({
+    where: { userId, questionId: { in: questionIds } },
+    data: { stage: 0, dueOn: today, resolvedAt: null },
+  });
+  await tx.mistakeCard.createMany({
+    data: questionIds.map((questionId) => ({
+      userId,
+      questionId,
+      dueOn: today,
+    })),
+    skipDuplicates: true,
+  });
 }

@@ -12,6 +12,15 @@ void main() {
     expect(planFeatures(['Daily quiz', {'en': 'Notes'}], ml: false), ['Daily quiz', 'Notes']);
   });
 
+  test('list features follow the language, falling back to English', () {
+    final features = [
+      {'en': 'Notes', 'ml': 'നോട്ടുകൾ'},
+      {'en': 'Mocks'},
+    ];
+    expect(planFeatures(features, ml: true), ['നോട്ടുകൾ', 'Mocks']);
+    expect(planFeatures(features, ml: false), ['Notes', 'Mocks']);
+  });
+
   test('missing features give an empty list instead of crashing', () {
     expect(planFeatures(null, ml: false), isEmpty);
   });

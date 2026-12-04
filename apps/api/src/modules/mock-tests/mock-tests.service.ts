@@ -19,6 +19,7 @@ import { EntitlementsService } from '../subscriptions/entitlements.service';
 import {
   attemptEndsAt,
   isAttemptExpired,
+  isWithinSubmitGrace,
   scoreAttemptAnswers,
 } from '../quizzes/scoring';
 import { assertAttemptWindow } from '../assessments/window';
@@ -30,6 +31,9 @@ export type SubmitAnswer = {
 };
 import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from '../quizzes/served-questions';
 import { standingOf } from './standing';
+
+/** Scoring writes many rows; the 5 s default is too tight for long papers. */
+const SUBMIT_TX = { maxWait: 5_000, timeout: 20_000 };
 
 @Injectable()
 export class MockTestsService {
@@ -312,7 +316,7 @@ export class MockTestsService {
         markedForReview: s.markedForReview,
       });
     }
-    if (!expired) {
+    if (!expired || isWithinSubmitGrace(attempt.startedAt, attempt.durationSec)) {
       for (const a of answers) answerMap.set(a.questionId, a);
     } else if (answers.length && !saved.length) {
       for (const a of answers) answerMap.set(a.questionId, a);
@@ -419,7 +423,7 @@ export class MockTestsService {
       });
 
       return true;
-    });
+    }, SUBMIT_TX);
 
     if (!locked) {
       return this.buildResultPayload(attempt.id);

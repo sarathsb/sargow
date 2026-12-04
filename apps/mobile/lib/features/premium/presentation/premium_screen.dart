@@ -44,7 +44,12 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   }
 
   String _titleOf(dynamic value) {
-    if (value is Map) return (value['en'] ?? value.values.first ?? '').toString();
+    if (value is Map) {
+      final ml = ref.read(appStringsProvider).ml;
+      final picked = (ml ? value['ml'] : null) ?? value['en'];
+      return (picked ?? (value.isEmpty ? 'Plan' : value.values.first) ?? '')
+          .toString();
+    }
     return value?.toString() ?? 'Plan';
   }
 

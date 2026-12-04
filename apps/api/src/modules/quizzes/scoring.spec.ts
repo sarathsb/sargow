@@ -1,3 +1,4 @@
+import { isWithinSubmitGrace } from './scoring';
 import { scoreAttemptAnswers } from './scoring';
 
 describe('scoreAttemptAnswers', () => {
@@ -79,5 +80,20 @@ describe('scoreAttemptAnswers', () => {
       ],
     });
     expect(Number(result.score)).toBe(2);
+  });
+});
+
+describe('submit grace', () => {
+  const started = new Date('2026-11-30T10:00:00.000Z');
+  const at = (seconds: number) => started.getTime() + seconds * 1000;
+
+  it('accepts the auto-submit that lands just after the deadline', () => {
+    expect(isWithinSubmitGrace(started, 60, at(61))).toBe(true);
+    expect(isWithinSubmitGrace(started, 60, at(75))).toBe(true);
+    expect(isWithinSubmitGrace(started, 60, at(76))).toBe(false);
+  });
+
+  it('has no deadline for untimed quizzes', () => {
+    expect(isWithinSubmitGrace(started, null, at(10_000))).toBe(true);
   });
 });
