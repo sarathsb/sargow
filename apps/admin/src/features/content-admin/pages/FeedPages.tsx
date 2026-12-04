@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeftIcon, StarIcon } from 'lucide-react';
+import { ArrowLeftIcon, DownloadIcon, StarIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -10,10 +10,11 @@ import { FormShell } from '@/components/common/FormShell';
 import { LocalizedTabs } from '@/components/common/LocalizedTabs';
 import { PermissionGate } from '@/components/common/PermissionGate';
 import { ErrorState } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/menus';
 import { Badge, Card, Skeleton } from '@/components/ui/misc';
-import { cleanLocalized, type ContentItem, type Localized, useContentItem, useSaveContent } from '../api';
+import { cleanLocalized, type ContentItem, type Localized, useContentItem, useImportPib, useSaveContent } from '../api';
 import { ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
 import { ContentListPage, FilterSelect } from '../ContentListPage';
 
@@ -50,6 +51,7 @@ const feedColumns: ColumnDef<Feed, unknown>[] = [
 ];
 
 export function FeedListPage() {
+  const importPib = useImportPib();
   return (
     <ContentListPage<Feed>
       kind="feed"
@@ -59,6 +61,11 @@ export function FeedListPage() {
       editPath={(r) => `/content/feed/${r.id}`}
       extraColumns={feedColumns}
       showLanguage={false}
+      extraActions={
+        <Button size="sm" variant="outline" disabled={importPib.isPending} onClick={() => importPib.mutate()}>
+          <DownloadIcon /> {importPib.isPending ? 'Importing…' : 'Import from PIB'}
+        </Button>
+      }
       extraFilters={(list) => (
         <FilterSelect label="Type" value={list.params.filters.type} options={KINDS} onChange={(v) => list.setFilter('type', v)} />
       )}

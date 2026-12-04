@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -13,6 +14,7 @@ import {
   FeedQueryDto,
   UpdateFeedItemDto,
 } from './dto/feed.dto';
+import { PIB_FEED_URL, parsePibFeed } from './pib';
 
 @Injectable()
 export class FeedService {
@@ -87,6 +89,49 @@ export class FeedService {
       after: item,
     });
     return item;
+  }
+
+  /** New PIB headlines as drafts. Staff write the summary, then publish. */
+  async importPib(actorId: string) {
+    let xml: string;
+    try {
+      const res = await fetch(PIB_FEED_URL, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      xml = await res.text();
+    } catch {
+      throw new BadGatewayException('Could not read the PIB feed');
+    }
+    const found = parsePibFeed(xml);
+    // Deleted ones count too: a release thrown away stays away.
+    const known = await this.prisma.feedItem.findMany({
+      where: { sourceUrl: { in: found.map((i) => i.url) } },
+      select: { sourceUrl: true },
+    });
+    const seen = new Set(known.map((k) => k.sourceUrl));
+    const fresh = [...new Map(found.map((i) => [i.url, i])).values()].filter(
+      (i) => !seen.has(i.url),
+    );
+    if (!fresh.length) return { added: 0 };
+    const { count } = await this.prisma.feedItem.createMany({
+      data: fresh.map((i) => ({
+        kind: FeedKind.CURRENT_AFFAIRS,
+        category: 'NATIONAL',
+        title: { en: i.title },
+        sourceName: 'PIB',
+        sourceUrl: i.url,
+        status: ContentStatus.DRAFT,
+      })),
+    });
+    await this.audit.log({
+      actorId,
+      action: 'FEED_PIB_IMPORTED',
+      entityType: 'FeedItem',
+      entityId: 'pib',
+      after: { count, urls: fresh.map((i) => i.url) },
+    });
+    return { added: count };
   }
 
   private async requireItem(id: string) {

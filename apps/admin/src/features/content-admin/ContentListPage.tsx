@@ -81,6 +81,7 @@ export function ContentListPage<T extends ContentItem>({
   editPath,
   extraColumns = [],
   extraFilters,
+  extraActions,
   tabs,
   showLanguage = true,
   readPermission = 'content.read',
@@ -96,6 +97,8 @@ export function ContentListPage<T extends ContentItem>({
   tabs?: ReactNode;
   extraFilters?: (list: ReturnType<typeof useListParams>) => ReactNode;
   showLanguage?: boolean;
+  /** Buttons beside New, for people who may create. */
+  extraActions?: ReactNode;
   readPermission?: string;
   createPermission?: string;
 }) {
@@ -161,12 +164,17 @@ export function ContentListPage<T extends ContentItem>({
         title={title}
         description={description}
         actions={
-          newPath && canCreate ? (
-            <Button asChild size="sm">
-              <Link to={newPath}>
-                <PlusIcon /> New
-              </Link>
-            </Button>
+          canCreate ? (
+            <>
+              {extraActions}
+              {newPath ? (
+                <Button asChild size="sm">
+                  <Link to={newPath}>
+                    <PlusIcon /> New
+                  </Link>
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />

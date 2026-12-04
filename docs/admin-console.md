@@ -82,6 +82,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - **One review process.** Study materials, blogs and news/CA/GK all go through `admin/content/{materials,blogs,feed}`, using the rules in `content-admin/content-workflow.ts`:
   - **Send for review** needs `content.update`; every other step needs `content.publish`.
   - Publishing is only possible from Approved. The edit forms can no longer set the status directly.
+- **PIB import.** *Import from PIB* on the news list (`POST /admin/feed/import-pib`, `content.create`, audit logged) adds new English national releases as current affairs drafts: headline, link and source only. Releases already imported, deleted ones included, are skipped. Staff write the summary and Malayalam, then publish through review. PIB requires naming the source.
 - **Scheduling.** An approved item gets a publish time. The API publishes due items every minute. Set `CONTENT_CRON_ENABLED=false` to stop it. Several API instances running at once are safe.
 - **Versions.** History is read from the audit log's saved copy after each create, update and restore, so there is no separate versions table. Restoring a material also copies that version's note text or file forward as a new material version.
 - **Languages.** Text that comes in several languages accepts only `en`, `ml` and `hi`, and English is required (`common/localized.ts`). Admin editors show one tab per language, with a dot marking which languages are filled in.

@@ -58,6 +58,12 @@ export class AdminFeedController {
     return this.feed.create(dto, user.id);
   }
 
+  @RequirePermissions('content.create')
+  @Post('import-pib')
+  importPib(@CurrentUser() user: AuthUser) {
+    return this.feed.importPib(user.id);
+  }
+
   @RequirePermissions('content.update')
   @Patch(':id')
   update(

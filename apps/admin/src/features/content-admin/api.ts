@@ -130,3 +130,15 @@ export function useSaveContent<Body>(base: string, kind: ContentKind) {
 export function cleanLocalized(v: Localized): Localized {
   return Object.fromEntries(Object.entries(v).filter(([, t]) => t && t.trim())) as Localized;
 }
+
+export function useImportPib() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ added: number }>('/admin/feed/import-pib', { method: 'POST' }, opts),
+    onSuccess: ({ added }) => {
+      toast.success(added ? `${added} drafts added from PIB` : 'No new PIB releases');
+      void client.invalidateQueries({ queryKey: contentKeys.all('feed') });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+}
