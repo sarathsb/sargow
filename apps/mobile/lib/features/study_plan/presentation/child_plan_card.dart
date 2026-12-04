@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -64,8 +65,8 @@ class ChildPlanCard extends ConsumerWidget {
                     children: [
                       Icon(
                         t.done
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
+                            ? CupertinoIcons.checkmark_circle_fill
+                            : CupertinoIcons.circle,
                         size: 18,
                         color: t.done ? theme.colorScheme.primary : null,
                       ),

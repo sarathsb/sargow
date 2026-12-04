@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -260,7 +261,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
-                        Icons.workspace_premium_rounded,
+                        CupertinoIcons.star_circle_fill,
                         color: VmColors.gold,
                       ),
                     ),
@@ -340,7 +341,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                Icons.check_rounded,
+                                CupertinoIcons.checkmark_alt,
                                 size: 14,
                                 color: VmColors.tealText,
                               ),

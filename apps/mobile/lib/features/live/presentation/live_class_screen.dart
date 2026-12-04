@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -129,21 +130,21 @@ builder: () => ListView(
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 14),
-                  InfoLine(Icons.event_outlined, whenLabel(c['startsAt'])),
+                  InfoLine(CupertinoIcons.calendar, whenLabel(c['startsAt'])),
                   InfoLine(
-                    Icons.timer_outlined,
+                    CupertinoIcons.timer,
                     '${parseTime(c['endsAt']).difference(parseTime(c['startsAt'])).inMinutes} ${s.t('minutes', 'മിനിറ്റ്')}',
                   ),
-                  InfoLine(Icons.person_outline, teacherName(c)),
+                  InfoLine(CupertinoIcons.person, teacherName(c)),
                   InfoLine(
-                    Icons.event_seat_outlined,
+                    CupertinoIcons.ticket,
                     s.t(
                       '${c['seatsLeft']} of ${c['capacity']} seats left',
                       '${c['capacity']} സീറ്റിൽ ${c['seatsLeft']} ബാക്കി',
                     ),
                   ),
                   InfoLine(
-                    Icons.payments_outlined,
+                    CupertinoIcons.creditcard,
                     rupees(c['priceInPaise'] as num? ?? 0),
                   ),
                   if (c['description'] != null) ...[
@@ -195,7 +196,7 @@ builder: () => _actionBar(s, c),
     if (status == 'CONFIRMED') {
       button = FilledButton.icon(
         onPressed: _busy || join['open'] != true ? null : _join,
-        icon: const Icon(Icons.videocam_outlined),
+        icon: const Icon(CupertinoIcons.videocam),
         label: Text(
           join['open'] == true
               ? s.t('Join class', 'ക്ലാസിൽ ചേരുക')

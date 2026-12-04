@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,7 +89,7 @@ class _MaintenanceGateState extends ConsumerState<MaintenanceGate> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.build_circle_outlined, size: 56),
+                        const Icon(CupertinoIcons.wrench, size: 56),
                         const SizedBox(height: 16),
                         Text(
                           strings.t('We will be right back', 'ഉടൻ തിരിച്ചെത്താം'),

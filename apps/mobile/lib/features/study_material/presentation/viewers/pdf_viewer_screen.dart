@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:convert';
 import 'dart:io';
 
@@ -142,7 +143,7 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
             IconButton(
               tooltip: s.t('Save or share', 'സേവ് / ഷെയർ ചെയ്യുക'),
               onPressed: _file == null ? null : _share,
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(CupertinoIcons.share),
             ),
         ],
       ),

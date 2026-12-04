@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -136,7 +137,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                         onPressed: _downloading == null ? () => _receipt(p) : null,
                         icon: _downloading == p['id']
                             ? const SizedBox(width: 16, height: 16, child: VmDots())
-                            : const Icon(Icons.receipt_long_rounded, size: 18),
+                            : const Icon(CupertinoIcons.doc_plaintext, size: 18),
                         label: Text(s.t('Receipt $receipt', 'രസീത് $receipt')),
                       ),
                     ],

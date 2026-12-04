@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -220,7 +221,7 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
       appBar: AppBar(
         title: const Text('Institute'),
         actions: [
-          IconButton(onPressed: _bootstrap, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _bootstrap, icon: const Icon(CupertinoIcons.arrow_clockwise)),
         ],
       ),
       body: AsyncStateView(
@@ -303,42 +304,42 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             ),
             const SizedBox(height: 12),
             VmActionTile(
-              icon: Icons.payments_outlined,
+              icon: CupertinoIcons.creditcard,
               title: 'Fees & receipts',
               subtitle: 'Balances, installments, checkout',
               onTap: () => context.push('/institute/fees'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.fact_check_outlined,
+              icon: CupertinoIcons.checkmark_seal,
               title: 'Attendance',
               subtitle: 'Your attendance summary',
               onTap: () => context.push('/institute/attendance'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.school_outlined,
+              icon: CupertinoIcons.book_circle,
               title: 'Institute exams',
               subtitle: 'Scheduled classroom assessments',
               onTap: () => context.push('/institute/exams'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.campaign_outlined,
+              icon: CupertinoIcons.speaker_1,
               title: 'Announcements & inbox',
               subtitle: 'Institute notices and reminders',
               onTap: () => context.push('/institute/inbox'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.calendar_view_week_outlined,
+              icon: CupertinoIcons.calendar_today,
               title: 'Timetable',
               subtitle: 'Weekly class schedule',
               onTap: () => context.push('/institute/timetable'),
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.family_restroom_outlined,
+              icon: CupertinoIcons.person_2,
               title: 'Parent portal',
               subtitle: 'Linked child attendance & fees',
               onTap: () => context.push('/institute/parent'),

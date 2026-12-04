@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -46,7 +47,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
           ? _demoChat(s)
           : Center(
               child: VmComingSoon(
-                icon: Icons.auto_awesome,
+                icon: CupertinoIcons.sparkles,
                 title: s.t('Mithru AI is coming soon', 'മിത്രു എ.ഐ ഉടൻ വരുന്നു'),
                 message: s.t(
                   'Ask doubts in English or Malayalam, and snap a photo of any question.',

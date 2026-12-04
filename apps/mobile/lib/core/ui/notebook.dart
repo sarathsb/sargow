@@ -104,10 +104,19 @@ class _PenPainter extends CustomPainter {
 
 /// A card ruled like a notebook page, with the red margin line.
 class VmNotebookCard extends StatelessWidget {
-  const VmNotebookCard({super.key, required this.child, this.onTap});
+  const VmNotebookCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.spacing,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Height of one ruled line, for a page of running text; the child then
+  /// starts on the first line.
+  final double? spacing;
 
   @override
   Widget build(BuildContext context) {
@@ -123,9 +132,10 @@ class VmNotebookCard extends StatelessWidget {
         painter: _RulePainter(
           rule: VmColors.brand.withValues(alpha: 0.10),
           margin: VmColors.danger.withValues(alpha: 0.40),
+          spacing: spacing ?? 28,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(44, 20, 20, 20),
+          padding: EdgeInsets.fromLTRB(44, spacing ?? 20, 20, spacing ?? 20),
           child: SizedBox(width: double.infinity, child: child),
         ),
       ),
@@ -141,7 +151,12 @@ class VmNotebookCard extends StatelessWidget {
 }
 
 class _RulePainter extends CustomPainter {
-  _RulePainter({required this.rule, required this.margin});
+  _RulePainter({
+    required this.rule,
+    required this.margin,
+    required this.spacing,
+  });
+  final double spacing;
   final Color rule;
   final Color margin;
 
@@ -150,7 +165,7 @@ class _RulePainter extends CustomPainter {
     final line = Paint()
       ..color = rule
       ..strokeWidth = 1;
-    for (var y = 28.0; y < size.height; y += 28) {
+    for (var y = spacing; y < size.height; y += spacing) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
     }
     canvas.drawLine(
@@ -164,5 +179,5 @@ class _RulePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulePainter old) =>
-      old.rule != rule || old.margin != margin;
+      old.rule != rule || old.margin != margin || old.spacing != spacing;
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -173,19 +174,19 @@ builder: () => _body(s, b),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 14),
-        InfoLine(Icons.event_outlined, whenLabel(session['startsAt'])),
+        InfoLine(CupertinoIcons.calendar, whenLabel(session['startsAt'])),
         InfoLine(
-          Icons.timer_outlined,
+          CupertinoIcons.timer,
           '$minutes ${s.t('minutes', 'മിനിറ്റ്')}',
         ),
-        InfoLine(Icons.person_outline, teacherName(session)),
+        InfoLine(CupertinoIcons.person, teacherName(session)),
         InfoLine(
-          Icons.payments_outlined,
+          CupertinoIcons.creditcard,
           rupees(b['priceInPaise'] as num? ?? 0),
         ),
         if (session['status'] == 'CANCELLED' || status == 'CANCELLED')
           InfoLine(
-            Icons.info_outline,
+            CupertinoIcons.info_circle,
             '${s.t('Cancelled', 'റദ്ദാക്കി')}${b['cancelReason'] != null ? ': ${b['cancelReason']}' : ''}',
           ),
         if ((b['refundInPaise'] as num? ?? 0) > 0)
@@ -205,7 +206,7 @@ builder: () => _body(s, b),
         if (b['canJoin'] == true) ...[
           FilledButton.icon(
             onPressed: _busy || join['open'] != true ? null : () => _join(s),
-            icon: const Icon(Icons.videocam_outlined),
+            icon: const Icon(CupertinoIcons.videocam),
             label: Text(
               join['open'] == true
                   ? s.t('Join class', 'ക്ലാസിൽ ചേരുക')
@@ -277,8 +278,8 @@ builder: () => _body(s, b),
                   onPressed: () => setState(() => _rating = i),
                   icon: Icon(
                     i <= _rating
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
+                        ? CupertinoIcons.star_fill
+                        : CupertinoIcons.star,
                     color: VmColors.marigold,
                     size: 32,
                   ),

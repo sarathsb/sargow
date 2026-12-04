@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,32 +37,32 @@ class HomeShell extends ConsumerWidget {
       (
         0,
         VmNavItem(
-          icon: Icons.cottage_outlined,
-          selectedIcon: Icons.cottage_rounded,
+          icon: CupertinoIcons.house,
+          selectedIcon: CupertinoIcons.house_fill,
           label: s.t('Home', 'ഹോം'),
         ),
       ),
       (
         1,
         VmNavItem(
-          icon: Icons.auto_stories_outlined,
-          selectedIcon: Icons.auto_stories_rounded,
+          icon: CupertinoIcons.book,
+          selectedIcon: CupertinoIcons.book_fill,
           label: s.t('Learn', 'പഠനം'),
         ),
       ),
       (
         2,
         VmNavItem(
-          icon: Icons.quiz_outlined,
-          selectedIcon: Icons.quiz_rounded,
+          icon: CupertinoIcons.question_circle,
+          selectedIcon: CupertinoIcons.question_circle_fill,
           label: s.t('Practice', 'പരിശീലനം'),
         ),
       ),
       (
         3,
         VmNavItem(
-          icon: Icons.cast_for_education_outlined,
-          selectedIcon: Icons.cast_for_education_rounded,
+          icon: CupertinoIcons.tv,
+          selectedIcon: CupertinoIcons.tv_fill,
           label: s.t('Classes', 'ക്ലാസുകൾ'),
         ),
       ),
@@ -69,16 +70,16 @@ class HomeShell extends ConsumerWidget {
         (
           kInstituteBranch,
           VmNavItem(
-            icon: Icons.apartment_outlined,
-            selectedIcon: Icons.apartment_rounded,
+            icon: CupertinoIcons.building_2_fill,
+            selectedIcon: CupertinoIcons.building_2_fill,
             label: s.t('Institute', 'സ്ഥാപനം'),
           ),
         ),
       (
         4,
         VmNavItem(
-          icon: Icons.account_circle_outlined,
-          selectedIcon: Icons.account_circle_rounded,
+          icon: CupertinoIcons.person_crop_circle,
+          selectedIcon: CupertinoIcons.person_crop_circle_fill,
           label: s.t('Me', 'ഞാൻ'),
         ),
       ),

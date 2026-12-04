@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -32,7 +33,7 @@ class DemoClassesScreen extends ConsumerWidget {
             )
           : Center(
               child: VmComingSoon(
-                icon: Icons.videocam_outlined,
+                icon: CupertinoIcons.videocam,
                 title: s.t(
                   'Online classes are coming soon',
                   'ഓൺലൈൻ ക്ലാസുകൾ ഉടൻ വരുന്നു',
@@ -104,7 +105,7 @@ class _TeacherCard extends ConsumerWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: VmColors.muted),
+          Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -63,7 +64,7 @@ class QuestionProvenance extends ConsumerWidget {
               for (final (label, uri) in links)
                 TextButton.icon(
                   onPressed: () => launchUrl(uri!, mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.open_in_new, size: 16),
+                  icon: const Icon(CupertinoIcons.arrow_up_right_square, size: 16),
                   label: Text(label),
                 ),
             ],

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -125,7 +126,7 @@ class _ReadAloudButtonState extends ConsumerState<ReadAloudButton> {
     final s = ref.watch(appStringsProvider);
     return OutlinedButton.icon(
       onPressed: _toggle,
-      icon: Icon(_playing ? Icons.stop_rounded : Icons.volume_up_outlined),
+      icon: Icon(_playing ? CupertinoIcons.stop_fill : CupertinoIcons.speaker_2),
       label: Text(
         _playing ? s.t('Stop', 'നിർത്തുക') : s.t('Read aloud', 'വായിച്ചു കേൾക്കുക'),
       ),

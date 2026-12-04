@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -160,7 +161,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
         appBar: AppBar(title: Text(s.familyTitle)),
         body: Center(
           child: VmComingSoon(
-            icon: Icons.lock_outline,
+            icon: CupertinoIcons.lock,
             title: s.t('Sign in to use this', 'ഇത് ഉപയോഗിക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
             message: s.t(
               'It needs your account, so demo mode leaves it out.',
@@ -206,7 +207,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               FilledButton.icon(
                 key: const Key('family-create-invite'),
                 onPressed: _creating ? null : _create,
-                icon: const Icon(Icons.add_link),
+                icon: const Icon(CupertinoIcons.link),
                 label: Text(s.createInvite),
               ),
               if (_error != null) ...[
@@ -236,12 +237,12 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                       children: [
                         IconButton(
                           tooltip: s.shareInvite,
-                          icon: const Icon(Icons.share_outlined),
+                          icon: const Icon(CupertinoIcons.share),
                           onPressed: () => _share(invite),
                         ),
                         IconButton(
                           tooltip: s.deleteInvite,
-                          icon: const Icon(Icons.delete_outline),
+                          icon: const Icon(CupertinoIcons.trash),
                           onPressed: () => _deleteInvite(invite),
                         ),
                       ],
@@ -353,7 +354,7 @@ class _InviteCode extends ConsumerWidget {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => onShare(invite),
-              icon: const Icon(Icons.share),
+              icon: const Icon(CupertinoIcons.share),
               label: Text(s.shareInvite),
             ),
           ],
@@ -376,7 +377,7 @@ class _LinkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     contentPadding: EdgeInsets.zero,
-    leading: Icon(Icons.family_restroom, color: VmColors.brand),
+    leading: Icon(CupertinoIcons.person_2_fill, color: VmColors.brand),
     title: Text(name),
     trailing: TextButton(onPressed: onAction, child: Text(actionLabel)),
   );

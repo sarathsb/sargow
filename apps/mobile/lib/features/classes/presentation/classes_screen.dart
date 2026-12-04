@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
 import '../../live/data/live_api.dart';
+import '../../live/presentation/live_coming_soon.dart';
 import '../../live/presentation/live_widgets.dart';
 import 'classes_demo.dart';
 
@@ -29,6 +31,7 @@ class _ClassesScreenState extends ConsumerState<ClassesScreen> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(sessionProvider).isDemo) return const DemoClassesScreen();
+    if (!ref.watch(liveClassesEnabledProvider)) return const LiveComingSoon();
     final s = ref.watch(appStringsProvider);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('Online classes', 'ഓൺലൈൻ ക്ലാസുകൾ'))),
@@ -191,7 +194,7 @@ class _TeachersTabState extends ConsumerState<_TeachersTab> {
             controller: _search,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(CupertinoIcons.search),
               hintText: s.t(
                 'Subject, class or teacher',
                 'വിഷയം, ക്ലാസ് അല്ലെങ്കിൽ അധ്യാപകൻ',

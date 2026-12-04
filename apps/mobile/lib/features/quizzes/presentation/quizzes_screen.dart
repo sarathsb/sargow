@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../../core/ui/notebook.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,7 +81,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
               const VmSkeleton(height: 188, radius: 18)
             else if (quiz == null)
               VmActionTile(
-                icon: Icons.today_outlined,
+                icon: CupertinoIcons.calendar_today,
                 title: s.t('No daily quiz today', 'ഇന്ന് ഡെയ്‌ലി ക്വിസ് ഇല്ല'),
                 subtitle: s.t(
                   'Tap to check again',
@@ -188,8 +189,8 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
                               index: i,
                               child: VmActionTile(
                                 icon: q['isPremium'] == true
-                                    ? Icons.workspace_premium_outlined
-                                    : Icons.quiz_outlined,
+                                    ? CupertinoIcons.star_circle
+                                    : CupertinoIcons.question_circle,
                                 title: vmLocalized(q['title'], ml: s.ml),
                                 subtitle: [
                                   if (q['exam'] is Map)
@@ -217,7 +218,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.replay_rounded,
+              icon: CupertinoIcons.arrow_counterclockwise,
               title: s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
               subtitle: s.t(
                 'Retry what you got wrong',
@@ -227,7 +228,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.assignment_outlined,
+              icon: CupertinoIcons.square_list,
               title: s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
               subtitle: s.t(
                 'Full-length timed tests',
@@ -237,7 +238,7 @@ class _QuizzesScreenState extends ConsumerState<QuizzesScreen> {
             ),
             const SizedBox(height: 10),
             VmActionTile(
-              icon: Icons.emoji_events_outlined,
+              icon: CupertinoIcons.rosette,
               title: s.t('Leaderboard', 'ലീഡർബോർഡ്'),
               subtitle: s.t('See how you rank', 'നിങ്ങളുടെ റാങ്ക്'),
               onTap: () => context.push('/leaderboard'),

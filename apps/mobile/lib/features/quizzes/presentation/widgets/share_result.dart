@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -59,7 +60,7 @@ class _ShareResultState extends State<ShareResult> {
         RepaintBoundary(key: _boundary, child: widget.child),
         TextButton.icon(
           onPressed: _busy ? null : _share,
-          icon: const Icon(Icons.share_outlined),
+          icon: const Icon(CupertinoIcons.share),
           label: const Text('Share result'),
         ),
       ],

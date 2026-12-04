@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'study_calendar.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/network/api_client.dart';
@@ -124,14 +126,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               ),
               const SizedBox(height: 16),
               VmActionTile(
-                icon: Icons.emoji_events_outlined,
+                icon: CupertinoIcons.rosette,
                 title: 'Leaderboard',
                 subtitle: 'Weekly ranks',
                 onTap: () => context.push('/leaderboard'),
               ),
               const SizedBox(height: 10),
               VmActionTile(
-                icon: Icons.event_note_outlined,
+                icon: CupertinoIcons.calendar,
                 title: 'Study planner',
                 subtitle: 'Turn weak topics into tasks',
                 onTap: () => context.push('/planner'),
@@ -144,7 +146,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   'Topics you score below 60% in will appear here.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-              ...weak.map((raw) {
+              ...vmStagger(weak.map((raw) {
                 final item = Map<String, dynamic>.from(raw as Map);
                 final topic = item['topic'] as Map?;
                 final name =
@@ -168,7 +170,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                     ),
                   ),
                 );
-              }),
+              })),
             ],
           ),
         ),

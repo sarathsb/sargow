@@ -141,3 +141,16 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 
 ## Loading states
 `core/ui/loading.dart`: `VmLoading(shape:)` for pages (`AsyncStateView` shows it and fades the content in), `VmBusy` for a button label (keeps the button's width), `VmDots` for small spots. No bare `CircularProgressIndicator` outside the file viewers; `test/core/loading_test.dart` fails on one.
+
+## Polish pass (2026-12-04)
+
+- Icons are `CupertinoIcons`; the rupee sign is the one Material icon left (no Cupertino match).
+- `VmSplash` (`core/ui/splash.dart`) plays for 2 s on every cold start, finished at once under reduced motion; `/splash` shows its still frame while roles load.
+- Quiz footer: Next, Finish or Submit is the filled button; Check and Retry are the small text button.
+- Text notes use `NoteReader` (notebook page): text size, search, tap-a-sentence highlight, own jottings, share (off for premium notes). Marks are phone-only (`note_marks.dart`) and cleared on sign-out.
+- Motion: `vmPageTransitions` (iOS slide everywhere), `vmStagger` for the first six list rows, a small pop on the picked tab icon. All respect reduced motion.
+- Home is not a lazy list and shows its skeleton only on the first load, so cards never reload when scrolled back or refreshed. `VmLoadingShape.home` and the row skeleton shimmer with `VmColors.skeleton`/`skeletonShine`.
+
+## Online classes
+
+Not launched yet: the Classes tab and the teacher studio show "Coming soon". Build or run with `--dart-define=LIVE_CLASSES=true` to work on the live screens. The server has its own switch (`LIVE_CLASSES_ENABLED`, see `docs/live-classes.md`). Demo mode still shows sample classes.

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -135,7 +136,7 @@ class _FocusTimerCardState extends ConsumerState<FocusTimerCard> {
             IconButton(
               tooltip: s.t('Reset', 'റീസെറ്റ്'),
               onPressed: _reset,
-              icon: const Icon(Icons.restart_alt),
+              icon: const Icon(CupertinoIcons.arrow_counterclockwise),
             ),
           FilledButton(
             onPressed: _running ? _pause : _start,

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'home_banners.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/loading.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/notebook.dart';
@@ -113,20 +115,26 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
+          // A reload keeps the page: skeleton and error are for the first load.
           child: AsyncStateView(
-            loading: _loading,
-            error: _error,
+            loading: _loading && _data == null,
+            error: _data == null ? _error : null,
             onRetry: _load,
-            child: ListView(
+            shape: VmLoadingShape.home,
+            // Not a lazy list: it would throw away the cards above the fold and
+            // load them again (with a flicker) on the way back up.
+            child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
-              children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 if (session.isDemo) const DemoBanner(),
                 const LimitedModeBanner(),
                 if (!session.isDemo) ...[
-                  const TodayCard(),
+                  const _Grow(child: TodayCard()),
                   const SizedBox(height: 14),
-                  const PartnerCard(),
+                  const _Grow(child: PartnerCard()),
                   const SizedBox(height: 14),
                   const HabitTiles(),
                   const SizedBox(height: 14),
@@ -134,7 +142,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 VmReveal(child: _Header(name: name, unread: _unread, onReturn: _load)),
                 const SizedBox(height: 14),
                 VmReveal(index: 1, child: _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…'))),
-                const HomeBanners(),
+                const _Grow(child: HomeBanners()),
                 if (last != null) ...[
                   const SizedBox(height: 14),
                   VmReveal(index: 2, child: _ContinueCard(last: last)),
@@ -182,7 +190,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   children: [
                     Expanded(
                       child: _ShortcutCard(
-                        icon: Icons.newspaper_outlined,
+                        icon: CupertinoIcons.news,
                         title: s.t('News', 'വാർത്ത'),
                         subtitle: s.t('World, Kerala, education', 'ലോകം, കേരളം, വിദ്യാഭ്യാസം'),
                         onTap: () => context.push('/feed'),
@@ -191,7 +199,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _ShortcutCard(
-                        icon: Icons.event_note_outlined,
+                        icon: CupertinoIcons.calendar,
                         title: s.t('Study plan', 'പഠന പദ്ധതി'),
                         subtitle: s.t('Your tasks for today', 'ഇന്നത്തെ ജോലികൾ'),
                         onTap: () => context.push('/planner'),
@@ -201,6 +209,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 ),
                 const AdBanner(AdKeys.homeBanner),
               ],
+              ),
             ),
           ),
         ),
@@ -219,12 +228,26 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               shape: BoxShape.circle,
               boxShadow: VmShadows.glow,
             ),
-            child: const Icon(Icons.auto_awesome_rounded, color: Colors.white),
+            child: const Icon(CupertinoIcons.sparkles, color: Colors.white),
           ),
         ),
       ),
     );
   }
+}
+
+/// Cards that arrive late open smoothly instead of jumping the page.
+class _Grow extends StatelessWidget {
+  const _Grow({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: VmMotion.reduced(context) ? Duration.zero : VmMotion.base,
+    curve: VmMotion.curve,
+    alignment: Alignment.topCenter,
+    child: child,
+  );
 }
 
 class _Header extends ConsumerWidget {
@@ -305,7 +328,7 @@ class _Header extends ConsumerWidget {
               label: Text('$unread'),
               backgroundColor: VmColors.danger,
               child: Icon(
-                Icons.notifications_none_rounded,
+                CupertinoIcons.bell,
                 color: VmColors.ink,
               ),
             ),
@@ -328,7 +351,7 @@ class _SearchBar extends StatelessWidget {
       onTap: () => context.push('/search'),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: VmColors.brand, size: 22),
+          Icon(CupertinoIcons.search, color: VmColors.brand, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(hint, style: Theme.of(context).textTheme.bodyMedium),
@@ -382,7 +405,7 @@ class _ContinueCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.arrow_forward, size: 16, color: VmColors.brand),
+              Icon(CupertinoIcons.arrow_right, size: 16, color: VmColors.brand),
             ],
           ),
         ],
@@ -463,7 +486,7 @@ class _LevelGrid extends ConsumerWidget {
     child: _LevelTile(
       color: VmColors.alertTint,
       foreground: VmColors.danger,
-      icon: Icons.videocam_outlined,
+      icon: CupertinoIcons.videocam,
       caption: s.t('Live', 'ലൈവ്'),
     ),
   );
@@ -546,7 +569,7 @@ class _DailyQuizCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.bolt_rounded, color: VmColors.brand, size: 20),
+                Icon(CupertinoIcons.bolt_fill, color: VmColors.brand, size: 20),
                 const SizedBox(width: 4),
                 Flexible(child: Text(
                   s.t('Daily quiz', 'ഇന്നത്തെ ക്വിസ്'),
@@ -593,7 +616,7 @@ class _StreakCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(
-              Icons.local_fire_department_rounded,
+              CupertinoIcons.flame_fill,
               color: Color(0xFFC8713F),
               size: 28,
             ),

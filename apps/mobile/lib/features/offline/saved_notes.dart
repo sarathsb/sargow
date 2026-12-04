@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,25 +6,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_strings.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/ui/async_state_view.dart';
 import '../../core/ui/toast.dart';
 import '../../core/ui/vm_widgets.dart';
 import '../read_aloud/read_aloud.dart';
+import '../study_material/presentation/note_reader.dart';
 
 class SavedNote {
-  const SavedNote({required this.id, required this.title, required this.body});
+  const SavedNote({
+    required this.id,
+    required this.title,
+    required this.body,
+    this.premium = false,
+  });
   final String id;
   final String title;
   final String body;
+  final bool premium;
 
-  Map<String, String> toJson() => {'id': id, 'title': title, 'body': body};
+  Map<String, String> toJson() => {
+    'id': id,
+    'title': title,
+    'body': body,
+    if (premium) 'premium': '1',
+  };
 
   static SavedNote? fromJson(Object? json) {
     if (json is! Map) return null;
     final id = json['id'], title = json['title'], body = json['body'];
     if (id is! String || title is! String || body is! String) return null;
-    return SavedNote(id: id, title: title, body: body);
+    return SavedNote(
+      id: id,
+      title: title,
+      body: body,
+      premium: json['premium'] == '1',
+    );
   }
 }
 
@@ -78,7 +95,7 @@ class SaveOfflineButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return OutlinedButton.icon(
-      icon: const Icon(Icons.download_outlined),
+      icon: const Icon(CupertinoIcons.arrow_down_circle),
       label: Text(s.t('Save for offline', 'ഓഫ്‌ലൈനായി സേവ് ചെയ്യുക')),
       onPressed: () async {
         var ok = true;
@@ -149,9 +166,11 @@ class _SavedNotesScreenState extends ConsumerState<SavedNotesScreen> {
                     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        n.body,
-                        style: TextStyle(height: 1.55, color: VmColors.inkSoft),
+                      NoteReader(
+                        noteId: n.id,
+                        title: n.title,
+                        body: n.body,
+                        canShare: !n.premium,
                       ),
                       const SizedBox(height: 12),
                       ReadAloudButton(text: n.body),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -211,7 +212,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       ),
                       const SizedBox(width: 6),
                       Icon(
-                        Icons.verified_rounded,
+                        CupertinoIcons.checkmark_seal_fill,
                         color: VmColors.teal,
                         size: 20,
                       ),
@@ -272,7 +273,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.school_outlined,
+                    CupertinoIcons.book_circle,
                     size: 16,
                     color: VmColors.teal,
                   ),
@@ -317,8 +318,8 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 children: [
                   Icon(
                     o['id'] == _offeringId
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
+                        ? CupertinoIcons.largecircle_fill_circle
+                        : CupertinoIcons.circle,
                     color: VmColors.teal,
                   ),
                   const SizedBox(width: 10),
@@ -454,12 +455,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           for (final c in upcoming)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.groups_outlined, color: VmColors.teal),
+              leading: Icon(CupertinoIcons.person_3, color: VmColors.teal),
               title: Text(c['title'] as String),
               subtitle: Text(
                 '${whenLabel(c['startsAt'])} · ${rupees(c['priceInPaise'] as num? ?? 0)}',
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
               onTap: () => context.push('/classes/live/${c['id']}'),
             ),
         ],

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/demo/demo_repository.dart';
@@ -10,6 +11,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../data/material_kind.dart';
 import '../../offline/saved_notes.dart';
 import '../../read_aloud/read_aloud.dart';
+import 'note_reader.dart';
 import 'viewers/material_opener.dart';
 
 class MaterialDetailScreen extends ConsumerStatefulWidget {
@@ -114,7 +116,9 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final title = _titleOf(_item?['title']);
-    final description = _titleOf(_item?['description'] ?? _item?['blurb']);
+    final summary = _item?['description'] ?? _item?['blurb'];
+    // No description means no line, not the 'Material' title fallback.
+    final description = summary == null ? '' : _titleOf(summary);
     final versions = (_item?['versions'] as List?) ?? [];
     final latest = versions.isNotEmpty
         ? Map<String, dynamic>.from(versions.first as Map)
@@ -128,7 +132,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
         actions: [
           IconButton(
             onPressed: _bookmarking ? null : _bookmark,
-            icon: const Icon(Icons.bookmark_add_outlined),
+            icon: const Icon(CupertinoIcons.bookmark),
           ),
         ],
       ),
@@ -175,18 +179,14 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
               ),
               const SizedBox(height: 8),
               ...[
-                VmCard(
-                  child: Text(
-                    vmLocalized(
-                      latest['body'],
-                      ml: ref.watch(appStringsProvider).ml,
-                    ),
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.55,
-                      color: VmColors.inkSoft,
-                    ),
+                NoteReader(
+                  noteId: widget.materialId,
+                  title: title,
+                  body: vmLocalized(
+                    latest['body'],
+                    ml: ref.watch(appStringsProvider).ml,
                   ),
+                  canShare: _item?['isPremium'] != true,
                 ),
                 const SizedBox(height: 10),
                 ReadAloudButton(
@@ -204,6 +204,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                       latest['body'],
                       ml: ref.watch(appStringsProvider).ml,
                     ),
+                    premium: _item?['isPremium'] == true,
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/i18n/app_strings.dart';
 import 'package:sargow/features/quizzes/application/quiz_session_notifier.dart';
 import 'package:sargow/features/quizzes/data/quiz_models.dart';
 import 'package:sargow/features/quizzes/data/quiz_repository.dart';
@@ -48,6 +49,7 @@ QuizQuestion _question(String id) => QuizQuestion(
 Future<QuizSessionNotifier> _pump(
   WidgetTester tester, {
   required bool instant,
+  bool ml = false,
 }) async {
   final notifier = QuizSessionNotifier(_Repo());
   notifier.debugSetPlaying(
@@ -62,7 +64,10 @@ Future<QuizSessionNotifier> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [quizSessionProvider.overrideWith((ref) => notifier)],
+      overrides: [
+        quizSessionProvider.overrideWith((ref) => notifier),
+        appStringsProvider.overrideWithValue(AppStrings(ml: ml)),
+      ],
       child: const MaterialApp(home: QuizPlayerScreen(quizId: 'quiz-1')),
     ),
   );
@@ -133,6 +138,53 @@ void main() {
     await tester.tap(find.text('Finish'));
     await tester.pumpAndSettle();
     expect(find.text('Submit quiz?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('after a pick, Next is the big button and Check the light one', (
+    tester,
+  ) async {
+    await _pump(tester, instant: true);
+    await tester.tap(find.text('Article 14'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Next'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Check'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Check'), findsOneWidget);
+    expect(
+      tester.getSize(find.widgetWithText(FilledButton, 'Next')).width,
+      greaterThan(
+        tester.getSize(find.widgetWithText(TextButton, 'Check')).width,
+      ),
+    );
+  });
+
+  testWidgets('on the last question Finish is big and Check light', (
+    tester,
+  ) async {
+    final notifier = await _pump(tester, instant: true);
+    notifier.goToIndex(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Article 14'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Finish'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Check'), findsOneWidget);
+  });
+
+  testWidgets('Malayalam buttons fit a small phone on a later question', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final notifier = await _pump(tester, instant: true, ml: true);
+    notifier.goToIndex(1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Article 14'));
+    await tester.pumpAndSettle();
+
     expect(tester.takeException(), isNull);
   });
 

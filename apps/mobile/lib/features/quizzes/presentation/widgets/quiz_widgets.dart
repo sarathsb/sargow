@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -39,9 +40,9 @@ class QuestionNavigatorSheet extends StatelessWidget {
               spacing: 12,
               runSpacing: 8,
               children: const [
-                _Legend(label: 'Answered', icon: Icons.check_circle_outline),
-                _Legend(label: 'Unanswered', icon: Icons.circle_outlined),
-                _Legend(label: 'Marked', icon: Icons.flag_outlined),
+                _Legend(label: 'Answered', icon: CupertinoIcons.checkmark_circle),
+                _Legend(label: 'Unanswered', icon: CupertinoIcons.circle),
+                _Legend(label: 'Marked', icon: CupertinoIcons.flag),
               ],
             ),
             const SizedBox(height: 16),
@@ -93,7 +94,7 @@ class QuestionNavigatorSheet extends StatelessWidget {
                                   top: 2,
                                   right: 2,
                                   child: Icon(
-                                    Icons.flag,
+                                    CupertinoIcons.flag_fill,
                                     size: 14,
                                     color: VmColors.marigoldText,
                                   ),

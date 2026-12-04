@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -200,7 +201,7 @@ class _ChildSection extends ConsumerWidget {
           TextButton.icon(
             key: const Key('parent-privacy'),
             onPressed: () => context.push('/parent/privacy/$id'),
-            icon: const Icon(Icons.lock_outline),
+            icon: const Icon(CupertinoIcons.lock),
             label: Text(s.t('Privacy and data', 'സ്വകാര്യതയും ഡാറ്റയും')),
           ),
         ],
@@ -255,7 +256,7 @@ class _LinkRemoved extends ConsumerWidget {
       key: const Key('link-removed'),
       child: Column(
         children: [
-          Icon(Icons.link_off, size: 32, color: VmColors.muted),
+          Icon(CupertinoIcons.xmark_circle, size: 32, color: VmColors.muted),
           const SizedBox(height: 8),
           Text(
             s.parentLinkRemoved,
@@ -300,7 +301,7 @@ class _ErrorRow extends StatelessWidget {
       child: Row(
         key: Key('$keyPrefix-error'),
         children: [
-          Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
+          Icon(CupertinoIcons.wifi_slash, color: VmColors.muted, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -330,7 +331,7 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 8),
       child: Column(
         children: [
-          Icon(Icons.family_restroom, size: 48, color: VmColors.brand),
+          Icon(CupertinoIcons.person_2_fill, size: 48, color: VmColors.brand),
           const SizedBox(height: 12),
           Text(
             s.parentEmptyTitle,

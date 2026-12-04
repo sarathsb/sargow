@@ -9,6 +9,7 @@ import '../../family/application/roles_provider.dart';
 import '../../more/data/recent_searches.dart';
 import '../../countdown/exam_countdown.dart';
 import '../../offline/saved_notes.dart';
+import '../../study_material/data/note_marks.dart';
 
 /// How long sign-out waits for the server to forget this device's token.
 const kUnregisterDeviceTimeout = Duration(seconds: 3);
@@ -20,6 +21,7 @@ final forgetLearnerDataProvider = Provider<void Function()>((ref) {
     // Not awaited: signing out never waits on phone storage.
     unawaited(RecentSearches.clear());
     unawaited(SavedNotes.clear());
+    unawaited(NoteMarks.clear());
     unawaited(clearExamGoal());
     ref.invalidate(examGoalProvider);
     unawaited(ref.read(diaryPinStoreProvider).clear().catchError((Object _) {}));

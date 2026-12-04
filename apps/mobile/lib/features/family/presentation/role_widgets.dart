@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -93,7 +94,7 @@ class LimitedModeBanner extends ConsumerWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(Icons.family_restroom, color: VmColors.brand),
+                Icon(CupertinoIcons.person_2_fill, color: VmColors.brand),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -116,7 +117,7 @@ class LimitedModeBanner extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: VmColors.muted),
+                Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
               ],
             ),
           ),
@@ -142,25 +143,25 @@ class RoleHomeActions extends ConsumerWidget {
         IconButton(
           key: const Key('home-action-family'),
           tooltip: s.familyTitle,
-          icon: const Icon(Icons.family_restroom),
+          icon: const Icon(CupertinoIcons.person_2_fill),
           onPressed: () => context.push('/family'),
         ),
         IconButton(
           key: const Key('home-action-notifications'),
           tooltip: s.notificationsLabel,
-          icon: const Icon(Icons.notifications_outlined),
+          icon: const Icon(CupertinoIcons.bell),
           onPressed: () => context.push('/notifications'),
         ),
         IconButton(
           key: const Key('home-action-settings'),
           tooltip: s.settingsLabel,
-          icon: const Icon(Icons.settings_outlined),
+          icon: const Icon(CupertinoIcons.gear),
           onPressed: () => context.push('/settings'),
         ),
         IconButton(
           key: const Key('home-action-signout'),
           tooltip: s.signOut,
-          icon: const Icon(Icons.logout),
+          icon: const Icon(CupertinoIcons.square_arrow_right),
           onPressed: () => confirmSignOut(context, ref),
         ),
       ],

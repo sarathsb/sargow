@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -123,7 +124,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             children: [
               for (final device in snapshot.data!)
                 ListTile(
-                  leading: const Icon(Icons.devices_other),
+                  leading: const Icon(CupertinoIcons.device_phone_portrait),
                   title: Text(device.name),
                   subtitle: Text(
                     MaterialLocalizations.of(context).formatMediumDate(device.lastUsed),

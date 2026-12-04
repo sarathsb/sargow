@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_strings.dart';
@@ -109,7 +110,7 @@ class ChildDayCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.local_fire_department_rounded,
+                      CupertinoIcons.flame_fill,
                       size: 20,
                       color: Color(0xFFC8713F),
                     ),
@@ -192,7 +193,7 @@ class ChildDayCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.assignment_outlined,
+                      CupertinoIcons.square_list,
                       size: 18,
                       color: VmColors.brand,
                     ),

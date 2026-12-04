@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -243,7 +244,7 @@ class _QuickQuizSheetState extends ConsumerState<QuickQuizSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(CupertinoIcons.xmark),
                       onPressed: _busy
                           ? null
                           : () => Navigator.of(context).pop(),
@@ -356,7 +357,7 @@ class _SettingsStep extends ConsumerWidget {
               onPressed: busy || count <= kMinQuizQuestions
                   ? null
                   : () => onCount(count - 1),
-              icon: const Icon(Icons.remove),
+              icon: const Icon(CupertinoIcons.minus),
             ),
             SizedBox(
               width: 56,
@@ -376,7 +377,7 @@ class _SettingsStep extends ConsumerWidget {
               onPressed: busy || count >= kMaxQuizQuestions
                   ? null
                   : () => onCount(count + 1),
-              icon: const Icon(Icons.add),
+              icon: const Icon(CupertinoIcons.add),
             ),
           ],
         ),
@@ -557,7 +558,7 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
           child: TextField(
             key: const Key('quiz-search'),
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(CupertinoIcons.search),
               hintText: s.quizSearch,
             ),
             onChanged: (v) => setState(() => _query = v),
@@ -676,7 +677,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
             ListTile(
               key: Key('track-$slug'),
               title: Text(name),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
               onTap: () => _openTrack(slug),
             ),
         ],
@@ -690,7 +691,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
             ListTile(
               key: Key('level-${level.code}'),
               title: Text(s.t(level.en, level.ml)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(CupertinoIcons.chevron_forward),
               onTap: () => _openLevel(level),
             ),
         ],
@@ -707,7 +708,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
                 IconButton(
                   key: const Key('quiz-tree-back'),
                   tooltip: s.quizBack,
-                  icon: const Icon(Icons.arrow_back_ios_new),
+                  icon: const Icon(CupertinoIcons.back),
                   onPressed: _back,
                 ),
               Expanded(

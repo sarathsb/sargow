@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -153,7 +154,7 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.event_note_outlined, size: 40, color: VmColors.muted),
+          Icon(CupertinoIcons.calendar, size: 40, color: VmColors.muted),
           const SizedBox(height: 12),
           Text(
             s.t('Plan every day up to your exams', 'പരീക്ഷ വരെ ഓരോ ദിവസവും പ്ലാൻ ചെയ്യുക'),
@@ -281,7 +282,7 @@ class _PlanView extends ConsumerWidget {
         if (plan.nextExamDate != null && plan.daysLeft <= 2) ...[
           const SizedBox(height: 12),
           VmActionTile(
-            icon: Icons.assignment_turned_in_outlined,
+            icon: CupertinoIcons.checkmark_square,
             title: s.t('Exam soon: your checklist', 'പരീക്ഷ അടുത്തു: ചെക്ക്‌ലിസ്റ്റ്'),
             subtitle: s.t('Pack, revise, sleep well', 'ബാഗ് ഒരുക്കുക, ഓടിച്ചുനോക്കുക, നന്നായി ഉറങ്ങുക'),
             onTap: () => context.push('/study-plan/exam-day'),
@@ -292,7 +293,7 @@ class _PlanView extends ConsumerWidget {
         if (!plan.paused) ...[
           const SizedBox(height: 12),
           VmActionTile(
-            icon: Icons.view_week_outlined,
+            icon: CupertinoIcons.rectangle_split_3x1,
             title: s.t('This week', 'ഈ ആഴ്ച'),
             subtitle: s.t('Your tasks for the next 7 days', 'അടുത്ത 7 ദിവസത്തെ ടാസ്കുകൾ'),
             onTap: () => context.push('/study-plan/week'),
@@ -326,21 +327,21 @@ class _PlanView extends ConsumerWidget {
         ],
         const SizedBox(height: 12),
         VmActionTile(
-          icon: Icons.fact_check_outlined,
+          icon: CupertinoIcons.checkmark_seal,
           title: s.t('Chapter checklist', 'അധ്യായ ചെക്ക്‌ലിസ്റ്റ്'),
           subtitle: s.t('See what you have covered', 'പഠിച്ചതെന്തെല്ലാം എന്ന് കാണുക'),
           onTap: () => context.push('/study-plan/chapters'),
         ),
         const SizedBox(height: 12),
         VmActionTile(
-          icon: Icons.checklist_outlined,
+          icon: CupertinoIcons.list_bullet,
           title: s.t('Open my planner', 'എന്റെ പ്ലാനർ തുറക്കുക'),
           subtitle: s.t('Tick tasks as you finish them', 'ചെയ്തവ ടിക്ക് ചെയ്യുക'),
           onTap: () => context.push('/planner'),
         ),
         const SizedBox(height: 12),
         VmActionTile(
-          icon: Icons.assignment_turned_in_outlined,
+          icon: CupertinoIcons.checkmark_square,
           title: s.t('Exam-day checklist', 'പരീക്ഷാ ദിന ചെക്ക്‌ലിസ്റ്റ്'),
           subtitle: s.t('Night before, morning, in the hall', 'തലേന്ന്, രാവിലെ, ഹാളിൽ'),
           onTap: () => context.push('/study-plan/exam-day'),
@@ -411,7 +412,7 @@ class StudyPlanCard extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final plan = ref.watch(studyPlanProvider).valueOrNull;
     return VmActionTile(
-      icon: Icons.event_note_outlined,
+      icon: CupertinoIcons.calendar,
       title: plan == null
           ? s.t('Make your study plan', 'പഠന പ്ലാൻ ഉണ്ടാക്കുക')
           : plan.paused

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +25,7 @@ class ReportQuestionButton extends ConsumerWidget {
           foregroundColor: VmColors.muted,
           minimumSize: const Size(48, 44),
         ),
-        icon: const Icon(Icons.outlined_flag, size: 18),
+        icon: const Icon(CupertinoIcons.flag, size: 18),
         label: Text(s.t('Report', 'റിപ്പോർട്ട്')),
         onPressed: () => showModalBottomSheet<void>(
           context: context,

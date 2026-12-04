@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,10 +20,10 @@ class DeleteAccountTile extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     return ListTile(
       onTap: () => context.push('/delete-account'),
-      leading: Icon(Icons.delete_outline,
+      leading: Icon(CupertinoIcons.trash,
           color: Theme.of(context).colorScheme.error),
       title: Text(s.t('Delete account', 'അക്കൗണ്ട് നീക്കുക')),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(CupertinoIcons.chevron_forward),
     );
   }
 }

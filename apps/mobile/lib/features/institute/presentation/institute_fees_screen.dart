@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/mock/presentation_data.dart';
@@ -300,7 +301,7 @@ class _InstituteFeesScreenState extends ConsumerState<InstituteFeesScreen> {
                                               _checkout(i['id'] as String),
                                           child: const Text('Pay'),
                                         )
-                                      : Icon(Icons.check_circle,
+                                      : Icon(CupertinoIcons.checkmark_circle_fill,
                                           color: VmColors.brand),
                                 );
                               }),

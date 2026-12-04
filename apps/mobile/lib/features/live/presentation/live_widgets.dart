@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -105,7 +106,7 @@ class StarRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.star_rounded, size: 16, color: VmColors.marigold),
+        const Icon(CupertinoIcons.star_fill, size: 16, color: VmColors.marigold),
         const SizedBox(width: 2),
         Text(
           '${rating.toStringAsFixed(1)} ($count)',
@@ -279,7 +280,7 @@ class TeacherCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      Icons.verified_rounded,
+                      CupertinoIcons.checkmark_seal_fill,
                       size: 16,
                       color: VmColors.teal,
                     ),
@@ -321,7 +322,7 @@ class TeacherCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: VmColors.muted),
+          Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
         ],
       ),
     );

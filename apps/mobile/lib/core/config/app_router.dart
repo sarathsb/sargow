@@ -34,6 +34,7 @@ import '../../features/habits/garden_screen.dart';
 import '../../features/habits/study_room.dart';
 import '../../features/learn/presentation/learn_screens.dart';
 import '../../features/live/presentation/booking_screen.dart';
+import '../../features/live/presentation/live_coming_soon.dart';
 import '../../features/live/presentation/live_class_screen.dart';
 import '../../features/live/presentation/teacher_profile_screen.dart';
 import '../../features/live/presentation/teacher_studio_screen.dart';
@@ -63,7 +64,8 @@ import '../../features/study_plan/presentation/study_plan_week_screen.dart';
 import '../../features/study_plan/presentation/study_plan_screen.dart';
 import '../../features/study_plan/presentation/study_plan_wizard_screen.dart';
 import '../session/session_provider.dart';
-import '../ui/loading.dart';
+import '../i18n/app_strings.dart';
+import '../ui/splash.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -185,8 +187,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (context, state) =>
-            const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail))),
+        // Waiting for roles after the intro: the finished picture, no replay.
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) => VmSplash(
+            tagline: ref.watch(appStringsProvider).tagline,
+            animate: false,
+            busy: true,
+          ),
+        ),
       ),
       GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
@@ -314,7 +322,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/ai', builder: (context, state) => const AiScreen()),
       GoRoute(
         path: '/teach',
-        builder: (context, state) => const TeacherStudioScreen(),
+        builder: (context, state) =>
+            const LiveGate(child: TeacherStudioScreen()),
       ),
       GoRoute(
         path: '/mock',

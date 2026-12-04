@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,7 +65,7 @@ class StudyPlanWeekScreen extends ConsumerWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
-                        t.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                        t.done ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
                         semanticLabel: t.done
                             ? s.t('Done', 'പൂർത്തിയായി')
                             : s.t('Not done', 'ബാക്കി'),

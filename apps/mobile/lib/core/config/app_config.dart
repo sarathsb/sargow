@@ -34,6 +34,10 @@ class AppConfig {
         allowDefine: const bool.fromEnvironment('ALLOW_DEMO'),
       );
 
+  /// Online classes show "Coming soon" unless the build turns them on with
+  /// `--dart-define=LIVE_CLASSES=true`.
+  static const liveClasses = bool.fromEnvironment('LIVE_CLASSES');
+
   static String get apiBaseUrl {
     if (_definedBase.isNotEmpty) {
       final uri = Uri.tryParse(_definedBase);

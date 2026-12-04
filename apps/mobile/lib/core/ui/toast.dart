@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -110,9 +111,9 @@ class _ToastViewState extends State<_ToastView>
   @override
   Widget build(BuildContext context) {
     final (icon, tone) = switch (widget.type) {
-      VmToastType.success => (Icons.check_rounded, const Color(0xFF35D39A)),
-      VmToastType.error => (Icons.priority_high_rounded, const Color(0xFFFF8A7D)),
-      VmToastType.info => (Icons.auto_awesome_rounded, VmColors.cyan),
+      VmToastType.success => (CupertinoIcons.checkmark_alt, const Color(0xFF35D39A)),
+      VmToastType.error => (CupertinoIcons.exclamationmark, const Color(0xFFFF8A7D)),
+      VmToastType.info => (CupertinoIcons.sparkles, VmColors.cyan),
     };
     final t = CurvedAnimation(
       parent: _c,

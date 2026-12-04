@@ -112,13 +112,16 @@ class _Tab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSwitcher(
-                duration: VmMotion.base,
-                switchInCurve: VmMotion.curve,
-                switchOutCurve: VmMotion.curveIn,
+                duration: VmMotion.reduced(context)
+                    ? Duration.zero
+                    : VmMotion.base,
+                // The picked icon pops a little past its size, then settles.
                 transitionBuilder: (child, a) => FadeTransition(
                   opacity: a,
                   child: ScaleTransition(
-                    scale: Tween(begin: 0.25, end: 1.0).animate(a),
+                    scale: Tween(begin: 0.25, end: 1.0).animate(
+                      CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                    ),
                     child: child,
                   ),
                 ),

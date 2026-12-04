@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -348,7 +349,7 @@ class _BlogCard extends StatelessWidget {
                   minimumSize: const Size(48, 44),
                 ),
                 icon: Icon(
-                  liked ? Icons.favorite : Icons.favorite_border,
+                  liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
                   color: VmColors.danger,
                   size: 20,
                 ),
@@ -360,7 +361,7 @@ class _BlogCard extends StatelessWidget {
                   foregroundColor: VmColors.ink,
                   minimumSize: const Size(48, 44),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                icon: const Icon(CupertinoIcons.chat_bubble, size: 20),
                 label: Text(
                   s.t(
                     '${counts?['comments'] ?? 0} comments',
@@ -556,7 +557,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                         minimumSize: const Size(48, 48),
                       ),
                       onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send),
+                      icon: const Icon(CupertinoIcons.paperplane),
                     ),
                   ],
                 ),

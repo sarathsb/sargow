@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -84,7 +85,7 @@ class _InstituteTimetableScreenState
       appBar: AppBar(
         title: Text(t.timetable),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.arrow_clockwise)),
         ],
       ),
       body: AsyncStateView(

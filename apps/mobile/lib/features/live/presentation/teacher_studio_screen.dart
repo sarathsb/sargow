@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -82,7 +83,7 @@ class _TeacherStudioScreenState extends ConsumerState<TeacherStudioScreen> {
         appBar: AppBar(title: Text(s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'))),
         body: Center(
           child: VmComingSoon(
-            icon: Icons.lock_outline,
+            icon: CupertinoIcons.lock,
             title: s.t('Sign in to use this', 'ഇത് ഉപയോഗിക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
             message: s.t(
               'It needs your account, so demo mode leaves it out.',
@@ -235,17 +236,17 @@ class _StatusView extends ConsumerWidget {
           'Our team checks every teacher before students can book them. You will get a notification when it is done. Meanwhile, set your hours and prices so you are ready.',
           'വിദ്യാർത്ഥികൾക്ക് ബുക്ക് ചെയ്യാനാകുന്നതിന് മുമ്പ് ഞങ്ങൾ ഓരോ അധ്യാപകനെയും പരിശോധിക്കും. പൂർത്തിയാകുമ്പോൾ അറിയിക്കും.',
         ),
-        Icons.hourglass_top_rounded,
+        CupertinoIcons.hourglass,
       ),
       'REJECTED' => (
         s.t('Changes needed', 'മാറ്റങ്ങൾ ആവശ്യമാണ്'),
         '${profile['statusReason'] ?? ''}\n\n${s.t('Update your profile and it goes back for review.', 'പ്രൊഫൈൽ പുതുക്കിയാൽ വീണ്ടും പരിശോധിക്കും.')}',
-        Icons.edit_note_rounded,
+        CupertinoIcons.square_pencil_fill,
       ),
       _ => (
         s.t('Profile suspended', 'പ്രൊഫൈൽ താൽക്കാലികമായി നിർത്തി'),
         '${profile['statusReason'] ?? ''}\n\n${s.t('Contact support if you think this is a mistake.', 'തെറ്റാണെന്ന് തോന്നുന്നെങ്കിൽ സപ്പോർട്ടിനെ ബന്ധപ്പെടുക.')}',
-        Icons.block_rounded,
+        CupertinoIcons.nosign,
       ),
     };
     return ListView(
@@ -681,7 +682,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
                             onPressed: open
                                 ? () => _join(session['id'] as String)
                                 : null,
-                            icon: const Icon(Icons.videocam_outlined, size: 18),
+                            icon: const Icon(CupertinoIcons.videocam, size: 18),
                             label: Text(s.t('Start', 'തുടങ്ങുക')),
                           ),
                           const SizedBox(width: 8),
@@ -711,7 +712,7 @@ class _ScheduleTabState extends ConsumerState<_ScheduleTab> {
               );
               if (created == true) _load();
             },
-            icon: const Icon(Icons.add),
+            icon: const Icon(CupertinoIcons.add),
             label: Text(s.t('Group class', 'ഗ്രൂപ്പ് ക്ലാസ്')),
           ),
         ),
@@ -857,7 +858,7 @@ class _ScheduleClassSheetState extends ConsumerState<_ScheduleClassSheet> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickStart,
-                icon: const Icon(Icons.event_outlined),
+                icon: const Icon(CupertinoIcons.calendar),
                 label: Text(
                   _start == null
                       ? s.t('Pick date and time', 'തീയതിയും സമയവും')
@@ -1073,7 +1074,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
                       tooltip: s.t('Add hours', 'സമയം ചേർക്കുക'),
                       onPressed: () => _addRange(weekday),
                       icon: Icon(
-                        Icons.add_circle_outline,
+                        CupertinoIcons.add_circled,
                         color: VmColors.teal,
                       ),
                     ),
@@ -1133,7 +1134,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
             ),
             TextButton.icon(
               onPressed: _addDayOff,
-              icon: const Icon(Icons.add),
+              icon: const Icon(CupertinoIcons.add),
               label: Text(s.t('Add', 'ചേർക്കുക')),
             ),
           ],
@@ -1262,7 +1263,7 @@ class _PricesTabState extends ConsumerState<_PricesTab> {
           ),
         OutlinedButton.icon(
           onPressed: _add,
-          icon: const Icon(Icons.add),
+          icon: const Icon(CupertinoIcons.add),
           label: Text(s.t('Add session type', 'ക്ലാസ് തരം ചേർക്കുക')),
         ),
       ],

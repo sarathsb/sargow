@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../account_deletion/presentation/delete_account_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../leaderboard/presentation/leaderboard_screen.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ads/ads.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -108,7 +110,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
             Text('Saved items',
                 style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
-            ..._items.map((b) {
+            ...vmStagger(_items.map((b) {
               final meta = b['meta'] as Map?;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -127,7 +129,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
                   ),
                   trailing: IconButton(
                     onPressed: () => _remove(b['id'] as String),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(CupertinoIcons.trash),
                   ),
                   onTap: () {
                     if (b['entityType'] == 'MATERIAL') {
@@ -136,7 +138,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
                   },
                 ),
               );
-            }),
+            })),
           ],
         ),
       ),
@@ -262,7 +264,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
-            ..._items.map((item) {
+            ...vmStagger(_items.map((item) {
             final checked = item['done'] == true;
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -289,7 +291,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 ),
               ),
             );
-          }),
+          })),
           ],
         ),
       ),
@@ -422,7 +424,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         title: const Text('Notifications'),
         actions: [
           TextButton(onPressed: _markAll, child: const Text('Mark all')),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.arrow_clockwise)),
         ],
       ),
       body: AsyncStateView(
@@ -436,7 +438,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             if (_presentation) const DemoBanner(),
-            ..._items.map((n) {
+            ...vmStagger(_items.map((n) {
               final unread = n['readAt'] == null;
               final id = n['id']?.toString() ?? '';
               return Padding(
@@ -452,8 +454,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     backgroundColor: VmColors.brandSoft,
                     child: Icon(
                       unread
-                          ? Icons.mark_email_unread_outlined
-                          : Icons.notifications_outlined,
+                          ? CupertinoIcons.envelope_badge
+                          : CupertinoIcons.bell,
                       color: VmColors.brand,
                     ),
                   ),
@@ -468,7 +470,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   trailing: unread ? const VmChip('New', accent: true) : null,
                 ),
               );
-            }),
+            })),
           ],
         ),
       ),
@@ -725,7 +727,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               district ??
                   s.t('Set it to appear on your district leaderboard.', 'ജില്ലാ ലീഡർബോർഡിൽ വരാൻ ജില്ല നൽകുക.'),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(CupertinoIcons.chevron_forward),
             tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -741,7 +743,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ? s.t('Not set. Learners under 18 get extra privacy protection.', 'നൽകിയിട്ടില്ല. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് അധിക സ്വകാര്യത സംരക്ഷണം.')
                   : '$birthYear',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(CupertinoIcons.chevron_forward),
             tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -750,7 +752,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 10),
           ListTile(
-            leading: const Icon(Icons.devices_other),
+            leading: const Icon(CupertinoIcons.device_phone_portrait),
             title: Text(
               ref.watch(appStringsProvider).t(
                     'Signed-in devices',
@@ -884,7 +886,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             onSubmitted: _remember,
             decoration: const InputDecoration(
               hintText: 'Topics, mocks, fees, materials…',
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(CupertinoIcons.search),
             ),
             onChanged: (v) {
               setState(() => q = v);
@@ -912,7 +914,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             for (final term in _recent)
               ListTile(
-                leading: Icon(Icons.history, color: VmColors.muted),
+                leading: Icon(CupertinoIcons.clock, color: VmColors.muted),
                 title: Text(term),
                 onTap: () => _use(term),
               ),
@@ -944,7 +946,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ..._results.map(
             (s) => ListTile(
-              leading: Icon(Icons.north_west, color: VmColors.muted),
+              leading: Icon(CupertinoIcons.arrow_up_left, color: VmColors.muted),
               title: Text(s),
               tileColor: VmColors.card,
               shape: RoundedRectangleBorder(

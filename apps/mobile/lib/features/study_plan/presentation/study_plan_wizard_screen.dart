@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -363,7 +364,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                       title: Text(_breakLabel(s, _breaks[i].kind)),
                       subtitle: Text('${_breaks[i].fromDate} → ${_breaks[i].toDate}'),
                       trailing: IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(CupertinoIcons.xmark),
                         tooltip: s.t('Remove', 'നീക്കുക'),
                         onPressed: () => setState(() => _breaks.removeAt(i)),
                       ),
@@ -372,7 +373,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: _addBreak,
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(CupertinoIcons.add),
                       label: Text(s.t('Add days off', 'ദിവസങ്ങൾ ചേർക്കുക')),
                     ),
                   ),
@@ -463,7 +464,7 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                   final date = await _pickDate(d.examDate);
                   if (date != null) setState(() => d.examDate = date);
                 },
-                icon: const Icon(Icons.event_outlined),
+                icon: const Icon(CupertinoIcons.calendar),
                 label: Text(d.examDate == null
                     ? s.t('Exam date', 'പരീക്ഷാ തീയതി')
                     : mat.formatMediumDate(d.examDate!)),

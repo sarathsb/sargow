@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sargow/core/ui/loading.dart';
+import 'package:sargow/core/ui/splash.dart';
 import 'package:sargow/core/config/app_router.dart';
 import 'package:sargow/core/i18n/app_strings.dart';
 import 'package:sargow/core/org/org_context.dart';
@@ -660,7 +660,7 @@ void main() {
         sawShell |= find.byType(HomeShell).evaluate().isNotEmpty;
       }
       expect(sawShell, isFalse);
-      expect(find.byType(VmLoading), findsWidgets);
+      expect(find.byType(VmSplash), findsWidgets);
       expect(find.byType(ParentHomeScreen), findsNothing);
 
       gate.complete();

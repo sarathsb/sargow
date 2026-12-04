@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:google_fonts/google_fonts.dart';
+import '../ui/motion.dart';
 
 /// Sargow brand kit (docs/design/brand.md): deep navy, royal blue, sky cyan,
 /// royal purple on light gray, Montserrat type.
@@ -67,6 +68,12 @@ class VmColors {
       isDark ? const Color(0xFF121316) : const Color(0xFFF6F6F7);
   static Color get line =>
       isDark ? const Color(0xFF2A2D34) : const Color(0xFFE4E5E9);
+  /// Loading blocks: they must show on the page and on cards, and the sweep
+  /// must be lighter than the block in both modes.
+  static Color get skeleton =>
+      isDark ? const Color(0xFF262930) : const Color(0xFFE6E8ED);
+  static Color get skeletonShine =>
+      isDark ? const Color(0xFF3A3F4A) : const Color(0xFFF7F8FA);
   static Color get danger =>
       isDark ? const Color(0xFFF08C82) : const Color(0xFFB3433A);
 
@@ -82,11 +89,13 @@ class VmColors {
 
 /// Layered soft elevation. Used instead of hard borders on cards.
 class VmShadows {
+  // Wide and faint: cards float rather than sit on an edge.
   static const card = [
-    BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x0A071B35), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x08071B35), blurRadius: 3, offset: Offset(0, 1)),
   ];
   static const lifted = [
-    BoxShadow(color: Color(0x1A000000), blurRadius: 16, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x24071B35), blurRadius: 28, offset: Offset(0, 12)),
   ];
 
   /// Kept for call sites; nothing glows.
@@ -126,14 +135,12 @@ ThemeData buildSargowTheme() {
 
   return base.copyWith(
     pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      },
+      builders: vmPageTransitions,
     ),
     splashFactory: InkSparkle.splashFactory,
     actionIconTheme: ActionIconThemeData(
-      backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_ios_new),
+      backButtonIconBuilder: (_) => const Icon(CupertinoIcons.back),
+      closeButtonIconBuilder: (_) => const Icon(CupertinoIcons.xmark),
     ),
     textTheme: body.copyWith(
       displayLarge: _weighted(body.displayLarge, FontWeight.w600, VmColors.ink),

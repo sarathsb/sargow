@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -14,7 +15,7 @@ class EducationLevel {
     required this.ml,
     required this.caption,
     required this.color,
-    this.foreground = VmColors.navy,
+    this._foreground,
     this.icon,
   });
 
@@ -23,12 +24,16 @@ class EducationLevel {
   final String ml;
   final String caption;
   final Color color;
-  final Color foreground;
+  final Color? _foreground;
+
+  /// Text colour on [color]; follows light and dark unless the tile fixes it.
+  Color get foreground => _foreground ?? VmColors.ink;
   final IconData? icon;
 }
 
 /// Every level, in the order learners see them.
-final List<EducationLevel> educationLevels = [
+/// A getter: the colours must follow the current light or dark mode.
+List<EducationLevel> get educationLevels => [
   EducationLevel(
     code: 'KG',
     en: 'Kindergarten',
@@ -56,6 +61,7 @@ final List<EducationLevel> educationLevels = [
     ml: 'ഹൈസ്കൂൾ',
     caption: 'Class 8–10',
     color: VmColors.marigold,
+    foreground: VmColors.navy,
   ),
   EducationLevel(
     code: 'HSS',
@@ -92,7 +98,7 @@ final List<EducationLevel> educationLevels = [
     caption: 'PSC · SSC',
     color: VmColors.navy,
     foreground: VmColors.marigold,
-    icon: Icons.emoji_events_outlined,
+    icon: CupertinoIcons.rosette,
   ),
   EducationLevel(
     code: 'SKILL',
@@ -101,7 +107,7 @@ final List<EducationLevel> educationLevels = [
     caption: 'Languages',
     color: VmColors.tealTint,
     foreground: VmColors.tealText,
-    icon: Icons.chat_bubble_outline,
+    icon: CupertinoIcons.chat_bubble,
   ),
 ];
 

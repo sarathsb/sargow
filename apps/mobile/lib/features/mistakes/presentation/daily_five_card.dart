@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +21,7 @@ class DailyFiveCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: VmActionTile(
-        icon: Icons.replay_rounded,
+        icon: CupertinoIcons.arrow_counterclockwise,
         title: today > 0
             ? s.t('Revise $today today', 'ഇന്ന് $today എണ്ണം ആവർത്തിക്കുക')
             : s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),

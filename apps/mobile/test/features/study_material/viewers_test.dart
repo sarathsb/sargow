@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -117,7 +118,7 @@ void main() {
     await tester.pump();
     expect(calls, 0);
     expect(find.text('Retry'), findsNothing);
-    expect(find.byIcon(Icons.share_outlined), findsNothing);
+    expect(find.byIcon(CupertinoIcons.share), findsNothing);
   });
 
   testWidgets('pdf viewer offers share for topic reviews', (tester) async {
@@ -131,7 +132,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.share), findsOneWidget);
   });
 }
 

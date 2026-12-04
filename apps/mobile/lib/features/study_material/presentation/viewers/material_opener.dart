@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,13 +28,13 @@ String labelForKind(MaterialKind kind, AppStrings s) => switch (kind) {
 };
 
 IconData iconForKind(MaterialKind kind) => switch (kind) {
-  MaterialKind.note => Icons.edit_note,
-  MaterialKind.pdf => Icons.picture_as_pdf_outlined,
-  MaterialKind.topicReview => Icons.summarize_outlined,
-  MaterialKind.image => Icons.image_outlined,
-  MaterialKind.video => Icons.play_circle_outline,
-  MaterialKind.interactive => Icons.touch_app_outlined,
-  MaterialKind.conceptMap => Icons.account_tree_outlined,
+  MaterialKind.note => CupertinoIcons.square_pencil,
+  MaterialKind.pdf => CupertinoIcons.doc_richtext,
+  MaterialKind.topicReview => CupertinoIcons.doc_chart,
+  MaterialKind.image => CupertinoIcons.photo,
+  MaterialKind.video => CupertinoIcons.play_circle,
+  MaterialKind.interactive => CupertinoIcons.hand_draw,
+  MaterialKind.conceptMap => CupertinoIcons.rectangle_3_offgrid,
 };
 
 typedef ChapterMaterialGroups = ({

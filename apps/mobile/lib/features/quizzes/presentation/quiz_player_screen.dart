@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -303,7 +304,7 @@ class _Header extends StatelessWidget {
         children: [
           IconButton(
             tooltip: strings.t('Leave quiz', 'ക്വിസ് വിടുക'),
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(CupertinoIcons.xmark),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
@@ -339,7 +340,7 @@ class _Header extends StatelessWidget {
           ],
           IconButton(
             tooltip: strings.t('All questions', 'എല്ലാ ചോദ്യങ്ങളും'),
-            icon: const Icon(Icons.grid_view_rounded),
+            icon: const Icon(CupertinoIcons.square_grid_2x2),
             onPressed: state.isSubmitting
                 ? null
                 : () async {
@@ -373,7 +374,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// One clear next step: Check, Next, Finish or Submit.
+/// One big way forward (Next, Finish or Submit); Check sits beside it, lighter.
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.state,
@@ -399,12 +400,7 @@ class _Actions extends StatelessWidget {
 
     final String label;
     final VoidCallback onPressed;
-    if (canCheck) {
-      label = state.checkError == null
-          ? strings.t('Check', 'പരിശോധിക്കുക')
-          : strings.t('Retry', 'വീണ്ടും');
-      onPressed = notifier.check;
-    } else if (last) {
+    if (last) {
       label = state.instantFeedback
           ? strings.t('Finish', 'പൂർത്തിയാക്കുക')
           : strings.t('Submit', 'സമർപ്പിക്കുക');
@@ -423,7 +419,7 @@ class _Actions extends StatelessWidget {
                 ? strings.t('Marked for later', 'അടയാളപ്പെടുത്തി')
                 : strings.t('Mark for later', 'അടയാളപ്പെടുത്തുക'),
             icon: Icon(
-              marked ? Icons.flag_rounded : Icons.flag_outlined,
+              marked ? CupertinoIcons.flag_fill : CupertinoIcons.flag,
               color: marked ? VmColors.brand : VmColors.muted,
             ),
             onPressed: busy ? null : notifier.toggleMarkForReview,
@@ -434,28 +430,33 @@ class _Actions extends StatelessWidget {
               child: Text(strings.t('Back', 'പിന്നോട്ട്')),
             ),
           // Moving on without checking keeps the picked answer.
-          if (canCheck && !last)
-            TextButton(
-              onPressed: busy ? null : notifier.next,
-              child: Text(strings.t('Next', 'അടുത്തത്')),
-            ),
-          if (canCheck && last)
-            TextButton(
-              onPressed: busy ? null : onSubmit,
-              child: Text(strings.t('Finish', 'പൂർത്തിയാക്കുക')),
+          if (canCheck)
+            Flexible(
+              child: TextButton(
+                onPressed: busy ? null : notifier.check,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontSize: 13),
+                ),
+                child: VmBusy(
+                  busy: state.isChecking,
+                  child: Text(
+                    state.checkError == null
+                        ? strings.t('Check', 'പരിശോധിക്കുക')
+                        : strings.t('Retry', 'വീണ്ടും'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
             ),
           const SizedBox(width: 8),
           Expanded(
             child: FilledButton(
               onPressed: busy ? null : onPressed,
-              child: VmBusy(
-                busy: state.isChecking,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,7 +150,7 @@ class ExamCountdownCard extends ConsumerWidget {
       title = s.t('Set your next exam date', 'അടുത്ത പരീക്ഷാ തീയതി ചേർക്കുക');
     }
     return VmActionTile(
-      icon: Icons.event_outlined,
+      icon: CupertinoIcons.calendar,
       title: title,
       subtitle: goal == null || days! < 0
           ? s.t('See the days left here', 'ബാക്കി ദിവസം ഇവിടെ കാണാം')

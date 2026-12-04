@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,7 +76,7 @@ class LearnScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+                  Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
                 ],
               ),
             ));
@@ -184,7 +185,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+                  Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
                 ],
               ),
             ));
@@ -357,7 +358,7 @@ class _SubjectCard extends ConsumerWidget {
                   color: VmColors.ink,
                 ),
               ),
-              trailing: Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+              trailing: Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
               onTap: () => context.push('/chapter/$trackSlug/${raw['id']}'),
             ),
         ],

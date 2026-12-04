@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
 
-enum VmLoadingShape { list, detail, grid, profile }
+enum VmLoadingShape { list, detail, grid, profile, home }
 
 /// Placeholder shaped like the page that is coming.
 class VmLoading extends StatelessWidget {
@@ -14,7 +14,7 @@ class VmLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 12);
-    const card = VmSkeleton(height: 72, radius: 14);
+    const card = _SkeletonRow();
     const line = VmSkeleton(height: 14, radius: 7);
     const title = Align(
       alignment: Alignment.centerLeft,
@@ -27,7 +27,27 @@ class VmLoading extends StatelessWidget {
         Expanded(child: VmSkeleton(height: 110, radius: 14)),
       ],
     );
+    const block = VmSkeleton(height: 72, radius: 14);
     final blocks = switch (shape) {
+      VmLoadingShape.home => const [
+        VmSkeleton(height: 116, radius: 16),
+        gap,
+        _SkeletonRow(),
+        gap,
+        Row(
+          children: [
+            Expanded(child: block),
+            SizedBox(width: 10),
+            Expanded(child: block),
+            SizedBox(width: 10),
+            Expanded(child: block),
+          ],
+        ),
+        gap,
+        VmSkeleton(height: 52, radius: 14),
+        gap,
+        VmSkeleton(height: 140, radius: 16),
+      ],
       VmLoadingShape.list => const [
         card,
         gap,
@@ -74,6 +94,43 @@ class VmLoading extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A list row to come: icon tile and two lines on a card.
+class _SkeletonRow extends StatelessWidget {
+  const _SkeletonRow();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: VmColors.card,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: VmShadows.card,
+    ),
+    child: const Row(
+      children: [
+        VmSkeleton(height: 44, width: 44, radius: 12),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FractionallySizedBox(
+                widthFactor: 0.8,
+                child: VmSkeleton(height: 13, radius: 7),
+              ),
+              SizedBox(height: 10),
+              FractionallySizedBox(
+                widthFactor: 0.5,
+                child: VmSkeleton(height: 11, radius: 6),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Three dots for work in progress. Shrinks to fit a small box.
@@ -173,7 +230,7 @@ class VmBusy extends StatelessWidget {
   }
 }
 
-/// Short fade for content that replaces a placeholder.
+/// Short fade and rise for content that replaces a placeholder.
 class VmFadeIn extends StatelessWidget {
   const VmFadeIn({super.key, required this.child});
 
@@ -186,7 +243,13 @@ class VmFadeIn extends StatelessWidget {
       duration: VmMotion.reduced(context) ? Duration.zero : VmMotion.base,
       curve: VmMotion.curve,
       child: child,
-      builder: (_, t, child) => Opacity(opacity: t, child: child),
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
     );
   }
 }

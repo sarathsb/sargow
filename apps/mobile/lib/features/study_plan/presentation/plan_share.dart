@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -152,7 +153,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _shareCard,
-                icon: const Icon(Icons.share_outlined),
+                icon: const Icon(CupertinoIcons.share),
                 label: Text(s.t('Share card', 'കാർഡ് ഷെയർ')),
               ),
             ),
@@ -160,7 +161,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _exportCalendar,
-                icon: const Icon(Icons.calendar_month_outlined),
+                icon: const Icon(CupertinoIcons.calendar),
                 label: Text(s.t('Add to calendar', 'കലണ്ടറിൽ ചേർക്കുക')),
               ),
             ),
@@ -169,7 +170,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _busy ? null : _exportPdf,
-          icon: const Icon(Icons.picture_as_pdf_outlined),
+          icon: const Icon(CupertinoIcons.doc_richtext),
           label: Text(s.t('Save as PDF', 'PDF ആയി സേവ് ചെയ്യുക')),
         ),
       ],

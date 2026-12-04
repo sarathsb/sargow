@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'loading.dart';
@@ -39,7 +40,7 @@ class AsyncStateView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 36),
+              Icon(CupertinoIcons.wifi_slash, color: VmColors.muted, size: 36),
               const SizedBox(height: 12),
               Text(
                 'Something went wrong',

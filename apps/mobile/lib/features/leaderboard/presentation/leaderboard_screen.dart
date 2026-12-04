@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -299,7 +300,7 @@ class _PodiumColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (first) ...[
-          const Icon(Icons.workspace_premium, color: VmColors.marigold),
+          const Icon(CupertinoIcons.star_circle_fill, color: VmColors.marigold),
           const SizedBox(height: 2),
         ],
         VmIconTile(

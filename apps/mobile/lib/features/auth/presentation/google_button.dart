@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,7 +62,7 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _busy || !widget.enabled ? null : () => _signIn(google),
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: const Icon(CupertinoIcons.person_crop_circle),
           label: Text(s.t('Continue with Google', 'ഗൂഗിൾ ഉപയോഗിച്ച് തുടരൂ')),
         ),
         if (_error != null) ...[

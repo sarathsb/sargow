@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/mock/presentation_data.dart';
@@ -123,7 +124,7 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
       appBar: AppBar(
         title: const Text('Announcements & inbox'),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(onPressed: _load, icon: const Icon(CupertinoIcons.arrow_clockwise)),
         ],
       ),
       body: AsyncStateView(
@@ -201,8 +202,8 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
                     ),
                     leading: Icon(
                       n['readAt'] == null
-                          ? Icons.mark_email_unread_outlined
-                          : Icons.mark_email_read_outlined,
+                          ? CupertinoIcons.envelope_badge
+                          : CupertinoIcons.envelope_open,
                       color: VmColors.brand,
                     ),
                     title: Text('[${n['kind']}] ${_text(n['title'])}'),

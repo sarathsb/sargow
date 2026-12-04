@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -197,7 +198,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                       s,
                       groups.videos,
                       isDemo,
-                      emptyIcon: Icons.ondemand_video_outlined,
+                      emptyIcon: CupertinoIcons.play_rectangle,
                       emptyTitle: s.t('No videos yet', 'വീഡിയോകൾ ഇല്ല'),
                       emptyMessage: s.t(
                         'Concept videos and lab experiments will appear here.',
@@ -237,7 +238,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                   foregroundColor: VmColors.paper,
                 ),
                 onPressed: () => context.push('/ai'),
-                icon: const Icon(Icons.auto_awesome, color: VmColors.marigold),
+                icon: const Icon(CupertinoIcons.sparkles, color: VmColors.marigold),
                 label: Text(
                   s.t('Ask Mithru', 'മിത്രുവിനോട്'),
                   maxLines: 1,
@@ -269,7 +270,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     if (notes.isEmpty) {
       return [
         VmComingSoon(
-          icon: Icons.edit_note,
+          icon: CupertinoIcons.square_pencil,
           title: s.t('Notes are on their way', 'നോട്ടുകൾ ഉടൻ വരും'),
           message: s.t(
             'Teachers are still writing notes for this chapter.',
@@ -285,7 +286,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     AppStrings s,
     List<Map<String, dynamic>> items,
     bool isDemo, {
-    IconData emptyIcon = Icons.folder_open_outlined,
+    IconData emptyIcon = CupertinoIcons.folder_open,
     String? emptyTitle,
     String? emptyMessage,
   }) {
@@ -303,7 +304,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         ),
       ];
     }
-    return [
+    return vmStagger([
       for (final m in items)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -350,7 +351,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
             ),
           ),
         ),
-    ];
+    ]);
   }
 
   /// Notes open in the material screen; everything else goes to its viewer.
@@ -382,7 +383,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     if (_pyqs.isEmpty) {
       return [
         VmComingSoon(
-          icon: Icons.history_edu_outlined,
+          icon: CupertinoIcons.pencil_outline,
           title: s.t('No previous-year questions yet', 'മുൻവർഷ ചോദ്യങ്ങൾ ഇല്ല'),
           message: s.t(
             'Past exam questions from this chapter will appear here.',
@@ -391,20 +392,20 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         ),
       ];
     }
-    return [
+    return vmStagger([
       for (final q in _pyqs)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: _PyqCard(question: q, strings: s),
         ),
-    ];
+    ]);
   }
 
   List<Widget> _quizList(AppStrings s, bool isDemo) {
     if (_quizzes.isEmpty) {
       return [
         VmComingSoon(
-          icon: Icons.quiz_outlined,
+          icon: CupertinoIcons.question_circle,
           title: s.t('No quiz yet', 'ക്വിസ് ഇല്ല'),
           message: s.t(
             isDemo
@@ -417,12 +418,12 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         ),
       ];
     }
-    return [
+    return vmStagger([
       for (final q in _quizzes)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: VmActionTile(
-            icon: Icons.quiz_outlined,
+            icon: CupertinoIcons.question_circle,
             title: vmLocalized(q['title'], ml: s.ml),
             subtitle: s.t(
               '${(q['_count'] as Map?)?['questions'] ?? '—'} questions',
@@ -431,7 +432,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
             onTap: () => context.push('/quiz/${q['id']}'),
           ),
         ),
-    ];
+    ]);
   }
 }
 

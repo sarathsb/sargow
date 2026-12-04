@@ -13,7 +13,8 @@ import 'core/navigation/back_dispatcher.dart';
 import 'core/i18n/app_strings.dart';
 import 'core/i18n/locale_sync.dart';
 import 'features/family/application/roles_provider.dart';
-import 'core/ui/loading.dart';
+import 'core/ui/motion.dart';
+import 'core/ui/splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,7 @@ class SargowApp extends ConsumerStatefulWidget {
 class _SargowAppState extends ConsumerState<SargowApp>
     with WidgetsBindingObserver {
   bool _pushStarted = false;
+  bool _introDone = false;
 
   late final _back = VmBackDispatcher(
     router: () => ref.read(routerProvider),
@@ -137,10 +139,19 @@ class _SargowAppState extends ConsumerState<SargowApp>
       routeInformationParser: router.routeInformationParser,
       routeInformationProvider: router.routeInformationProvider,
       backButtonDispatcher: _back,
-      // Screens read the session while loading, so hold them until it is known.
-      builder: (context, child) => status == AppSessionStatus.unknown
-          ? const Scaffold(body: SafeArea(child: VmLoading(shape: VmLoadingShape.detail)))
-          : MaintenanceGate(child: EyeCareShell(child: child!)),
+      // Screens read the session while loading, so hold them until it is known
+      // (and until the opening animation has played).
+      builder: (context, child) => AnimatedSwitcher(
+        duration: VmMotion.base,
+        child: !_introDone || status == AppSessionStatus.unknown
+            ? VmSplash(
+                key: const ValueKey('splash'),
+                tagline: ref.watch(appStringsProvider).tagline,
+                busy: _introDone,
+                onDone: () => setState(() => _introDone = true),
+              )
+            : MaintenanceGate(child: EyeCareShell(child: child!)),
+      ),
     );
   }
 }

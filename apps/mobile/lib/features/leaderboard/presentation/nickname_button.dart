@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +16,7 @@ class NicknameButton extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     return TextButton.icon(
       style: TextButton.styleFrom(foregroundColor: color),
-      icon: const Icon(Icons.edit_outlined, size: 18),
+      icon: const Icon(CupertinoIcons.pencil, size: 18),
       label: Text(s.t('My leaderboard nickname', 'എന്റെ ലീഡർബോർഡ് വിളിപ്പേര്')),
       onPressed: () async {
         final saved = await showDialog<bool>(

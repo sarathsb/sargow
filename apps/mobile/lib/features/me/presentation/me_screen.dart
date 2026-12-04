@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -162,7 +163,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: const Icon(
-                            Icons.workspace_premium_rounded,
+                            CupertinoIcons.star_circle_fill,
                             color: VmColors.gold,
                           ),
                         ),
@@ -245,51 +246,51 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 ),
                 const SizedBox(height: 12),
                 _Link(
-                  Icons.event_note_outlined,
+                  CupertinoIcons.calendar,
                   s.t('Study plan', 'പഠന പദ്ധതി'),
                   () => context.push('/planner'),
                 ),
                 _Link(
-                  Icons.favorite_border,
+                  CupertinoIcons.heart,
                   s.t('Favourites', 'പ്രിയപ്പെട്ടവ'),
                   () => context.push('/bookmarks'),
                 ),
                 _Link(
-                  Icons.emoji_events_outlined,
+                  CupertinoIcons.rosette,
                   s.t('Leaderboard', 'ലീഡർബോർഡ്'),
                   () => context.push('/leaderboard'),
                 ),
                 _Link(
-                  Icons.replay_rounded,
+                  CupertinoIcons.arrow_counterclockwise,
                   s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
                   () => context.push('/mistakes'),
                 ),
                 _Link(
-                  Icons.download_outlined,
+                  CupertinoIcons.arrow_down_circle,
                   s.t('Saved notes', 'സേവ് ചെയ്ത നോട്ടുകൾ'),
                   () => context.push('/saved-notes'),
                 ),
                 _Link(
-                  Icons.assignment_outlined,
+                  CupertinoIcons.square_list,
                   s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
                   () => context.push('/mock'),
                 ),
                 _Link(
-                  Icons.family_restroom,
+                  CupertinoIcons.person_2_fill,
                   s.familyTitle,
                   () => context.push('/family'),
                 ),
                 _Link(
-                  Icons.co_present_outlined,
+                  CupertinoIcons.person_crop_rectangle,
                   s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
                   () => context.push('/teach'),
                 ),
                 _Link(
-                  Icons.settings_outlined,
+                  CupertinoIcons.gear,
                   s.t('Settings', 'ക്രമീകരണങ്ങൾ'),
                   () => context.push('/settings'),
                 ),
-                _Link(Icons.logout, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
+                _Link(CupertinoIcons.square_arrow_right, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
                   await ref.read(signOutProvider)();
                   if (context.mounted) context.go('/login');
                 }),
@@ -371,7 +372,7 @@ class _Link extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+            Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
           ],
         ),
       ),

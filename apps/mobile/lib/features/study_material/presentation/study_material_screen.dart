@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
@@ -77,11 +79,11 @@ class _StudyMaterialScreenState extends ConsumerState<StudyMaterialScreen> {
         actions: [
           IconButton(
             onPressed: () => context.push('/blogs'),
-            icon: const Icon(Icons.article_outlined),
+            icon: const Icon(CupertinoIcons.doc_text),
           ),
           IconButton(
             onPressed: () => context.push('/bookmarks'),
-            icon: const Icon(Icons.bookmark_outline),
+            icon: const Icon(CupertinoIcons.bookmark),
           ),
         ],
       ),
@@ -109,12 +111,12 @@ class _StudyMaterialScreenState extends ConsumerState<StudyMaterialScreen> {
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 16),
-              ..._items.map((item) {
+              ...vmStagger(_items.map((item) {
                 final id = item['id']?.toString() ?? '';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: VmActionTile(
-                    icon: Icons.menu_book_outlined,
+                    icon: CupertinoIcons.book,
                     title: _titleOf(item['title']),
                     subtitle:
                         '${item['materialType'] ?? item['tag'] ?? 'NOTES'}${item['isPremium'] == true ? ' · Premium' : ''}',
@@ -123,7 +125,7 @@ class _StudyMaterialScreenState extends ConsumerState<StudyMaterialScreen> {
                     },
                   ),
                 );
-              }),
+              })),
             ],
           ),
         ),

@@ -1,10 +1,12 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
 /// Motion tokens. One place so every screen moves the same way.
-/// Rules: no bounce/overshoot, exits shorter than enters, press = 0.96.
+/// Rules: no bounce/overshoot (the picked tab's icon pop is the one exception),
+/// exits shorter than enters, press = 0.96.
 class VmMotion {
   static const fast = Duration(milliseconds: 120);
   static const base = Duration(milliseconds: 240);
@@ -152,6 +154,43 @@ class _VmRevealState extends State<VmReveal>
   }
 }
 
+/// Entrance for the first rows of a list. Later rows are plain, so scrolling
+/// never replays an animation far down.
+List<Widget> vmStagger(Iterable<Widget> rows) => [
+  for (final (i, row) in rows.indexed)
+    if (i < 6) VmReveal(index: i, child: row) else row,
+];
+
+/// iOS page slide on every platform; no movement under reduced motion.
+const vmPageTransitions = <TargetPlatform, PageTransitionsBuilder>{
+  TargetPlatform.android: _VmPageTransitions(),
+  TargetPlatform.iOS: _VmPageTransitions(),
+  TargetPlatform.windows: _VmPageTransitions(),
+  TargetPlatform.macOS: _VmPageTransitions(),
+  TargetPlatform.linux: _VmPageTransitions(),
+};
+
+class _VmPageTransitions extends PageTransitionsBuilder {
+  const _VmPageTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => VmMotion.reduced(context)
+      ? child
+      : const CupertinoPageTransitionsBuilder().buildTransitions(
+          route,
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        );
+}
+
 /// Number that counts up to [value] once, tabular digits so width is stable.
 class VmCountUp extends StatelessWidget {
   const VmCountUp({
@@ -232,7 +271,11 @@ class _VmSkeletonState extends State<VmSkeleton>
             gradient: LinearGradient(
               begin: Alignment(x - 1, 0),
               end: Alignment(x + 1, 0),
-              colors: [VmColors.line, VmColors.card, VmColors.line],
+              colors: [
+                VmColors.skeleton,
+                VmColors.skeletonShine,
+                VmColors.skeleton,
+              ],
             ),
             borderRadius: BorderRadius.circular(widget.radius),
           ),

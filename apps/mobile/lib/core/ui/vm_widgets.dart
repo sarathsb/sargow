@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
@@ -430,7 +431,7 @@ class VmActionTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: VmColors.muted),
+          Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
         ],
       ),
     );

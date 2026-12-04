@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -61,7 +62,7 @@ class GardenScreen extends ConsumerWidget {
                     leading: Text(p.emoji, style: const TextStyle(fontSize: 28)),
                     title: Text(s.ml ? p.nameMl : p.nameEn),
                     subtitle: Text(_status(s, p)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(CupertinoIcons.chevron_forward),
                     onTap: () => context.push('/chapter/${p.examSlug}/${p.topicId}'),
                   ),
                 ),

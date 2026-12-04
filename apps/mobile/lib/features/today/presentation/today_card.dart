@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -125,7 +126,7 @@ class _ErrorRow extends StatelessWidget {
     return Row(
       key: const Key('today-error'),
       children: [
-        Icon(Icons.wifi_off_outlined, color: VmColors.muted, size: 20),
+        Icon(CupertinoIcons.wifi_slash, color: VmColors.muted, size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -184,7 +185,7 @@ class _Body extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    Icons.local_fire_department_rounded,
+                    CupertinoIcons.flame_fill,
                     size: 20,
                     color: Color(0xFFC8713F),
                   ),
@@ -222,10 +223,10 @@ class _TaskRow extends StatelessWidget {
   final VoidCallback onTap;
 
   static IconData _icon(String kind) => switch (kind) {
-    'TEST' => Icons.quiz_outlined,
-    'HOMEWORK' => Icons.assignment_outlined,
-    'PLANNER' => Icons.event_note_outlined,
-    _ => Icons.lightbulb_outline,
+    'TEST' => CupertinoIcons.question_circle,
+    'HOMEWORK' => CupertinoIcons.square_list,
+    'PLANNER' => CupertinoIcons.calendar,
+    _ => CupertinoIcons.lightbulb,
   };
 
   @override

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../../core/i18n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +57,7 @@ class _QuizReviewScreenState extends ConsumerState<QuizReviewScreen> {
         appBar: AppBar(
           title: const Text('Answer review'),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new),
+            icon: const Icon(CupertinoIcons.back),
             onPressed: () {
               ref.read(quizSessionProvider.notifier).backToResult();
               context.go('$base/result');
@@ -154,7 +155,7 @@ class _ReviewCard extends StatelessWidget {
               ),
               const Spacer(),
               if (item.isCorrect == null)
-                Icon(Icons.remove, size: 20, color: statusColor)
+                Icon(CupertinoIcons.minus, size: 20, color: statusColor)
               else
                 VmPenMark(
                   item.isCorrect! ? VmMark.tick : VmMark.cross,
@@ -167,7 +168,7 @@ class _ReviewCard extends StatelessWidget {
               Text(statusLabel, style: TextStyle(color: statusColor)),
               if (item.markedForReview) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.flag, size: 16, color: Color(0xFFC46A1B)),
+                const Icon(CupertinoIcons.flag_fill, size: 16, color: Color(0xFFC46A1B)),
                 const Text(' Marked'),
               ],
             ],
