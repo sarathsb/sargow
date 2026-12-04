@@ -106,6 +106,23 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
       );
     }
     assertFcmConfig(config, logger);
+    const origins = (config.get<string>('CORS_ORIGINS') ?? '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean);
+    if (origins.length === 0) {
+      throw new Error(
+        'Production requires CORS_ORIGINS (comma-separated admin/web origins)',
+      );
+    }
+    if (origins.includes('*')) {
+      throw new Error('CORS_ORIGINS must list explicit origins, not "*"');
+    }
+    if (!/[?&]connection_limit=\d+/.test(databaseUrl)) {
+      logger.warn(
+        'DATABASE_URL has no connection_limit: Prisma sizes its pool from the host CPU count. Add ?connection_limit=5 (per process) so instances x pool stays under the database max_connections',
+      );
+    }
     const storageDriver = (
       config.get<string>('STORAGE_DRIVER') ?? 'local'
     ).toLowerCase();

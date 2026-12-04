@@ -147,11 +147,18 @@ describe('MediaService platform uploads from disk', () => {
       actorId: 'a',
       file: diskFile('2.mp4'),
     });
+    // Disk work before each upload takes as long as it takes, so wait for the call, not for a time.
+    const calls = async (n: number) => {
+      while (putObject.mock.calls.length < n) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
+    };
+    await calls(1);
+    // Room for a second upload to slip in, if the queue were broken.
     await new Promise((r) => setTimeout(r, 20));
     expect(putObject).toHaveBeenCalledTimes(1);
     release();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(putObject).toHaveBeenCalledTimes(2);
+    await calls(2);
     release();
     await Promise.all([first, second]);
     expect(maxActive).toBe(1);

@@ -20,6 +20,8 @@
 
 ## Still recommended before production
 
+The go-live gate is now `docs/production-checklist.md` (config, resilience, security, compliance, load/chaos).
+
 1. Start Docker Desktop and run `npm run docker:up` then `npm run db:setup`
 2. Configure `RAZORPAY_*`, `FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_JSON`, production JWT secrets
 3. Switch storage from local to S3/R2 (`STORAGE_DRIVER=s3` + `S3_*` credentials)

@@ -21,6 +21,7 @@ class CareSettings extends ConsumerWidget {
       EyeCareMode.on: s.t('Always', 'എപ്പോഴും'),
     };
     final sizes = [
+      s.t('Small', 'ചെറുത്'),
       s.t('Normal', 'സാധാരണ'),
       s.t('Large', 'വലുത്'),
       s.t('Larger', 'കൂടുതൽ വലുത്'),

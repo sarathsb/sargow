@@ -18,6 +18,7 @@ import type {
  */
 @Injectable()
 export class S3StorageService implements ObjectStorage {
+  readonly isPrivate = true;
   private readonly logger = new Logger(S3StorageService.name);
   private readonly endpoint: string;
   private readonly region: string;
@@ -72,47 +73,13 @@ export class S3StorageService implements ObjectStorage {
       ? `.${input.originalName.split('.').pop()!.toLowerCase()}`
       : '';
     const key = `${input.organizationId}/${new Date().toISOString().slice(0, 10)}/${randomUUID()}${ext}`;
-    const url = new URL(
-      `${this.endpoint.replace(/\/$/, '')}/${this.bucket}/${key}`,
-    );
-    const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
-    const dateStamp = amzDate.slice(0, 8);
-    const payloadHash = createHash('sha256').update(input.body).digest('hex');
-    const canonicalHeaders = `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
-    const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
-    const canonicalRequest = [
-      'PUT',
-      url.pathname,
-      '',
-      canonicalHeaders,
-      signedHeaders,
-      payloadHash,
-    ].join('\n');
-    const credentialScope = `${dateStamp}/${this.region}/s3/aws4_request`;
-    const stringToSign = [
-      'AWS4-HMAC-SHA256',
-      amzDate,
-      credentialScope,
-      createHash('sha256').update(canonicalRequest).digest('hex'),
-    ].join('\n');
-    const signingKey = this.getSignatureKey(
-      this.secretKey,
-      dateStamp,
-      this.region,
-      's3',
-    );
-    const signature = createHmac('sha256', signingKey)
-      .update(stringToSign)
-      .digest('hex');
-    const authorization = `AWS4-HMAC-SHA256 Credential=${this.accessKey}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+    const url = this.objectUrl(key);
 
     const res = await fetch(url, {
       method: 'PUT',
       headers: {
-        Authorization: authorization,
+        ...this.signedHeaders('PUT', url, input.body),
         'Content-Type': input.mimeType,
-        'x-amz-content-sha256': payloadHash,
-        'x-amz-date': amzDate,
       },
       // A view over the same memory, not a second copy of the file.
       body: new Uint8Array(
@@ -135,19 +102,94 @@ export class S3StorageService implements ObjectStorage {
     };
   }
 
+  /**
+   * Time-limited download link (SigV4 query signing), so the bucket can stay
+   * private. Signed against the storage endpoint, not STORAGE_PUBLIC_BASE_URL.
+   */
   // eslint-disable-next-line @typescript-eslint/require-await -- async so errors stay rejections
-  async getSignedUrl(key: string): Promise<string> {
+  async getSignedUrl(key: string, expiresInSeconds = 300): Promise<string> {
     this.assertConfigured();
-    // Stable public URL — prefer CDN/public bucket for Phase 8; signed GET can be added later.
-    return `${this.publicBase.replace(/\/$/, '')}/${key}`;
+    const url = this.objectUrl(key);
+    const { amzDate, scope } = this.signingTime();
+    // Appended in alphabetical order, which the signature requires.
+    const query = [
+      ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+      ['X-Amz-Credential', `${this.accessKey}/${scope}`],
+      ['X-Amz-Date', amzDate],
+      ['X-Amz-Expires', String(expiresInSeconds)],
+      ['X-Amz-SignedHeaders', 'host'],
+    ]
+      .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+      .join('&');
+    const signature = this.sign(amzDate, scope, [
+      'GET',
+      url.pathname,
+      query,
+      `host:${url.host}\n`,
+      'host',
+      'UNSIGNED-PAYLOAD',
+    ]);
+    return `${url.href}?${query}&X-Amz-Signature=${signature}`;
   }
 
+  /** Best effort: callers have already removed their record, so failures are logged. */
   async deleteObject(key: string): Promise<void> {
     this.assertConfigured();
-    const url = new URL(
-      `${this.endpoint.replace(/\/$/, '')}/${this.bucket}/${key}`,
+    const url = this.objectUrl(key);
+    try {
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: this.signedHeaders('DELETE', url, Buffer.alloc(0)),
+      });
+      if (!res.ok) this.logger.error(`S3 delete failed: ${res.status} ${key}`);
+    } catch {
+      this.logger.error(`S3 delete failed: no response for ${key}`);
+    }
+  }
+
+  private objectUrl(key: string) {
+    return new URL(`${this.endpoint.replace(/\/$/, '')}/${this.bucket}/${key}`);
+  }
+
+  private signingTime() {
+    const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+    const scope = `${amzDate.slice(0, 8)}/${this.region}/s3/aws4_request`;
+    return { amzDate, scope };
+  }
+
+  private signedHeaders(method: 'PUT' | 'DELETE', url: URL, body: Buffer) {
+    const { amzDate, scope } = this.signingTime();
+    const payloadHash = createHash('sha256').update(body).digest('hex');
+    const signed = 'host;x-amz-content-sha256;x-amz-date';
+    const signature = this.sign(amzDate, scope, [
+      method,
+      url.pathname,
+      '',
+      `host:${url.host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`,
+      signed,
+      payloadHash,
+    ]);
+    return {
+      Authorization: `AWS4-HMAC-SHA256 Credential=${this.accessKey}/${scope}, SignedHeaders=${signed}, Signature=${signature}`,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': amzDate,
+    };
+  }
+
+  private sign(amzDate: string, scope: string, canonicalRequest: string[]) {
+    const stringToSign = [
+      'AWS4-HMAC-SHA256',
+      amzDate,
+      scope,
+      createHash('sha256').update(canonicalRequest.join('\n')).digest('hex'),
+    ].join('\n');
+    const signingKey = this.getSignatureKey(
+      this.secretKey,
+      amzDate.slice(0, 8),
+      this.region,
+      's3',
     );
-    await fetch(url, { method: 'DELETE' }).catch(() => undefined);
+    return createHmac('sha256', signingKey).update(stringToSign).digest('hex');
   }
 
   private getSignatureKey(

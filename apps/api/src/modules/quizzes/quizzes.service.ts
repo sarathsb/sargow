@@ -9,6 +9,7 @@ import { recordMistakes } from './mistakes';
 import { studyDay } from '../progress/learner-tracking';
 import { AttemptStatus, AttemptType, ContentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { paginate } from '../../common/dto/pagination.dto';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { recordAttemptTracking } from '../progress/learner-tracking';
 import { LeaderboardsService } from '../leaderboards/leaderboards.service';
@@ -59,7 +60,10 @@ export class QuizzesService {
     examId?: string;
     subjectId?: string;
     topicId?: string;
+    page?: number;
+    limit?: number;
   }) {
+    const { skip, take } = paginate(filter.page, filter.limit ?? 50);
     const quizzes = await this.prisma.quiz.findMany({
       where: {
         questions: hasServable,
@@ -72,8 +76,10 @@ export class QuizzesService {
         ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
         ...(filter.topicId ? { topicId: filter.topicId } : {}),
       },
-      orderBy: { publishedAt: 'desc' },
-      take: 50,
+      // id tiebreaker keeps pages stable when several quizzes share a publishedAt.
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      skip,
+      take,
       select: {
         id: true,
         title: true,

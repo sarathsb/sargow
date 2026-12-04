@@ -9,6 +9,7 @@ import {
   ScheduledAssessmentStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { completeFromActivity } from '../planner/plan-sync';
 import { displayStreak } from '../progress/learner-tracking';
 import { setTasksDue } from './study-log';
 import {
@@ -285,7 +286,7 @@ export class TodayService {
     const [tests, homework, planner] = await Promise.all([
       this.testTasks(userId, batchIds, start, end, now),
       this.homeworkTasks(userId, batchIds, start, end, now),
-      this.plannerTasks(userId, start, end),
+      this.plannerTasks(userId, start, end, now),
     ]);
     const tasks = [...tests, ...homework, ...planner];
     const dueCount = tasks.length;
@@ -406,21 +407,60 @@ export class TodayService {
     userId: string,
     start: Date,
     end: Date,
+    now: Date,
   ): Promise<TodayTask[]> {
+    // Chapters touched today tick their plan items first, so the list is already up to date.
+    await completeFromActivity(this.prisma, userId, now);
     const items = await this.prisma.plannerItem.findMany({
       where: { userId, scheduledAt: { gte: start, lt: end } },
       orderBy: { scheduledAt: 'asc' },
-      select: { id: true, title: true, scheduledAt: true, status: true },
+      select: {
+        id: true,
+        title: true,
+        titleMl: true,
+        scheduledAt: true,
+        status: true,
+        relatedType: true,
+        relatedId: true,
+      },
     });
+    const routes = await this.chapterRoutes(
+      items.flatMap((p) =>
+        p.relatedType === 'TOPIC' && p.relatedId ? [p.relatedId] : [],
+      ),
+    );
     return items.map((p) => ({
       id: p.id,
       kind: 'PLANNER' as const,
       title: p.title,
+      ...(p.titleMl ? { titleMl: p.titleMl } : {}),
       dueAt: p.scheduledAt ? p.scheduledAt.toISOString() : null,
       status:
         p.status === PlannerItemStatus.DONE ? ('DONE' as const) : ('TODO' as const),
-      route: '/planner',
+      route:
+        p.relatedType === 'QUIZ' && p.relatedId
+          ? `/quiz/${p.relatedId}`
+          : (p.relatedId && routes.get(p.relatedId)) || '/planner',
     }));
+  }
+
+  /** Topic id to its chapter screen; topics that are gone or unpublished are left out. */
+  private async chapterRoutes(topicIds: string[]): Promise<Map<string, string>> {
+    if (topicIds.length === 0) return new Map();
+    const topics = await this.prisma.topic.findMany({
+      where: {
+        id: { in: topicIds },
+        status: ContentStatus.PUBLISHED,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        subject: { select: { exam: { select: { slug: true } } } },
+      },
+    });
+    return new Map(
+      topics.map((t) => [t.id, `/chapter/${t.subject.exam.slug}/${t.id}`]),
+    );
   }
 
   /** 10 questions from the last touched chapter, else the enrolled or own track's first. */

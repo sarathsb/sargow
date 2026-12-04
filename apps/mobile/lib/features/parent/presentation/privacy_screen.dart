@@ -184,6 +184,10 @@ class _Body extends StatelessWidget {
         row(s.t('Daily study records', 'ദിവസേനയുള്ള പഠന രേഖകൾ'), '${data.dailyLogs}'),
         row(s.t('Chapter progress', 'അധ്യായ പുരോഗതി'), '${data.topicProgress}'),
         row(s.t('Planner items', 'പ്ലാനർ ഇനങ്ങൾ'), '${data.plannerItems}'),
+        row(
+          s.t('Study plan (exam dates, ratings, days off)', 'പഠന പ്ലാൻ (പരീക്ഷാ തീയതി, റേറ്റിങ്, അവധി)'),
+          data.hasStudyPlan ? s.t('Yes', 'ഉണ്ട്') : s.t('No', 'ഇല്ല'),
+        ),
         row(s.t('Bookmarks', 'ബുക്ക്മാർക്കുകൾ'), '${data.bookmarks}'),
         row(s.t('Study partner', 'സ്റ്റഡി പാർട്ണർ'), data.hasPartner ? s.t('Yes', 'ഉണ്ട്') : s.t('No', 'ഇല്ല')),
         row(s.t('Study promise', 'പഠന വാഗ്ദാനം'), data.hasPromise ? s.t('Yes', 'ഉണ്ട്') : s.t('No', 'ഇല്ല')),

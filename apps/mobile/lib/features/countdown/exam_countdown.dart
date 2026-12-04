@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_strings.dart';
 import '../../core/ui/vm_widgets.dart';
+import '../study_plan/data/study_plan_api.dart';
 
 class ExamGoal {
   const ExamGoal(this.name, this.date);
@@ -124,7 +126,12 @@ class ExamCountdownCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    final goal = ref.watch(examGoalProvider);
+    // A study plan holds the exam dates on the server; it wins over the date kept on this phone.
+    final plan = ref.watch(studyPlanProvider).valueOrNull;
+    final planned = DateTime.tryParse(plan?.nextExamDate ?? '');
+    final goal = planned != null
+        ? ExamGoal('', planned)
+        : ref.watch(examGoalProvider);
     final days = goal?.daysLeft(DateTime.now());
     final name = (goal?.name.isNotEmpty ?? false)
         ? goal!.name
@@ -147,7 +154,9 @@ class ExamCountdownCard extends ConsumerWidget {
       subtitle: goal == null || days! < 0
           ? s.t('See the days left here', 'ബാക്കി ദിവസം ഇവിടെ കാണാം')
           : MaterialLocalizations.of(context).formatMediumDate(goal.date),
-      onTap: () => _edit(context, ref, goal),
+      onTap: () => planned != null
+          ? context.push('/study-plan')
+          : _edit(context, ref, goal),
     );
   }
 }

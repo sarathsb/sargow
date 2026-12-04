@@ -14,6 +14,7 @@ function setup(linked = true) {
     studyPartner: 1,
     studyPromise: 0,
     diaryEntry: 5,
+    studyPlan: 1,
   };
   const model = (n: number) => ({
     count: jest.fn().mockResolvedValue(n),
@@ -46,6 +47,7 @@ function setup(linked = true) {
     diaryEntry: model(counts.diaryEntry),
     userStreak: model(1),
     mistakeCard: model(1),
+    studyPlan: model(counts.studyPlan),
     report: model(2),
     $transaction: jest.fn().mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
@@ -59,7 +61,7 @@ describe('PrivacyService', () => {
     const s = await service.summary(PARENT, CHILD);
     expect(s.child.displayName).toBe('Anu');
     expect(s.consent).toMatchObject({ version: 'v1', onRecord: true });
-    expect(s.holds).toMatchObject({ attempts: 4, dailyLogs: 3, diaryPages: 5, studyPartner: true, studyPromise: false });
+    expect(s.holds).toMatchObject({ attempts: 4, dailyLogs: 3, diaryPages: 5, studyPartner: true, studyPromise: false, studyPlan: true });
     expect(s.diaryIsPrivate).toBe(true);
     expect(JSON.stringify(s)).not.toContain('learned');
   });
@@ -84,7 +86,10 @@ describe('PrivacyService', () => {
     expect(out.diary).toMatch(/Private/);
     expect(prisma.diaryEntry.findMany).not.toHaveBeenCalled();
     expect(Object.keys(out)).toEqual(
-      expect.arrayContaining(['child', 'consent', 'dailyStudyLogs', 'attempts', 'topicProgress', 'plannerItems']),
+      expect.arrayContaining(['child', 'consent', 'dailyStudyLogs', 'attempts', 'topicProgress', 'plannerItems', 'studyPlan']),
+    );
+    expect(prisma.studyPlan.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: CHILD } }),
     );
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ actorId: PARENT, action: 'CHILD_DATA_EXPORTED', entityId: CHILD }),
@@ -127,6 +132,7 @@ describe('PrivacyService', () => {
       prisma.diaryEntry,
       prisma.userStreak,
       prisma.mistakeCard,
+      prisma.studyPlan,
     ]) {
       expect(m.deleteMany).toHaveBeenCalledWith({ where: { userId: CHILD } });
     }

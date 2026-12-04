@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/app_config.dart';
 import '../org/org_context.dart';
 import '../session/session_provider.dart';
+import 'auth_refresh_interceptor.dart';
 
 final secureStorageProvider = Provider<FlutterSecureStorage>((ref) {
   return const FlutterSecureStorage();
@@ -20,8 +21,6 @@ final dioProvider = Provider<Dio>((ref) {
       headers: {'Content-Type': 'application/json'},
     ),
   );
-
-  var refreshing = false;
 
   Future<void> clearSession() async {
     await ref.read(sessionProvider.notifier).signOut();
@@ -53,50 +52,50 @@ final dioProvider = Provider<Dio>((ref) {
         }
         handler.next(options);
       },
-      onError: (error, handler) async {
-        if (error.response?.statusCode != 401 || refreshing) {
-          handler.next(error);
-          return;
-        }
-        final refresh = await storage.read(key: kRefreshTokenKey);
-        if (refresh == null || refresh.isEmpty || refresh.startsWith('demo')) {
-          await clearSession();
-          handler.next(error);
-          return;
-        }
-        refreshing = true;
-        try {
-          final refreshDio = Dio(
-            BaseOptions(baseUrl: AppConfig.apiBaseUrl),
-          );
-          final res = await refreshDio.post(
-            '/auth/refresh',
-            data: {'refreshToken': refresh},
-          );
-          final body = Map<String, dynamic>.from(res.data as Map);
-          final data = Map<String, dynamic>.from(body['data'] as Map? ?? {});
-          final access = data['accessToken'] as String?;
-          final nextRefresh = data['refreshToken'] as String?;
-          if (access == null) {
-            await clearSession();
-            handler.next(error);
-            return;
-          }
-          await storage.write(key: kAccessTokenKey, value: access);
-          if (nextRefresh != null) {
-            await storage.write(key: kRefreshTokenKey, value: nextRefresh);
-          }
-          final req = error.requestOptions;
-          req.headers['Authorization'] = 'Bearer $access';
-          final clone = await dio.fetch(req);
-          handler.resolve(clone);
-        } catch (_) {
-          await clearSession();
-          handler.next(error);
-        } finally {
-          refreshing = false;
-        }
-      },
+    ),
+  );
+
+  /// Null means the session is over; a network or server failure throws and keeps it.
+  Future<String?> refreshSession() async {
+    final refresh = await storage.read(key: kRefreshTokenKey);
+    if (refresh == null || refresh.isEmpty || refresh.startsWith('demo')) {
+      await clearSession();
+      return null;
+    }
+    try {
+      final res = await Dio(
+        BaseOptions(
+          baseUrl: AppConfig.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+      ).post('/auth/refresh', data: {'refreshToken': refresh});
+      final body = Map<String, dynamic>.from(res.data as Map);
+      final data = Map<String, dynamic>.from(body['data'] as Map? ?? {});
+      final access = data['accessToken'] as String?;
+      final nextRefresh = data['refreshToken'] as String?;
+      if (access == null) {
+        await clearSession();
+        return null;
+      }
+      await storage.write(key: kAccessTokenKey, value: access);
+      if (nextRefresh != null) {
+        await storage.write(key: kRefreshTokenKey, value: nextRefresh);
+      }
+      return access;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status != 400 && status != 401 && status != 403) rethrow;
+      await clearSession();
+      return null;
+    }
+  }
+
+  dio.interceptors.add(
+    AuthRefreshInterceptor(
+      retry: dio.fetch,
+      readAccessToken: () => storage.read(key: kAccessTokenKey),
+      refresh: refreshSession,
     ),
   );
 

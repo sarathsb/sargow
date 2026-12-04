@@ -14,6 +14,7 @@ import '../../family/presentation/role_widgets.dart';
 import '../application/parent_providers.dart';
 import 'child_day_card.dart';
 import 'week_strip.dart';
+import '../../study_plan/presentation/child_plan_card.dart';
 
 /// What a parent opens after the evening push: how each linked child did
 /// today and this week. Read-only; every call uses an id from `parentOf`.
@@ -195,6 +196,7 @@ class _ChildSection extends ConsumerWidget {
         children: [
           ChildDayCard(data: data, s: s, fallbackName: child.displayName),
           const SizedBox(height: 12),
+          ChildPlanCard(childId: id),
           _WeekSection(childId: id, s: s),
           const SizedBox(height: 8),
           TextButton.icon(

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { RedisThrottlerStorage } from './common/throttler/redis-throttler.storage';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -55,12 +56,26 @@ import { PrismaModule } from './prisma/prisma.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: Number(process.env.THROTTLE_TTL_MS ?? 60000),
-        limit: Number(process.env.THROTTLE_LIMIT ?? 120),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const redisUrl = config.get<string>('REDIS_URL');
+        // Shared counters across API instances; falls back to per-instance memory if Redis fails.
+        const useRedis =
+          !!redisUrl && config.get<string>('THROTTLE_STORAGE') !== 'memory';
+        return {
+          throttlers: [
+            {
+              ttl: Number(config.get('THROTTLE_TTL_MS') ?? 60000),
+              limit: Number(config.get('THROTTLE_LIMIT') ?? 120),
+            },
+          ],
+          ...(useRedis
+            ? { storage: RedisThrottlerStorage.fromUrl(redisUrl) }
+            : {}),
+        };
       },
-    ]),
+    }),
     PrismaModule,
     QueueModule,
     AuditModule,

@@ -373,6 +373,8 @@ Razorpay, video provider (LiveKit/100ms/Agora), Firebase Cloud Messaging, SMS/Wh
 | **R3: Expand** | Month 7–9 | KG, LP, UP content; spoken English and German courses; live quiz contests; doubt forum; snap & solve; WhatsApp integration; iOS |
 | **R4: Scale** | Month 10–12 | UG/PG (selected universities), CBSE, career guidance, teacher content marketplace, white-label for institutions, SEO website |
 
+Practice features added on 4 Dec 2026 (question reporting, past papers with sources, automatic daily quiz, guest play and others) are phased in `docs/superpowers/plans/2026-12-04-practice-features.md`.
+
 ---
 
 ## 14. Approval

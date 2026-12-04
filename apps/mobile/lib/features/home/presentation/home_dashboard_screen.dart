@@ -1,3 +1,4 @@
+import 'home_banners.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import '../../../core/ui/motion.dart';
 import '../../../core/ui/notebook.dart';
 import '../../family/presentation/role_widgets.dart';
 import '../../countdown/exam_countdown.dart';
+import '../../study_plan/presentation/study_plan_screen.dart';
 import '../../mistakes/presentation/daily_five_card.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
@@ -21,6 +23,7 @@ import '../../today/presentation/today_card.dart';
 import '../../habits/habit_tiles.dart';
 import '../../partner/presentation/partner_card.dart';
 import '../../notifications/data/notifications_repository.dart';
+import '../../notifications/data/realtime.dart';
 import '../../../core/ads/ads.dart';
 
 class HomeDashboardScreen extends ConsumerStatefulWidget {
@@ -83,8 +86,21 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     }
   }
 
+  /// A new notification arrived over the socket: refresh the bell only.
+  Future<void> _refreshUnread() async {
+    try {
+      final unread = await ref.read(notificationsRepositoryProvider).unreadCount();
+      if (mounted) setState(() => _unread = unread);
+    } catch (_) {
+      // The next pull to refresh gets it.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(notificationTickProvider, (previous, next) {
+      if (next > (previous ?? 0)) _refreshUnread();
+    });
     final session = ref.watch(sessionProvider);
     final s = ref.watch(appStringsProvider);
     final last = ref.watch(lastChapterProvider);
@@ -118,6 +134,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 VmReveal(child: _Header(name: name, unread: _unread, onReturn: _load)),
                 const SizedBox(height: 14),
                 VmReveal(index: 1, child: _SearchBar(hint: s.t('Notes, teachers, exams…', 'നോട്ടുകൾ, അധ്യാപകർ, പരീക്ഷകൾ…'))),
+                const HomeBanners(),
                 if (last != null) ...[
                   const SizedBox(height: 14),
                   VmReveal(index: 2, child: _ContinueCard(last: last)),
@@ -125,6 +142,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 const DailyFiveCard(),
                 const SizedBox(height: 12),
                 const ExamCountdownCard(),
+                const SizedBox(height: 12),
+                const StudyPlanCard(),
                 const SizedBox(height: 18),
                 _SectionTitle(
                   s.t('Explore', 'പര്യവേക്ഷണം'),

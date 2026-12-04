@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import {
   FeeInstallmentStatus,
@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.module';
 import { QUEUE_NAMES } from '../queue/queue.constants';
 import { QueueService } from '../queue/queue.service';
+import { NotificationSettingsService } from './notification-settings.service';
 import { NotificationsService } from './notifications.service';
 
 @Injectable()
@@ -19,6 +20,7 @@ export class RemindersService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly queue: QueueService,
+    @Optional() private readonly settings?: NotificationSettingsService,
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR)
@@ -39,14 +41,16 @@ export class RemindersService {
   }
 
   async dispatchDueReminders(organizationId?: string) {
+    // Switched off in the panel stops the hourly job; an institute can still press dispatch.
+    const off = !organizationId && (await this.settings?.get())?.instituteReminders.enabled === false;
     if (this.running) {
       return { skipped: true, reason: 'already_running' };
     }
     this.running = true;
     try {
       const overdue = await this.markOverdueInstallments(organizationId);
-      const fee = await this.dispatchFeeReminders(organizationId);
-      const exam = await this.dispatchExamReminders(organizationId);
+      const fee = off ? { sent: 0 } : await this.dispatchFeeReminders(organizationId);
+      const exam = off ? { sent: 0 } : await this.dispatchExamReminders(organizationId);
       const scheduled =
         await this.publishScheduledAnnouncements(organizationId);
       this.logger.log(

@@ -34,6 +34,19 @@ enum PlannerItemStatus {
   DONE
 }
 
+enum StudyPlanStatus {
+  ACTIVE
+  PAUSED
+  DONE
+}
+
+enum StudyPlanBreakKind {
+  PRACTICAL
+  MODEL_EXAM
+  STUDY_LEAVE
+  VACATION
+}
+
 enum QuestionStatus {
   DRAFT
   REVIEW
@@ -432,6 +445,7 @@ model User {
   preference                  UserPreference?
   bookmarks                   Bookmark[]
   plannerItems                PlannerItem[]
+  studyPlan                   StudyPlan?
   contentReviews              ContentReview[]
   ticketsCreated              SupportTicket[]          @relation("TicketCreatedBy")
   ticketsAssigned             SupportTicket[]          @relation("TicketAssignee")
@@ -457,7 +471,7 @@ model User {
   familyInvites      FamilyInvite[]  @relation("FamilyInviteStudent")
   familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
   dailyStudyLogs     DailyStudyLog[]
-  mistakeCards MistakeCard[]
+  mistakeCards       MistakeCard[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -550,19 +564,79 @@ model PlannerItem {
   id          String            @id @default(uuid()) @db.Uuid
   userId      String            @map("user_id") @db.Uuid
   title       String
+  titleMl     String?           @map("title_ml")
   notes       String?
   scheduledAt DateTime?         @map("scheduled_at")
   status      PlannerItemStatus @default(PENDING)
   relatedType String?           @map("related_type")
   relatedId   String?           @map("related_id") @db.Uuid
+  planId      String?           @map("plan_id") @db.Uuid
+  durationMin Int?              @map("duration_min")
+  revision    Boolean           @default(false)
   createdAt   DateTime          @default(now()) @map("created_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan StudyPlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@index([userId, scheduledAt])
   @@index([userId, status])
+  @@index([planId])
   @@map("planner_items")
+}
+
+/// One generated study plan per learner (a track, exam dates, hours). Its items are PlannerItems with planId set.
+model StudyPlan {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @unique @map("user_id") @db.Uuid
+  examId          String          @map("exam_id") @db.Uuid
+  status          StudyPlanStatus @default(ACTIVE)
+  weekdayHours    Float           @map("weekday_hours")
+  holidayHours    Float           @map("holiday_hours")
+  saturdayHoliday Boolean         @default(false) @map("saturday_holiday")
+  restDay         Int?            @map("rest_day")
+  replannedAt     DateTime?       @map("replanned_at")
+  replannedMissed Int             @default(0) @map("replanned_missed")
+  startsOn        DateTime        @map("starts_on") @db.Date
+  endsOn          DateTime        @map("ends_on") @db.Date
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam     Exam               @relation(fields: [examId], references: [id])
+  subjects StudyPlanSubject[]
+  breaks   StudyPlanBreak[]
+  items    PlannerItem[]
+
+  @@index([examId])
+  @@map("study_plans")
+}
+
+model StudyPlanSubject {
+  id         String    @id @default(uuid()) @db.Uuid
+  planId     String    @map("plan_id") @db.Uuid
+  subjectId  String    @map("subject_id") @db.Uuid
+  confidence Int       @default(3)
+  examDate   DateTime? @map("exam_date") @db.Date
+
+  plan    StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  subject Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, subjectId])
+  @@map("study_plan_subjects")
+}
+
+model StudyPlanBreak {
+  id       String             @id @default(uuid()) @db.Uuid
+  planId   String             @map("plan_id") @db.Uuid
+  kind     StudyPlanBreakKind
+  fromDate DateTime           @map("from_date") @db.Date
+  toDate   DateTime           @map("to_date") @db.Date
+
+  plan StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@map("study_plan_breaks")
 }
 
 model Role {
@@ -706,6 +780,7 @@ model Exam {
   courses        Course[]
   catalogCourses CatalogCourse[]
   subjects       Subject[]
+  studyPlans     StudyPlan[]
   questions      Question[]
   quizzes        Quiz[]
   mockTests      MockTest[]
@@ -732,11 +807,12 @@ model Subject {
   updatedAt   DateTime      @updatedAt @map("updated_at")
   deletedAt   DateTime?     @map("deleted_at")
 
-  exam           Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
-  topics         Topic[]
-  questions      Question[]
-  quizzes        Quiz[]
-  studyMaterials StudyMaterial[]
+  exam              Exam               @relation(fields: [examId], references: [id], onDelete: Cascade)
+  topics            Topic[]
+  questions         Question[]
+  quizzes           Quiz[]
+  studyMaterials    StudyMaterial[]
+  studyPlanSubjects StudyPlanSubject[]
 
   @@unique([examId, slug])
   @@index([examId, status])
@@ -813,7 +889,7 @@ model Question {
   mockTestQuestions MockTestQuestion[]
   attemptAnswers    AttemptAnswer[]
   reports           Report[]
-  mistakeCards MistakeCard[]
+  mistakeCards      MistakeCard[]
 
   @@index([examId, status])
   @@index([subjectId])
@@ -3105,4 +3181,13 @@ model MistakeCard {
   @@id([userId, questionId])
   @@index([userId, resolvedAt, dueOn])
   @@map("mistake_cards")
+}
+
+/// One row: the exam-day checklist edited by platform staff. No row = the app's built-in list.
+model ExamDayChecklist {
+  id        String   @id @default("default")
+  sections  Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("exam_day_checklists")
 }

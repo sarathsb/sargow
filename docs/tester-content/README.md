@@ -19,6 +19,22 @@ Content to enter in the admin panel before giving the app to testers. All of it 
 
 Chapter titles for all five subjects come from the contents pages of the SCERT Kerala Standard X textbooks, English medium, [Part 1](https://scert.kerala.gov.in/class-x/) and [Part 2](https://scert.kerala.gov.in/10thp2/) (read 30 November 2026). Each pack covers the first chapters only; the rest of each book is not written. Social Science uses chapters 1 and 2 of book I and 1, 4 and 5 of book II.
 
+## Quickest way: the loader
+
+One command adds everything in the ready packs and **publishes** it: subjects, chapters, notes, questions, one quiz per chapter and two mock tests per exam, into Kerala PSC LDC and into **both** Class 10 mediums.
+
+```powershell
+node docs/tester-content/load.js --api https://sargow-api.onrender.com/api/v1
+```
+
+- It asks for your admin email and password, then for `yes`.
+- Expect several minutes: the server limits requests per minute, so the loader waits when told to.
+- Safe to run again. Finished items are skipped, so run it again if it stops.
+- Mock tests are built from the same questions as the chapter quizzes (LDC: 2 × 50 questions, 45 minutes, 0.33 negative mark; each Class 10 medium: 2 × 25 questions, 30 minutes).
+- Both mediums get the same bilingual content.
+
+The sections below are the same work by hand.
+
 ## Before you start
 
 1. The online server must have this repo's seed data (see `infra/DEPLOY.md`), so that Kerala PSC → LDC exists.

@@ -116,7 +116,7 @@ const ACTIVITY_ICON: Record<string, LucideIcon> = { signup: UserPlusIcon, paymen
 function TopList({ title, items, unit }: { title: string; items: TopItem[] | undefined; unit: string }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</p>
+      <h3 className="mb-2 text-base font-bold">{title}</h3>
       {!items?.length ? (
         <p className="py-2 text-sm text-muted-foreground">No activity in this range.</p>
       ) : (
@@ -243,7 +243,7 @@ export function DashboardPage() {
         <Card className="p-4 xl:col-span-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-semibold">{active.label}</p>
+              <h2 className="text-xl font-bold">{active.label}</h2>
               <p className="text-xs text-muted-foreground">
                 <span className="mr-3 inline-flex items-center gap-1">
                   <span className="inline-block h-0.5 w-3 bg-chart-1" /> This period
@@ -319,7 +319,7 @@ export function DashboardPage() {
         </Card>
 
         <Card className="flex flex-col p-4">
-          <p className="mb-3 font-semibold">Recent activity</p>
+          <h2 className="mb-3 text-xl font-bold">Recent activity</h2>
           {activity.isError ? (
             <ErrorState error={activity.error} onRetry={() => activity.refetch()} />
           ) : activity.isPending ? (
@@ -361,7 +361,7 @@ export function DashboardPage() {
       </div>
 
       <Card className="mt-4 p-4">
-        <p className="mb-3 font-semibold">Top content</p>
+        <h2 className="mb-3 text-xl font-bold">Top content</h2>
         {top.isError ? (
           <ErrorState error={top.error} onRetry={() => top.refetch()} />
         ) : top.isPending ? (

@@ -712,7 +712,7 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
                 IconButton(
                   key: const Key('quiz-tree-back'),
                   tooltip: s.quizBack,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(Icons.arrow_back_ios_new),
                   onPressed: _back,
                 ),
               Expanded(

@@ -63,6 +63,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
       LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      CORS_ORIGINS: 'https://admin.example.org',
     });
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/REDIS_URL/);
   });
@@ -77,6 +78,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
       LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      CORS_ORIGINS: 'https://admin.example.org',
       REDIS_URL: 'redis://localhost:6379',
     };
     expect(() =>
@@ -106,6 +108,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
       LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      CORS_ORIGINS: 'https://admin.example.org',
       REDIS_URL: 'redis://localhost:6379',
     };
     const check = (env: Record<string, string>) => () =>
@@ -178,6 +181,34 @@ describe('production-config', () => {
     expect(() => assertSafeRuntimeConfig(config)).not.toThrow();
   });
 
+  describe('CORS_ORIGINS in production', () => {
+    const base = {
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      RAZORPAY_KEY_ID: 'rzp_test_x',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      REDIS_URL: 'redis://localhost:6379',
+      FCM_PROJECT_ID: 'p',
+      FCM_SERVICE_ACCOUNT_JSON: '{}',
+    };
+    const check = (extra: Record<string, string>) => () =>
+      assertSafeRuntimeConfig(new ConfigService({ ...base, ...extra }));
+
+    it('fails when CORS_ORIGINS is missing', () => {
+      expect(check({})).toThrow(/CORS_ORIGINS/);
+    });
+    it('fails on a wildcard origin', () => {
+      expect(check({ CORS_ORIGINS: '*' })).toThrow(/explicit origins/);
+    });
+    it('passes with explicit origins', () => {
+      expect(check({ CORS_ORIGINS: 'https://a.example.org' })).not.toThrow();
+    });
+  });
+
   it('fails production when STORAGE_DRIVER=s3 without credentials', () => {
     const config = new ConfigService({
       NODE_ENV: 'production',
@@ -188,6 +219,7 @@ describe('production-config', () => {
       RAZORPAY_KEY_SECRET: 'secret',
       RAZORPAY_WEBHOOK_SECRET: 'whsec',
       LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      CORS_ORIGINS: 'https://admin.example.org',
       REDIS_URL: 'redis://localhost:6379',
       FCM_PROJECT_ID: 'p',
       FCM_SERVICE_ACCOUNT_JSON: '{}',

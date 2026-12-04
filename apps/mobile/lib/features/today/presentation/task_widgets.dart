@@ -23,6 +23,7 @@ TaskProgress taskProgress(List<TodayTask> tasks) {
 /// Shows the task title; a SUGGESTED English title `10 questions: <topic>` is
 /// re-rendered from the Malayalam template when the topic can be parsed.
 String taskTitle(TodayTask task, AppStrings s) {
+  if (s.ml && (task.titleMl?.isNotEmpty ?? false)) return task.titleMl!;
   if (!s.ml || !task.isSuggested) return task.title;
   final i = task.title.indexOf(': ');
   if (i < 0) return task.title;

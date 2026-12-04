@@ -143,6 +143,7 @@ export class UsersService {
     return this.prisma.bookmark.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
+      take: 500,
     });
   }
 

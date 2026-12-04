@@ -141,7 +141,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             vmHaptic(VmHaptic.selection);
                             setState(() => _role = role);
                           },
-                          selectedColor: VmColors.brandSoft,
+                          
                         ),
                     ],
                   ),
@@ -183,7 +183,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               vmHaptic(VmHaptic.selection);
                               setState(() => _exam = e);
                             },
-                            selectedColor: VmColors.brandSoft,
+                            
                           ),
                         )
                         .toList(),
@@ -204,7 +204,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               vmHaptic(VmHaptic.selection);
                               setState(() => _level = e);
                             },
-                            selectedColor: VmColors.brandSoft,
+                            
                           ),
                         )
                         .toList(),

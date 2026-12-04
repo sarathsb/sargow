@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowLeftIcon, FileIcon, Loader2Icon, UploadIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FormShell } from '@/components/common/FormShell';
 import { LocalizedTabs } from '@/components/common/LocalizedTabs';
@@ -21,6 +21,7 @@ import { uploadPlatformMedia } from '../../content/materials/api';
 import { cleanLocalized, type ContentItem, type Localized, useContentItem, useSaveContent } from '../api';
 import { ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
 import { ContentListPage, FilterSelect } from '../ContentListPage';
+import { ContentSectionTabs } from '../ContentSectionTabs';
 import { TaxonomyPicker } from '../TaxonomyPicker';
 
 type Media = { id: string; mimeType: string; url: string | null; originalName: string | null };
@@ -76,6 +77,7 @@ export function MaterialListPage() {
   return (
     <ContentListPage<Material>
       kind="materials"
+      tabs={<ContentSectionTabs />}
       title="Study materials"
       description="Notes, PDFs, videos and activities for each chapter."
       newPath="/content/materials/new"
@@ -108,6 +110,8 @@ function Preview({ media }: { media: Media | null }) {
 export function MaterialEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // "Add material" on a chapter passes the chapter along, so it is already picked.
+  const [query] = useSearchParams();
   const item = useContentItem<Material>('materials', id);
   const save = useSaveContent<Record<string, unknown>>('/admin/study-materials', 'materials');
   const [media, setMedia] = useState<Media | null>(null);
@@ -116,7 +120,7 @@ export function MaterialEditorPage() {
     resolver: zodResolver(schema),
     defaultValues: {
       slug: '', kind: 'PDF', locale: 'en', title: full(null), description: full(null), body: full(null),
-      tax: { examId: '', subjectId: '', topicId: '' }, isPremium: false, durationMin: '', interactiveUrl: '', conceptMapText: '', mediaId: '',
+      tax: { examId: query.get('examId') ?? '', subjectId: query.get('subjectId') ?? '', topicId: query.get('topicId') ?? '' }, isPremium: false, durationMin: '', interactiveUrl: '', conceptMapText: '', mediaId: '',
     },
   });
   const { errors } = form.formState;

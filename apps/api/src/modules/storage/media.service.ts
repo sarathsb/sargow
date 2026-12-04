@@ -5,10 +5,11 @@ import {
 } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { MediaType } from '@prisma/client';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { createReadStream, existsSync } from 'fs';
 import { readFile, unlink } from 'fs/promises';
 import { PrismaService } from '../../prisma/prisma.module';
+import { publicImageUrl, viewUrl } from './media-urls';
 import { LocalStorageService } from './local-storage.service';
 import {
   OBJECT_STORAGE,
@@ -134,18 +135,38 @@ export class MediaService {
     return asset;
   }
 
+  /** Signed link for a platform image that no study material uses. */
+  async publicImage(id: string) {
+    const asset = await this.prisma.mediaAsset.findFirst({
+      where: {
+        id,
+        organizationId: null,
+        mimeType: { startsWith: 'image/' },
+        materialVersions: { none: {} },
+      },
+      select: { key: true },
+    });
+    if (!asset) throw new NotFoundException('Image not found');
+    return this.storage.getSignedUrl(asset.key, 3600);
+  }
+
   private async saveAsset(
     stored: StoredObject,
     file: UploadedFileInput,
     organizationId: string | null,
     actorId: string,
   ) {
+    const id = randomUUID();
+    const imageUrl = organizationId
+      ? null
+      : publicImageUrl(this.storage, id, stored.mimeType);
     const asset = await this.prisma.mediaAsset.create({
       data: {
+        id,
         organizationId,
         key: stored.key,
         bucket: stored.bucket,
-        url: stored.url,
+        url: imageUrl ?? stored.url,
         originalName: file.originalname,
         mimeType: stored.mimeType,
         sizeBytes: BigInt(stored.sizeBytes),
@@ -156,6 +177,7 @@ export class MediaService {
     });
     return {
       ...asset,
+      url: await viewUrl(this.storage, asset, false),
       sizeBytes: Number(asset.sizeBytes),
     };
   }

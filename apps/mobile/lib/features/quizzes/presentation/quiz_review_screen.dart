@@ -37,7 +37,7 @@ class QuizReviewScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Answer review'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () {
             ref.read(quizSessionProvider.notifier).backToResult();
             context.go('$base/result');

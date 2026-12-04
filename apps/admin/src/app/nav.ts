@@ -5,7 +5,6 @@ import {
   LinkIcon,
   UsersRoundIcon,
   BarChart3Icon,
-  BookOpenIcon,
   BuildingIcon,
   CalendarIcon,
   ClipboardCheckIcon,
@@ -14,6 +13,7 @@ import {
   HeartHandshakeIcon,
   InboxIcon,
   LayersIcon,
+  BookOpenIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   MegaphoneIcon,
@@ -46,6 +46,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Permission the API needs for this page; the item is hidden without it. */
   permission?: string;
+  /** Other paths that belong to this item (its tabs). */
+  also?: string[];
   /** Only for SUPER_ADMIN / ADMIN. */
   platformOnly?: boolean;
   keywords?: string[];
@@ -75,8 +77,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'content',
     label: 'Content',
     items: [
-      { to: '/content/classes', label: 'Classes & exams', icon: LayersIcon, permission: 'question.read', keywords: ['taxonomy', 'subjects', 'chapters'] },
-      { to: '/content/materials', label: 'Study materials', icon: BookOpenIcon, permission: 'content.read', keywords: ['notes', 'pdf'] },
+      { to: '/content/classes', also: ['/content/materials'], label: 'Classes & materials', icon: LayersIcon, permission: 'question.read', keywords: ['taxonomy', 'subjects', 'chapters', 'study materials', 'notes', 'pdf'] },
       { to: '/content/questions', label: 'Question bank', icon: FileQuestionIcon, permission: 'question.read', keywords: ['mcq'] },
       { to: '/content/feed', label: 'News, CA & GK', icon: NewspaperIcon, permission: 'content.read' },
       { to: '/content/blogs', label: 'Blogs & articles', icon: PenLineIcon, permission: 'content.read' },
@@ -116,9 +117,11 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Engagement',
     items: [
       { to: '/engage/campaigns', label: 'Campaigns', icon: MegaphoneIcon, permission: 'campaign.manage', keywords: ['push', 'email', 'notification', 'broadcast'] },
+      { to: '/engage/push-settings', label: 'Push settings', icon: BellIcon, permission: 'campaign.manage', keywords: ['notification', 'reminder', 'socket'] },
       { to: '/engage/segments', label: 'Segments', icon: UsersRoundIcon, permission: 'campaign.manage', keywords: ['audience'] },
       { to: '/engage/templates', label: 'Templates', icon: FileTextIcon, permission: 'campaign.manage', keywords: ['message'] },
       { to: '/engage/banners', label: 'Banners', icon: ImageIcon, permission: 'banner.manage', keywords: ['promo'] },
+      { to: '/exam-checklist', label: 'Exam checklist', icon: FileTextIcon, permission: 'content.publish', platformOnly: true, keywords: ['exam day', 'study plan'] },
       { to: '/engage/ads', label: 'Ads', icon: BadgeDollarSignIcon, permission: 'ads.manage', keywords: ['admob', 'monetization'] },
       { to: '/engage/affiliates', label: 'Affiliates', icon: LinkIcon, permission: 'affiliate.manage', keywords: ['partner', 'clicks'] },
       { to: '/waitlist', label: 'Waitlist', icon: UsersRoundIcon, permission: 'waitlist.read', platformOnly: true, keywords: ['signups', 'website', 'register', 'early access'] },
@@ -165,12 +168,13 @@ export function breadcrumbsFor(pathname: string): string[] {
   let best: { group: NavGroup; item: NavItem } | null = null;
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
-      const match = item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(item.to + '/');
+      const match = item.to === '/' ? pathname === '/' : [item.to, ...(item.also ?? [])].some((to) => pathname === to || pathname.startsWith(to + '/'));
       if (match && (!best || item.to.length > best.item.to.length)) best = { group, item };
     }
   }
   if (!best) return [];
-  const rest = pathname.slice(best.item.to.length).split('/').filter(Boolean);
+  const base = [best.item.to, ...(best.item.also ?? [])].find((to) => pathname.startsWith(to)) ?? best.item.to;
+  const rest = pathname.slice(base.length).split('/').filter(Boolean);
   const tail = rest.length ? [rest[rest.length - 1] === 'new' ? 'New' : rest.includes('edit') ? 'Edit' : 'Details'] : [];
   return [best.group.label, best.item.label, ...tail];
 }

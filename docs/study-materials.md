@@ -24,6 +24,7 @@ The old free-text `materialType` is still written (it mirrors `kind` for new row
 ## Admin
 
 - `POST /admin/media` (multipart `file`, permission `content.create`): platform-wide file, no organization. PDF, PNG, JPEG, WebP, MP4 only (no SVG), up to 100 MB, 10 uploads a minute.
+- With `STORAGE_DRIVER=s3` the bucket is private. Platform images get a permanent `url` (`GET /media/images/:id`, public, needs `PUBLIC_API_URL`) that redirects to a signed link, unless a study material uses them. Admin previews and other files get signed links valid for 1 hour.
 - `POST /admin/study-materials` / `PATCH /admin/study-materials/:id`: send `kind` and what that kind needs. Sending a new `mediaId` or `body` on PATCH creates the next version. Content is re-checked whenever a content field changes.
 - Admin page: Content → Study materials (`apps/admin/src/features/content/pages/MaterialsPage.tsx`).
 

@@ -81,6 +81,7 @@ export function ContentListPage<T extends ContentItem>({
   editPath,
   extraColumns = [],
   extraFilters,
+  tabs,
   showLanguage = true,
   readPermission = 'content.read',
   createPermission = 'content.create',
@@ -91,6 +92,8 @@ export function ContentListPage<T extends ContentItem>({
   newPath?: string;
   editPath: (row: T) => string;
   extraColumns?: ColumnDef<T, unknown>[];
+  /** Shown above the heading, for pages that share a section. */
+  tabs?: ReactNode;
   extraFilters?: (list: ReturnType<typeof useListParams>) => ReactNode;
   showLanguage?: boolean;
   readPermission?: string;
@@ -153,6 +156,7 @@ export function ContentListPage<T extends ContentItem>({
 
   return (
     <PermissionGate permission={readPermission} page>
+      {tabs}
       <PageHeader
         title={title}
         description={description}

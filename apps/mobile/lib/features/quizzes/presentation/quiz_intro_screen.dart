@@ -110,7 +110,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
       appBar: AppBar(
         title: Text(widget.isMock ? 'Mock instructions' : 'Quiz instructions'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_ios_new),
           onPressed: () => context.go(listPath),
         ),
       ),

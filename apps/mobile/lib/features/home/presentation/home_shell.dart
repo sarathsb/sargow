@@ -36,32 +36,32 @@ class HomeShell extends ConsumerWidget {
       (
         0,
         VmNavItem(
-          icon: Icons.home_outlined,
-          selectedIcon: Icons.home_rounded,
+          icon: Icons.cottage_outlined,
+          selectedIcon: Icons.cottage_rounded,
           label: s.t('Home', 'ഹോം'),
         ),
       ),
       (
         1,
         VmNavItem(
-          icon: Icons.menu_book_outlined,
-          selectedIcon: Icons.menu_book_rounded,
+          icon: Icons.auto_stories_outlined,
+          selectedIcon: Icons.auto_stories_rounded,
           label: s.t('Learn', 'പഠനം'),
         ),
       ),
       (
         2,
         VmNavItem(
-          icon: Icons.check_circle_outline,
-          selectedIcon: Icons.check_circle_rounded,
+          icon: Icons.quiz_outlined,
+          selectedIcon: Icons.quiz_rounded,
           label: s.t('Practice', 'പരിശീലനം'),
         ),
       ),
       (
         3,
         VmNavItem(
-          icon: Icons.videocam_outlined,
-          selectedIcon: Icons.videocam_rounded,
+          icon: Icons.cast_for_education_outlined,
+          selectedIcon: Icons.cast_for_education_rounded,
           label: s.t('Classes', 'ക്ലാസുകൾ'),
         ),
       ),
@@ -77,8 +77,8 @@ class HomeShell extends ConsumerWidget {
       (
         4,
         VmNavItem(
-          icon: Icons.person_outline,
-          selectedIcon: Icons.person_rounded,
+          icon: Icons.account_circle_outlined,
+          selectedIcon: Icons.account_circle_rounded,
           label: s.t('Me', 'ഞാൻ'),
         ),
       ),

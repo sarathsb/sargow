@@ -86,6 +86,21 @@
   color-scheme: dark;
 }
 
+/* Light theme: the sidebar is brand navy so it stands apart from the page. */
+:root:not([data-theme="dark"]) .app-sidebar {
+  --sidebar: #071b35;
+  --sidebar-foreground: #d5e1f3;
+  --sidebar-active: #1255a5;
+  --sidebar-active-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted: #17335a;
+  --muted-foreground: #9fb4d1;
+  --accent: #12294a;
+  --accent-foreground: #ffffff;
+  --border: #1d3557;
+  --ring: #16bde0;
+}
+
 @theme inline {
   --font-sans: "Montserrat", "Noto Sans Malayalam", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);

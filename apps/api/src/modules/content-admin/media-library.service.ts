@@ -10,6 +10,7 @@ import { parseSort } from '../../common/dto/list-query';
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
+import { viewUrl } from '../storage/media-urls';
 import { OBJECT_STORAGE, type ObjectStorage } from '../storage/storage.types';
 import type { Caller } from './content-admin.service';
 import type { MediaListQueryDto, TaxonomyOrderDto } from './dto';
@@ -48,6 +49,7 @@ export class MediaLibraryService {
           sizeBytes: true,
           type: true,
           url: true,
+          key: true,
           createdAt: true,
           createdBy: { select: { id: true, displayName: true, email: true } },
           _count: { select: { materialVersions: true } },
@@ -56,13 +58,26 @@ export class MediaLibraryService {
       this.prisma.mediaAsset.count({ where }),
     ]);
     return {
-      items: rows.map(({ _count, sizeBytes, ...r }) => ({
-        ...r,
-        sizeBytes: Number(sizeBytes),
-        usedBy: _count.materialVersions,
-      })),
+      items: await Promise.all(
+        rows.map(async ({ _count, sizeBytes, key, ...r }) => ({
+          ...r,
+          url: await viewUrl(this.storage, { key, url: r.url }, _count.materialVersions > 0),
+          sizeBytes: Number(sizeBytes),
+          usedBy: _count.materialVersions,
+        })),
+      ),
       meta: pageMeta(total, page, limit),
     };
+  }
+
+  /** Replaces the editor's file link with one the browser can open. */
+  async withViewableFile<T extends object>(detail: T): Promise<T> {
+    const latest = (detail as { latest?: { media?: { id: string; url: string | null } | null } | null }).latest;
+    if (!this.storage.isPrivate || !latest?.media) return detail;
+    const asset = await this.prisma.mediaAsset.findUnique({ where: { id: latest.media.id }, select: { key: true } });
+    if (!asset) return detail;
+    const url = await viewUrl(this.storage, { key: asset.key, url: latest.media.url }, true);
+    return { ...detail, latest: { ...latest, media: { ...latest.media, url } } };
   }
 
   /** Deletes an unused platform file from storage and the library. */

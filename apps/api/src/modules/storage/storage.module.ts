@@ -6,12 +6,13 @@ import { AdminMediaController } from './admin-media.controller';
 import { LocalStorageService } from './local-storage.service';
 import { MediaController } from './media.controller';
 import { MediaService } from './media.service';
+import { PublicMediaController } from './public-media.controller';
 import { S3StorageService } from './s3-storage.service';
 import { OBJECT_STORAGE } from './storage.types';
 
 @Module({
   imports: [OrganizationsModule],
-  controllers: [MediaController, AdminMediaController],
+  controllers: [MediaController, AdminMediaController, PublicMediaController],
   providers: [
     LocalStorageService,
     S3StorageService,

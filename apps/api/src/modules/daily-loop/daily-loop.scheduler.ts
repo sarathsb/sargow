@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { FamilyLinkStatus, NotificationKind } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -9,6 +9,7 @@ import {
 import { lastStudyDays, studyDayBounds } from '../progress/learner-tracking';
 import { type ChildDay, type ParentCard, buildParentCard } from './parent-card';
 import { isQuietHour } from './quiet-hours';
+import { istHour, NotificationSettingsService } from '../notifications/notification-settings.service';
 import { buildWeeklyReport, summariseWeek, type ChildWeek } from './weekly-report';
 import { istDay } from './today-tasks';
 import { TodayService } from './today.service';
@@ -26,17 +27,22 @@ export class DailyLoopScheduler {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly today: TodayService,
+    @Optional() private readonly settings?: NotificationSettingsService,
   ) {}
 
-  @Cron('0 21 * * *', { timeZone: 'Asia/Kolkata' })
+  @Cron('0 7-21 * * *', { timeZone: 'Asia/Kolkata' })
   async cronParentCards() {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
+    const config = (await this.settings?.get())?.parentCards ?? { enabled: true, hour: 21 };
+    if (!config.enabled || istHour(new Date()) !== config.hour) return;
     await this.sendParentCards();
   }
 
-  @Cron('0 18 * * 0', { timeZone: 'Asia/Kolkata' })
+  @Cron('0 7-21 * * 0', { timeZone: 'Asia/Kolkata' })
   async cronWeeklyReport() {
     if (process.env.DAILY_LOOP_CRON_ENABLED === 'false') return;
+    const config = (await this.settings?.get())?.weeklyReport ?? { enabled: true, hour: 18 };
+    if (!config.enabled || istHour(new Date()) !== config.hour) return;
     await this.sendWeeklyReports();
   }
 

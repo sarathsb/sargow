@@ -171,7 +171,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('care-mode-on')));
-    await tester.tap(find.byKey(const Key('care-size-2')));
+    await tester.tap(find.byKey(const Key('care-size-3')));
     await tester.tap(find.byKey(const Key('care-breaks')));
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();

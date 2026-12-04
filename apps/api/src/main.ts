@@ -15,6 +15,7 @@ async function bootstrap() {
     bufferLogs: true,
     rawBody: true,
   });
+  app.enableShutdownHooks();
   const config = app.get(ConfigService);
   assertSafeRuntimeConfig(config);
 

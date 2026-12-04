@@ -67,3 +67,9 @@ Module `apps/api/src/modules/engage`. Panel pages: Engagement → Campaigns, Seg
 - **Email** (`MailService`, nodemailer): Brevo SMTP via `SMTP_*`; Mailpit in dev; production without `SMTP_HOST` fails closed (deliveries recorded as failed).
 - **Ads** (`AdPlacement`, `admin/ad-placements`, permission `ads.manage`): learner `GET ads/config` returns nothing for premium learners; under-18s or learners with no birth year get `childDirected`, non-personalised, G-rated config (DPDP). Placements start switched off.
 - **Banners** `admin/banners` (full CRUD; the old `GET banners` is the learner list). **Affiliates** `admin/affiliates` (+ `partner`), clicks per India day: `GET admin/affiliates/:id/clicks?from&to` (each public click also writes an `AffiliateClick` row).
+
+## Push settings and live socket (2026-12-03)
+
+- Panel: Engagement, **Push settings** (`GET/PUT /admin/notification-settings`, `campaign.manage`). Stored in the `feature_flags` row `notifications.settings`; cached 30 s.
+- Switches: phone push (everything sent through `pushForRows`; campaigns are not affected), instant in-app alerts, exam reminders (up to 3 hours), parent daily card, weekly parent report, institute fee/exam reminders. Hours are IST, 7 to 21.
+- Socket: `ws(s)://<api>/api/v1/realtime`. The client sends `{token}` first and gets `{type:"ready"}`, then `{type:"notification"}` (no content). Closed after 15 minutes so the app signs in again. Held in memory per API process: with several instances or a separate worker, apps fall back to loading on open. Campaign in-app messages do not ping it yet.

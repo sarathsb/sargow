@@ -160,3 +160,9 @@ Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as t
 
 ## P5: Engagement (`features/engage`)
 Campaigns (list + editor with live audience count, send now or schedule, delivery stats that refresh while sending), Segments (rule builder), Templates (en/ml/hi), Banners, Ads (AdMob placements, on/off toggle) and Affiliates (click chart per day). `/marketing` and `/monetization` now redirect here; the legacy pages are unused. API and rules: docs/notifications.md "Platform campaigns".
+
+## Classes, materials and banners (2026-12-03)
+
+- One nav item, **Classes & materials**, with tabs for `/content/classes` and `/content/materials`. **Material** on a chapter row opens a new study material with class, subject and chapter picked.
+- The sidebar is navy in the light theme (`.app-sidebar` in `styles/globals.css`).
+- Banner images can be uploaded in the banner dialog. In production this needs `PUBLIC_API_URL` on the API for a permanent image link (see study-materials.md); the local storage driver does not serve uploaded images.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../family/application/roles_provider.dart';
+import 'google_button.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/config/app_config.dart';
@@ -29,30 +30,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      final api = ref.read(apiClientProvider);
-      // Temporarily clear demo flag so login can hit the network.
-      final storage = ref.read(secureStorageProvider);
-      await storage.delete(key: kPresentationModeKey);
-
-      final res = await api.post('/auth/login', data: {
+      await _signIn('/auth/login', {
         'email': _email.text.trim(),
         'password': _password.text,
       });
-      final data = Map<String, dynamic>.from(res['data'] as Map);
-      // Signing in rebuilds the router and unmounts this screen, so keep what
-      // is needed afterwards instead of reading `ref` again.
-      final needsOnboarding = ref.read(onboardingNeededProvider.notifier);
-      final session = ref.read(sessionProvider.notifier);
-      await ref.read(sessionProvider.notifier).setAuthenticated(
-            accessToken: data['accessToken'] as String,
-            refreshToken: data['refreshToken'] as String,
-          );
-      final me = await api.get('/users/me');
-      final pref = (me['data'] as Map?)?['preference'] as Map?;
-      final onboarded = pref?['onboardingCompleted'] == true ||
-          await session.isOnboardingDoneLocally();
-      needsOnboarding.state = !onboarded;
-      if (mounted) context.go(onboarded ? '/home' : '/onboarding');
     } catch (e) {
       setState(() {
         _error =
@@ -63,6 +44,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Gets tokens from [path], then opens home or onboarding.
+  Future<void> _signIn(String path, Map<String, dynamic> body) async {
+    final api = ref.read(apiClientProvider);
+    // Temporarily clear demo flag so login can hit the network.
+    final storage = ref.read(secureStorageProvider);
+    await storage.delete(key: kPresentationModeKey);
+
+    final res = await api.post(path, data: body);
+    final data = Map<String, dynamic>.from(res['data'] as Map);
+    // Signing in rebuilds the router and unmounts this screen, so keep what
+    // is needed afterwards instead of reading `ref` again.
+    final needsOnboarding = ref.read(onboardingNeededProvider.notifier);
+    final session = ref.read(sessionProvider.notifier);
+    await ref.read(sessionProvider.notifier).setAuthenticated(
+          accessToken: data['accessToken'] as String,
+          refreshToken: data['refreshToken'] as String,
+        );
+    final me = await api.get('/users/me');
+    final pref = (me['data'] as Map?)?['preference'] as Map?;
+    final onboarded = pref?['onboardingCompleted'] == true ||
+        await session.isOnboardingDoneLocally();
+    needsOnboarding.state = !onboarded;
+    if (mounted) context.go(onboarded ? '/home' : '/onboarding');
   }
 
   Future<void> _demo() async {
@@ -150,6 +156,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(0, 32),
                       alignment: Alignment.centerLeft,
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
+                        decorationColor: Colors.white,
+                        decorationThickness: 2,
+                      ),
                     ),
                     child: Text(
                       ref.watch(appStringsProvider).t(
@@ -166,7 +179,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.97),
+                      // Follows light/dark: the text and inputs inside are themed.
+                      color: VmColors.card,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: VmShadows.lifted,
                     ),
@@ -204,6 +218,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: _loading ? null : _login,
                             child: Text(_loading ? 'Signing in…' : 'Sign in'),
                           ),
+                        ),
+                        GoogleButton(
+                          enabled: !_loading,
+                          onToken: (token) => _signIn('/auth/google', {'idToken': token}),
                         ),
                         const SizedBox(height: 10),
                         SizedBox(

@@ -53,6 +53,12 @@ import '../../features/quizzes/presentation/quiz_review_screen.dart';
 import '../../features/quizzes/presentation/quizzes_screen.dart';
 import '../../features/study_material/presentation/material_detail_screen.dart';
 import '../../features/study_material/presentation/study_material_screen.dart';
+import '../../features/study_plan/data/study_plan_api.dart';
+import '../../features/study_plan/presentation/exam_day_checklist_screen.dart';
+import '../../features/study_plan/presentation/study_plan_chapters_screen.dart';
+import '../../features/study_plan/presentation/study_plan_week_screen.dart';
+import '../../features/study_plan/presentation/study_plan_screen.dart';
+import '../../features/study_plan/presentation/study_plan_wizard_screen.dart';
 import '../session/session_provider.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -248,6 +254,34 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/planner',
         builder: (context, state) => const PlannerScreen(),
+      ),
+      GoRoute(
+        path: '/study-plan',
+        builder: (context, state) => const StudyPlanScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const StudyPlanWizardScreen(),
+          ),
+          GoRoute(
+            path: 'exam-day',
+            builder: (context, state) => const ExamDayChecklistScreen(),
+          ),
+          GoRoute(
+            path: 'chapters',
+            builder: (context, state) => const StudyPlanChaptersScreen(),
+          ),
+          GoRoute(
+            path: 'week',
+            builder: (context, state) => const StudyPlanWeekScreen(),
+          ),
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) => StudyPlanWizardScreen(
+              existing: state.extra is StudyPlan ? state.extra as StudyPlan : null,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/leaderboard',

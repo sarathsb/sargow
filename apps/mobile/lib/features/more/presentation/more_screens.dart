@@ -178,6 +178,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     });
     try {
       final rows = await ref.read(apiClientProvider).getList('/planner');
+      final ml = ref.read(appStringsProvider).ml;
       if (!mounted) return;
       setState(() {
         _items = rows
@@ -188,7 +189,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               final scheduled = map['scheduledAt']?.toString();
               return {
                 'id': map['id']?.toString(),
-                'title': map['title']?.toString() ?? 'Task',
+                'title': (ml ? map['titleMl'] : null)?.toString() ??
+                    map['title']?.toString() ??
+                    'Task',
                 'when': scheduled != null && scheduled.length >= 10
                     ? scheduled.substring(0, 10)
                     : (map['notes']?.toString() ?? 'Anytime'),

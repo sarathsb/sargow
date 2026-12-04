@@ -12,6 +12,7 @@ class TodayTask {
     required this.route,
     this.dueAt,
     this.orgId,
+    this.titleMl,
   });
 
   factory TodayTask.fromJson(Map<String, dynamic> json) => TodayTask(
@@ -22,6 +23,7 @@ class TodayTask {
     route: json['route']?.toString() ?? '',
     dueAt: json['dueAt']?.toString(),
     orgId: json['orgId']?.toString(),
+    titleMl: json['titleMl']?.toString(),
   );
 
   /// TEST | HOMEWORK | PLANNER | SUGGESTED
@@ -34,6 +36,7 @@ class TodayTask {
   final String route;
   final String? dueAt;
   final String? orgId;
+  final String? titleMl;
 
   bool get isSuggested => kind == 'SUGGESTED';
 }

@@ -27,6 +27,7 @@ export class PlannerService {
         ...(scheduledAt ? { scheduledAt } : {}),
       },
       orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }],
+      take: 500, // hard cap: a learner's planner grows forever
     });
   }
 

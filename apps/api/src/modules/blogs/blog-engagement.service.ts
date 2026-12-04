@@ -91,6 +91,8 @@ export class BlogEngagementService {
     const rows = await this.prisma.blogLike.findMany({
       where: { userId },
       select: { blogId: true },
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
     });
     return rows.map((r) => r.blogId);
   }

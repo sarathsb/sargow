@@ -137,10 +137,14 @@ class _Tab extends StatelessWidget {
                   fontWeight: active ? FontWeight.w600 : FontWeight.w600,
                   color: color,
                 ),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                // Six tabs share the width: larger text would cut the names off.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],

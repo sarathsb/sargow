@@ -14,6 +14,8 @@ export type PutObjectInput = {
 };
 
 export interface ObjectStorage {
+  /** Objects can only be read through a signed URL. */
+  readonly isPrivate?: boolean;
   putObject(input: PutObjectInput): Promise<StoredObject>;
   getSignedUrl(key: string, expiresInSeconds?: number): Promise<string>;
   deleteObject(key: string): Promise<void>;

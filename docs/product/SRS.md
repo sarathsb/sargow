@@ -125,6 +125,8 @@ Notation: **FR-<MODULE>-<NN>**. Priority: **M** = Must (MVP), **S** = Should, **
 | FR-CNT-08 | "Report an error" on any content → moderation queue → author fix → re-publish. | M |
 | FR-CNT-09 | Offline download of notes/materials/quizzes (encrypted local storage, expiry tied to entitlement). | S |
 | FR-CNT-10 | Read-aloud (TTS) for notes in Malayalam and English. | C |
+| FR-CNT-11 | **Question provenance**: a PYQ stores paper code, question number, exam date, answer-key status (provisional / final) and official source links; quiz review and PYQ show them. | M |
+| FR-CNT-12 | **Public question pages** on the website, by paper and topic, indexable, published content only. | C |
 
 ### 3.4 Assessment: quizzes, tests, PYQ practice (ASM)
 | ID | Requirement | Pri |
@@ -138,6 +140,9 @@ Notation: **FR-<MODULE>-<NN>**. Priority: **M** = Must (MVP), **S** = Should, **
 | FR-ASM-07 | "Revise mistakes": wrong/flagged questions go into a spaced-repetition queue. | S |
 | FR-ASM-08 | Adaptive practice: next-question difficulty adjusts to recent accuracy. | C |
 | FR-ASM-09 | Anti-cheat for contests: one active attempt, question order shuffled, time-bound tokens, anomaly flags (impossible speed). | M |
+| FR-ASM-10 | **Automatic daily quiz**: a worker creates a 10-question quiz per exam each day (IST) from published questions, avoiding recent repeats; a quiz set by an editor takes precedence. | M |
+| FR-ASM-11 | **Guest play**: one daily quiz without sign-in, scored server-side; sign-in is asked to save it. No ads, tracking or leaderboard entry for guests. | S |
+| FR-ASM-12 | **Share result**: share a daily quiz score (e.g. to WhatsApp) with no personal data beyond what the learner chooses. | C |
 
 ### 3.5 Leaderboards & gamification (LDR)
 | ID | Requirement | Pri |
@@ -286,6 +291,7 @@ Notation: **FR-<MODULE>-<NN>**. Priority: **M** = Must (MVP), **S** = Should, **
 | FR-ADM-06 | Plans, pricing, coupons, campaigns, banners, feature flags. | M |
 | FR-ADM-07 | Users & roles, institution management, support tickets, audit log viewer. | M |
 | FR-ADM-08 | Analytics dashboards (acquisition, engagement, revenue, content performance). | S |
+| FR-ADM-09 | **Answer-key review queue**: AI or learner disagreements with an answer key are reviewed internally; a correction is shown to learners only after a teacher confirms it. | S |
 
 ### 3.18 Community: doubt forum (COM), phase R3
 | ID | Requirement | Pri |

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +31,10 @@ class EyeCare {
       );
 }
 
-const kTextScales = [1.0, 1.15, 1.3];
+const kTextScales = [0.9, 1.0, 1.15, 1.3];
+
+/// Layouts break past this, so the phone's font size and the app's choice together stop here.
+const kMaxTextScale = 1.3;
 
 /// "Evening" is 6 PM to 6 AM India time, wherever the phone says it is.
 bool isEveningIst(DateTime now) {
@@ -123,11 +128,13 @@ class EyeCareShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final care = ref.watch(eyeCareProvider);
     var out = child;
-    if (care.textScale != 1.0) {
-      final mq = MediaQuery.of(context);
+    final mq = MediaQuery.of(context);
+    final system = mq.textScaler.scale(1.0);
+    final scale = math.min(system * care.textScale, kMaxTextScale);
+    if (scale != system) {
       out = MediaQuery(
         data: mq.copyWith(
-          textScaler: TextScaler.linear(mq.textScaler.scale(1.0) * care.textScale),
+          textScaler: TextScaler.linear(scale),
         ),
         child: out,
       );

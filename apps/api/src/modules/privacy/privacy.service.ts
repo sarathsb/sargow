@@ -31,6 +31,7 @@ export class PrivacyService {
       partner,
       promise,
       diaryPages,
+      studyPlans,
     ] = await Promise.all([
       this.prisma.attempt.count({ where }),
       this.prisma.dailyStudyLog.count({ where }),
@@ -40,6 +41,7 @@ export class PrivacyService {
       this.prisma.studyPartner.count({ where }),
       this.prisma.studyPromise.count({ where }),
       this.prisma.diaryEntry.count({ where }),
+      this.prisma.studyPlan.count({ where }),
     ]);
     return {
       attempts,
@@ -50,6 +52,7 @@ export class PrivacyService {
       studyPartner: partner > 0,
       studyPromise: promise > 0,
       diaryPages,
+      studyPlan: studyPlans > 0,
     };
   }
 
@@ -83,7 +86,7 @@ export class PrivacyService {
   async export(parentId: string, childId: string) {
     await assertActiveParentOf(this.prisma, parentId, childId);
     const where = { userId: childId };
-    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes, questionReports] =
+    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes, studyPlan, questionReports] =
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: childId },
@@ -126,6 +129,28 @@ export class PrivacyService {
           where,
           select: { questionId: true, stage: true, dueOn: true, resolvedAt: true },
         }),
+        this.prisma.studyPlan.findUnique({
+          where,
+          select: {
+            status: true,
+            weekdayHours: true,
+            holidayHours: true,
+            saturdayHoliday: true,
+            restDay: true,
+            startsOn: true,
+            endsOn: true,
+            createdAt: true,
+            exam: { select: { name: true } },
+            subjects: {
+              select: {
+                confidence: true,
+                examDate: true,
+                subject: { select: { name: true } },
+              },
+            },
+            breaks: { select: { kind: true, fromDate: true, toDate: true } },
+          },
+        }),
         this.prisma.report.findMany({
           where: { reporterId: childId },
           select: { questionId: true, reason: true, details: true, status: true, createdAt: true },
@@ -149,6 +174,7 @@ export class PrivacyService {
       topicProgress: progress,
       plannerItems: planner,
       mistakeCards: mistakes,
+      studyPlan,
       questionReports,
       diary: 'Private to the child; never included.',
     };
@@ -156,7 +182,7 @@ export class PrivacyService {
 
   /**
    * Erases the child's learning history (progress, attempts, logs, streak,
-   * partner, promise, diary, planner, bookmarks). The account, the family link
+   * partner, promise, diary, planner, study plan, bookmarks). The account, the family link
    * and the consent record stay. Not reversible, so the caller must send the
    * confirmation word.
    */
@@ -175,6 +201,8 @@ export class PrivacyService {
       this.prisma.dailyStudyLog.deleteMany({ where }),
       this.prisma.userTopicProgress.deleteMany({ where }),
       this.prisma.plannerItem.deleteMany({ where }),
+      // Cascades to the plan's subjects, ratings, exam dates and days off.
+      this.prisma.studyPlan.deleteMany({ where }),
       this.prisma.bookmark.deleteMany({ where }),
       this.prisma.studyPartner.deleteMany({ where }),
       this.prisma.studyPromise.deleteMany({ where }),

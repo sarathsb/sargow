@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AnnouncementAudience,
@@ -20,6 +21,8 @@ import {
   RegisterDeviceTokenDto,
 } from './dto/notifications.dto';
 import { FcmClient } from './fcm.client';
+import { NotificationSettingsService } from './notification-settings.service';
+import { RealtimeService } from './realtime.service';
 
 type Localized = { en: string; ml?: string };
 
@@ -69,6 +72,8 @@ export class NotificationsService {
     private readonly fcm: FcmClient,
     private readonly audit: AuditService,
     private readonly queue: QueueService,
+    @Optional() private readonly settings?: NotificationSettingsService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   registerDevice(userId: string, dto: RegisterDeviceTokenDto) {
@@ -167,6 +172,7 @@ export class NotificationsService {
         ...(includeDrafts ? {} : { status: AnnouncementStatus.PUBLISHED }),
       },
       orderBy: { createdAt: 'desc' },
+      take: 200,
       include: {
         batch: { select: { id: true, name: true, code: true } },
         course: { select: { id: true, name: true, code: true } },
@@ -353,6 +359,9 @@ export class NotificationsService {
 
   /** Delivers the FCM push for rows already created; call after the creating transaction commits. */
   async pushForRows(rows: NotificationRows) {
+    const settings = await this.settings?.get();
+    if (settings?.instantEnabled) this.realtime?.notify(rows.userIds);
+    if (settings && !settings.pushEnabled) return EMPTY_PUSH;
     const tokens = await this.prisma.deviceToken.findMany({
       where: { userId: { in: rows.userIds }, isActive: true },
       select: { token: true, userId: true },

@@ -12,6 +12,8 @@ export type TodayTask = {
   id: string;
   kind: 'TEST' | 'HOMEWORK' | 'PLANNER' | 'SUGGESTED';
   title: string;
+  /** Malayalam title when the server has one. */
+  titleMl?: string;
   dueAt: string | null;
   status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'OVERDUE';
   route: string;

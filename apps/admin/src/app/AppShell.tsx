@@ -137,13 +137,13 @@ export function AppShell() {
         <aside
           aria-label="Sidebar"
           className={cn(
-            'flex shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-150',
+            'app-sidebar flex shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-150',
             collapsed ? 'w-16' : 'w-60',
           )}
         >
           <div className={cn('flex h-14 items-center gap-2 border-b px-3', collapsed && 'justify-center px-0')}>
             <Link to="/" className="flex items-center gap-2" aria-label="Sargow admin home">
-              <BrandMark size={30} onDark={theme === 'dark'} />
+              <BrandMark size={30} onDark />
               {collapsed ? null : (
                 <span className="leading-tight">
                   <span className="block text-sm font-extrabold tracking-wide text-foreground">SARGOW</span>
@@ -163,7 +163,7 @@ export function AppShell() {
             ) : (
               groups.map((group) => {
                 const active = group.items.some((i) =>
-                  i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to),
+                  i.to === '/' ? location.pathname === '/' : [i.to, ...(i.also ?? [])].some((to) => location.pathname.startsWith(to)),
                 );
                 const isFolded = Boolean(folded[group.id]) && !active && !collapsed;
                 return (
@@ -175,7 +175,7 @@ export function AppShell() {
                         type="button"
                         onClick={() => toggleGroup(group.id)}
                         aria-expanded={!isFolded}
-                        className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase hover:text-foreground"
+                        className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase hover:text-foreground"
                       >
                         <span className="flex items-center gap-1.5">
                           {group.label}
@@ -199,7 +199,7 @@ export function AppShell() {
                                 cn(
                                   'mt-0.5 flex h-8 items-center gap-2.5 rounded-md px-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground',
                                   collapsed && 'justify-center px-0',
-                                  isActive && 'bg-sidebar-active font-semibold text-sidebar-active-foreground',
+                                  (isActive || item.also?.some((to) => location.pathname.startsWith(to))) && 'bg-sidebar-active font-semibold text-sidebar-active-foreground',
                                 )
                               }
                             >

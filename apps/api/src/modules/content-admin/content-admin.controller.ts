@@ -51,8 +51,8 @@ export class ContentAdminController {
   }
 
   @Get('content/:kind/:id')
-  get(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
-    return this.content.detail(kindOf(kind), id, caller(u, req));
+  async get(@Param('kind') kind: string, @Param('id', ParseUUIDPipe) id: string, @CurrentUser() u: User, @Req() req: Request) {
+    return this.media.withViewableFile(await this.content.detail(kindOf(kind), id, caller(u, req)));
   }
 
   /** Each content type has its own read/update/publish permissions (content-registry.ts); the service checks them. */

@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { uploadPlatformMedia } from '../content/materials/api';
 import { BarChart3Icon, ImageIcon, LinkIcon, MegaphoneIcon, PencilIcon, PlusIcon, TrashIcon, UsersIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -276,6 +278,17 @@ export function BannersPage() {
   const crud = useBannerCrud();
   const del = useDelete(crud.remove);
   const [edit, setEdit] = useState<BannerForm | null>(null);
+  const upload = async (file: File) => {
+    try {
+      const { url } = await uploadPlatformMedia(file);
+      if (!url) throw new Error('The file was stored but has no link');
+      // A signed link stops working within the hour, so it must not be saved on a banner.
+      if (url.includes('X-Amz-')) throw new Error('The server has no permanent image link. Set PUBLIC_API_URL on the API.');
+      setEdit((current) => (current ? { ...current, imageUrl: url } : current));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Upload failed');
+    }
+  };
   const live = (b: Banner) => b.isActive && (!b.startsAt || new Date(b.startsAt) <= new Date()) && (!b.endsAt || new Date(b.endsAt) >= new Date());
   const errs = edit
     ? {
@@ -310,7 +323,7 @@ export function BannersPage() {
       {edit ? (
         <Dialog open onOpenChange={(o) => !o && setEdit(null)}>
           <DialogContent className="sm:max-w-lg">
-            <DialogHeader><DialogTitle>{edit.id ? 'Edit banner' : 'New banner'}</DialogTitle><DialogDescription>Use a wide image (about 3:1). Upload it in Media first and paste its link.</DialogDescription></DialogHeader>
+            <DialogHeader><DialogTitle>{edit.id ? 'Edit banner' : 'New banner'}</DialogTitle><DialogDescription>Upload a wide image (about 2.4:1), or paste a link to one.</DialogDescription></DialogHeader>
             <div className="grid gap-3 sm:grid-cols-2">
               {(['en', 'ml', 'hi'] as const).map((l) => (
                 <div key={l} className="grid gap-1.5 sm:col-span-2">
@@ -319,7 +332,10 @@ export function BannersPage() {
                   {l === 'en' && errs.title ? <p className="text-xs text-destructive">{errs.title}</p> : null}
                 </div>
               ))}
-              <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="bn-img">Image link</Label><Input id="bn-img" value={edit.imageUrl} onChange={(e) => setEdit({ ...edit, imageUrl: e.target.value.trim() })} placeholder="https://" />{errs.image ? <p className="text-xs text-destructive">{errs.image}</p> : null}</div>
+              <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="bn-img">Image link</Label><Input id="bn-img" value={edit.imageUrl} onChange={(e) => setEdit({ ...edit, imageUrl: e.target.value.trim() })} placeholder="https://" />
+                <Input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload banner image" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
+                {edit.imageUrl && !errs.image ? <img src={edit.imageUrl} alt="Banner preview" className="max-h-32 rounded-md border object-cover" /> : null}
+                {errs.image ? <p className="text-xs text-destructive">{errs.image}</p> : null}</div>
               <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="bn-link">Opens</Label><Input id="bn-link" value={edit.linkUrl} onChange={(e) => setEdit({ ...edit, linkUrl: e.target.value.trim() })} placeholder="/premium or https://" />{errs.link ? <p className="text-xs text-destructive">{errs.link}</p> : null}</div>
               <div className="grid gap-1.5"><Label htmlFor="bn-from">Starts</Label><Input id="bn-from" type="datetime-local" value={edit.startsAt} onChange={(e) => setEdit({ ...edit, startsAt: e.target.value })} /></div>
               <div className="grid gap-1.5"><Label htmlFor="bn-to">Ends</Label><Input id="bn-to" type="datetime-local" value={edit.endsAt} onChange={(e) => setEdit({ ...edit, endsAt: e.target.value })} />{errs.dates ? <p className="text-xs text-destructive">{errs.dates}</p> : null}</div>

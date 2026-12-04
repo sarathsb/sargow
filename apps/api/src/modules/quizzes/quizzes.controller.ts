@@ -4,11 +4,15 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import { TtlCache } from '../../common/cache/ttl-cache';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { QuizzesService } from './quizzes.service';
 
@@ -58,11 +62,28 @@ export class QuizListQueryDto {
   @IsOptional()
   @IsUUID()
   topicId?: string;
+
+  /** 1-based page; default 1. Clients that ignore paging still get the first 50. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
 @ApiTags('quizzes')
 @Controller('quizzes')
 export class QuizzesController {
+  /** The public list is the same for everyone. A newly published or archived quiz shows within 30 s. */
+  private readonly listCache = new TtlCache<Awaited<ReturnType<QuizzesService['listPublished']>>>(30_000);
+
   constructor(private readonly quizzes: QuizzesService) {}
 
   @Public()
@@ -74,7 +95,10 @@ export class QuizzesController {
   @Public()
   @Get()
   list(@Query() query: QuizListQueryDto) {
-    return this.quizzes.listPublished(query);
+    const { examId, subjectId, topicId, page, limit } = query;
+    return this.listCache.get(JSON.stringify([examId, subjectId, topicId, page, limit]), () =>
+      this.quizzes.listPublished(query),
+    );
   }
 
   @Public()

@@ -1,0 +1,64 @@
+SARGOW REEL — HUMAN VOICE RECORDING SHEET
+
+Pappu and Meenu · 10 lines · Two takes per line
+
+HOW TO RECORD
+
+- Read both parts in your own voice. The editor can adjust Meenu’s pitch afterward.
+- Use a quiet room with the fan off. Hold the phone about 20 cm from your mouth. A pillow or soft cloth nearby can help cut echo.
+- Use Voice Recorder or WhatsApp. M4A, MP3, and WAV are all fine.
+- Save each take as its own file. Leave one second of silence before and after the line.
+- Save the files in D:\Projects\Vidhyamithru\research_notes\voice\
+- Add _take1 and _take2 to each file name below. For example, 01_chettan_take1.m4a and 01_chettan_take2.m4a.
+- The listed time is for the spoken line. The silence at either end will be trimmed.
+
+PAPPU (CHETTAN) — Proud, theatrical, a little boastful
+
+01_chettan · 2.6 seconds
+എടാ, ഇത്രേം വലിയ പ്ലാൻ നീ കണ്ടിട്ടുണ്ടോ?
+Loud and proud. Pause before “കണ്ടിട്ടുണ്ടോ”.
+
+03_chettan · 3.2 seconds
+ചായ കഴിഞ്ഞ് ഒരു ബ്രേക്ക്. ബ്രേക്ക് കഴിഞ്ഞ് ഒരു ചായ.
+Very serious, as if explaining a brilliant plan.
+
+05_chettan · 3.2 seconds
+ദേ, ചായ തിളയ്ക്കുന്ന ആ രണ്ട് മിനിറ്റ്. അതാ റിവിഷൻ.
+Point proudly. Deliver “അതാ റിവിഷൻ” with full confidence.
+
+07_chettan · 1.5 seconds
+ഇത് ഫ്രീ ആണോ?
+Curious, a little doubtful.
+
+09_chettan · 1.7 seconds
+അപ്പോ എന്റെ ടൈംടേബിൾ?
+A small, hurt voice.
+
+MEENU — Deadpan, dry, unimpressed
+
+02_meenu · 2.3 seconds
+ചേട്ടാ, ഇന്നെന്താ പഠിക്കേണ്ടത്?
+Flat and tired.
+
+04_meenu · 2.2 seconds
+ചേട്ടാ, ഇതിൽ പഠിത്തം എപ്പോഴാ?
+Calm, a little sarcastic.
+
+06_meenu · 4.9 seconds
+ദേ, സാർഗോയിൽ ഇന്നത്തെ പ്ലാൻ. ഒരു ചാപ്റ്റർ നോക്കാം, പിന്നെ ഒരു ക്വിസ്.
+Relaxed, like it’s obvious.
+
+08_meenu · 1.1 seconds
+ഫ്രീയാ, ചേട്ടാ.
+Quick and casual.
+
+10_meenu · 1.2 seconds
+ഇപ്പൊ ശരിയായി.
+Dry and calm. Play it straight.
+
+DELIVERY
+
+- If a line runs long, read it a little faster and keep every word.
+- Read the Sargow lines (06 and 08) conversationally.
+- Use your own comic timing and delivery.
+

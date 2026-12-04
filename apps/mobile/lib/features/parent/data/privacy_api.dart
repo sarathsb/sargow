@@ -18,6 +18,7 @@ class PrivacySummary {
     required this.hasPartner,
     required this.hasPromise,
     required this.diaryPages,
+    this.hasStudyPlan = false,
   });
 
   factory PrivacySummary.fromJson(Map<String, dynamic> json) {
@@ -37,6 +38,7 @@ class PrivacySummary {
       hasPartner: holds['studyPartner'] == true,
       hasPromise: holds['studyPromise'] == true,
       diaryPages: n('diaryPages'),
+      hasStudyPlan: holds['studyPlan'] == true,
     );
   }
 
@@ -50,6 +52,9 @@ class PrivacySummary {
   final int bookmarks;
   final bool hasPartner;
   final bool hasPromise;
+
+  /// Track, ratings, exam dates and days off.
+  final bool hasStudyPlan;
 
   /// Only a count: a parent can never read the diary.
   final int diaryPages;

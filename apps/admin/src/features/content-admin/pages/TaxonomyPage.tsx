@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, PencilIcon, PlusIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, PencilIcon, PlusIcon, UploadIcon } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PermissionGate } from '@/components/common/PermissionGate';
 import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
@@ -13,6 +14,7 @@ import { api } from '@/lib/api';
 import { usePermission } from '@/lib/session';
 import { cn, localized } from '@/lib/utils';
 import { taxonomy } from '../../content/api';
+import { ContentSectionTabs } from '../ContentSectionTabs';
 
 type Kind = 'exams' | 'subjects' | 'topics';
 type Node = {
@@ -214,6 +216,7 @@ function Column({
   disabled,
   disabledText,
   grouped,
+  materialPath,
 }: {
   title: string;
   help: string;
@@ -228,10 +231,13 @@ function Column({
   disabledText?: string;
   /** Classes are shown under their level (Kindergarten, High School, ...). */
   grouped?: boolean;
+  /** Where "Add material" on a row goes. */
+  materialPath?: (id: string) => string;
 }) {
   const qc = useQueryClient();
   const canEdit = usePermission('question.update');
   const canCreate = usePermission('question.create');
+  const canAddMaterial = usePermission('content.create');
   const [adding, setAdding] = useState<{ level?: string } | null>(null);
   const [editing, setEditing] = useState<Node | null>(null);
   const order = useMutation({
@@ -265,20 +271,27 @@ function Column({
           ? `${n._count.topics} chapter${n._count.topics === 1 ? '' : 's'}`
           : null;
     return (
-      <li key={n.id} className={cn('group flex items-center gap-1 border-b px-2 py-1.5 last:border-b-0', selected === n.id && 'bg-sidebar-active')}>
+      <li key={n.id} className={cn('group flex flex-wrap items-center gap-1 border-b px-2 py-1.5 last:border-b-0', selected === n.id && 'bg-sidebar-active')}>
         <button
           type="button"
-          className="min-w-0 flex-1 rounded px-1 py-0.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-ring"
+          className="min-w-0 basis-full rounded px-1 py-0.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-ring"
           onClick={() => onSelect?.(n.id)}
           disabled={!onSelect}
         >
-          <span className="block truncate text-sm font-semibold">{localized(n.name) || 'Untitled'}</span>
+          <span className="block text-sm font-semibold">{localized(n.name) || 'Untitled'}</span>
           <span className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
             {counts ? <span>{counts}</span> : null}
             {n._count?.questions ? <span>{n._count.questions} questions</span> : null}
             {!name?.ml ? <span title="No Malayalam name yet">no Malayalam name</span> : null}
           </span>
         </button>
+        {materialPath && canAddMaterial ? (
+          <Button asChild variant="outline" size="sm">
+            <Link to={materialPath(n.id)} aria-label={`Add material to ${localized(n.name)}`}>
+              <UploadIcon /> Material
+            </Link>
+          </Button>
+        ) : null}
         {canEdit ? <LiveToggle kind={kind} node={n} disabled={false} /> : null}
         {canEdit ? (
           <span className="flex opacity-60 group-hover:opacity-100">
@@ -293,7 +306,7 @@ function Column({
             </Button>
           </span>
         ) : null}
-        {onSelect ? <ChevronRightIcon className="size-4 text-muted-foreground" /> : null}
+        {onSelect ? <ChevronRightIcon className="ml-auto size-4 text-muted-foreground" /> : null}
       </li>
     );
   };
@@ -349,7 +362,7 @@ function Column({
     <Card className="flex min-h-80 flex-col overflow-hidden">
       <div className="border-b px-3 py-2">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold">{title}</p>
+          <h2 className="text-base font-bold">{title}</h2>
           {canCreate && !disabled && !grouped ? (
             <Button variant="ghost" size="sm" onClick={() => setAdding({})}>
               <PlusIcon /> Add
@@ -375,6 +388,7 @@ export function TaxonomyPage() {
   const exam = (exams.data as Node[] | undefined)?.find((e) => e.id === examId);
   return (
     <PermissionGate permission="question.read" page>
+      <ContentSectionTabs />
       <PageHeader
         title="Classes & exams"
         description="Everything learners can open in the app is set up here. Nothing is built into the app: add a class and it appears in the app once it is live."
@@ -384,7 +398,9 @@ export function TaxonomyPage() {
         <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-muted-foreground">
           <li>Pick the level and add a class or exam (for example Class 5 under Upper Primary).</li>
           <li>Open it and add its subjects, then open a subject and add its chapters.</li>
-          <li>Add notes, questions and quizzes to the chapters under Content.</li>
+          <li>
+            Press <strong>Material</strong> on a chapter to upload its notes, PDF or video. Everything uploaded is under the Study materials tab.
+          </li>
           <li>
             Use the <strong>Live / Draft</strong> button on any row to show or hide it in the app. Levels with nothing live are not shown to learners.
           </li>
@@ -426,6 +442,7 @@ export function TaxonomyPage() {
           isPending={topics.isPending}
           error={topics.error}
           parentId={subjectId}
+          materialPath={(topicId) => `/content/materials/new?${new URLSearchParams({ examId: examId!, subjectId: subjectId!, topicId })}`}
           disabled={!subjectId}
           disabledText="Select a subject first."
         />

@@ -132,6 +132,9 @@ ThemeData buildSargowTheme() {
       },
     ),
     splashFactory: InkSparkle.splashFactory,
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_ios_new),
+    ),
     textTheme: body.copyWith(
       displayLarge: _weighted(body.displayLarge, FontWeight.w600, VmColors.ink),
       displayMedium: _weighted(body.displayMedium, FontWeight.w600, VmColors.ink),
@@ -232,14 +235,17 @@ ThemeData buildSargowTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: VmColors.brandSoft,
-      labelStyle: GoogleFonts.montserrat(
-        color: VmColors.ink,
-        fontWeight: FontWeight.w600,
-        fontSize: 12,
+      // A picked chip is solid blue with white text and a tick: a tint was too close to
+      // the unpicked colour to be seen.
+      labelStyle: GoogleFonts.montserrat(fontWeight: FontWeight.w600, fontSize: 12).copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? VmColors.white : VmColors.ink,
+        ),
       ),
       side: BorderSide.none,
-      showCheckmark: false,
-      selectedColor: VmColors.isDark ? VmColors.royal : VmColors.tealTint,
+      showCheckmark: true,
+      checkmarkColor: VmColors.white,
+      selectedColor: VmColors.royal,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
