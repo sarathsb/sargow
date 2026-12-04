@@ -51,10 +51,7 @@ class ExamPrepApi {
   }
 
   Future<List<Map<String, dynamic>>> notices(String? trackSlug) async => _maps(
-    await _api().getList(
-      '/exam-notices',
-      query: {'trackSlug': ?trackSlug},
-    ),
+    await _api().getList('/exam-notices', query: {'trackSlug': ?trackSlug}),
   );
 
   Future<void> follow(String noticeId, bool follow) async {
@@ -80,7 +77,7 @@ final examPrepApiProvider = Provider<ExamPrepApi>(
   (ref) => ExamPrepApi(() => ref.read(apiClientProvider)),
 );
 
-/// Competitive exams and high school classes, to choose from.
+/// Competitive exams, high school and Plus Two classes, to choose from.
 final prepTracksProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
       ref.watch(sessionProvider);
@@ -88,6 +85,8 @@ final prepTracksProvider =
       return [
         ...await repo.examsForLevel('COMPETITIVE'),
         ...await repo.examsForLevel('HS'),
+        ...await repo.examsForLevel('HSS'),
+        ...await repo.examsForLevel('VHSE'),
       ];
     });
 

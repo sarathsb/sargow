@@ -41,6 +41,9 @@ import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/exam_prep/presentation/exam_prep_lists.dart';
 import '../../features/exam_prep/presentation/exam_prep_screen.dart';
+import '../../features/revision/presentation/marks_screen.dart';
+import '../../features/revision/presentation/past_practice_screen.dart';
+import '../../features/revision/presentation/revision_screens.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -82,9 +85,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final status = session.status;
       final loc = state.matchedLocation;
       // Signed-out screens: sign in and create an account.
-      final loggingIn = loc == '/login' ||
-          loc == '/register' ||
-          loc == '/forgot-password';
+      final loggingIn =
+          loc == '/login' || loc == '/register' || loc == '/forgot-password';
 
       // Only well-formed invite codes are kept or followed; anything else
       // under /join goes home (or to login) so a bad link never strands anyone.
@@ -198,7 +200,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
+      GoRoute(
+        path: '/try',
+        builder: (context, state) => const GuestQuizScreen(),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/devices',
@@ -212,10 +217,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
-      GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
+      GoRoute(
+        path: '/partner',
+        builder: (context, state) => const PartnerScreen(),
+      ),
       GoRoute(path: '/diary', builder: (context, state) => const DiaryScreen()),
-      GoRoute(path: '/garden', builder: (context, state) => const GardenScreen()),
-      GoRoute(path: '/room', builder: (context, state) => const StudyRoomScreen()),
+      GoRoute(
+        path: '/garden',
+        builder: (context, state) => const GardenScreen(),
+      ),
+      GoRoute(
+        path: '/room',
+        builder: (context, state) => const StudyRoomScreen(),
+      ),
       GoRoute(
         path: '/parent/privacy/:childId',
         builder: (context, state) =>
@@ -300,6 +314,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const TargetScreen(),
       ),
       GoRoute(
+        path: '/revision',
+        builder: (context, state) => const RevisionScreen(),
+      ),
+      GoRoute(
+        path: '/past-practice',
+        builder: (context, state) => const PastPracticeScreen(),
+      ),
+      GoRoute(path: '/marks', builder: (context, state) => const MarksScreen()),
+      GoRoute(
         path: '/planner',
         builder: (context, state) => const PlannerScreen(),
       ),
@@ -326,7 +349,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'edit',
             builder: (context, state) => StudyPlanWizardScreen(
-              existing: state.extra is StudyPlan ? state.extra as StudyPlan : null,
+              existing: state.extra is StudyPlan
+                  ? state.extra as StudyPlan
+                  : null,
             ),
           ),
         ],

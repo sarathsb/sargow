@@ -42,6 +42,7 @@ import { PrivacyModule } from './modules/privacy/privacy.module';
 import { DailyLoopModule } from './modules/daily-loop/daily-loop.module';
 import { PeopleModule } from './modules/people/people.module';
 import { PlannerModule } from './modules/planner/planner.module';
+import { RevisionModule } from './modules/revision/revision.module';
 import { ExamNoticesModule } from './modules/exam-notices/exam-notices.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -116,6 +117,7 @@ import { PrismaModule } from './prisma/prisma.module';
     SearchModule,
     PlannerModule,
     ExamNoticesModule,
+    RevisionModule,
     ProgressModule,
     SubscriptionsModule,
     LeaderboardsModule,

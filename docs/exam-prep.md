@@ -1,6 +1,6 @@
 # Exam prep (PSC and SSLC)
 
-App: Home or Me → **Exam prep** (`/exam-prep`). The learner picks a competitive exam or a high school class.
+App: Home or Me → **Exam prep** (`/exam-prep`). The learner picks a competitive exam, a high school class or a Plus Two / VHSE class.
 Design: `docs/superpowers/specs/2026-12-04-psc-sslc-design.md`.
 
 ## What content staff must add
@@ -12,6 +12,8 @@ Design: `docs/superpowers/specs/2026-12-04-psc-sslc-design.md`.
 | A previous or model paper | Mock tests → new: set **Exam paper** and year, time and negative mark; Questions → Pick by rules with the paper code (keeps paper order, up to 100 per rule); publish |
 | Current affairs quiz | Quizzes → type **Current affairs** with a date; shown from that date for 7 days. Leave the exam empty to show it for every exam |
 | Exam dates | Exam dates: type from the official notice, tick **Show to learners** |
+| Revision cards | Revision cards: pick the chapter and type, paste one card per line (`question \| answer \| Malayalam question \| Malayalam answer`; answer writing may start with the marks), tick **Show to learners** |
+| Past question practice | Nothing extra: published past questions with options appear by year |
 | Formula sheets | Study materials → kind **Formula and definition sheet** (PDF) |
 
 Mock tests are **premium by default**: untick *Premium only* for free papers.
@@ -23,6 +25,10 @@ Mock tests are **premium by default**: untick *Premium only* for free papers.
 | `GET /mock-tests?paperType=ANY\|PREVIOUS\|MODEL&examSlug=` | papers, newest year first |
 | mock result and review | now include `subjects[]` (right, wrong, skipped, score, max) |
 | `GET /questions/pyq/most-asked?trackSlug=` | chapters by number of past questions |
+| `GET /questions/pyq/practice?trackSlug=&year=&topicId=` | up to 100 past questions without answers, plus year counts; premium ones only for subscribers |
+| `POST /questions/pyq/:id/check {selectedKeys}` | right or wrong, correct keys, explanation |
+| `GET /revision-cards/decks?trackSlug=&kind=FLASH\|ANSWER\|VIVA`, `GET /revision-cards?topicId=&kind=` | published cards of published chapters |
+| `/admin/revision-cards` (`content.publish`, audit logged) | add up to 200 at once, show, hide, delete |
 | `GET /quizzes/current-affairs?examId=` | latest quiz of the last 7 days, or null |
 | `GET /exam-notices?trackSlug=`, `POST/DELETE /exam-notices/:id/follow` | dates and reminders |
 | `/admin/exam-notices` (`content.publish`, audit logged) | manage dates |
@@ -31,3 +37,6 @@ Mock tests are **premium by default**: untick *Premium only* for free papers.
 
 Reminders run at 9:00 IST, 3 days and 1 day before a followed date (off when `DAILY_LOOP_CRON_ENABLED=false`).
 The A+ target is kept on the phone and compares with quiz accuracy; it is not a grade prediction.
+
+Cards marked **Got it** are remembered on the phone and move to the end of the pile; cleared on sign-out.
+The marks calculator runs on the phone: theory marks needed = target % of (theory + CE/practical maximum) − CE/practical marks. Its shared picture carries no name.

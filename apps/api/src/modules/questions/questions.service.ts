@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   HttpException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -213,6 +214,88 @@ export class QuestionsService {
         year: r.year!,
       })),
     );
+  }
+
+  /** Past questions to practise: no answers until each one is checked. */
+  async pastPractice(
+    filter: { trackSlug: string; topicId?: string; year?: number },
+    userId: string,
+  ) {
+    const premium = await this.entitlements.hasPremiumAccess(userId);
+    const where = {
+      status: QuestionStatus.PUBLISHED,
+      deletedAt: null,
+      exam: { slug: filter.trackSlug },
+      ...(filter.topicId ? { topicId: filter.topicId } : {}),
+      ...(premium ? {} : { isPremium: false }),
+      options: { some: {} },
+    };
+    const [years, questions] = await Promise.all([
+      this.prisma.question.groupBy({
+        by: ['year'],
+        where: { ...where, year: { not: null } },
+        _count: { _all: true },
+        orderBy: { year: 'desc' },
+      }),
+      this.prisma.question.findMany({
+        where: { ...where, year: filter.year ?? { not: null } },
+        orderBy: [
+          { year: 'desc' },
+          { paperCode: 'asc' },
+          { paperQuestionNo: 'asc' },
+          { id: 'asc' },
+        ],
+        take: 100,
+        select: {
+          id: true,
+          stem: true,
+          year: true,
+          paperCode: true,
+          options: {
+            orderBy: { sortOrder: 'asc' },
+            select: { key: true, text: true },
+          },
+        },
+      }),
+    ]);
+    return {
+      years: years.map((y) => ({ year: y.year, count: y._count._all })),
+      questions,
+    };
+  }
+
+  async checkPast(id: string, selectedKeys: string[], userId: string) {
+    const question = await this.prisma.question.findFirst({
+      where: {
+        id,
+        year: { not: null },
+        status: QuestionStatus.PUBLISHED,
+        deletedAt: null,
+      },
+      select: {
+        isPremium: true,
+        explanation: true,
+        options: { select: { key: true, isCorrect: true } },
+      },
+    });
+    if (!question) throw new NotFoundException('Question not found');
+    if (
+      question.isPremium &&
+      !(await this.entitlements.hasPremiumAccess(userId))
+    ) {
+      throw new ForbiddenException('Premium subscription required');
+    }
+    const correctKeys = question.options
+      .filter((o) => o.isCorrect)
+      .map((o) => o.key);
+    const chosen = new Set(selectedKeys);
+    return {
+      correct:
+        chosen.size === correctKeys.length &&
+        correctKeys.every((k) => chosen.has(k)),
+      correctKeys,
+      explanation: question.explanation,
+    };
   }
 
   async listPyq(topicId: string, userId: string) {

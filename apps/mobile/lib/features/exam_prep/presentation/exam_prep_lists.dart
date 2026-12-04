@@ -252,9 +252,8 @@ class TargetScreen extends ConsumerWidget {
                     ChoiceChip(
                       label: Text('$percent%'),
                       selected: target == percent,
-                      onSelected: (_) => ref
-                          .read(targetsProvider.notifier)
-                          .set(id, percent),
+                      onSelected: (_) =>
+                          ref.read(targetsProvider.notifier).set(id, percent),
                     ),
                 ],
               ),

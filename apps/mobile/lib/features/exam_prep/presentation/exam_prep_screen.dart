@@ -45,9 +45,7 @@ class ExamPrepScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              s.t('Which exam are you preparing for?', 'ഏത് പരീക്ഷയാണ്?'),
-            ),
+            Text(s.t('Which exam are you preparing for?', 'ഏത് പരീക്ഷയാണ്?')),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -72,6 +70,16 @@ class ExamPrepScreen extends ConsumerWidget {
                 () => context.push('/exam-papers'),
               ),
               _Link(
+                CupertinoIcons.question_circle,
+                s.t('Practise past questions', 'മുൻ ചോദ്യങ്ങൾ പരിശീലിക്കാം'),
+                () => context.push('/past-practice'),
+              ),
+              _Link(
+                CupertinoIcons.rectangle_stack,
+                s.t('Revision cards', 'റിവിഷൻ കാർഡുകൾ'),
+                () => context.push('/revision'),
+              ),
+              _Link(
                 CupertinoIcons.flame,
                 s.t('Most asked chapters', 'കൂടുതൽ ചോദിക്കുന്ന അധ്യായങ്ങൾ'),
                 () => context.push('/most-asked'),
@@ -85,6 +93,11 @@ class ExamPrepScreen extends ConsumerWidget {
                 CupertinoIcons.scope,
                 s.t('My A+ target', 'എന്റെ A+ ലക്ഷ്യം'),
                 () => context.push('/target'),
+              ),
+              _Link(
+                CupertinoIcons.percent,
+                s.t('Marks calculator', 'മാർക്ക് കണക്ക്'),
+                () => context.push('/marks'),
               ),
               _FinalPlanButton(trackSlug: track['slug'] as String),
               _Sheets(examId: track['id'] as String),

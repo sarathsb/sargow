@@ -122,6 +122,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/engage/templates', label: 'Templates', icon: FileTextIcon, permission: 'campaign.manage', keywords: ['message'] },
       { to: '/engage/banners', label: 'Banners', icon: ImageIcon, permission: 'banner.manage', keywords: ['promo'] },
       { to: '/exam-dates', label: 'Exam dates', icon: FileTextIcon, permission: 'content.publish', platformOnly: true, keywords: ['last date', 'notification', 'psc', 'sslc'] },
+      { to: '/revision-cards', label: 'Revision cards', icon: FileTextIcon, permission: 'content.publish', platformOnly: true, keywords: ['flashcards', 'viva', 'answer writing'] },
       { to: '/exam-checklist', label: 'Exam checklist', icon: FileTextIcon, permission: 'content.publish', platformOnly: true, keywords: ['exam day', 'study plan'] },
       { to: '/engage/ads', label: 'Ads', icon: BadgeDollarSignIcon, permission: 'ads.manage', keywords: ['admob', 'monetization'] },
       { to: '/engage/affiliates', label: 'Affiliates', icon: LinkIcon, permission: 'affiliate.manage', keywords: ['partner', 'clicks'] },

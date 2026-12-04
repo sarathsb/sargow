@@ -841,6 +841,7 @@ model Topic {
   quizzes        Quiz[]
   studyMaterials StudyMaterial[]
   progress       UserTopicProgress[]
+  revisionCards  RevisionCard[]
 
   @@unique([subjectId, slug])
   @@index([subjectId, status])
@@ -3246,4 +3247,30 @@ model ExamNoticeFollow {
   @@id([userId, noticeId])
   @@index([noticeId])
   @@map("exam_notice_follows")
+}
+
+enum RevisionCardKind {
+  FLASH
+  ANSWER
+  VIVA
+}
+
+/// A flashcard, an exam-style answer to practise, or a viva question.
+model RevisionCard {
+  id        String           @id @default(uuid()) @db.Uuid
+  topicId   String           @map("topic_id") @db.Uuid
+  kind      RevisionCardKind
+  front     Json
+  back      Json
+  marks     Int?
+  imageUrl  String?          @map("image_url")
+  sortOrder Int              @default(0) @map("sort_order")
+  status    ContentStatus    @default(DRAFT)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId, kind, status])
+  @@map("revision_cards")
 }

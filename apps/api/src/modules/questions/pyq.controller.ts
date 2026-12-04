@@ -1,6 +1,23 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
 import { QuestionsService } from './questions.service';
 
@@ -15,11 +32,50 @@ export class MostAskedQueryDto {
   trackSlug!: string;
 }
 
+export class PastPracticeQueryDto {
+  @IsString()
+  @MaxLength(120)
+  trackSlug!: string;
+
+  @IsOptional()
+  @IsUUID()
+  topicId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  year?: number;
+}
+
+export class CheckPastDto {
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  selectedKeys!: string[];
+}
+
 @ApiTags('questions')
 @ApiBearerAuth()
 @Controller('questions/pyq')
 export class PyqController {
   constructor(private readonly questions: QuestionsService) {}
+
+  @Get('practice')
+  practice(
+    @Query() query: PastPracticeQueryDto,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.questions.pastPractice(query, user.id);
+  }
+
+  @Post(':id/check')
+  check(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CheckPastDto,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.questions.checkPast(id, dto.selectedKeys, user.id);
+  }
 
   @Get('most-asked')
   mostAsked(@Query() query: MostAskedQueryDto) {
