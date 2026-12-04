@@ -319,7 +319,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/profile', redirect: (context, state) => '/me'),
       GoRoute(path: '/feed', builder: (context, state) => const FeedScreen()),
-      GoRoute(path: '/ai', builder: (context, state) => const AiScreen()),
+      GoRoute(
+        path: '/ai',
+        builder: (context, state) => AiScreen(
+          trackSlug: state.uri.queryParameters['slug'],
+          topicId: state.uri.queryParameters['topicId'],
+        ),
+      ),
       GoRoute(
         path: '/teach',
         builder: (context, state) =>

@@ -265,7 +265,15 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                   backgroundColor: VmColors.navy,
                   foregroundColor: VmColors.paper,
                 ),
-                onPressed: () => context.push('/ai'),
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/ai',
+                    queryParameters: {
+                      'slug': widget.trackSlug,
+                      'topicId': widget.topicId,
+                    },
+                  ).toString(),
+                ),
                 icon: const Icon(CupertinoIcons.sparkles, color: VmColors.marigold),
                 label: Text(
                   s.t('Ask Mithru', 'മിത്രുവിനോട്'),

@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To let you speak your doubt to Mithru.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn your spoken doubt into text.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>To read a printed question you photograph.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To read a printed question from a photo you choose.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

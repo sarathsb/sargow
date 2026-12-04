@@ -7,3 +7,9 @@
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep class androidx.work.** { *; }
 -dontwarn androidx.work.**
+
+# ML Kit: only the Latin text recogniser is bundled (Mithru reads English).
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**

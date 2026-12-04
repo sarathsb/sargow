@@ -1,11 +1,10 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
-import '../../../core/ui/vm_widgets.dart';
+import 'mithru_helper.dart';
 
 class _Message {
   const _Message(this.text, {this.mine = false});
@@ -13,10 +12,13 @@ class _Message {
   final bool mine;
 }
 
-/// Mithru AI. The ai-gateway (FR-AI) has not shipped: demo mode plays canned
-/// sample replies, and live sessions see a notice instead of a chat box.
+/// Mithru. The AI chat (FR-AI) has not shipped: demo mode plays canned sample
+/// replies, and live sessions get the helper that needs no AI model.
 class AiScreen extends ConsumerStatefulWidget {
-  const AiScreen({super.key});
+  const AiScreen({super.key, this.trackSlug, this.topicId});
+
+  final String? trackSlug;
+  final String? topicId;
 
   @override
   ConsumerState<AiScreen> createState() => _AiScreenState();
@@ -42,18 +44,12 @@ class _AiScreenState extends ConsumerState<AiScreen> {
     final s = ref.watch(appStringsProvider);
     final isDemo = ref.watch(sessionProvider).isDemo;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mithru AI')),
+      appBar: AppBar(title: Text(isDemo ? 'Mithru AI' : 'Mithru')),
       body: isDemo
           ? _demoChat(s)
-          : Center(
-              child: VmComingSoon(
-                icon: CupertinoIcons.sparkles,
-                title: s.t('Mithru AI is coming soon', 'മിത്രു എ.ഐ ഉടൻ വരുന്നു'),
-                message: s.t(
-                  'Ask doubts in English or Malayalam, and snap a photo of any question.',
-                  'സംശയങ്ങൾ മലയാളത്തിലോ ഇംഗ്ലീഷിലോ ചോദിക്കാം, ചോദ്യത്തിന്റെ ഫോട്ടോ എടുക്കാം.',
-                ),
-              ),
+          : MithruHelper(
+              trackSlug: widget.trackSlug,
+              topicId: widget.topicId,
             ),
     );
   }

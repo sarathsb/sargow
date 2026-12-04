@@ -50,6 +50,8 @@ Never fall back to sample data when an API call fails.
 
 "Continue learning" on Home is the last chapter, note/material or unsubmitted quiz opened on this device (`vm_last_item` in `shared_preferences`; the older `vm_last_chapter` is the fallback). Mock tests, the daily quiz and demo mode are not remembered; submitting the quiz or signing out forgets it.
 
+Mithru (`/ai`, `features/ai`) is a helper with no AI model: `GET /search/doubt` matches a doubt's words against published note titles, free note text and previous-year questions (premium note text is never matched; premium explanations are locked). From a chapter it is opened as `/ai?slug=&topicId=`. The doubt can be typed, spoken (`speech_to_text`, microphone asked on first tap; some phones send audio to the phone maker's service) or photographed (printed English only, read on the phone by ML Kit; the picker's copy is deleted). Demo mode still shows the sample chat. AI chat is stage 2 (`docs/superpowers/specs/2026-12-04-mithru-ai-design.md`).
+
 Tapping a Focus area opens a two-step sheet (`learn/presentation/fix_chapter_sheet.dart`): **1. Read** (the chapter's `TOPIC_REVIEW` sheet, else its first note) and **2. Practise** (first chapter quiz); with neither it goes straight to the chapter. A chapter with a `TOPIC_REVIEW` material also shows a "Quick revision" button above its tabs.
 
 ## Known backend gaps found in live testing
