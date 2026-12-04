@@ -271,6 +271,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/saved-notes'),
                 ),
                 _Link(
+                  CupertinoIcons.rosette,
+                  s.t('Exam prep', 'പരീക്ഷാ ഒരുക്കം'),
+                  () => context.push('/exam-prep'),
+                ),
+                _Link(
                   CupertinoIcons.square_list,
                   s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
                   () => context.push('/mock'),

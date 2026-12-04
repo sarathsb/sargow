@@ -12,7 +12,7 @@ describe('acceptFor', () => {
     expect(acceptFor('INTERACTIVE')).toBe('');
   });
   it('covers every kind', () => {
-    expect(MATERIAL_KINDS).toHaveLength(7);
+    expect(MATERIAL_KINDS).toHaveLength(8);
   });
 });
 

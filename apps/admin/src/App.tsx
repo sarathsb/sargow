@@ -9,6 +9,7 @@ import { TimetablePage } from './features/timetable/pages/TimetablePage';
 import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
 import { WaitlistPage } from './features/waitlist/pages/WaitlistPage';
+import { ExamDatesPage } from './features/exam-dates/pages/ExamDatesPage';
 import { ExamChecklistPage } from './features/exam-checklist/pages/ExamChecklistPage';
 import { SubscriptionsPage, TransactionsPage } from './features/revenue/PaymentsPages';
 import { CouponsPage, PlansPage } from './features/revenue/PlansCouponsPages';
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="engage/banners" element={<BannersPage />} />
         <Route path="engage/affiliates" element={<AffiliatesPage />} />
         <Route path="waitlist" element={<WaitlistPage />} />
+        <Route path="exam-dates" element={<ExamDatesPage />} />
         <Route path="exam-checklist" element={<ExamChecklistPage />} />
         <Route path="assessments/quizzes" element={<AssessmentListPage kind="quizzes" />} />
         <Route path="assessments/quizzes/new" element={<AssessmentEditorPage key="qn" kind="quizzes" />} />

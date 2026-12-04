@@ -34,6 +34,7 @@ const QUIZ_TYPES = [
   { value: 'FULL', label: 'Full syllabus' },
   { value: 'PYQ', label: 'Previous year' },
   { value: 'DAILY', label: 'Daily quiz' },
+  { value: 'CURRENT_AFFAIRS', label: 'Current affairs' },
 ];
 
 type Row = ContentItem & {
@@ -111,6 +112,8 @@ const schema = z
     tax: z.object({ examId: z.string(), subjectId: z.string(), topicId: z.string() }),
     quizType: z.string(),
     dailyDate: z.string(),
+    paperType: z.string(),
+    paperYear: z.string().regex(/^((19|20)\d{2})?$/, 'A year, e.g. 2025'),
     isPremium: z.boolean(),
     durationMin: z.string().regex(/^\d{0,3}$/, 'Minutes as a number'),
     negativeMark: z.string().regex(/^(\d(\.\d{1,2})?)?$/, 'e.g. 0.33'),
@@ -123,7 +126,7 @@ const schema = z
     if (v.kind === 'mocks' && !v.tax.examId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose the exam' });
     if (v.kind === 'mocks' && !v.durationMin) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: 'A mock test needs a time limit' });
     if (v.durationMin && Number(v.durationMin) < 1) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: 'At least 1 minute' });
-    if (v.kind === 'quizzes' && v.quizType === 'DAILY' && !v.dailyDate) ctx.addIssue({ code: 'custom', path: ['dailyDate'], message: 'Choose the day this quiz is for' });
+    if (v.kind === 'quizzes' && ['DAILY', 'CURRENT_AFFAIRS'].includes(v.quizType) && !v.dailyDate) ctx.addIssue({ code: 'custom', path: ['dailyDate'], message: 'Choose the day this quiz is for' });
     if (v.opensAt && v.closesAt && v.opensAt >= v.closesAt) ctx.addIssue({ code: 'custom', path: ['closesAt'], message: 'Must be after it opens' });
   });
 type Values = z.infer<typeof schema>;
@@ -142,7 +145,7 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
   const canEdit = usePermission('quiz.create');
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { title: full(null), description: full(null), slug: '', tax: { examId: '', subjectId: '', topicId: '' }, quizType: 'TOPIC', dailyDate: '', isPremium: kind === 'mocks', durationMin: '', negativeMark: '', maxAttempts: '', opensAt: '', closesAt: '', kind },
+    defaultValues: { title: full(null), description: full(null), slug: '', tax: { examId: '', subjectId: '', topicId: '' }, quizType: 'TOPIC', dailyDate: '', paperType: '', paperYear: '', isPremium: kind === 'mocks', durationMin: '', negativeMark: '', maxAttempts: '', opensAt: '', closesAt: '', kind },
   });
   const { errors } = form.formState;
   const exams = useQuery({ queryKey: ['admin', 'taxonomy', 'exams'], queryFn: taxonomy.exams, staleTime: 300_000, enabled: kind === 'mocks' });
@@ -157,6 +160,8 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
       tax: { examId: d.examId ?? '', subjectId: d.subjectId ?? '', topicId: d.topicId ?? '' },
       quizType: d.quizType ?? 'TOPIC',
       dailyDate: d.dailyDate ? d.dailyDate.slice(0, 10) : '',
+      paperType: d.paperType ?? '',
+      paperYear: d.paperYear ? String(d.paperYear) : '',
       isPremium: d.isPremium,
       durationMin: d.durationSec ? String(Math.round(d.durationSec / 60)) : '',
       negativeMark: d.negativeMark ? String(Number(d.negativeMark)) : '',
@@ -185,7 +190,8 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
       opensAt: v.opensAt ? new Date(v.opensAt).toISOString() : null,
       closesAt: v.closesAt ? new Date(v.closesAt).toISOString() : null,
     };
-    if (kind === 'quizzes') Object.assign(body, { subjectId: v.tax.subjectId || null, topicId: v.tax.topicId || null, quizType: v.quizType, isDaily: v.quizType === 'DAILY', dailyDate: v.quizType === 'DAILY' ? v.dailyDate : null });
+    if (kind === 'quizzes') Object.assign(body, { subjectId: v.tax.subjectId || null, topicId: v.tax.topicId || null, quizType: v.quizType, isDaily: v.quizType === 'DAILY', dailyDate: ['DAILY', 'CURRENT_AFFAIRS'].includes(v.quizType) ? v.dailyDate : null });
+    else Object.assign(body, { paperType: v.paperType || null, paperYear: v.paperYear ? Number(v.paperYear) : null });
     if (!id) Object.keys(body).forEach((k) => body[k] === null && delete body[k]);
     try {
       const saved = await save.mutateAsync({ id, body });
@@ -261,11 +267,11 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
                   </Select>
                 )} />
               </div>
-              {w.quizType === 'DAILY' ? (
+              {['DAILY', 'CURRENT_AFFAIRS'].includes(w.quizType) ? (
                 <div className="grid gap-1.5">
                   <Label htmlFor="dailyDate">Quiz date</Label>
                   <Input id="dailyDate" type="date" aria-invalid={Boolean(errors.dailyDate)} {...form.register('dailyDate')} />
-                  {errors.dailyDate ? <p className="text-xs text-destructive">{errors.dailyDate.message}</p> : <p className="text-xs text-muted-foreground">The app shows it as the daily quiz on this day only.</p>}
+                  {errors.dailyDate ? <p className="text-xs text-destructive">{errors.dailyDate.message}</p> : <p className="text-xs text-muted-foreground">{w.quizType === 'DAILY' ? 'The app shows it as the daily quiz on this day only.' : 'The app shows it from this day for a week, until a newer one.'}</p>}
                 </div>
               ) : null}
               <Controller control={form.control} name="tax" render={({ field }) => <TaxonomyPicker value={field.value} onChange={field.onChange} error={errors.tax?.message} />} />
@@ -280,6 +286,15 @@ export function AssessmentEditorPage({ kind }: { kind: AssessmentKind }) {
                 </Select>
               )} />
               {errors.tax ? <p className="text-xs text-destructive">{errors.tax.message}</p> : null}
+              <Label htmlFor="paperType">Exam paper</Label>
+              <select id="paperType" className="h-9 rounded-md border bg-background px-2 text-sm" {...form.register('paperType')}>
+                <option value="">Not a paper (ordinary mock test)</option>
+                <option value="PREVIOUS">Previous year paper</option>
+                <option value="MODEL">Model paper</option>
+              </select>
+              <Label htmlFor="paperYear">Paper year</Label>
+              <Input id="paperYear" inputMode="numeric" placeholder="2025" {...form.register('paperYear')} />
+              {errors.paperYear ? <p className="text-xs text-destructive">{errors.paperYear.message}</p> : null}
             </div>
           )}
           <Controller control={form.control} name="isPremium" render={({ field }) => (

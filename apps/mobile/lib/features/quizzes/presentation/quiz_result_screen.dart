@@ -100,6 +100,39 @@ class QuizResultScreen extends ConsumerWidget {
                 strings: s,
               ),
             ),
+            if (result.subjects.length > 1) ...[
+              const SizedBox(height: 8),
+              VmCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      s.t('By subject', 'വിഷയം തിരിച്ച്'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (final subject in result.subjects)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(
+                          subject['name'] == null
+                              ? s.t('Other', 'മറ്റുള്ളവ')
+                              : vmLocalized(subject['name'], ml: s.ml),
+                        ),
+                        subtitle: Text(
+                          s.t(
+                            '${subject['correct']} right · ${subject['wrong']} wrong · ${subject['skipped']} skipped',
+                            '${subject['correct']} ശരി · ${subject['wrong']} തെറ്റ് · ${subject['skipped']} വിട്ടു',
+                          ),
+                        ),
+                        trailing: Text(
+                          '${subject['score']} / ${subject['maxScore']}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             if (attempt.timeTakenSec != null) ...[
               const SizedBox(height: 8),
               Text(

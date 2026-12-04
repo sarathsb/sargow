@@ -90,6 +90,10 @@ export class AssessmentsService {
         throw new BadRequestException('A daily quiz needs its date');
       if (dto.isDaily === false && dto.dailyDate === undefined)
         dto.dailyDate = null;
+      if (dto.quizType === 'CURRENT_AFFAIRS' && !dto.dailyDate)
+        throw new BadRequestException('A current affairs quiz needs its date');
+      if (dto.paperType || dto.paperYear)
+        throw new BadRequestException('Paper type is for mock tests');
       Object.assign(data, {
         subjectId: dto.subjectId,
         topicId: dto.topicId,
@@ -106,6 +110,11 @@ export class AssessmentsService {
       throw new BadRequestException(
         'Mock tests cover a whole exam; subject, chapter and quiz type are for quizzes',
       );
+    } else {
+      Object.assign(data, {
+        paperType: dto.paperType,
+        paperYear: dto.paperYear,
+      });
     }
     return Object.fromEntries(
       Object.entries(data).filter(([, v]) => v !== undefined),
@@ -371,14 +380,18 @@ export class AssessmentsService {
           ...(rule.subjectId ? { subjectId: rule.subjectId } : {}),
           ...(rule.topicId ? { topicId: rule.topicId } : {}),
           ...(rule.difficulty ? { difficulty: rule.difficulty } : {}),
+          ...(rule.paperCode ? { paperCode: rule.paperCode } : {}),
           id: { notIn: [...taken] },
         },
+        orderBy: rule.paperCode
+          ? [{ paperQuestionNo: 'asc' }, { createdAt: 'asc' }]
+          : undefined,
         select: { id: true },
         take: 3000,
       });
       // Fisher–Yates on the candidate ids, then take what the rule asks for.
       const ids = pool.map((p) => p.id);
-      for (let k = ids.length - 1; k > 0; k--) {
+      for (let k = ids.length - 1; !rule.paperCode && k > 0; k--) {
         const j = Math.floor(random() * (k + 1));
         [ids[k], ids[j]] = [ids[j], ids[k]];
       }
@@ -390,6 +403,9 @@ export class AssessmentsService {
             select: questionSelect,
           })
         : [];
+      if (rule.paperCode) {
+        questions.sort((a, b) => picked.indexOf(a.id) - picked.indexOf(b.id));
+      }
       out.push({ rule: i, requested: rule.count, questions });
     }
     return {

@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -12,6 +13,20 @@ import {
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { MockTestsService } from './mock-tests.service';
+
+class MockListQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsUUID()
+  examId?: string;
+
+  @IsOptional()
+  @IsString()
+  examSlug?: string;
+
+  @IsOptional()
+  @IsIn(['PREVIOUS', 'MODEL', 'ANY'])
+  paperType?: string;
+}
 
 class AnswerDto {
   @IsUUID()
@@ -54,8 +69,8 @@ export class MockTestsController {
 
   @Public()
   @Get()
-  list(@Query() query: PaginationQueryDto, @Query('examId') examId?: string) {
-    return this.mockTests.list(query, examId);
+  list(@Query() query: MockListQueryDto) {
+    return this.mockTests.list(query, query);
   }
 
   @Public()

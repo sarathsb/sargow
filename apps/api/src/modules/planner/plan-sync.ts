@@ -1,6 +1,6 @@
 import { PlannerItemStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import { COACH_NOTE } from '../progress/coach';
+import { COACH_NOTE, FINAL_NOTE } from '../progress/coach';
 import { studyDay, studyDayBounds } from '../progress/learner-tracking';
 
 type Db = Pick<
@@ -85,7 +85,7 @@ async function completeCoachItems(
     where: {
       userId,
       planId: null,
-      notes: COACH_NOTE,
+      notes: { in: [COACH_NOTE, FINAL_NOTE] },
       status: PlannerItemStatus.PENDING,
       relatedType: 'TOPIC',
       relatedId: { in: topicIds },

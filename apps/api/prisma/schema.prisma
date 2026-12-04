@@ -154,6 +154,7 @@ enum MaterialKind {
   VIDEO
   INTERACTIVE
   CONCEPT_MAP
+  FORMULA_SHEET
 }
 
 enum MediaType {
@@ -467,6 +468,8 @@ model User {
   familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
   dailyStudyLogs     DailyStudyLog[]
   mistakeCards       MistakeCard[]
+
+  noticeFollows ExamNoticeFollow[]
 
   @@index([createdAt])
   @@index([isActive, isSuspended])
@@ -789,6 +792,8 @@ model Exam {
   leaderboards   LeaderboardEntry[]
   banners        Banner[]
 
+  notices        ExamNotice[]
+
   @@index([status])
   @@index([categoryId])
   @@index([level, status])
@@ -1020,6 +1025,9 @@ model MockTest {
   closesAt     DateTime?     @map("closes_at")
   /// The last question-picking rules used in the builder (topic/difficulty mix).
   buildRules   Json?         @map("build_rules")
+  /// PREVIOUS (a real past paper) or MODEL; null for an ordinary mock test.
+  paperType    String?       @map("paper_type")
+  paperYear    Int?          @map("paper_year")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
   deletedAt    DateTime?     @map("deleted_at")
@@ -3199,4 +3207,43 @@ model ExamDayChecklist {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("exam_day_checklists")
+}
+
+enum ExamNoticeKind {
+  APPLY_LAST
+  EXAM
+  RESULT
+}
+
+/// A date from an official notice: last day to apply, exam day or result day.
+model ExamNotice {
+  id        String         @id @default(uuid()) @db.Uuid
+  examId    String?        @map("exam_id") @db.Uuid
+  kind      ExamNoticeKind
+  title     Json
+  date      DateTime       @db.Date
+  sourceUrl String?        @map("source_url")
+  status    ContentStatus  @default(DRAFT)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  exam    Exam?              @relation(fields: [examId], references: [id], onDelete: Cascade)
+  follows ExamNoticeFollow[]
+
+  @@index([status, date])
+  @@map("exam_notices")
+}
+
+/// A learner asked to be reminded about a notice.
+model ExamNoticeFollow {
+  userId    String   @map("user_id") @db.Uuid
+  noticeId  String   @map("notice_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notice ExamNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noticeId])
+  @@index([noticeId])
+  @@map("exam_notice_follows")
 }

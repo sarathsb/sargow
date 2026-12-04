@@ -8,6 +8,7 @@ export const MATERIAL_KINDS = [
   ['VIDEO', 'Video (MP4)'],
   ['INTERACTIVE', 'Interactive activity'],
   ['CONCEPT_MAP', 'Concept map'],
+  ['FORMULA_SHEET', 'Formula and definition sheet (PDF)'],
 ] as const;
 
 export type MaterialKind = (typeof MATERIAL_KINDS)[number][0];
@@ -22,6 +23,7 @@ const ACCEPT: Record<MaterialKind, string[]> = {
   VIDEO: ['video/mp4'],
   INTERACTIVE: [],
   CONCEPT_MAP: IMAGE_TYPES,
+  FORMULA_SHEET: ['application/pdf'],
 };
 
 /** Value for the file input's accept attribute ('' = this kind has no file). */

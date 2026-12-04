@@ -222,6 +222,16 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                _ShortcutCard(
+                  icon: CupertinoIcons.rosette,
+                  title: s.t('Exam prep', 'പരീക്ഷാ ഒരുക്കം'),
+                  subtitle: s.t(
+                    'Papers, most asked, dates',
+                    'പേപ്പറുകൾ, പ്രധാന അധ്യായങ്ങൾ, തീയതികൾ',
+                  ),
+                  onTap: () => context.push('/exam-prep'),
+                ),
                 const AdBanner(AdKeys.homeBanner),
               ],
               ),

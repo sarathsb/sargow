@@ -138,6 +138,32 @@ export function weekCompare(logs: Log[], now: Date) {
   return { current: sum(0, 6), previous: sum(7, 13) };
 }
 
+/** Shown under the task in the planner. */
+export const FINAL_NOTE = 'Last 30 days';
+export const FINAL_DAYS = 30;
+
+/**
+ * 30 days: a full paper every 7th day; the other days go round the chapters,
+ * weak ones first, then the most asked, then the rest as listed.
+ */
+export function finalPlanDays(
+  topicIds: string[],
+  weak: string[],
+  asked: string[],
+): Array<{ paper: true } | { paper: false; topicId: string }> {
+  const known = new Set(topicIds);
+  const order = [...new Set([...weak, ...asked, ...topicIds])].filter((t) =>
+    known.has(t),
+  );
+  if (!order.length) return [];
+  let next = 0;
+  return Array.from({ length: FINAL_DAYS }, (_, i) =>
+    (i + 1) % 7 === 0
+      ? { paper: true as const }
+      : { paper: false as const, topicId: order[next++ % order.length] },
+  );
+}
+
 /** One chapter a day for a week, going round the list. */
 export function weekPlanDays<T>(topics: T[]): T[] {
   if (!topics.length) return [];

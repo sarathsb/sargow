@@ -6,6 +6,7 @@ const DIRECT_KINDS = new Set<string>([
   MaterialKind.TOPIC_REVIEW,
   MaterialKind.INTERACTIVE,
   MaterialKind.CONCEPT_MAP,
+  MaterialKind.FORMULA_SHEET,
 ]);
 
 /**

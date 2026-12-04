@@ -111,6 +111,12 @@ export class QuizzesController {
   }
 
   @Public()
+  @Get('current-affairs')
+  currentAffairs(@Query('examId') examId?: string) {
+    return this.quizzes.getCurrentAffairs(examId);
+  }
+
+  @Public()
   @Get()
   list(@Query() query: QuizListQueryDto) {
     const { examId, subjectId, topicId, page, limit } = query;

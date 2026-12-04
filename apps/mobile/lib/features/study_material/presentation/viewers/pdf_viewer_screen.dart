@@ -72,7 +72,8 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
   bool get _canShare =>
       !_stream &&
       (widget.access.kind == MaterialKind.pdf ||
-          widget.access.kind == MaterialKind.topicReview);
+          widget.access.kind == MaterialKind.topicReview ||
+          widget.access.kind == MaterialKind.formulaSheet);
 
   @override
   void initState() {

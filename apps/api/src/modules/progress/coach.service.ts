@@ -7,6 +7,8 @@ import {
 import { PrismaService } from '../../prisma/prisma.module';
 import {
   COACH_NOTE,
+  FINAL_NOTE,
+  finalPlanDays,
   focusTopics,
   forgottenTopics,
   subjectStrength,
@@ -107,6 +109,83 @@ export class CoachService {
       });
       await tx.plannerItem.createMany({ data: rows });
       return { added: rows.length };
+    });
+  }
+
+  /** 30 days of revision for one track, replacing the unfinished ones. */
+  async makeFinalPlan(userId: string, trackSlug: string, now = new Date()) {
+    const topics = await this.prisma.topic.findMany({
+      where: {
+        status: ContentStatus.PUBLISHED,
+        deletedAt: null,
+        subject: { exam: { slug: trackSlug } },
+      },
+      orderBy: [{ subject: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
+      select: { id: true, name: true },
+    });
+    if (!topics.length) return { added: 0 };
+    const ids = topics.map((t) => t.id);
+    const [stats, asked] = await Promise.all([
+      this.stats(userId, now),
+      this.prisma.question.groupBy({
+        by: ['topicId'],
+        where: {
+          topicId: { in: ids },
+          year: { not: null },
+          status: QuestionStatus.PUBLISHED,
+          deletedAt: null,
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const days = finalPlanDays(
+      ids,
+      focusTopics(stats, now, stats.length).map((f) => f.topicId),
+      [...asked]
+        .sort((a, b) => b._count._all - a._count._all)
+        .map((a) => a.topicId!),
+    );
+    const names = new Map(topics.map((t) => [t.id, t.name]));
+    const today = studyDayBounds(now).start;
+    const mine = { userId, planId: null, notes: FINAL_NOTE };
+    const rows = days.map((day, i) => ({
+      ...mine,
+      scheduledAt: new Date(today.getTime() + i * DAY_MS + TASK_TIME_MS),
+      ...(day.paper
+        ? {
+            title: 'Write one full paper',
+            titleMl: 'ഒരു മുഴുവൻ പേപ്പർ എഴുതൂ',
+            durationMin: 90,
+          }
+        : {
+            title: `Revise: ${label(names.get(day.topicId), 'en')}`,
+            titleMl: `ആവർത്തിക്കൂ: ${label(names.get(day.topicId), 'ml')}`,
+            relatedType: 'TOPIC',
+            relatedId: day.topicId,
+            durationMin: 45,
+          }),
+    }));
+    return this.prisma.$transaction(async (tx) => {
+      await tx.plannerItem.deleteMany({
+        where: {
+          ...mine,
+          status: PlannerItemStatus.PENDING,
+          scheduledAt: { gte: today },
+        },
+      });
+      // A day with a finished task is already done.
+      const kept = await tx.plannerItem.findMany({
+        where: { ...mine, scheduledAt: { gte: today } },
+        select: { scheduledAt: true },
+      });
+      const taken = new Set(
+        kept.map((k) => studyDay(k.scheduledAt!).getTime()),
+      );
+      const data = rows.filter(
+        (r) => !taken.has(studyDay(r.scheduledAt).getTime()),
+      );
+      await tx.plannerItem.createMany({ data });
+      return { added: data.length };
     });
   }
 

@@ -57,13 +57,19 @@ export class StudyMaterialsService {
     if (errors.length) throw new BadRequestException(errors);
   }
 
-  async list(query: PaginationQueryDto, examId?: string, topicId?: string) {
+  async list(
+    query: PaginationQueryDto,
+    examId?: string,
+    topicId?: string,
+    kind?: MaterialKind,
+  ) {
     const { skip, take, page, limit } = paginate(query.page, query.limit);
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
       ...(examId ? { examId } : {}),
       ...(topicId ? { topicId } : {}),
+      ...(kind ? { kind } : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.studyMaterial.findMany({

@@ -22,7 +22,15 @@ import { IsLocalizedText } from '../../common/localized';
 
 export const ASSESSMENT_KINDS = ['quizzes', 'mocks'] as const;
 export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
-export const QUIZ_TYPES = ['TOPIC', 'SUBJECT', 'FULL', 'PYQ', 'DAILY'] as const;
+export const QUIZ_TYPES = [
+  'TOPIC',
+  'SUBJECT',
+  'FULL',
+  'PYQ',
+  'DAILY',
+  'CURRENT_AFFAIRS',
+] as const;
+export const PAPER_TYPES = ['PREVIOUS', 'MODEL'] as const;
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -70,6 +78,17 @@ export class SaveAssessmentDto {
   @IsOptional()
   @IsBoolean()
   isPremium?: boolean;
+
+  /** Mock tests only: listed under Exam papers in the app. */
+  @IsOptional()
+  @IsIn(PAPER_TYPES)
+  paperType?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1990)
+  @Max(2100)
+  paperYear?: number | null;
 
   /** Whole-test timer in seconds (mock tests need one). */
   @IsOptional()
@@ -155,6 +174,12 @@ export class RuleDto {
   @IsOptional()
   @IsIn(['EASY', 'MEDIUM', 'HARD'])
   difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
+
+  /** One past paper, in its own question order. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  paperCode?: string;
 
   @IsInt()
   @Min(1)

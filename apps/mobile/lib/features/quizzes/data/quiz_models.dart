@@ -250,8 +250,11 @@ class QuizResult {
     required this.review,
     this.quizTitle,
     this.standing,
+    this.subjects = const [],
   });
 
+  /// Mock tests: marks and counts per subject.
+  final List<Map<String, dynamic>> subjects;
   final MockStanding? standing;
   final QuizAttempt attempt;
   final List<QuizReviewItem> review;
@@ -271,6 +274,10 @@ class QuizResult {
           .toList(),
       quizTitle: quiz == null ? null : LocalizedText.fromJson(quiz['title']).en,
       standing: MockStanding.fromJson(json['standing']),
+      subjects: [
+        for (final e in (json['subjects'] as List?) ?? const [])
+          Map<String, dynamic>.from(e as Map),
+      ],
     );
   }
 }

@@ -7,7 +7,8 @@ enum MaterialKind {
   image('IMAGE'),
   video('VIDEO'),
   interactive('INTERACTIVE'),
-  conceptMap('CONCEPT_MAP');
+  conceptMap('CONCEPT_MAP'),
+  formulaSheet('FORMULA_SHEET');
 
   const MaterialKind(this.apiName);
 

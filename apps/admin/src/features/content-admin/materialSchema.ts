@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { acceptFor, MATERIAL_KINDS, type MaterialKind, parseConceptMapJson } from '../content/materials/materialForm';
 
 /** Kinds that need an uploaded file (a concept map may use JSON instead). */
-export const FILE_KINDS: MaterialKind[] = ['PDF', 'TOPIC_REVIEW', 'IMAGE', 'VIDEO', 'CONCEPT_MAP'];
+export const FILE_KINDS: MaterialKind[] = ['PDF', 'TOPIC_REVIEW', 'IMAGE', 'VIDEO', 'CONCEPT_MAP', 'FORMULA_SHEET'];
 
 /** Client-side checks for the material editor. The API (material-validation.ts) is the authority. */
 const loc = z.object({ en: z.string(), ml: z.string(), hi: z.string() });

@@ -8,7 +8,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
+import { MaterialKind } from '@prisma/client';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { MaterialAccessService } from './material-access.service';
@@ -31,6 +32,10 @@ export class StudyMaterialListQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   topicId?: string;
+
+  @IsOptional()
+  @IsEnum(MaterialKind)
+  kind?: MaterialKind;
 }
 
 @ApiTags('study-materials')
@@ -44,7 +49,7 @@ export class StudyMaterialsController {
   @Public()
   @Get()
   list(@Query() query: StudyMaterialListQueryDto) {
-    return this.materials.list(query, query.examId, query.topicId);
+    return this.materials.list(query, query.examId, query.topicId, query.kind);
   }
 
   /** Where and how the app opens this material's content (checks premium). */

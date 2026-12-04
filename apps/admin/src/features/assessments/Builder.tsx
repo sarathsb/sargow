@@ -164,6 +164,14 @@ function RulesDialog({ kind, a, taken, onAdd, onClose }: { kind: AssessmentKind;
               <span className="text-sm text-muted-foreground">questions from</span>
               <Pick label="Subject" value={r.subjectId} items={subjects} onChange={(v) => setRules(rules.map((x, j) => (j === i ? { ...x, subjectId: v, topicId: undefined } : x)))} />
               <Pick label="Difficulty" value={r.difficulty} items={DIFFS} onChange={(v) => setRules(rules.map((x, j) => (j === i ? { ...x, difficulty: v as Rule['difficulty'] } : x)))} />
+              <Input
+                className="h-8 w-36"
+                aria-label={`Rule ${i + 1} paper code`}
+                placeholder="Paper code"
+                maxLength={64}
+                value={r.paperCode ?? ''}
+                onChange={(e) => setRules(rules.map((x, j) => (j === i ? { ...x, paperCode: e.target.value.trim() || undefined } : x)))}
+              />
               <Button variant="ghost" size="icon-sm" aria-label={`Remove rule ${i + 1}`} disabled={rules.length === 1} onClick={() => setRules(rules.filter((_, j) => j !== i))}>
                 <Trash2Icon />
               </Button>

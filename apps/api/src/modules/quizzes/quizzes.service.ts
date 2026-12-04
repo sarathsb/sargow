@@ -76,6 +76,33 @@ export class QuizzesService {
     return daily && askedOnly(daily);
   }
 
+  /** The newest current affairs quiz of the last 7 days. */
+  async getCurrentAffairs(examId?: string) {
+    const today = indiaToday();
+    const quiz = await this.prisma.quiz.findFirst({
+      where: {
+        organizationId: null,
+        quizType: 'CURRENT_AFFAIRS',
+        dailyDate: {
+          lte: today,
+          gte: new Date(today.getTime() - 6 * 86_400_000),
+        },
+        questions: hasServable,
+        status: ContentStatus.PUBLISHED,
+        deletedAt: null,
+        // A quiz without an exam is for everyone.
+        ...(examId ? { OR: [{ examId }, { examId: null }] } : {}),
+      },
+      orderBy: { dailyDate: 'desc' },
+      include: {
+        _count: { select: { questions: true } },
+        questions: askedQuery,
+        exam: { select: { id: true, slug: true, name: true } },
+      },
+    });
+    return quiz && askedOnly(quiz);
+  }
+
   /** Platform quizzes only: institute quizzes are served through scheduled assessments. */
   async listPublished(filter: {
     examId?: string;
@@ -94,6 +121,8 @@ export class QuizzesService {
           { isDaily: false },
           { isDaily: true, dailyDate: { lt: indiaToday() } },
         ],
+        // A current affairs quiz written ahead stays hidden until its date.
+        NOT: { quizType: 'CURRENT_AFFAIRS', dailyDate: { gt: indiaToday() } },
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
         ...(filter.examId ? { examId: filter.examId } : {}),

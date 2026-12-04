@@ -17,7 +17,7 @@ export type PickQuestion = {
 };
 export type Item = { marks: number; question: PickQuestion };
 export type Section = { id?: string; title: Localized; durationSec: number | null; questions: Item[] };
-export type Rule = { subjectId?: string; topicId?: string; difficulty?: 'EASY' | 'MEDIUM' | 'HARD'; count: number };
+export type Rule = { subjectId?: string; topicId?: string; difficulty?: 'EASY' | 'MEDIUM' | 'HARD'; paperCode?: string; count: number };
 
 export type Assessment = ContentItem & {
   slug: string;
@@ -36,6 +36,8 @@ export type Assessment = ContentItem & {
   opensAt: string | null;
   closesAt: string | null;
   buildRules: Rule[] | null;
+  paperType?: string | null;
+  paperYear?: number | null;
   attempts: number;
   sections: Section[];
   unsectioned: Item[];

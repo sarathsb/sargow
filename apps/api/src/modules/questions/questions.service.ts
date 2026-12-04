@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { mostAsked } from './most-asked';
 import {
   Prisma,
   QuestionDifficulty,
@@ -186,6 +187,34 @@ export class QuestionsService {
    * is correct, because the same question can sit in a live quiz. The written
    * answer (explanation) is held back on premium questions without access.
    */
+  /** Published chapters of a track, most asked in past papers first. */
+  async mostAsked(trackSlug: string) {
+    const rows = await this.prisma.question.findMany({
+      where: {
+        year: { not: null },
+        status: QuestionStatus.PUBLISHED,
+        deletedAt: null,
+        exam: { slug: trackSlug },
+        topic: { status: 'PUBLISHED', deletedAt: null },
+      },
+      select: {
+        year: true,
+        topicId: true,
+        topic: {
+          select: { name: true, subject: { select: { name: true } } },
+        },
+      },
+    });
+    return mostAsked(
+      rows.map((r) => ({
+        topicId: r.topicId!,
+        topicName: r.topic!.name,
+        subjectName: r.topic!.subject.name,
+        year: r.year!,
+      })),
+    );
+  }
+
   async listPyq(topicId: string, userId: string) {
     const rows = await this.prisma.question.findMany({
       where: {

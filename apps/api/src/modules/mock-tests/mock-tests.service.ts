@@ -45,6 +45,7 @@ import {
   provenanceOf,
   toPlayable,
 } from '../quizzes/served-questions';
+import { subjectBreakdown } from './breakdown';
 import { standingOf } from './standing';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
@@ -58,21 +59,38 @@ export class MockTestsService {
     private readonly leaderboards: LeaderboardsService,
   ) {}
 
-  async list(query: PaginationQueryDto, examId?: string) {
+  async list(
+    query: PaginationQueryDto,
+    filter: { examId?: string; examSlug?: string; paperType?: string } = {},
+  ) {
+    const { examId, examSlug, paperType } = filter;
     const { skip, take, page, limit } = paginate(query.page, query.limit);
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
       questions: hasServable,
       ...(examId ? { examId } : {}),
+      ...(examSlug ? { exam: { slug: examSlug } } : {}),
+      ...(paperType === 'ANY'
+        ? { paperType: { not: null } }
+        : paperType
+          ? { paperType }
+          : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.mockTest.findMany({
         where,
         skip,
         take,
-        orderBy: { createdAt: 'desc' },
+        orderBy: paperType
+          ? [
+              { paperYear: { sort: 'desc', nulls: 'last' } },
+              { createdAt: 'desc' },
+            ]
+          : { createdAt: 'desc' },
         select: {
+          paperType: true,
+          paperYear: true,
           id: true,
           slug: true,
           title: true,
@@ -489,7 +507,10 @@ export class MockTestsService {
       orderBy: { sortOrder: 'asc' },
       include: {
         question: {
-          include: { options: { orderBy: { sortOrder: 'asc' } } },
+          include: {
+            options: { orderBy: { sortOrder: 'asc' } },
+            subject: { select: { name: true } },
+          },
         },
       },
     });
@@ -556,6 +577,19 @@ export class MockTestsService {
       mockTest: attempt.mockTest,
       review,
       standing,
+      subjects: subjectBreakdown(
+        servedSet(mockQuestions, attempt.metadata).map((mq) => {
+          const answer = answerByQuestion.get(mq.questionId);
+          return {
+            subjectId: mq.question.subjectId,
+            subjectName: mq.question.subject?.name ?? null,
+            selected: answer?.selectedKeys.length ?? 0,
+            isCorrect: answer?.isCorrect ?? null,
+            marksAwarded: answer?.marksAwarded ?? 0,
+            marks: mq.marks,
+          };
+        }),
+      ),
     };
   }
 

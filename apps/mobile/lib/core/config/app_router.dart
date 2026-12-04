@@ -39,6 +39,8 @@ import '../../features/live/presentation/live_class_screen.dart';
 import '../../features/live/presentation/teacher_profile_screen.dart';
 import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
+import '../../features/exam_prep/presentation/exam_prep_lists.dart';
+import '../../features/exam_prep/presentation/exam_prep_screen.dart';
 import '../../features/mock_tests/presentation/mock_tests_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -276,6 +278,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/saved-notes',
         builder: (context, state) => const SavedNotesScreen(),
+      ),
+      GoRoute(
+        path: '/exam-prep',
+        builder: (context, state) => const ExamPrepScreen(),
+      ),
+      GoRoute(
+        path: '/exam-papers',
+        builder: (context, state) => const ExamPapersScreen(),
+      ),
+      GoRoute(
+        path: '/most-asked',
+        builder: (context, state) => const MostAskedScreen(),
+      ),
+      GoRoute(
+        path: '/exam-dates',
+        builder: (context, state) => const ExamDatesScreen(),
+      ),
+      GoRoute(
+        path: '/target',
+        builder: (context, state) => const TargetScreen(),
       ),
       GoRoute(
         path: '/planner',

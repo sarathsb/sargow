@@ -116,7 +116,7 @@ describe('coach tasks', () => {
         where: expect.objectContaining({
           userId: 'u',
           planId: null,
-          notes: 'Study coach',
+          notes: { in: ['Study coach', 'Last 30 days'] },
           status: 'PENDING',
           scheduledAt: { lt: new Date('2027-01-05T18:30:00.000Z') },
         }),
