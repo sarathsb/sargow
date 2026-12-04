@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/session/session_provider.dart';
+import '../../learn/data/learn_repository.dart';
 import '../data/quiz_models.dart';
 import '../data/quiz_repository.dart';
 
@@ -113,13 +115,24 @@ class QuizSessionState {
 }
 
 class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
-  QuizSessionNotifier(this._repository) : super(const QuizSessionState());
+  QuizSessionNotifier(this._repository, {this.onStarted, this.onFinished})
+    : super(const QuizSessionState());
+
+  /// A quiz the learner can come back to has started.
+  final void Function(QuizSummary quiz)? onStarted;
+
+  /// That quiz was submitted, so there is nothing left to resume.
+  final void Function(String quizId)? onFinished;
+
+  /// The daily quiz changes every day, so it is never offered again.
+  bool _daily = false;
 
   final QuizRepository _repository;
   Timer? _timer;
   DateTime? _endsAt;
 
   Future<void> loadIntro(String quizId) async {
+    _daily = false;
     state = state.copyWith(
       isLoading: true,
       clearError: true,
@@ -183,6 +196,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
   }
 
   Future<void> loadDailyIntro() async {
+    _daily = true;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final quiz = await _repository.fetchDaily();
@@ -222,6 +236,12 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       final payload = state.isMockAssessment
           ? await _repository.startMock(quiz.id)
           : await _repository.startQuiz(quiz.id);
+      // Before _open: a deadline already passed submits from inside it.
+      if (payload.alreadyCompleted != null) {
+        onFinished?.call(quiz.id);
+      } else if (!state.isMockAssessment && !_daily && !quiz.isDaily) {
+        onStarted?.call(quiz);
+      }
       _open(payload);
       return true;
     } on QuizApiException catch (e) {
@@ -437,6 +457,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
               attemptId: attempt.id,
               answers: answers,
             );
+      onFinished?.call(quiz.id);
       _stopTimer();
       state = state.copyWith(
         isSubmitting: false,
@@ -561,5 +582,20 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
 
 final quizSessionProvider =
     StateNotifierProvider<QuizSessionNotifier, QuizSessionState>(
-  (ref) => QuizSessionNotifier(ref.watch(quizRepositoryProvider)),
+  (ref) => QuizSessionNotifier(
+    ref.watch(quizRepositoryProvider),
+    onStarted: (quiz) {
+      if (ref.read(sessionProvider).isDemo) return;
+      unawaited(ref.read(lastItemProvider.notifier).remember(
+            LastItem(
+              kind: LastKind.quiz,
+              id: quiz.id,
+              title: quiz.title,
+              subject: '',
+            ),
+          ));
+    },
+    onFinished: (quizId) =>
+        unawaited(ref.read(lastItemProvider.notifier).quizFinished(quizId)),
+  ),
 );

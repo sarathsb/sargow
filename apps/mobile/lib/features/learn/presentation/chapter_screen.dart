@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,6 +96,17 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         _loading = false;
       });
       if (found) {
+        if (!ref.read(sessionProvider).isDemo) {
+          unawaited(ref.read(lastItemProvider.notifier).remember(
+                LastItem(
+                  kind: LastKind.chapter,
+                  id: widget.topicId,
+                  title: _title,
+                  subject: _subject,
+                  trackSlug: widget.trackSlug,
+                ),
+              ));
+        }
         await ref
             .read(lastChapterProvider.notifier)
             .remember(
@@ -121,6 +134,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
     final s = ref.watch(appStringsProvider);
     final isDemo = ref.watch(sessionProvider).isDemo;
     final groups = groupChapterMaterials(_materials);
+    final sheet = revisionSheetOf(_materials);
     final tabs = [
       s.t('Notes', 'നോട്ടുകൾ'),
       s.t('Videos', 'വീഡിയോകൾ'),
@@ -164,6 +178,20 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (sheet != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: OutlinedButton.icon(
+                  onPressed: () => openMaterial(
+                    context,
+                    ref,
+                    id: sheet['id'].toString(),
+                    title: vmLocalized(sheet['title'], ml: s.ml),
+                  ),
+                  icon: const Icon(CupertinoIcons.doc_chart),
+                  label: Text(s.t('Quick revision', 'വേഗ പുനരവലോകനം')),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: VmPillTabs(

@@ -104,6 +104,69 @@ class _FakeQuizRepository implements QuizRepository {
 }
 
 void main() {
+  group('resume hooks', () {
+    final started = <String>[];
+    final finished = <String>[];
+    late _FakeQuizRepository repo;
+    late QuizSessionNotifier notifier;
+
+    QuizAttempt attempt(String status) => QuizAttempt(
+      id: 'a1',
+      status: status,
+      startedAt: DateTime.now(),
+      durationSec: 600,
+    );
+
+    setUp(() {
+      started.clear();
+      finished.clear();
+      repo = _FakeQuizRepository()
+        ..startPayload = QuizStartPayload(
+          attempt: attempt('IN_PROGRESS'),
+          questions: [
+            QuizQuestion(
+              id: 'q1',
+              stem: 's',
+              type: 'MCQ',
+              marks: 1,
+              options: const [],
+            ),
+          ],
+          resumed: false,
+          serverNow: DateTime.now(),
+        )
+        ..submitResult = QuizResult(
+          attempt: attempt('SUBMITTED'),
+          review: const [],
+        );
+      notifier = QuizSessionNotifier(
+        repo,
+        onStarted: (quiz) => started.add(quiz.id),
+        onFinished: finished.add,
+      );
+      addTearDown(notifier.dispose);
+    });
+
+    test('a started quiz is reported, and again when submitted', () async {
+      await notifier.loadIntro('qz1');
+      await notifier.startAttempt();
+      expect(started, ['qz1']);
+      expect(finished, isEmpty);
+      await notifier.submit(auto: true);
+      expect(finished, ['qz1']);
+    });
+
+    test('mock tests and the daily quiz are not remembered', () async {
+      await notifier.loadMockIntro('mock1');
+      await notifier.startAttempt();
+      await notifier.submit();
+      repo.quiz = QuizSummary(id: 'daily1', title: 'Daily');
+      await notifier.loadDailyIntro();
+      await notifier.startAttempt();
+      expect(started, isEmpty);
+    });
+  });
+
   final questions = [
     QuizQuestion(
       id: 'q1',

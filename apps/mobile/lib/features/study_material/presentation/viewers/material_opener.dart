@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +12,7 @@ import '../../../../core/session/session_provider.dart';
 import '../../data/material_access.dart';
 import '../../data/material_access_repository.dart';
 import '../../data/material_kind.dart';
+import '../../../learn/data/learn_repository.dart';
 import 'concept_map_screen.dart';
 import 'image_viewer_screen.dart';
 import 'interactive_screen.dart';
@@ -97,6 +100,19 @@ Future<void> openMaterial(
     return;
   }
   if (!context.mounted) return;
+  unawaited(ref.read(lastItemProvider.notifier).remember(
+        LastItem(
+          kind: LastKind.material,
+          id: id,
+          title: title,
+          subject: switch (access) {
+            FileAccess(kind: final kind) => kind,
+            EmbedAccess() => MaterialKind.interactive,
+            MapAccess() => MaterialKind.conceptMap,
+            TextAccess() => MaterialKind.note,
+          }.apiName,
+        ),
+      ));
 
   // Web has no in-app web view; open the activity in a new browser tab.
   if (kIsWeb && access is EmbedAccess) {

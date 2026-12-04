@@ -33,3 +33,11 @@ enum MaterialKind {
     return _byApiName(legacy) ?? MaterialKind.pdf;
   }
 }
+
+/// The chapter's revision sheet: its first topic review, if it has one.
+Map<String, dynamic>? revisionSheetOf(List<Map<String, dynamic>> materials) {
+  for (final m in materials) {
+    if (MaterialKind.fromJson(m) == MaterialKind.topicReview) return m;
+  }
+  return null;
+}

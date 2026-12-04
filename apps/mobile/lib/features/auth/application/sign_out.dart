@@ -8,6 +8,7 @@ import '../../diary/application/diary_pin.dart';
 import '../../family/application/roles_provider.dart';
 import '../../more/data/recent_searches.dart';
 import '../../countdown/exam_countdown.dart';
+import '../../learn/data/learn_repository.dart';
 import '../../offline/saved_notes.dart';
 import '../../study_material/data/note_marks.dart';
 
@@ -22,6 +23,8 @@ final forgetLearnerDataProvider = Provider<void Function()>((ref) {
     unawaited(RecentSearches.clear());
     unawaited(SavedNotes.clear());
     unawaited(NoteMarks.clear());
+    unawaited(ref.read(lastItemProvider.notifier).clear());
+    unawaited(ref.read(lastChapterProvider.notifier).clear());
     unawaited(clearExamGoal());
     ref.invalidate(examGoalProvider);
     unawaited(ref.read(diaryPinStoreProvider).clear().catchError((Object _) {}));

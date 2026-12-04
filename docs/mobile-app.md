@@ -48,7 +48,9 @@ Tabs: **Notes · Videos · Resources · PYQ · Quiz**. Materials are grouped by 
 
 Never fall back to sample data when an API call fails.
 
-"Continue learning" on Home is the last chapter opened on this device, stored in `shared_preferences`.
+"Continue learning" on Home is the last chapter, note/material or unsubmitted quiz opened on this device (`vm_last_item` in `shared_preferences`; the older `vm_last_chapter` is the fallback). Mock tests, the daily quiz and demo mode are not remembered; submitting the quiz or signing out forgets it.
+
+Tapping a Focus area opens a two-step sheet (`learn/presentation/fix_chapter_sheet.dart`): **1. Read** (the chapter's `TOPIC_REVIEW` sheet, else its first note) and **2. Practise** (first chapter quiz); with neither it goes straight to the chapter. A chapter with a `TOPIC_REVIEW` material also shows a "Quick revision" button above its tabs.
 
 ## Known backend gaps found in live testing
 

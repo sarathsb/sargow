@@ -141,6 +141,12 @@ class LastChapterNotifier extends StateNotifier<LastChapter?> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_lastChapterKey, jsonEncode(chapter.toJson()));
   }
+
+  Future<void> clear() async {
+    state = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastChapterKey);
+  }
 }
 
 final lastChapterProvider =
@@ -152,3 +158,102 @@ final lastChapterProvider =
 final levelCountsProvider = FutureProvider.autoDispose<Map<String, int>>(
   (ref) => ref.watch(learnRepositoryProvider).levelCounts(),
 );
+
+enum LastKind { chapter, material, quiz }
+
+/// The last thing a learner opened: a chapter, a study material or a quiz
+/// that has not been submitted.
+class LastItem {
+  const LastItem({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.subject,
+    this.trackSlug,
+  });
+
+  factory LastItem.fromChapter(LastChapter c) => LastItem(
+        kind: LastKind.chapter,
+        id: c.topicId,
+        title: c.title,
+        subject: c.subject,
+        trackSlug: c.trackSlug,
+      );
+
+  factory LastItem.fromJson(Map<String, dynamic> json) => LastItem(
+        kind: LastKind.values.byName(json['kind'] as String),
+        id: json['id'] as String,
+        title: json['title'] as String,
+        subject: json['subject'] as String,
+        trackSlug: json['trackSlug'] as String?,
+      );
+
+  final LastKind kind;
+  final String id;
+  final String title;
+
+  /// The subject of a chapter; the kind's API name for a material.
+  final String subject;
+  final String? trackSlug;
+
+  String get route => switch (kind) {
+        LastKind.chapter => '/chapter/$trackSlug/$id',
+        LastKind.material => '/materials/$id',
+        LastKind.quiz => '/quiz/$id',
+      };
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind.name,
+        'id': id,
+        'title': title,
+        'subject': subject,
+        'trackSlug': trackSlug,
+      };
+}
+
+const _lastItemKey = 'vm_last_item';
+
+/// Kept on this device, for "Continue learning".
+class LastItemNotifier extends StateNotifier<LastItem?> {
+  LastItemNotifier() : super(null) {
+    _load();
+  }
+
+  /// Set by any write, so a slow first read never undoes it.
+  bool _written = false;
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_lastItemKey);
+    if (raw == null || !mounted || _written) return;
+    try {
+      state = LastItem.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      // Damaged or from a newer build: drop it, home still loads.
+      await prefs.remove(_lastItemKey);
+    }
+  }
+
+  Future<void> remember(LastItem item) async {
+    _written = true;
+    state = item;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastItemKey, jsonEncode(item.toJson()));
+  }
+
+  Future<void> quizFinished(String quizId) async {
+    if (state?.kind == LastKind.quiz && state?.id == quizId) await clear();
+  }
+
+  Future<void> clear() async {
+    _written = true;
+    state = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastItemKey);
+  }
+}
+
+final lastItemProvider =
+    StateNotifierProvider<LastItemNotifier, LastItem?>((ref) {
+  return LastItemNotifier();
+});

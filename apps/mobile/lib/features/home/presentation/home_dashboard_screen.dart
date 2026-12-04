@@ -19,6 +19,7 @@ import '../../family/presentation/role_widgets.dart';
 import '../../countdown/exam_countdown.dart';
 import '../../study_plan/presentation/study_plan_screen.dart';
 import '../../mistakes/presentation/daily_five_card.dart';
+import '../../learn/presentation/fix_chapter_sheet.dart';
 import '../../learn/data/learn_repository.dart';
 import '../../today/application/today_provider.dart';
 import '../../today/presentation/today_card.dart';
@@ -105,7 +106,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     });
     final session = ref.watch(sessionProvider);
     final s = ref.watch(appStringsProvider);
-    final last = ref.watch(lastChapterProvider);
+    final chapter = ref.watch(lastChapterProvider);
+    final last = ref.watch(lastItemProvider) ??
+        (chapter == null ? null : LastItem.fromChapter(chapter));
     final learner = _data?['learner'] as Map?;
     final daily = _data?['dailyQuiz'];
     final weak = (_data?['weakTopics'] as List?) ?? const [];
@@ -364,18 +367,24 @@ class _SearchBar extends StatelessWidget {
 
 class _ContinueCard extends ConsumerWidget {
   const _ContinueCard({required this.last});
-  final LastChapter last;
+  final LastItem last;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     return VmNotebookCard(
-      onTap: () => context.push('/chapter/${last.trackSlug}/${last.topicId}'),
+      onTap: () => context.push(last.route),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            last.subject,
+            switch (last.kind) {
+              LastKind.chapter => last.subject,
+              LastKind.quiz => s.t('Quiz', 'ക്വിസ്'),
+              LastKind.material => last.subject == 'NOTE'
+                  ? s.t('Note', 'നോട്ട്')
+                  : s.t('Study material', 'പഠനസാമഗ്രി'),
+            },
             style: TextStyle(color: VmColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 8),
@@ -664,7 +673,12 @@ class _FocusTopicCard extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         onTap: slug == null || topicId == null
             ? null
-            : () => context.push('/chapter/$slug/$topicId'),
+            : () => showFixChapterSheet(
+                  context,
+                  trackSlug: '$slug',
+                  topicId: '$topicId',
+                  title: vmLocalized(topic['name'], ml: s.ml),
+                ),
         child: Row(
           children: [
             Expanded(

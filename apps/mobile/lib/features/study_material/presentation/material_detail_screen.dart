@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/material_kind.dart';
+import '../../learn/data/learn_repository.dart';
 import '../../offline/saved_notes.dart';
 import '../../read_aloud/read_aloud.dart';
 import 'note_reader.dart';
@@ -68,10 +71,21 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
       final res = await ref
           .read(apiClientProvider)
           .get('/study-materials/${widget.materialId}');
+      final item = Map<String, dynamic>.from(res['data'] as Map);
+      if (!mounted) return;
       setState(() {
-        _item = Map<String, dynamic>.from(res['data'] as Map);
+        _item = item;
         _loading = false;
       });
+      unawaited(ref.read(lastItemProvider.notifier).remember(
+            LastItem(
+              kind: LastKind.material,
+              id: widget.materialId,
+              title: vmLocalized(item['title'],
+                  ml: ref.read(appStringsProvider).ml),
+              subject: MaterialKind.fromJson(item).apiName,
+            ),
+          ));
     } catch (_) {
       setState(() {
         _error = 'Unable to open this material.';
