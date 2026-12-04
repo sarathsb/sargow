@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/toast.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../exam_prep/data/exam_prep_api.dart';
 import '../data/revision_api.dart';
@@ -14,9 +15,11 @@ final _decksProvider = FutureProvider.autoDispose
     );
 
 final _cardsProvider = FutureProvider.autoDispose
-    .family<List<Map<String, dynamic>>, (String, String)>(
-      (ref, q) => ref.watch(revisionApiProvider).cards(q.$1, q.$2),
-    );
+    .family<List<Map<String, dynamic>>, (String?, String?)>((ref, q) {
+      final api = ref.watch(revisionApiProvider);
+      final topicId = q.$1;
+      return topicId == null ? api.due() : api.cards(topicId, q.$2!);
+    });
 
 /// Flashcards, answer writing and viva questions, by chapter.
 class RevisionScreen extends ConsumerStatefulWidget {
@@ -55,6 +58,18 @@ class _RevisionScreenState extends ConsumerState<RevisionScreen> {
                     onSelected: (_) => setState(() => _kind = kind),
                   ),
               ],
+            ),
+          ),
+          ListTile(
+            leading: const Icon(CupertinoIcons.clock),
+            title: Text(s.t('Due for revision', 'ആവർത്തിക്കാനുള്ളവ')),
+            trailing: const Icon(CupertinoIcons.chevron_forward, size: 16),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CardDeckScreen(
+                  title: s.t('Due for revision', 'ആവർത്തിക്കാനുള്ളവ'),
+                ),
+              ),
             ),
           ),
           Expanded(
@@ -109,13 +124,14 @@ class _RevisionScreenState extends ConsumerState<RevisionScreen> {
 class CardDeckScreen extends ConsumerStatefulWidget {
   const CardDeckScreen({
     super.key,
-    required this.topicId,
-    required this.kind,
+    this.topicId,
+    this.kind,
     required this.title,
   });
 
-  final String topicId;
-  final String kind;
+  /// No chapter: the cards that are due, from anywhere.
+  final String? topicId;
+  final String? kind;
   final String title;
 
   @override
@@ -123,13 +139,20 @@ class CardDeckScreen extends ConsumerStatefulWidget {
 }
 
 class _CardDeckScreenState extends ConsumerState<CardDeckScreen> {
-  /// Fixed when the cards arrive, so marking one does not reshuffle the pile.
-  List<Map<String, dynamic>>? _pile;
   int _at = 0;
   bool _shown = false;
 
   void _next(String id, {required bool known}) {
-    ref.read(knownCardsProvider.notifier).mark(id, known: known);
+    final s = ref.read(appStringsProvider);
+    final overlay = Overlay.of(context, rootOverlay: true);
+    // The pile moves on at once; only a failure needs saying.
+    ref.read(revisionApiProvider).review(id, known: known).catchError((_) {
+      VmToast.showOn(
+        overlay,
+        s.t('Could not save that card.', 'കാർഡ് സേവ് ആയില്ല.'),
+        type: VmToastType.error,
+      );
+    });
     setState(() {
       _at++;
       _shown = false;
@@ -141,10 +164,7 @@ class _CardDeckScreenState extends ConsumerState<CardDeckScreen> {
     final s = ref.watch(appStringsProvider);
     final query = (widget.topicId, widget.kind);
     final cards = ref.watch(_cardsProvider(query));
-    if (cards.hasValue) {
-      _pile ??= unknownFirst(cards.value!, ref.read(knownCardsProvider));
-    }
-    final pile = _pile ?? const [];
+    final pile = cards.valueOrNull ?? const [];
     final card = _at < pile.length ? pile[_at] : null;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -155,7 +175,9 @@ class _CardDeckScreenState extends ConsumerState<CardDeckScreen> {
             : null,
         onRetry: () => ref.invalidate(_cardsProvider(query)),
         isEmpty: cards.hasValue && pile.isEmpty,
-        emptyTitle: s.t('No cards yet', 'കാർഡുകൾ ഇല്ല'),
+        emptyTitle: widget.topicId == null
+            ? s.t('Nothing due today', 'ഇന്ന് ഒന്നുമില്ല')
+            : s.t('No cards yet', 'കാർഡുകൾ ഇല്ല'),
         emptyMessage: '',
         child: card == null
             ? Center(
@@ -165,21 +187,21 @@ class _CardDeckScreenState extends ConsumerState<CardDeckScreen> {
                     Text(s.t('All cards done', 'എല്ലാം പൂർത്തിയായി')),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () => setState(() {
-                        _pile = null;
-                        _at = 0;
-                      }),
+                      onPressed: () {
+                        ref.invalidate(_cardsProvider(query));
+                        setState(() => _at = 0);
+                      },
                       child: Text(s.t('Go again', 'വീണ്ടും')),
                     ),
                   ],
                 ),
               )
-            : _card(s, card),
+            : _card(s, card, pile.length),
       ),
     );
   }
 
-  Widget _card(AppStrings s, Map<String, dynamic> card) {
+  Widget _card(AppStrings s, Map<String, dynamic> card, int total) {
     final id = card['id'] as String;
     final image = card['imageUrl'] as String?;
     return ListView(
@@ -187,7 +209,7 @@ class _CardDeckScreenState extends ConsumerState<CardDeckScreen> {
       children: [
         Text(
           [
-            '${_at + 1} / ${_pile!.length}',
+            '${_at + 1} / $total',
             if (card['marks'] != null)
               s.t('${card['marks']} marks', '${card['marks']} മാർക്ക്'),
           ].join(' · '),

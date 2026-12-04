@@ -68,6 +68,8 @@ const questionInclude = {
   createdBy: { select: { id: true, displayName: true, email: true } },
   reviewedBy: { select: { id: true, displayName: true, email: true } },
 };
+import { studyDay } from '../progress/learner-tracking';
+import { recordMistakes, sameKeys } from '../quizzes/mistakes';
 
 @Injectable()
 export class QuestionsService {
@@ -222,15 +224,23 @@ export class QuestionsService {
     userId: string,
   ) {
     const premium = await this.entitlements.hasPremiumAccess(userId);
-    const where = {
+    const all = {
       status: QuestionStatus.PUBLISHED,
       deletedAt: null,
       exam: { slug: filter.trackSlug },
-      ...(filter.topicId ? { topicId: filter.topicId } : {}),
       ...(premium ? {} : { isPremium: false }),
       options: { some: {} },
     };
-    const [years, questions] = await Promise.all([
+    const where = filter.topicId ? { ...all, topicId: filter.topicId } : all;
+    const [chapters, years, questions] = await Promise.all([
+      this.prisma.topic.findMany({
+        where: {
+          deletedAt: null,
+          questions: { some: { ...all, year: { not: null } } },
+        },
+        orderBy: [{ subject: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
+        select: { id: true, name: true },
+      }),
       this.prisma.question.groupBy({
         by: ['year'],
         where: { ...where, year: { not: null } },
@@ -259,6 +269,7 @@ export class QuestionsService {
       }),
     ]);
     return {
+      chapters,
       years: years.map((y) => ({ year: y.year, count: y._count._all })),
       questions,
     };
@@ -288,11 +299,13 @@ export class QuestionsService {
     const correctKeys = question.options
       .filter((o) => o.isCorrect)
       .map((o) => o.key);
-    const chosen = new Set(selectedKeys);
+    const correct = sameKeys(selectedKeys, correctKeys);
+    // A wrong past question goes into the mistake book, like a wrong quiz one.
+    if (!correct) {
+      await recordMistakes(this.prisma, userId, [id], studyDay(new Date()));
+    }
     return {
-      correct:
-        chosen.size === correctKeys.length &&
-        correctKeys.every((k) => chosen.has(k)),
+      correct,
       correctKeys,
       explanation: question.explanation,
     };

@@ -2,15 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/features/revision/data/revision_api.dart';
 
 void main() {
-  test('cards still to learn come first', () {
-    final cards = [
-      {'id': 'a'},
-      {'id': 'b'},
-      {'id': 'c'},
-    ];
-    expect(unknownFirst(cards, {'a'}).map((c) => c['id']), ['b', 'c', 'a']);
-  });
-
   test('theory marks needed for a target', () {
     int need(int internal, int target) => theoryMarksNeeded(
       theoryMax: 80,

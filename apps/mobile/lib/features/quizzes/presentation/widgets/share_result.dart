@@ -3,22 +3,24 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/ui/toast.dart';
 
 /// Wraps [child] and adds a button that shares it as a picture. The picture is
 /// only what [child] draws: pass nothing that names the learner (many are
 /// children).
-class ShareResult extends StatefulWidget {
+class ShareResult extends ConsumerStatefulWidget {
   const ShareResult({super.key, required this.child});
   final Widget child;
 
   @override
-  State<ShareResult> createState() => _ShareResultState();
+  ConsumerState<ShareResult> createState() => _ShareResultState();
 }
 
-class _ShareResultState extends State<ShareResult> {
+class _ShareResultState extends ConsumerState<ShareResult> {
   final _boundary = GlobalKey();
   bool _busy = false;
 
@@ -44,7 +46,9 @@ class _ShareResultState extends State<ShareResult> {
       if (mounted) {
         VmToast.show(
           context,
-          'Could not share the result.',
+          ref
+              .read(appStringsProvider)
+              .t('Could not share the result.', 'പങ്കുവെക്കാനായില്ല.'),
           type: VmToastType.error,
         );
       }
@@ -61,7 +65,9 @@ class _ShareResultState extends State<ShareResult> {
         TextButton.icon(
           onPressed: _busy ? null : _share,
           icon: const Icon(CupertinoIcons.share),
-          label: const Text('Share result'),
+          label: Text(
+            ref.watch(appStringsProvider).t('Share result', 'ഫലം പങ്കുവെക്കൂ'),
+          ),
         ),
       ],
     );

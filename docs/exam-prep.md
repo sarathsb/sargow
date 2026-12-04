@@ -38,5 +38,7 @@ Mock tests are **premium by default**: untick *Premium only* for free papers.
 Reminders run at 9:00 IST, 3 days and 1 day before a followed date (off when `DAILY_LOOP_CRON_ENABLED=false`).
 The A+ target is kept on the phone and compares with quiz accuracy; it is not a grade prediction.
 
-Cards marked **Got it** are remembered on the phone and move to the end of the pile; cleared on sign-out.
+A card marked **Got it** returns after 1, 3, 7, then 30 days; **Again** returns it tomorrow (`POST /revision-cards/:id/review {known}`, `GET /revision-cards/due`). Learners with due cards get one reminder at 18:00 IST.
+Wrong past-practice answers go into the mistake book. `GET /questions/pyq/practice` also returns `chapters` for the filter.
+Daily challenge: the exam's daily quiz; `GET /quizzes/:id/ranking?district=` ranks first attempts by score then time, nicknames only, with parental consent for children.
 The marks calculator runs on the phone: theory marks needed = target % of (theory + CE/practical maximum) − CE/practical marks. Its shared picture carries no name.

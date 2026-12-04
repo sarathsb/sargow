@@ -468,6 +468,7 @@ model User {
   familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
   dailyStudyLogs     DailyStudyLog[]
   mistakeCards       MistakeCard[]
+  revisionReviews    RevisionReview[]
 
   noticeFollows ExamNoticeFollow[]
 
@@ -3269,8 +3270,27 @@ model RevisionCard {
   createdAt DateTime         @default(now()) @map("created_at")
   updatedAt DateTime         @updatedAt @map("updated_at")
 
-  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  topic   Topic            @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  reviews RevisionReview[]
 
   @@index([topicId, kind, status])
   @@map("revision_cards")
+}
+
+/// When one learner should see one revision card again.
+model RevisionReview {
+  userId    String   @map("user_id") @db.Uuid
+  cardId    String   @map("card_id") @db.Uuid
+  stage     Int      @default(0)
+  /// IST calendar day.
+  dueOn     DateTime @map("due_on") @db.Date
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card RevisionCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cardId])
+  @@index([userId, dueOn])
+  @@index([dueOn])
+  @@map("revision_reviews")
 }

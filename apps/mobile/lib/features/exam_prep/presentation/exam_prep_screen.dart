@@ -70,6 +70,11 @@ class ExamPrepScreen extends ConsumerWidget {
                 () => context.push('/exam-papers'),
               ),
               _Link(
+                CupertinoIcons.rosette,
+                s.t('Daily challenge and rank', 'ഇന്നത്തെ ചലഞ്ചും റാങ്കും'),
+                () => context.push('/challenge'),
+              ),
+              _Link(
                 CupertinoIcons.question_circle,
                 s.t('Practise past questions', 'മുൻ ചോദ്യങ്ങൾ പരിശീലിക്കാം'),
                 () => context.push('/past-practice'),

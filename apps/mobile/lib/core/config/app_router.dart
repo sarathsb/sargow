@@ -41,6 +41,7 @@ import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/exam_prep/presentation/exam_prep_lists.dart';
 import '../../features/exam_prep/presentation/exam_prep_screen.dart';
+import '../../features/revision/presentation/challenge_screen.dart';
 import '../../features/revision/presentation/marks_screen.dart';
 import '../../features/revision/presentation/past_practice_screen.dart';
 import '../../features/revision/presentation/revision_screens.dart';
@@ -320,6 +321,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/past-practice',
         builder: (context, state) => const PastPracticeScreen(),
+      ),
+      GoRoute(
+        path: '/challenge',
+        builder: (context, state) => const ChallengeScreen(),
       ),
       GoRoute(path: '/marks', builder: (context, state) => const MarksScreen()),
       GoRoute(

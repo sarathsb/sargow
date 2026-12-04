@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../exam_prep/data/exam_prep_api.dart';
-import '../../revision/data/revision_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/session/session_provider.dart';
@@ -30,7 +29,6 @@ final forgetLearnerDataProvider = Provider<void Function()>((ref) {
     unawaited(clearExamGoal());
     unawaited(ref.read(prepTrackProvider.notifier).clear());
     unawaited(ref.read(targetsProvider.notifier).clear());
-    unawaited(ref.read(knownCardsProvider.notifier).clear());
     ref.invalidate(examGoalProvider);
     unawaited(
       ref.read(diaryPinStoreProvider).clear().catchError((Object _) {}),

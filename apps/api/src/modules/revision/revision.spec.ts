@@ -1,5 +1,6 @@
 import { ContentStatus } from '@prisma/client';
 import { RevisionService } from './revision.service';
+import { nextReview } from './spacing';
 
 function setup() {
   const prisma = {
@@ -28,7 +29,7 @@ const dto = {
 describe('revision cards', () => {
   it('shows learners published cards of published chapters only', async () => {
     const { service, prisma } = setup();
-    await service.cards('t', 'FLASH');
+    await service.cards('t', 'FLASH', 'u');
     expect(prisma.revisionCard.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -59,5 +60,27 @@ describe('revision cards', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'REVISION_CARD_ADDED' }),
     );
+  });
+});
+
+describe('card spacing', () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n));
+
+  it('brings a card back after 1, 3, 7 then 30 days', () => {
+    let card = nextReview(null, true, day(1));
+    expect(card).toEqual({ stage: 1, dueOn: day(2) });
+    card = nextReview(card, true, day(2));
+    expect(card.dueOn).toEqual(day(5));
+    card = nextReview(card, true, day(5));
+    expect(card.dueOn).toEqual(day(12));
+  });
+
+  it('restarts a forgotten card and ignores an early repeat', () => {
+    const card = { stage: 3, dueOn: day(20) };
+    expect(nextReview(card, false, day(5))).toEqual({
+      stage: 0,
+      dueOn: day(6),
+    });
+    expect(nextReview(card, true, day(5))).toEqual(card);
   });
 });

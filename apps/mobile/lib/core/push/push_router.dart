@@ -10,6 +10,8 @@ const _allowedPrefixes = [
   '/parent',
   '/teach-today',
   '/exam-dates',
+  '/study-plan',
+  '/revision',
   '/quiz/',
 ];
 

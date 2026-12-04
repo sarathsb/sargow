@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
 
@@ -34,14 +31,41 @@ class RevisionApi {
         ),
       );
 
+  /// Cards that have come back for another look, from any chapter.
+  Future<List<Map<String, dynamic>>> due() async =>
+      _maps(await _api().getList('/revision-cards/due'));
+
+  Future<void> review(String id, {required bool known}) async {
+    await _api().post('/revision-cards/$id/review', data: {'known': known});
+  }
+
+  /// Today's challenge quiz for an exam, or null.
+  Future<Map<String, dynamic>?> challenge(String examId) async {
+    final data = (await _api().get(
+      '/quizzes/daily',
+      query: {'examId': examId},
+    ))['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : null;
+  }
+
+  /// `total`, `top` rows and `mine`.
+  Future<Map<String, dynamic>> ranking(String quizId, String? district) async {
+    final res = await _api().get(
+      '/quizzes/$quizId/ranking',
+      query: {'district': ?district},
+    );
+    return Map<String, dynamic>.from(res['data'] as Map);
+  }
+
   /// `years` with their counts, and up to 100 `questions` without answers.
   Future<Map<String, dynamic>> pastQuestions(
     String trackSlug,
     int? year,
+    String? topicId,
   ) async {
     final res = await _api().get(
       '/questions/pyq/practice',
-      query: {'trackSlug': trackSlug, 'year': ?year},
+      query: {'trackSlug': trackSlug, 'year': ?year, 'topicId': ?topicId},
     );
     return Map<String, dynamic>.from(res['data'] as Map);
   }
@@ -58,54 +82,6 @@ class RevisionApi {
 final revisionApiProvider = Provider<RevisionApi>(
   (ref) => RevisionApi(() => ref.read(apiClientProvider)),
 );
-
-const _knownKey = 'vm_known_cards';
-
-/// Cards the learner marked "Got it", kept on this device. They drop to the
-/// end of the pile; the rest come first.
-class KnownCardsNotifier extends StateNotifier<Set<String>> {
-  KnownCardsNotifier() : super(const {}) {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_knownKey);
-    if (raw == null || !mounted) return;
-    try {
-      state = {...(jsonDecode(raw) as List).cast<String>(), ...state};
-    } catch (_) {
-      await prefs.remove(_knownKey);
-    }
-  }
-
-  Future<void> mark(String id, {required bool known}) async {
-    state = known ? {...state, id} : ({...state}..remove(id));
-    (await SharedPreferences.getInstance()).setString(
-      _knownKey,
-      jsonEncode(state.toList()),
-    );
-  }
-
-  Future<void> clear() async {
-    state = const {};
-    (await SharedPreferences.getInstance()).remove(_knownKey);
-  }
-}
-
-final knownCardsProvider =
-    StateNotifierProvider<KnownCardsNotifier, Set<String>>(
-      (ref) => KnownCardsNotifier(),
-    );
-
-/// Cards still to learn first, in their own order.
-List<Map<String, dynamic>> unknownFirst(
-  List<Map<String, dynamic>> cards,
-  Set<String> known,
-) => [
-  ...cards.where((c) => !known.contains(c['id'])),
-  ...cards.where((c) => known.contains(c['id'])),
-];
 
 /// Theory marks needed so that theory plus internal marks reach
 /// [targetPercent] of the total. Above [theoryMax] means out of reach.

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -6,6 +14,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   Max,
@@ -17,6 +26,9 @@ import {
 import { TtlCache } from '../../common/cache/ttl-cache';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { QuizzesService } from './quizzes.service';
+import { KERALA_DISTRICTS } from '../leaderboards/districts';
+import { DailyRankingService } from './daily-ranking.service';
+import { RequiresConsent } from '../../common/decorators/requires-consent.decorator';
 
 class AnswerDto {
   @IsUUID()
@@ -94,6 +106,12 @@ export class QuizListQueryDto {
   limit?: number;
 }
 
+class RankingQueryDto {
+  @IsOptional()
+  @IsIn(KERALA_DISTRICTS)
+  district?: string;
+}
+
 @ApiTags('quizzes')
 @Controller('quizzes')
 export class QuizzesController {
@@ -102,12 +120,25 @@ export class QuizzesController {
     Awaited<ReturnType<QuizzesService['listPublished']>>
   >(30_000);
 
-  constructor(private readonly quizzes: QuizzesService) {}
+  constructor(
+    private readonly quizzes: QuizzesService,
+    private readonly rankings: DailyRankingService,
+  ) {}
 
   @Public()
   @Get('daily')
   daily(@Query('examId') examId?: string) {
     return this.quizzes.getDaily(examId);
+  }
+
+  @RequiresConsent()
+  @Get(':id/ranking')
+  ranking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: RankingQueryDto,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.rankings.ranking(id, user.id, query.district);
   }
 
   @Public()

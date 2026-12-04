@@ -80,3 +80,8 @@ export class PublishCardDto {
   @IsBoolean()
   published!: boolean;
 }
+
+export class ReviewCardDto {
+  @IsBoolean()
+  known!: boolean;
+}

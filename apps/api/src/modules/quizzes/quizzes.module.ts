@@ -5,6 +5,7 @@ import { QuizzesController } from './quizzes.controller';
 import { QuizzesService } from './quizzes.service';
 import { MistakesController } from './mistakes.controller';
 import { MistakesService } from './mistakes.service';
+import { DailyRankingService } from './daily-ranking.service';
 import { DailyQuizService } from './daily-quiz.service';
 import { GuestQuizController } from './guest-quiz.controller';
 import { GuestQuizService } from './guest-quiz.service';
@@ -16,6 +17,7 @@ import { GuestQuizService } from './guest-quiz.service';
     QuizzesService,
     MistakesService,
     DailyQuizService,
+    DailyRankingService,
     GuestQuizService,
   ],
   exports: [QuizzesService],

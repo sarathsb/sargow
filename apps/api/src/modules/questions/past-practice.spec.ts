@@ -13,6 +13,7 @@ const question = {
 function setup(found: unknown, premium = false) {
   const prisma = {
     question: { findFirst: jest.fn().mockResolvedValue(found) },
+    mistakeCard: { updateMany: jest.fn(), createMany: jest.fn() },
   };
   const entitlements = {
     hasPremiumAccess: jest.fn().mockResolvedValue(premium),
@@ -38,6 +39,16 @@ describe('past question practice', () => {
     await expect(service.checkPast('q1', ['A'], 'u')).resolves.toMatchObject({
       correct: false,
     });
+  });
+
+  it('puts only wrong answers in the mistake book', async () => {
+    const { service, prisma } = setup(question);
+    await service.checkPast('q1', ['B'], 'u');
+    expect(prisma.mistakeCard.createMany).not.toHaveBeenCalled();
+    await service.checkPast('q1', ['A'], 'u');
+    expect(prisma.mistakeCard.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skipDuplicates: true }),
+    );
   });
 
   it('answers only published past questions', async () => {

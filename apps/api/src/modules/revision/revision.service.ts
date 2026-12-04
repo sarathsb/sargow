@@ -2,7 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
+import { studyDay } from '../progress/learner-tracking';
 import type { AddCardsDto, CardKind } from './revision.dto';
+import { nextReview } from './spacing';
 
 const published = { status: ContentStatus.PUBLISHED, deletedAt: null };
 
@@ -44,8 +46,15 @@ export class RevisionService {
     }));
   }
 
-  cards(topicId: string, kind: CardKind) {
-    return this.prisma.revisionCard.findMany({
+  /** Cards to learn now first; the ones resting come after them. */
+  async cards(
+    topicId: string,
+    kind: CardKind,
+    userId: string,
+    now = new Date(),
+  ) {
+    const today = studyDay(now).getTime();
+    const rows = await this.prisma.revisionCard.findMany({
       where: {
         topicId,
         kind,
@@ -60,8 +69,60 @@ export class RevisionService {
         back: true,
         marks: true,
         imageUrl: true,
+        reviews: { where: { userId }, select: { dueOn: true } },
       },
     });
+    return rows
+      .map(({ reviews, ...card }) => ({
+        ...card,
+        due: !reviews[0] || reviews[0].dueOn.getTime() <= today,
+      }))
+      .sort((a, b) => Number(b.due) - Number(a.due));
+  }
+
+  /** Reviewed cards that have come back, most overdue first. */
+  async due(userId: string, now = new Date()) {
+    const rows = await this.prisma.revisionReview.findMany({
+      where: {
+        userId,
+        dueOn: { lte: studyDay(now) },
+        card: { status: ContentStatus.PUBLISHED, topic: published },
+      },
+      orderBy: { dueOn: 'asc' },
+      take: 100,
+      select: {
+        card: {
+          select: {
+            id: true,
+            front: true,
+            back: true,
+            marks: true,
+            imageUrl: true,
+          },
+        },
+      },
+    });
+    return rows.map((r) => ({ ...r.card, due: true }));
+  }
+
+  async review(
+    userId: string,
+    cardId: string,
+    known: boolean,
+    now = new Date(),
+  ) {
+    const card = await this.prisma.revisionCard.findFirst({
+      where: { id: cardId, status: ContentStatus.PUBLISHED, topic: published },
+      select: { reviews: { where: { userId } } },
+    });
+    if (!card) throw new NotFoundException('Card not found');
+    const next = nextReview(card.reviews[0] ?? null, known, studyDay(now));
+    await this.prisma.revisionReview.upsert({
+      where: { userId_cardId: { userId, cardId } },
+      create: { userId, cardId, ...next },
+      update: next,
+    });
+    return { nextDueOn: next.dueOn.toISOString().slice(0, 10) };
   }
 
   adminList(topicId: string, kind: CardKind) {

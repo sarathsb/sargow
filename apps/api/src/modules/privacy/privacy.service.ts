@@ -100,6 +100,7 @@ export class PrivacyService {
       mistakes,
       studyPlan,
       questionReports,
+      revisionReviews,
     ] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: childId },
@@ -186,6 +187,10 @@ export class PrivacyService {
           createdAt: true,
         },
       }),
+      this.prisma.revisionReview.findMany({
+        where,
+        select: { cardId: true, stage: true, dueOn: true },
+      }),
     ]);
     await this.audit.log({
       actorId: parentId,
@@ -205,6 +210,7 @@ export class PrivacyService {
       topicProgress: progress,
       plannerItems: planner,
       mistakeCards: mistakes,
+      revisionReviews,
       studyPlan,
       questionReports,
       diary: 'Private to the child; never included.',

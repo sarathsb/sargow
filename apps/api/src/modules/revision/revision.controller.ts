@@ -21,6 +21,7 @@ import {
   CardQueryDto,
   DeckQueryDto,
   PublishCardDto,
+  ReviewCardDto,
 } from './revision.dto';
 import { RevisionService } from './revision.service';
 
@@ -35,9 +36,23 @@ export class RevisionController {
     return this.revision.decks(q.trackSlug, q.kind);
   }
 
+  @Get('due')
+  due(@CurrentUser() user: { id: string }) {
+    return this.revision.due(user.id);
+  }
+
   @Get()
-  cards(@Query() q: CardQueryDto) {
-    return this.revision.cards(q.topicId, q.kind);
+  cards(@Query() q: CardQueryDto, @CurrentUser() user: { id: string }) {
+    return this.revision.cards(q.topicId, q.kind, user.id);
+  }
+
+  @Post(':id/review')
+  review(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewCardDto,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.revision.review(user.id, id, dto.known);
   }
 }
 

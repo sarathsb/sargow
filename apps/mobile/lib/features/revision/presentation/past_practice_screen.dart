@@ -7,11 +7,13 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/toast.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../exam_prep/data/exam_prep_api.dart';
+import '../../report/presentation/report_sheet.dart';
 import '../data/revision_api.dart';
 
 final _pastProvider = FutureProvider.autoDispose
-    .family<Map<String, dynamic>, (String, int?)>(
-      (ref, q) => ref.watch(revisionApiProvider).pastQuestions(q.$1, q.$2),
+    .family<Map<String, dynamic>, (String, int?, String?)>(
+      (ref, q) =>
+          ref.watch(revisionApiProvider).pastQuestions(q.$1, q.$2, q.$3),
     );
 
 /// Previous year questions, untimed, marked one at a time.
@@ -24,11 +26,18 @@ class PastPracticeScreen extends ConsumerStatefulWidget {
 
 class _PastPracticeScreenState extends ConsumerState<PastPracticeScreen> {
   int? _year;
+  String? _topicId;
 
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
-    final query = (ref.watch(prepTrackProvider) ?? '', _year);
+    final query = (ref.watch(prepTrackProvider) ?? '', _year, _topicId);
+    final chapters =
+        (ref
+                .watch(_pastProvider((query.$1, null, null)))
+                .valueOrNull?['chapters']
+            as List?) ??
+        const [];
     final data = ref.watch(_pastProvider(query));
     final years = (data.valueOrNull?['years'] as List?) ?? const [];
     final questions = (data.valueOrNull?['questions'] as List?) ?? const [];
@@ -46,6 +55,26 @@ class _PastPracticeScreenState extends ConsumerState<PastPracticeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (chapters.isNotEmpty)
+              DropdownButton<String?>(
+                value: _topicId,
+                isExpanded: true,
+                items: [
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text(s.t('All chapters', 'എല്ലാ അധ്യായങ്ങളും')),
+                  ),
+                  for (final c in chapters.cast<Map>())
+                    DropdownMenuItem<String?>(
+                      value: c['id'] as String,
+                      child: Text(vmLocalized(c['name'], ml: s.ml)),
+                    ),
+                ],
+                onChanged: (v) => setState(() {
+                  _topicId = v;
+                  _year = null;
+                }),
+              ),
             Wrap(
               spacing: 8,
               children: [
@@ -175,7 +204,13 @@ class _PastQuestionCardState extends ConsumerState<PastQuestionCard>
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               if (explanation.isNotEmpty) Text(explanation),
+              if (result['correct'] != true)
+                Text(
+                  s.t('Added to your mistake book.', 'തെറ്റുകളിൽ ചേർത്തു.'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
+            ReportQuestionButton(questionId: q['id'] as String),
           ],
         ),
       ),
