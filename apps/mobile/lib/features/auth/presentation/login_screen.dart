@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../account_deletion/data/account_deletion_api.dart';
+import '../../account_deletion/presentation/pending_deletion_dialog.dart';
 import '../../family/application/roles_provider.dart';
 import 'google_button.dart';
 import '../../../core/network/api_client.dart';
@@ -55,6 +57,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final res = await api.post(path, data: body);
     final data = Map<String, dynamic>.from(res['data'] as Map);
+    // Asked here, before the session starts, so the answer needs no new screen.
+    final pending = DateTime.tryParse('${data['deletionPendingAt']}');
+    if (pending != null) {
+      if (!mounted) return;
+      final deletion = ref.read(accountDeletionApiProvider);
+      final keep = await askToKeepAccount(context, ref.read(appStringsProvider), pending);
+      if (!keep) return;
+      await deletion.cancel(data['accessToken'] as String);
+      if (!mounted) return;
+    }
     // Signing in rebuilds the router and unmounts this screen, so keep what
     // is needed afterwards instead of reading `ref` again.
     final needsOnboarding = ref.read(onboardingNeededProvider.notifier);
@@ -211,7 +223,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           decoration:
                               const InputDecoration(labelText: 'Password'),
                         ),
-                        const SizedBox(height: 18),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _loading
+                                ? null
+                                : () => context.go('/forgot-password'),
+                            child: Text(ref.watch(appStringsProvider).t(
+                                  'Forgot password?',
+                                  'പാസ്‌വേഡ് മറന്നോ?',
+                                )),
+                          ),
+                        ),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(

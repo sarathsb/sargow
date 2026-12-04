@@ -1,7 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AttemptStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
-import { ADULT_AGE } from '../family/minor-rules';
+import { ADULT_AGE, isMinor } from '../family/minor-rules';
+
+const NAME_SELECT = {
+  id: true,
+  displayName: true,
+  preference: { select: { birthYear: true, leaderboardNickname: true } },
+} satisfies Prisma.UserSelect;
+
+/** FR-LDR-03: a child (or unknown age) is never shown by their real name. */
+export function publicName(user?: {
+  displayName: string | null;
+  preference?: { birthYear: number | null; leaderboardNickname: string | null } | null;
+}): string {
+  const child = isMinor(user?.preference?.birthYear ?? null);
+  return (child ? user?.preference?.leaderboardNickname : user?.displayName) ?? 'Learner';
+}
 
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
 
@@ -56,44 +71,39 @@ export class LeaderboardsService {
     const users = await this.prisma.user.findMany({
       where: {
         id: { in: rows.map((r) => r.userId) },
+        deletionRequestedAt: null,
         OR: [
           { parentalConsentAt: { not: null } },
           { preference: { is: { birthYear: { lte: adultYear } } } },
         ],
       },
-      select: { id: true, displayName: true },
+      select: NAME_SELECT,
     });
     const byId = new Map(users.map((u) => [u.id, u]));
     return rows
       .filter((r) => byId.has(r.userId))
-      .map((r) => ({ ...r, user: byId.get(r.userId) ?? null }));
+      .map((r) => ({ ...r, user: { id: r.userId, displayName: publicName(byId.get(r.userId)) } }));
   }
 
-  /**
-   * Learners who chose this district, ranked among themselves. A child is never
-   * named here: a name next to a district says too much.
-   */
+  /** Learners who chose this district, ranked among themselves. */
   async listDistrict(params: { period: LeaderboardPeriod; periodKey?: string; examId?: string; district: string }) {
     const adultYear = new Date().getFullYear() - ADULT_AGE;
     const members = await this.prisma.user.findMany({
       where: {
         preference: { is: { district: params.district } },
         leaderboardHidden: false,
+        deletionRequestedAt: null,
         OR: [{ parentalConsentAt: { not: null } }, { preference: { is: { birthYear: { lte: adultYear } } } }],
       },
-      select: { id: true, displayName: true, preference: { select: { birthYear: true } } },
+      select: NAME_SELECT,
     });
     const byId = new Map(members.map((m) => [m.id, m]));
     const rows = await this.list({ ...params, userIds: [...byId.keys()] });
-    return rows.map((row, index) => {
-      const member = byId.get(row.userId);
-      const adult = (member?.preference?.birthYear ?? Infinity) <= adultYear;
-      return {
-        ...row,
-        rank: index + 1,
-        user: { id: row.userId, displayName: adult ? (member?.displayName ?? 'Learner') : 'Learner' },
-      };
-    });
+    return rows.map((row, index) => ({
+      ...row,
+      rank: index + 1,
+      user: { id: row.userId, displayName: publicName(byId.get(row.userId)) },
+    }));
   }
 
   /** Recompute daily + weekly + monthly + all_time for a user's exam scope. */
@@ -129,6 +139,7 @@ export class LeaderboardsService {
         isActive: true,
         isSuspended: false,
         leaderboardHidden: false,
+        deletionRequestedAt: null,
       },
       ...(range ? { submittedAt: { gte: range.from, lt: range.to } } : {}),
       ...(examId

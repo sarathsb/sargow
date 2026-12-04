@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Delete your Sargow account</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#071B35" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/brand/sargow-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Noto+Sans+Malayalam:wght@400;700&display=swap" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; padding: 16px; font-family: Montserrat, 'Noto Sans Malayalam', system-ui, sans-serif; line-height: 1.6; background: #071b35; color: #fff; }
+      html:lang(ml) body { line-height: 1.8; }
+      main { max-width: 480px; margin: 0 auto; display: grid; gap: 18px; }
+      header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.08em; }
+      h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+      p { margin: 0; }
+      form { display: grid; gap: 8px; padding: 20px; border: 1px solid rgb(255 255 255 / 14%); border-radius: 16px; background: rgb(255 255 255 / 6%); }
+      input, button { font: inherit; min-height: 48px; border-radius: 12px; }
+      input { padding: 10px 14px; border: 1px solid rgb(255 255 255 / 30%); background: #0f1a2c; color: #fff; }
+      button { cursor: pointer; border: 0; background: #1255a5; color: #fff; font-weight: 600; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      #lang-toggle { background: none; border: 1px solid rgb(255 255 255 / 14%); padding: 8px 14px; min-height: 0; }
+      #status { padding: 16px; border: 1px solid #16bde0; border-radius: 16px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="brand"><img src="/brand/sargow-mark.svg" alt="" width="36" height="36" />SARGOW</span>
+        <button id="lang-toggle" type="button">മലയാളം</button>
+      </header>
+      <h1 id="heading">Delete your Sargow account</h1>
+      <p id="intro"></p>
+      <p id="status" role="status" hidden></p>
+      <form id="email-form">
+        <label id="email-label" for="email">Account email</label>
+        <input id="email" type="email" required autocomplete="email" />
+        <button id="send" type="submit">Email me a code</button>
+      </form>
+      <form id="code-form" hidden>
+        <label id="code-label" for="code">6-digit code</label>
+        <input id="code" inputmode="numeric" required pattern="\d{6}" maxlength="6" autocomplete="one-time-code" />
+        <button id="confirm" type="submit">Delete my account</button>
+      </form>
+      <noscript><p>In the Sargow app, go to Settings, then Delete account.</p></noscript>
+    </main>
+    <script type="module" src="/src/delete-account.ts"></script>
+  </body>
+</html>

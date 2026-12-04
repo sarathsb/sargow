@@ -400,6 +400,10 @@ model User {
   /// When a parent confirmed consent for this (under-18) user; denormalised from the first confirmed FamilyLink.
   parentalConsentAt       DateTime? @map("parental_consent_at")
   parentalConsentByUserId String?   @map("parental_consent_by_user_id") @db.Uuid
+  /// Learner asked to delete the account; removed 30 days later.
+  deletionRequestedAt     DateTime? @map("deletion_requested_at")
+  /// Personal data was removed; the row stays for payment records.
+  anonymisedAt            DateTime? @map("anonymised_at")
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -536,6 +540,8 @@ model UserPreference {
   birthYear           Int?     @map("birth_year")
   /// Set only by a learner who joins the district leaderboard.
   district            String?
+  /// Leaderboard name for under-18s, who are never shown by display name (FR-LDR-03).
+  leaderboardNickname String?  @map("leaderboard_nickname")
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -710,6 +716,8 @@ model OtpChallenge {
   id         String    @id @default(uuid()) @db.Uuid
   userId     String?   @map("user_id") @db.Uuid
   channel    String
+  /// LOGIN, RESET or DELETE: a code never works for another purpose.
+  purpose    String    @default("LOGIN")
   target     String
   codeHash   String    @map("code_hash")
   attempts   Int       @default(0)

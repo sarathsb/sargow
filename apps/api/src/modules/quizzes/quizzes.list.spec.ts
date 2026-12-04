@@ -89,9 +89,11 @@ describe('LeaderboardsService.listWithUsers', () => {
 
     await service.listWithUsers({ period: 'weekly' });
 
+    // Age and nickname are read to pick the public name; contact details never are.
     expect(userFindMany.mock.calls[0][0].select).toEqual({
       id: true,
       displayName: true,
+      preference: { select: { birthYear: true, leaderboardNickname: true } },
     });
   });
 });

@@ -167,8 +167,14 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
     Object? data,
+    Map<String, dynamic>? headers,
   }) async {
-    final res = await _dio.delete(path, queryParameters: query, data: data);
+    final res = await _dio.delete(
+      path,
+      queryParameters: query,
+      data: data,
+      options: headers == null ? null : Options(headers: headers),
+    );
     return Map<String, dynamic>.from(res.data as Map? ?? {});
   }
 }

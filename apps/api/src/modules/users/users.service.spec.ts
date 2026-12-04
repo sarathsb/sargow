@@ -36,3 +36,31 @@ describe('UsersService.updatePreferences birth year lock', () => {
     expect(prisma.userPreference.update).not.toHaveBeenCalled();
   });
 });
+
+describe('leaderboard nickname', () => {
+  const setup = () => {
+    const update = jest.fn().mockResolvedValue({});
+    const service = new UsersService({
+      userPreference: { findUnique: jest.fn().mockResolvedValue({ userId: 'u' }), update },
+    } as never);
+    return { service, update };
+  };
+
+  it('saves a tidy nickname', async () => {
+    const { service, update } = setup();
+    await service.updatePreferences('u', { leaderboardNickname: '  Blue   Star ' });
+    expect(update.mock.calls[0][0].data).toEqual({ leaderboardNickname: 'Blue Star' });
+  });
+
+  it('clears it with an empty string', async () => {
+    const { service, update } = setup();
+    await service.updatePreferences('u', { leaderboardNickname: '' });
+    expect(update.mock.calls[0][0].data).toEqual({ leaderboardNickname: null });
+  });
+
+  it('refuses digits (so no phone numbers)', async () => {
+    const { service, update } = setup();
+    await expect(service.updatePreferences('u', { leaderboardNickname: 'a98470' })).rejects.toThrow(/nickname/i);
+    expect(update).not.toHaveBeenCalled();
+  });
+});

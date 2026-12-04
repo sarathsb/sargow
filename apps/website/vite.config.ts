@@ -76,6 +76,7 @@ export default defineConfig({
         ...Object.fromEntries(pageIds.map((id) => [id, sourceOf(id)])),
         // Family-invite landing page: noindex, bilingual client-side, not part of PAGES/sitemap.
         join: fileURLToPath(new URL('./join/index.html', import.meta.url)),
+        'delete-account': fileURLToPath(new URL('./delete-account/index.html', import.meta.url)),
       },
     },
   },

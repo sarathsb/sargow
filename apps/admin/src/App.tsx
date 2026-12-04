@@ -23,6 +23,7 @@ import { QuestionListPage } from './features/questions/pages/QuestionListPage';
 import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { UserDetailPage } from './features/users/pages/UserDetailPage';
 import { UsersPage } from './features/users/pages/UsersPage';
+import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from './features/auth/pages/LoginPage';
 import { CommentsPage } from './features/content/pages/CommentsPage';
 import { ExamsAttendancePage } from './features/exams-attendance/pages/ExamsAttendancePage';
@@ -61,6 +62,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route element={<AppShell />}>
         {/* Rebuilt pages */}
         <Route index element={<DashboardPage />} />

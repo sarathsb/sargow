@@ -12,3 +12,7 @@
 /join/*
   Referrer-Policy: no-referrer
   Cache-Control: no-store
+
+/delete-account/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

@@ -68,3 +68,10 @@ Phase 7 adds institute announcements, in-app notifications, device tokens, and s
 Phase 8 adds tenant reporting/dashboard APIs. See `docs/reports.md`.
 
 Phase 9 hardening notes live in `docs/production-hardening.md`.
+
+## Password reset and emailed codes
+
+`POST /auth/password/forgot` and `/auth/password/reset` (FR-AUTH-03). Codes live in `otp_challenges` with a `purpose`
+(`LOGIN`, `RESET`, `DELETE`) so one never works for another: 6 digits, single use, 15 minutes, 5 tries
+(`modules/auth/email-codes.service.ts`). Replies are the same whether or not the account exists. Needs SMTP; production
+without it answers 503. Phone-only accounts cannot reset until an SMS provider exists.

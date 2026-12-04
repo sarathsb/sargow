@@ -232,15 +232,16 @@ export async function listSupportTickets() {
 }
 
 export async function listAuditLogs() {
-  return api<
-    Array<{
+  const page = await api<{
+    items: Array<{
       id: string;
       action: string;
       entityType: string;
       createdAt: string;
       actor?: { displayName?: string | null; email?: string | null } | null;
-    }>
-  >('/admin/audit-logs?limit=40');
+    }>;
+  }>('/admin/audit-logs?limit=40');
+  return page.items;
 }
 
 export async function analyticsSummary() {

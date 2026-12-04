@@ -5,6 +5,8 @@ import '../../features/mistakes/presentation/mistakes_screen.dart';
 import '../../features/offline/saved_notes.dart';
 import '../../features/ai/presentation/ai_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/account_deletion/presentation/delete_account_screen.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
 import '../../features/classes/presentation/classes_screen.dart';
 import '../../features/family/application/roles_provider.dart';
@@ -75,7 +77,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final status = session.status;
       final loc = state.matchedLocation;
       // Signed-out screens: sign in and create an account.
-      final loggingIn = loc == '/login' || loc == '/register';
+      final loggingIn = loc == '/login' ||
+          loc == '/register' ||
+          loc == '/forgot-password';
 
       // Only well-formed invite codes are kept or followed; anything else
       // under /join goes home (or to login) so a bad link never strands anyone.
@@ -185,6 +189,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/delete-account',
+        builder: (context, state) => const DeleteAccountScreen(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
       GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
       GoRoute(path: '/diary', builder: (context, state) => const DiaryScreen()),
       GoRoute(path: '/garden', builder: (context, state) => const GardenScreen()),

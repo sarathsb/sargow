@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import { assertActiveParentOf } from '../family/family-access';
+import { learnerDataDeletes } from './learner-data';
 
 /** What a parent must type to erase a child's learning history. */
 export const ERASE_CONFIRMATION = 'DELETE';
@@ -93,7 +94,7 @@ export class PrivacyService {
           select: {
             displayName: true,
             createdAt: true,
-            preference: { select: { birthYear: true, preferMalayalam: true, district: true } },
+            preference: { select: { birthYear: true, preferMalayalam: true, district: true, leaderboardNickname: true } },
           },
         }),
         this.prisma.familyLink.findFirst({
@@ -194,23 +195,8 @@ export class PrivacyService {
         message: `Send confirm: "${ERASE_CONFIRMATION}" to erase.`,
       });
     }
-    const where = { userId: childId };
     const before = await this.counts(childId);
-    await this.prisma.$transaction([
-      this.prisma.attempt.deleteMany({ where }),
-      this.prisma.dailyStudyLog.deleteMany({ where }),
-      this.prisma.userTopicProgress.deleteMany({ where }),
-      this.prisma.plannerItem.deleteMany({ where }),
-      // Cascades to the plan's subjects, ratings, exam dates and days off.
-      this.prisma.studyPlan.deleteMany({ where }),
-      this.prisma.bookmark.deleteMany({ where }),
-      this.prisma.studyPartner.deleteMany({ where }),
-      this.prisma.studyPromise.deleteMany({ where }),
-      this.prisma.diaryEntry.deleteMany({ where }),
-      this.prisma.userStreak.deleteMany({ where }),
-      this.prisma.mistakeCard.deleteMany({ where }),
-      this.prisma.report.deleteMany({ where: { reporterId: childId } }),
-    ]);
+    await this.prisma.$transaction(learnerDataDeletes(this.prisma, childId));
     await this.audit.log({
       actorId: parentId,
       action: 'CHILD_DATA_ERASED',

@@ -13,6 +13,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  MaxLength,
   IsObject,
   IsOptional,
   IsString,
@@ -44,6 +45,12 @@ class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(KERALA_DISTRICTS)
   district?: string | null;
+
+  /** Shown on leaderboards for under-18s; empty clears it. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  leaderboardNickname?: string | null;
 
   @IsOptional()
   @IsArray()

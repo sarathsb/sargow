@@ -11,6 +11,7 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomInt, randomUUID } from 'crypto';
 import { allowOtpDebug } from '../../config/production-config';
 import { parseTtlToMs } from '../../config/ttl';
+import { removalDate } from '../privacy/account-deletion.service';
 import { PrismaService } from '../../prisma/prisma.module';
 import {
   LoginDto,
@@ -19,6 +20,7 @@ import {
   VerifyOtpDto,
 } from './dto/auth.dto';
 
+import { EmailCodesService } from './email-codes.service';
 import { type GoogleKey, verifyGoogleIdToken } from './google-id-token';
 
 @Injectable()
@@ -27,6 +29,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly codes: EmailCodesService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -209,7 +212,7 @@ export class AuthService {
     if (!target) throw new BadRequestException('target is required');
 
     const last = await this.prisma.otpChallenge.findFirst({
-      where: { target },
+      where: { target, purpose: 'LOGIN' },
       orderBy: { createdAt: 'desc' },
     });
     if (last && Date.now() - last.createdAt.getTime() < 60_000) {
@@ -221,6 +224,7 @@ export class AuthService {
     const recent = await this.prisma.otpChallenge.count({
       where: {
         target,
+        purpose: 'LOGIN',
         createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
       },
     });
@@ -230,7 +234,7 @@ export class AuthService {
 
     // Invalidate outstanding unused challenges for this target.
     await this.prisma.otpChallenge.updateMany({
-      where: { target, consumedAt: null },
+      where: { target, purpose: 'LOGIN', consumedAt: null },
       data: { consumedAt: new Date() },
     });
 
@@ -262,6 +266,7 @@ export class AuthService {
     const challenge = await this.prisma.otpChallenge.findFirst({
       where: {
         target,
+        purpose: 'LOGIN',
         consumedAt: null,
         expiresAt: { gt: new Date() },
       },
@@ -324,6 +329,40 @@ export class AuthService {
     return this.issueTokens(user.id);
   }
 
+  /** Same reply whether or not the account exists. */
+  async forgotPassword(rawEmail: string) {
+    const email = rawEmail.trim().toLowerCase();
+    this.codes.assertAvailable();
+    const user = await this.findByEmail(email);
+    if (!user || user.isSuspended || !user.isActive) return { sent: true };
+    const { debugCode } = await this.codes.send(email, 'RESET', user.id);
+    return { sent: true, ...(debugCode ? { debugCode } : {}) };
+  }
+
+  async resetPassword(rawEmail: string, code: string, password: string) {
+    const email = rawEmail.trim().toLowerCase();
+    await this.codes.consume(email, 'RESET', code);
+    const user = await this.findByEmail(email);
+    if (!user || user.isSuspended || !user.isActive) {
+      throw new UnauthorizedException('Account is not active');
+    }
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(password, 12), emailVerified: true },
+    });
+    await this.prisma.userSession.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { reset: true };
+  }
+
+  private findByEmail(email: string) {
+    return this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' }, deletedAt: null },
+    });
+  }
+
   private async issueTokens(userId: string) {
     const sessionId = randomUUID();
     const accessTtl = this.config.get<string>('JWT_ACCESS_TTL', '15m');
@@ -354,11 +393,20 @@ export class AuthService {
       },
     });
 
+    const account = await this.prisma.user.findFirst({
+      where: { id: userId },
+      select: { deletionRequestedAt: true },
+    });
+
     return {
       accessToken,
       refreshToken,
       tokenType: 'Bearer',
       expiresIn: accessTtl,
+      // The app offers to keep the account (FR-AUTH-09).
+      ...(account?.deletionRequestedAt
+        ? { deletionPendingAt: removalDate(account.deletionRequestedAt).toISOString() }
+        : {}),
     };
   }
 

@@ -1,3 +1,4 @@
+import '../../account_deletion/presentation/delete_account_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -747,6 +748,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               side: BorderSide(color: VmColors.line),
             ),
           ),
+          const SizedBox(height: 10),
+          const DeleteAccountTile(),
         ],
       ),
     );

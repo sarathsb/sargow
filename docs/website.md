@@ -100,6 +100,7 @@ All values are read at build time and are optional. Anything left unset is hidde
 | Variable | Effect |
 |---|---|
 | `VITE_WAITLIST_ENDPOINT` | `https://<api host>/api/v1/public/waitlist`. If unset, the button reads "Sign-ups opening soon", stays disabled, and the page asks people to follow the socials. |
+| `VITE_API_BASE_URL` | `https://<api host>/api/v1`. Used by `/delete-account/`; if unset that page points people to the app. |
 | `VITE_ANALYTICS_ENDPOINT` | Existing public `POST /api/v1/analytics/events`. Anonymous events only (see below). |
 | `VITE_INSTAGRAM_URL`, `VITE_FACEBOOK_URL`, `VITE_YOUTUBE_URL` | Follow links (https only) |
 | `VITE_WHATSAPP_NUMBER` | Shows "Message us on WhatsApp" with a prefilled message in the page language |
@@ -203,3 +204,9 @@ Any other static host (Netlify, Vercel, S3 + CloudFront) works too. Upload `dist
 - Swap the generated share image for a designer-made one if you have it (same path and size).
 - A native Malayalam speaker should review `src/i18n.ts`.
 - A privacy policy page before the waitlist goes live.
+
+## Account deletion page
+
+`/delete-account/` (noindex, en/ml) asks for the account email, emails a 6-digit code and schedules deletion
+through `POST /public/account-deletion/code` and `POST /public/account-deletion`. Give this URL to the Play
+Console. The API must list the site in `CORS_ORIGINS` and have SMTP set.

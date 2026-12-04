@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/ui/button';
@@ -115,6 +115,9 @@ export function LoginPage() {
               {isSubmitting ? <Loader2Icon className="animate-spin" /> : null}
               Sign in
             </Button>
+            <Link className="text-center text-sm text-primary underline-offset-4 hover:underline" to="/forgot-password">
+              Forgot password?
+            </Link>
           </form>
         </Card>
         <p className="mt-4 text-center text-xs text-muted-foreground">

@@ -36,3 +36,30 @@ describe('LeaderboardsService.listWithUsers', () => {
     expect(JSON.stringify(where)).toContain(String(year - 18));
   });
 });
+
+describe('leaderboard names (FR-LDR-03)', () => {
+  const year = new Date().getFullYear();
+  const people = [
+    { id: 'adult', displayName: 'Anu Adult', preference: { birthYear: year - 30, leaderboardNickname: 'Star' } },
+    { id: 'kid', displayName: 'Kiran Real', preference: { birthYear: year - 12, leaderboardNickname: 'Comet' } },
+    { id: 'quiet', displayName: 'Meera Real', preference: { birthYear: year - 12, leaderboardNickname: null } },
+    { id: 'unknown', displayName: 'No Year', preference: null },
+  ];
+  const service = () =>
+    new LeaderboardsService({
+      leaderboardEntry: { findMany: jest.fn().mockResolvedValue(people.map((p, i) => ({ userId: p.id, rank: i + 1 }))) },
+      user: { findMany: jest.fn().mockResolvedValue(people) },
+    } as never);
+  const expected = ['Anu Adult', 'Comet', 'Learner', 'Learner'];
+
+  it('names adults, and children only by nickname, on the main list', async () => {
+    const rows = await service().listWithUsers({ period: 'all_time' });
+    expect(rows.map((r) => r.user?.displayName)).toEqual(expected);
+    expect(JSON.stringify(rows)).not.toMatch(/Kiran|Meera|birthYear/);
+  });
+
+  it('does the same on the district list', async () => {
+    const rows = await service().listDistrict({ period: 'all_time', district: 'Kollam' });
+    expect(rows.map((r) => r.user.displayName)).toEqual(expected);
+  });
+});

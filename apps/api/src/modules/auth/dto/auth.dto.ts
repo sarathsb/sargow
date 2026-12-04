@@ -52,6 +52,25 @@ export class VerifyOtpDto {
   code!: string;
 }
 
+export class ForgotPasswordDto {
+  @IsEmail()
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MaxLength(6)
+  code!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  password!: string;
+}
+
 export class GoogleLoginDto {
   @IsString()
   @MaxLength(4096)

@@ -13,6 +13,10 @@ turns the stubs off and the boot checks in `apps/api/src/config/production-confi
 - [ ] `DATABASE_URL` has `?connection_limit=5` per process (warned, not enforced). Budget: instances x pool + 10 < DB `max_connections`
 - [ ] Migrations and worker/cron use the **direct** DB URL (advisory locks break behind a transaction pooler)
 
+- [ ] `SMTP_*` and `MAIL_FROM`: password reset and account deletion send codes by email
+- [ ] `CORS_ORIGINS` includes `https://sargow.in`; website built with `VITE_API_BASE_URL`
+- [ ] Play Console has `https://sargow.in/delete-account/` as the account deletion URL
+
 ## Resilience
 - [x] API retries the DB at boot (8 attempts, backoff to 8 s; `DB_CONNECT_ATTEMPTS`), then exits so the supervisor restarts it
 - [x] Graceful shutdown hooks on API and worker

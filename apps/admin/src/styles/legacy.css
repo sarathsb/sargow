@@ -1112,3 +1112,51 @@ button.tree-open { cursor: pointer; }
 }
 
 }
+
+/* Dark values for pages still on the old design. Goes away with this file in the console rebuild. */
+[data-theme="dark"] .legacy {
+  --ink: #e6edf7;
+  --ink-2: #d3deee;
+  --ink-soft: #c3cfe0;
+  --muted: #93a3ba;
+  --faint: #7d8ca4;
+  --ground: #0a1220;
+  --paper: #15233a;
+  --surface: #0f1a2c;
+  --line: #22324d;
+  --line-soft: #1a2942;
+  --line-strong: #2b3d5c;
+  --primary: #3b82d6;
+  --primary-hover: #5b9be6;
+  --brand: #3b82d6;
+  --brand-ink: #9cc3f2;
+  --brand-soft: #132b4d;
+  --cyan: #16bde0;
+  --purple: #9a6be0;
+  --purple-soft: #2a1d47;
+  --orange: #f2b04a;
+  --success: #4fd197;
+  --success-soft: #0f3324;
+  --accent: #16bde0;
+  --accent-hover: #4dcdea;
+  --accent-soft: #0b3440;
+  --accent-ink: #8fe0f2;
+  --danger: #ef5b4c;
+  --danger-soft: #3d1613;
+  --danger-ink: #ffb4ab;
+  --info-soft: #2a1d47;
+  --nav-text: #b4c2d8;
+  --grad-brand: linear-gradient(135deg, #1255a5 0%, #6a2fb3 100%);
+  --grad-active: linear-gradient(90deg, #1255a5 0%, #2a6fd6 100%);
+  --shadow-sm: 0 0 0 transparent;
+  --shadow-card: 0 0 0 transparent;
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --ring: 0 0 0 3px rgba(91, 155, 230, 0.45);
+  color-scheme: dark;
+}
+[data-theme="dark"] .legacy .toggle:not(.on) { background: var(--line-strong); }
+[data-theme="dark"] .legacy .btn-secondary { background: var(--paper); color: var(--ink); border-color: var(--line-strong); }
+[data-theme="dark"] .legacy .btn-secondary:hover { background: var(--line); }
+[data-theme="dark"] .legacy .btn-danger { border-color: #6b2a24; }
+[data-theme="dark"] .legacy .kanban-col { background: var(--paper); }
+[data-theme="dark"] .legacy .skeleton { background: linear-gradient(90deg, var(--line-soft), var(--line), var(--line-soft)); background-size: 200% 100%; }

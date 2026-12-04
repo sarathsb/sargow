@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import 'nickname_button.dart';
 
 /// Must match the server's list (leaderboards/districts.ts).
 const keralaDistricts = [
@@ -178,6 +179,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     },
                   ),
                 ],
+                if (!isDemo)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: NicknameButton(color: VmColors.paper, onSaved: _load),
+                  ),
                 if (podium.length == 3) ...[
                   const SizedBox(height: 14),
                   Row(

@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { checkNickname } from '../partner/nickname';
 
 export type UpdateProfileDto = {
   displayName?: string;
@@ -24,6 +26,7 @@ export type UpdatePreferencesDto = {
   instituteBatchHint?: string;
   birthYear?: number;
   district?: string | null;
+  leaderboardNickname?: string | null;
 };
 
 export type CreateBookmarkDto = {
@@ -103,6 +106,18 @@ export class UsersService {
         message: 'Birth year cannot be changed once set.',
       });
     }
+    let nickname: string | null | undefined;
+    if (dto.leaderboardNickname !== undefined) {
+      const raw = dto.leaderboardNickname?.trim() ?? '';
+      if (!raw) nickname = null;
+      else {
+        const checked = checkNickname(raw);
+        if (!checked.ok) {
+          throw new BadRequestException({ code: `NICKNAME_${checked.reason}`, message: 'That nickname is not allowed.' });
+        }
+        nickname = checked.nickname;
+      }
+    }
     return this.prisma.userPreference.update({
       where: { userId },
       data: {
@@ -131,6 +146,7 @@ export class UsersService {
           ? { parentShareEnabled: dto.parentShareEnabled }
           : {}),
         ...(dto.district !== undefined ? { district: dto.district } : {}),
+        ...(nickname !== undefined ? { leaderboardNickname: nickname } : {}),
         ...(dto.instituteBatchHint !== undefined
           ? { instituteBatchHint: dto.instituteBatchHint }
           : {}),

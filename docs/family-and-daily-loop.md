@@ -145,3 +145,17 @@ Deferred during review, none blocking:
 ## Parent privacy dashboard (DPDP)
 - `GET /family/children/:id/privacy` (what is held: counts, consent date and version, diary only as a count), `GET .../export` (everything except the diary, as JSON, audited as `CHILD_DATA_EXPORTED`) and `DELETE .../data { confirm: "DELETE" }` (erases attempts, daily logs, topic progress, planner items, bookmarks, partner, promise, diary and streak; keeps the account, the family link and the consent record; audited as `CHILD_DATA_ERASED`). Every route needs an ACTIVE family link: anything else is 404.
 - App: `/parent/privacy/:childId`, from "Privacy and data" on the parent home. Erase asks the parent to type DELETE. Withdrawing consent is the existing family-link revoke; it is not on this screen yet.
+
+## Account deletion and leaderboard names
+
+**Deletion (FR-AUTH-09).** `POST /users/me/deletion { password | code }` (code from `POST /users/me/deletion/code`), cancel with
+`DELETE /users/me/deletion`; without the app, `POST /public/account-deletion/code` then `POST /public/account-deletion` (sargow.in/delete-account/).
+A request cancels auto-pay first, signs out every device, removes push tokens and notifies an ACTIVE-linked parent. Sign-in during the
+30 days returns `deletionPendingAt` and the app offers to keep the account. `AccountDeletionScheduler` (02:00 IST,
+`ACCOUNT_DELETION_CRON_ENABLED=false` to stop) then removes learning data, family links, devices, comments and contact details and
+anonymises the `users` row. Payments, bookings, audit logs and institute academic and fee records stay; on student and staff profiles
+phone, address, photo and birth date are cleared. Staff accounts cannot delete themselves. Add new personal tables to
+`modules/privacy/account-deletion.service.ts` (and learning history to `learner-data.ts`).
+
+**Leaderboard names (FR-LDR-03).** Under-18s and unknown ages appear as `leaderboardNickname` (set with `PATCH /users/me/preferences`,
+same rules as partner nicknames) or "Learner", never by display name. Use `publicName` in `leaderboards.service.ts`.
