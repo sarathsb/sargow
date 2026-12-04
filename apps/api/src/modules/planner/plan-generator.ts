@@ -30,6 +30,8 @@ export type GenSubject = {
   doneTopicIds?: string[];
   /** Chapters with a practice quiz: their first revision slot includes it. */
   quizTopicIds?: string[];
+  /** Chapters the learner does badly in: more time, revised first. */
+  weakTopicIds?: string[];
 };
 
 export type GenInput = {
@@ -153,7 +155,12 @@ export function generatePlan(input: GenInput): GenResult {
     // With no study slots (a short plan) everything is revision-style cycling.
     const topics = s.topicIds;
     const done = new Set(s.doneTopicIds ?? []);
-    const studyTopics = topics.filter((t) => !done.has(t));
+    const weak = new Set(s.weakTopicIds ?? []);
+    const pending = topics.filter((t) => !done.has(t));
+    // A weak chapter counts twice, but only when every chapter still fits.
+    const doubled = pending.flatMap((t) => (weak.has(t) ? [t, t] : [t]));
+    const studyTopics = doubled.length <= studyCount ? doubled : pending;
+    const revisionCycle = [...topics.filter((t) => weak.has(t)), ...topics];
     done.forEach((t) => covered.add(t));
     let studySeen = 0;
     let revisionSeen = 0;
@@ -170,7 +177,7 @@ export function generatePlan(input: GenInput): GenResult {
         studySeen++;
         covered.add(topicId);
       } else {
-        topicId = topics[revisionSeen % topics.length];
+        topicId = revisionCycle[revisionSeen % revisionCycle.length];
         revisionSeen++;
         covered.add(topicId);
       }

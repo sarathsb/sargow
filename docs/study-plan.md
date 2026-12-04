@@ -210,3 +210,12 @@ includes it (class, hours, subject ratings and exam dates, days off; plan tasks 
 ## Exam reminders (2026-12-03)
 
 `planner/exam-reminder.scheduler.ts` runs at 08:00, 13:00 and 18:00 IST and reminds a learner whose study plan has a subject exam two days later (in-app notification plus push, once per learner, day and slot). The countdown date kept only on the phone is not covered. Off when `DAILY_LOOP_CRON_ENABLED=false`. Push needs FCM, and the API must be awake at those hours.
+
+## Study coach
+
+`modules/progress/coach.ts` (pure rules) and `coach.service.ts`; spec `docs/superpowers/specs/2026-12-04-study-coach-design.md`.
+
+- `GET /me/coach`: `focus` (weak = under 60% after 5+ questions, or mistakes due; top 3), `forgotten` (75%+ and idle 14+ days), `subjects` (strength and coverage), `week` (last 7 IST days against the 7 before).
+- `POST /me/coach/week-plan`: one 30-minute `PlannerItem` a day for 7 days (`planId` null, `relatedType` TOPIC, `notes` "Study coach"). A repeat replaces only its own unfinished items.
+- Coach tasks tick themselves (`plan-sync.ts`) when the chapter is studied; a task made today needs a quiz taken after it was made.
+- The plan generator gives weak chapters (as above, or 3+ unresolved mistakes) double study slots when they fit, and revises them first.

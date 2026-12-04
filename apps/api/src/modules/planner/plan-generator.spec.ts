@@ -1,5 +1,6 @@
 import {
   GenInput,
+  GenResult,
   GenSubject,
   addDays,
   dayCapacityMin,
@@ -269,5 +270,53 @@ describe('revision quizzes', () => {
     const total = (list: typeof items) =>
       list.reduce((n, i) => n + i.durationMin, 0);
     expect(total(items)).toBe(total(plain));
+  });
+});
+
+describe('weak chapters', () => {
+  const minutes = (r: GenResult, topicId: string, revision?: boolean) =>
+    r.items
+      .filter(
+        (i) =>
+          i.topicId === topicId &&
+          (revision === undefined || i.revision === revision),
+      )
+      .reduce((n, i) => n + i.durationMin, 0);
+  const total = (r: GenResult) =>
+    r.items.reduce((n, i) => n + i.durationMin, 0);
+  const withWeak = (weakTopicIds?: string[], over: Partial<GenInput> = {}) =>
+    generatePlan(
+      base({
+        ...over,
+        subjects: [subject({ subjectId: 's1', weakTopicIds })],
+      }),
+    );
+  const ids = subject({ subjectId: 's1' }).topicIds;
+
+  it('gives a weak chapter more study time in the same total', () => {
+    const plain = withWeak();
+    const weak = withWeak([ids[2]]);
+    expect(minutes(weak, ids[2], false)).toBeGreaterThan(
+      minutes(plain, ids[2], false),
+    );
+    expect(total(weak)).toBe(total(plain));
+  });
+
+  it('revises weak chapters first', () => {
+    const first = withWeak([ids[4]]).items.find((i) => i.revision);
+    expect(first?.topicId).toBe(ids[4]);
+  });
+
+  it('never drops a chapter from a short plan', () => {
+    const short = { endsOn: '2027-01-06', weekdayHours: 1 };
+    const covered = (r: GenResult) =>
+      new Set(r.items.filter((i) => !i.revision).map((i) => i.topicId)).size;
+    expect(covered(withWeak([ids[0]], short))).toBe(
+      covered(withWeak(undefined, short)),
+    );
+  });
+
+  it('changes nothing when no chapter is weak', () => {
+    expect(withWeak([])).toEqual(withWeak());
   });
 });

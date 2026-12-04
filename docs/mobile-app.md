@@ -52,6 +52,8 @@ Never fall back to sample data when an API call fails.
 
 Mithru (`/ai`, `features/ai`) is a helper with no AI model: `GET /search/doubt` matches a doubt's words against published note titles, free note text and previous-year questions (premium note text is never matched; premium explanations are locked). From a chapter it is opened as `/ai?slug=&topicId=`. The doubt can be typed, spoken (`speech_to_text`, microphone asked on first tap; some phones send audio to the phone maker's service) or photographed (printed English only, read on the phone by ML Kit; the picker's copy is deleted). Demo mode still shows the sample chat. AI chat is stage 2 (`docs/superpowers/specs/2026-12-04-mithru-ai-design.md`).
 
+Study coach (`features/progress`, API in `docs/study-plan.md`): Home shows "Focus today" with reasons and "Make my 7-day plan" (falls back to the older Focus areas when there is nothing or the call fails); Progress adds chapters to revise again, subject strength and this week against last week. Hidden in demo mode.
+
 Tapping a Focus area opens a two-step sheet (`learn/presentation/fix_chapter_sheet.dart`): **1. Read** (the chapter's `TOPIC_REVIEW` sheet, else its first note) and **2. Practise** (first chapter quiz); with neither it goes straight to the chapter. A chapter with a `TOPIC_REVIEW` material also shows a "Quick revision" button above its tabs.
 
 ## Known backend gaps found in live testing

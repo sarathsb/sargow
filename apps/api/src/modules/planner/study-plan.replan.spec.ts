@@ -42,6 +42,7 @@ function setup(donePlanItems: { relatedId: string }[] = []) {
       ]),
     },
     attempt: { findMany: jest.fn().mockResolvedValue([]) },
+    mistakeCard: { findMany: jest.fn().mockResolvedValue([]) },
     quiz: { findMany: jest.fn().mockResolvedValue([]) },
     plannerItem: {
       count: jest.fn().mockResolvedValue(0),

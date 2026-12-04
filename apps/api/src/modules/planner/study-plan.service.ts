@@ -12,6 +12,7 @@ import {
   StudyPlanStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
+import { isWeak } from '../progress/coach';
 import { suggestConfidence } from './confidence';
 import { buildPlanCalendar } from './plan-calendar';
 import { completeFromActivity } from './plan-sync';
@@ -583,6 +584,40 @@ export class StudyPlanService {
    * Rebuild the plan's items from today on. Finished items and past days are kept; unfinished items
    * from today onward are replaced. Hand-made planner items (no planId) are never touched.
    */
+  /** Weak by the coach's rule, or 3 or more mistakes still open. */
+  private async weakTopicIds(userId: string, topicIds: string[]) {
+    const [progress, cards] = await Promise.all([
+      this.prisma.userTopicProgress.findMany({
+        where: { userId, topicId: { in: topicIds } },
+        select: {
+          topicId: true,
+          questionsAttempted: true,
+          correctCount: true,
+        },
+      }),
+      this.prisma.mistakeCard.findMany({
+        where: {
+          userId,
+          resolvedAt: null,
+          question: { topicId: { in: topicIds } },
+        },
+        select: { question: { select: { topicId: true } } },
+      }),
+    ]);
+    const weak = new Set(
+      progress
+        .filter((p) => isWeak(p.correctCount, p.questionsAttempted))
+        .map((p) => p.topicId),
+    );
+    const open = new Map<string, number>();
+    for (const { question } of cards) {
+      const id = question.topicId!;
+      open.set(id, (open.get(id) ?? 0) + 1);
+      if (open.get(id)! >= 3) weak.add(id);
+    }
+    return weak;
+  }
+
   private async regenerate(
     userId: string,
     planId: string,
@@ -632,6 +667,11 @@ export class StudyPlanService {
       orderBy: { publishedAt: 'desc' },
       select: { id: true, topicId: true },
     });
+    const weakTopics = await this.weakTopicIds(
+      userId,
+      topics.map((t) => t.id),
+    );
+
     const quizByTopic = new Map<string, string>();
     for (const q of quizzes) {
       if (q.topicId && !quizByTopic.has(q.topicId))
@@ -663,6 +703,9 @@ export class StudyPlanService {
           .map((t) => t.id),
         quizTopicIds: topics
           .filter((t) => t.subjectId === s.subjectId && quizByTopic.has(t.id))
+          .map((t) => t.id),
+        weakTopicIds: topics
+          .filter((t) => t.subjectId === s.subjectId && weakTopics.has(t.id))
           .map((t) => t.id),
       })),
     });

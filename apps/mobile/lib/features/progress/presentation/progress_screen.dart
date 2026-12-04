@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'study_calendar.dart';
+import 'coach_cards.dart';
+import '../data/coach_api.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/demo/demo_repository.dart';
@@ -31,6 +33,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   }
 
   Future<void> _load() async {
+    ref.invalidate(coachProvider);
     setState(() {
       _loading = true;
       _error = null;
@@ -51,7 +54,9 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       });
     } catch (_) {
       setState(() {
-        _error = 'Unable to load progress.';
+        _error = ref
+            .read(appStringsProvider)
+            .t('Unable to load progress.', 'പുരോഗതി ലോഡ് ചെയ്യാനായില്ല.');
         _loading = false;
       });
     }
@@ -60,6 +65,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
+    final s = ref.watch(appStringsProvider);
     final data = _data ?? {};
     final streak = data['streak'] as Map?;
     final xp = data['xp'] as Map?;
@@ -69,7 +75,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
     return Scaffold(
       backgroundColor: VmColors.surface,
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: AppBar(title: Text(s.t('Progress', 'പുരോഗതി'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: AsyncStateView(
@@ -95,14 +101,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 children: [
                   Expanded(
                     child: VmStatTile(
-                      label: 'Streak',
+                      label: s.t('Streak', 'തുടർച്ച'),
                       value: '${streak?['currentStreak'] ?? 0}d',
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: VmStatTile(
-                      label: 'Level',
+                      label: s.t('Level', 'ലെവൽ'),
                       value: '${xp?['level'] ?? 1}',
                       delta: '${xp?['totalXp'] ?? 0} XP',
                     ),
@@ -114,63 +120,79 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                 children: [
                   Expanded(
                     child: VmStatTile(
-                      label: 'Accuracy',
+                      label: s.t('Accuracy', 'കൃത്യത'),
                       value: accuracy == null ? '—' : '$accuracy%',
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: VmStatTile(label: 'This week', value: '${weekly}m'),
+                    child: VmStatTile(
+                      label: s.t('This week', 'ഈ ആഴ്ച'),
+                      value: '${weekly}m',
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
               VmActionTile(
                 icon: CupertinoIcons.rosette,
-                title: 'Leaderboard',
-                subtitle: 'Weekly ranks',
+                title: s.t('Leaderboard', 'ലീഡർബോർഡ്'),
+                subtitle: s.t('Weekly ranks', 'ആഴ്ചയിലെ റാങ്കുകൾ'),
                 onTap: () => context.push('/leaderboard'),
               ),
               const SizedBox(height: 10),
               VmActionTile(
                 icon: CupertinoIcons.calendar,
-                title: 'Study planner',
-                subtitle: 'Turn weak topics into tasks',
+                title: s.t('Study planner', 'പഠന പ്ലാനർ'),
+                subtitle: s.t(
+                  'Turn weak topics into tasks',
+                  'ദുർബല വിഷയങ്ങൾ ജോലികളാക്കാം',
+                ),
                 onTap: () => context.push('/planner'),
               ),
               const SizedBox(height: 18),
-              const VmSectionHeader(title: 'Focus areas'),
-              const SizedBox(height: 8),
-              if (weak.isEmpty)
-                Text(
-                  'Topics you score below 60% in will appear here.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ...vmStagger(weak.map((raw) {
-                final item = Map<String, dynamic>.from(raw as Map);
-                final topic = item['topic'] as Map?;
-                final name =
-                    ((topic?['name'] as Map?)?['en'] ?? item['name'] ?? 'Topic')
-                        .toString();
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(name),
-                  onTap: () {
-                    final slug = ((topic?['subject'] as Map?)?['exam'] as Map?)?['slug'];
-                    final topicId = item['topicId'];
-                    if (slug != null && topicId != null) {
-                      context.push('/chapter/$slug/$topicId');
-                    }
-                  },
-                  trailing: Text(
-                    '${num.tryParse('${item['accuracy']}')?.round() ?? 0}%',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: VmColors.brand,
-                    ),
+              const CoachProgressSection(),
+              // Demo has no coach: it keeps the sample list.
+              if (session.isDemo) ...[
+                VmSectionHeader(title: s.t('Focus areas', 'ശ്രദ്ധിക്കേണ്ടവ')),
+                const SizedBox(height: 8),
+                if (weak.isEmpty)
+                  Text(
+                    'Topics you score below 60% in will appear here.',
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                );
-              })),
+                ...vmStagger(
+                  weak.map((raw) {
+                    final item = Map<String, dynamic>.from(raw as Map);
+                    final topic = item['topic'] as Map?;
+                    final name =
+                        ((topic?['name'] as Map?)?['en'] ??
+                                item['name'] ??
+                                'Topic')
+                            .toString();
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(name),
+                      onTap: () {
+                        final slug =
+                            ((topic?['subject'] as Map?)?['exam']
+                                as Map?)?['slug'];
+                        final topicId = item['topicId'];
+                        if (slug != null && topicId != null) {
+                          context.push('/chapter/$slug/$topicId');
+                        }
+                      },
+                      trailing: Text(
+                        '${num.tryParse('${item['accuracy']}')?.round() ?? 0}%',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: VmColors.brand,
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
             ],
           ),
         ),

@@ -80,3 +80,58 @@ describe('completeFromActivity', () => {
     });
   });
 });
+
+describe('coach tasks', () => {
+  const item = (createdAt: string) => ({
+    id: 'c1',
+    relatedId: 't1',
+    createdAt: new Date(createdAt),
+  });
+
+  function coachDb(createdAt: string, practisedAt?: string) {
+    const d = db(['t1']);
+    d.plannerItem.findMany.mockImplementation(((args: {
+      where: { notes?: string };
+    }) => Promise.resolve(args.where.notes ? [item(createdAt)] : [])) as never);
+    d.plannerItem.updateMany.mockResolvedValue({ count: 1 });
+    return {
+      ...d,
+      userTopicProgress: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            practisedAt
+              ? [{ topicId: 't1', lastPracticedAt: new Date(practisedAt) }]
+              : [],
+          ),
+      },
+    };
+  }
+
+  it('ticks an earlier task when its chapter is studied today', async () => {
+    const d = coachDb('2027-01-03T05:00:00.000Z');
+    expect(await completeFromActivity(d as never, 'u', NOW)).toBe(1);
+    expect(d.plannerItem.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: 'u',
+          planId: null,
+          notes: 'Study coach',
+          status: 'PENDING',
+          scheduledAt: { lt: new Date('2027-01-05T18:30:00.000Z') },
+        }),
+      }),
+    );
+  });
+
+  it('is not ticked by study done before the task was made today', async () => {
+    const d = coachDb('2027-01-05T04:00:00.000Z', '2027-01-05T03:00:00.000Z');
+    expect(await completeFromActivity(d as never, 'u', NOW)).toBe(0);
+    expect(d.plannerItem.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('is ticked by a quiz taken after it was made today', async () => {
+    const d = coachDb('2027-01-05T04:00:00.000Z', '2027-01-05T04:30:00.000Z');
+    expect(await completeFromActivity(d as never, 'u', NOW)).toBe(1);
+  });
+});

@@ -3,6 +3,8 @@ import 'home_banners.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../progress/data/coach_api.dart';
+import '../../progress/presentation/coach_cards.dart';
 import '../../../core/catalog/education_catalog.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -51,6 +53,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
 
   Future<void> _load() async {
     ref.invalidate(todayProvider);
+    ref.invalidate(coachProvider);
     setState(() {
       _loading = true;
       _error = null;
@@ -175,13 +178,22 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     ),
                   ],
                 ),
-                if (weak.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  _SectionTitle(s.t('Focus areas', 'ശ്രദ്ധിക്കേണ്ടവ')),
-                  const SizedBox(height: 10),
-                  for (final raw in weak.take(3))
-                    _FocusTopicCard(topic: Map<String, dynamic>.from(raw as Map)),
-                ],
+                CoachFocusSection(
+                  fallback: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (weak.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        _SectionTitle(
+                            s.t('Focus areas', 'ശ്രദ്ധിക്കേണ്ടവ')),
+                        const SizedBox(height: 10),
+                        for (final raw in weak.take(3))
+                          _FocusTopicCard(
+                              topic: Map<String, dynamic>.from(raw as Map)),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 18),
                 _SectionTitle(
                   s.t('Today', 'ഇന്ന്'),

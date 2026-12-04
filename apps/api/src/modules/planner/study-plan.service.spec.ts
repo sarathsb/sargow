@@ -69,6 +69,7 @@ function makePrisma(over: Record<string, unknown> = {}) {
     },
     dailyStudyLog: { findUnique: jest.fn().mockResolvedValue(null) },
     userTopicProgress: { findMany: jest.fn().mockResolvedValue([]) },
+    mistakeCard: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(async (arg: unknown) =>
       typeof arg === 'function' ? (arg as (t: typeof tx) => unknown)(tx) : arg,
     ),
@@ -253,5 +254,32 @@ describe('toPlannerRows', () => {
     });
     expect(rows[1].title).toBe('Revise: Physics · Optics');
     expect(rows[1].scheduledAt).toEqual(new Date('2027-01-05T01:30:00.000Z'));
+  });
+});
+
+describe('weak chapters', () => {
+  it('counts low accuracy or three open mistakes, for this learner only', async () => {
+    const prisma = makePrisma();
+    prisma.userTopicProgress.findMany.mockResolvedValue([
+      { topicId: 'low', questionsAttempted: 10, correctCount: 2 },
+      { topicId: 'fine', questionsAttempted: 10, correctCount: 9 },
+    ] as never);
+    const card = (topicId: string) => ({ question: { topicId } });
+    prisma.mistakeCard.findMany.mockResolvedValue([
+      card('three'),
+      card('three'),
+      card('three'),
+      card('one'),
+    ] as never);
+    const service = new StudyPlanService(prisma as never);
+    const weak = await (
+      service as unknown as {
+        weakTopicIds(u: string, t: string[]): Promise<Set<string>>;
+      }
+    ).weakTopicIds('u1', ['low', 'fine', 'three', 'one']);
+    expect([...weak].sort()).toEqual(['low', 'three']);
+    expect(prisma.mistakeCard.findMany.mock.calls[0]).toMatchObject([
+      { where: { userId: 'u1', resolvedAt: null } },
+    ]);
   });
 });
