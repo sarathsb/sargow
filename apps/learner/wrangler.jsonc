@@ -1,0 +1,7 @@
+{
+  "name": "sargow-learner",
+  "account_id": "f12bca6338e50aedfdca06e5be0cfac6",
+  "compatibility_date": "2026-11-10",
+  "routes": [{ "pattern": "vidhya.sargow.in", "custom_domain": true }],
+  "assets": { "directory": "./dist" }
+}
