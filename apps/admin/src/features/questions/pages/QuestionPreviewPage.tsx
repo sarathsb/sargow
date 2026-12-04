@@ -1,179 +1,125 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getQuestion, transitionQuestion } from '../api';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ErrorState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
+import { AnswerList } from '../components/AnswerList';
 import { ReportsCard } from '../components/ReportsCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { labelOf, type Question } from '../types';
+import { useQuestion } from '../useQuestion';
+
+const NEXT = {
+  DRAFT: { action: 'submit-for-review', label: 'Submit for review' },
+  REVIEW: { action: 'approve', label: 'Approve' },
+  APPROVED: { action: 'publish', label: 'Publish' },
+  PUBLISHED: { action: 'unpublish', label: 'Unpublish' },
+  RETIRED: null,
+} as const;
+
+function details(q: Question): Array<[string, string]> {
+  const paper = [
+    q.paperCode,
+    q.paperQuestionNo ? `Q ${q.paperQuestionNo}` : null,
+    q.examDate?.slice(0, 10),
+    q.keyStatus ? `${q.keyStatus.toLowerCase()} key` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return [
+    ['Subject', labelOf(q.subject?.name)],
+    ['Topic', labelOf(q.topic?.name)],
+    ['Source', q.source || '—'],
+    ['Past paper', paper || '—'],
+    ['Created by', q.createdBy?.displayName || q.createdBy?.email || '—'],
+    ['Reviewed by', q.reviewedBy?.displayName || q.reviewedBy?.email || '—'],
+  ];
+}
 
 export function QuestionPreviewPage() {
-  const { id } = useParams();
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const { id = '' } = useParams();
+  const { question, transition } = useQuestion(id);
+  const [archiving, setArchiving] = useState(false);
 
-  async function load() {
-    if (!id) return;
-    setLoading(true);
-    try {
-      setQuestion(await getQuestion(id));
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  async function run(
-    action: 'submit-for-review' | 'approve' | 'publish' | 'unpublish' | 'archive',
-  ) {
-    if (!id) return;
-    setBusy(true);
-    try {
-      setQuestion(await transitionQuestion(id, action));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (loading) return <p className="muted">Loading preview…</p>;
-  if (!question) return <div className="error">{error || 'Question not found'}</div>;
+  if (question.isPending) return <Skeleton className="h-64 w-full max-w-4xl" />;
+  if (question.isError) return <ErrorState error={question.error} onRetry={() => void question.refetch()} />;
+  const q = question.data;
+  const next = NEXT[q.status];
 
   return (
-    <>
-      <div className="topbar">
-        <div>
-          <h1 style={{ margin: 0 }}>Question preview</h1>
-          <p className="muted" style={{ margin: '0.35rem 0 0' }}>
-            {labelOf(question.exam?.name)} · {question.difficulty}
-          </p>
-        </div>
-        <div className="action-row">
-          <Link className="btn btn-secondary btn-inline" to="/content/questions">
-            List
-          </Link>
-          <Link
-            className="btn btn-secondary btn-inline"
-            to={`/content/questions/${question.id}/edit`}
-          >
-            Edit
-          </Link>
-          <Link
-            className="btn btn-secondary btn-inline"
-            to={`/content/questions/${question.id}/review`}
-          >
-            Review
-          </Link>
-        </div>
-      </div>
-
-      {error ? <div className="error">{error}</div> : null}
-
-      <ReportsCard questionId={question.id} />
-
-      <div className="panel">
-        <div className="preview-meta">
-          <StatusBadge status={question.status} />
-          <span className="muted">{question.type}</span>
-          <span className="muted">{question.locale}</span>
-          {question.isPremium ? <span className="badge badge-warn">Premium</span> : null}
-        </div>
-
-        <h2 className="preview-stem">{labelOf(question.stem)}</h2>
-        {question.stem.ml ? <p className="muted">{question.stem.ml}</p> : null}
-
-        <ul className="preview-options">
-          {question.options.map((option) => (
-            <li key={option.key} className={option.isCorrect ? 'correct' : ''}>
-              <strong>{option.key}.</strong> {labelOf(option.text)}
-              {option.isCorrect ? <span className="badge badge-ok">Correct</span> : null}
-            </li>
-          ))}
-        </ul>
-
-        {question.explanation?.en ? (
-          <div className="explanation">
-            <h3>Explanation</h3>
-            <p>{question.explanation.en}</p>
-          </div>
-        ) : null}
-
-        <div className="meta-grid">
-          <div>
-            <strong>Subject</strong>
-            <div>{labelOf(question.subject?.name)}</div>
+    <div className="max-w-4xl">
+      <PageHeader
+        title="Question preview"
+        description={`${labelOf(q.exam?.name)} · ${q.difficulty}`}
+        actions={
+          <>
+            <Button asChild variant="ghost">
+              <Link to="/content/questions">List</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={`/content/questions/${q.id}/edit`}>Edit</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={`/content/questions/${q.id}/review`}>Review</Link>
+            </Button>
+          </>
+        }
+      />
+      <div className="grid gap-4">
+        <ReportsCard questionId={q.id} />
+        <Card className="grid gap-4 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={q.status} />
+            <Badge variant="outline">{q.type}</Badge>
+            <Badge variant="outline">{q.locale}</Badge>
+            {q.isPremium ? <Badge variant="warning">Premium</Badge> : null}
           </div>
           <div>
-            <strong>Topic</strong>
-            <div>{labelOf(question.topic?.name)}</div>
+            <h2 className="text-lg font-bold">{labelOf(q.stem)}</h2>
+            {q.stem.ml ? (
+              <p lang="ml" className="text-sm text-muted-foreground">
+                {q.stem.ml}
+              </p>
+            ) : null}
           </div>
-          <div>
-            <strong>Source</strong>
-            <div>{question.source || '—'}</div>
-          </div>
-          <div>
-            <strong>Past paper</strong>
-            <div>
-              {[
-                question.paperCode,
-                question.paperQuestionNo ? `Q ${question.paperQuestionNo}` : null,
-                question.examDate?.slice(0, 10),
-                question.keyStatus ? `${question.keyStatus.toLowerCase()} key` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ') || '—'}
+          <AnswerList options={q.options} />
+          {q.explanation?.en ? (
+            <div className="rounded-md bg-muted p-3 text-sm">
+              <h3 className="font-bold">Explanation</h3>
+              <p>{q.explanation.en}</p>
             </div>
+          ) : null}
+          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            {details(q).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap justify-end gap-2">
+            {q.status !== 'RETIRED' ? (
+              <Button variant="outline" disabled={transition.isPending} onClick={() => setArchiving(true)}>
+                Archive
+              </Button>
+            ) : null}
+            {next ? (
+              <Button disabled={transition.isPending} onClick={() => transition.mutate(next.action)}>
+                {next.label}
+              </Button>
+            ) : null}
           </div>
-          <div>
-            <strong>Created by</strong>
-            <div>{question.createdBy?.displayName || question.createdBy?.email || '—'}</div>
-          </div>
-          <div>
-            <strong>Reviewed by</strong>
-            <div>{question.reviewedBy?.displayName || question.reviewedBy?.email || '—'}</div>
-          </div>
-        </div>
-
-        <div className="action-row" style={{ marginTop: '1rem' }}>
-          {question.status === 'DRAFT' ? (
-            <button className="btn btn-inline" disabled={busy} onClick={() => run('submit-for-review')}>
-              Submit for review
-            </button>
-          ) : null}
-          {question.status === 'REVIEW' ? (
-            <button className="btn btn-inline" disabled={busy} onClick={() => run('approve')}>
-              Approve
-            </button>
-          ) : null}
-          {question.status === 'APPROVED' ? (
-            <button className="btn btn-inline" disabled={busy} onClick={() => run('publish')}>
-              Publish
-            </button>
-          ) : null}
-          {question.status === 'PUBLISHED' ? (
-            <button className="btn btn-inline" disabled={busy} onClick={() => run('unpublish')}>
-              Unpublish
-            </button>
-          ) : null}
-          {question.status !== 'RETIRED' ? (
-            <button
-              className="btn btn-secondary btn-inline"
-              disabled={busy}
-              onClick={() => run('archive')}
-            >
-              Archive
-            </button>
-          ) : null}
-        </div>
+        </Card>
       </div>
-    </>
+      <ConfirmDialog
+        open={archiving}
+        onOpenChange={setArchiving}
+        title="Archive this question?"
+        description="Learners stop seeing it."
+        actionLabel="Archive"
+        onConfirm={() => transition.mutate('archive')}
+      />
+    </div>
   );
 }

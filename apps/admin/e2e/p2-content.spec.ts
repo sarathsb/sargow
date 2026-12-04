@@ -126,7 +126,7 @@ test.describe('P2 content and question bank', () => {
       await expect(subjects.nth(1)).toContainText(name);
     }
     await first.getByRole('button', { name: /^Edit / }).click();
-    await expect(page.getByRole('dialog')).toContainText('Edit names');
+    await expect(page.getByRole('dialog')).toContainText('Edit class or exam');
     await page.keyboard.press('Escape');
   });
 

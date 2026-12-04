@@ -481,6 +481,8 @@ export class AdminUsersService {
       devices,
       sessions: sessions.map((s) => ({
         ...s,
+        // Stored as { userAgent, fingerprint }; the panel gets the browser name only.
+        deviceInfo: (s.deviceInfo as { userAgent?: string } | null)?.userAgent ?? null,
         active: !s.revokedAt && s.expiresAt.getTime() > now,
       })),
     };

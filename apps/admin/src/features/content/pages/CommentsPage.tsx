@@ -1,101 +1,79 @@
-import { useCallback, useEffect, useState } from 'react';
-import { comments, text, type BlogComment } from '../api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Card, Skeleton } from '@/components/ui/misc';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Segmented } from '@/components/ui/tabs';
+import { formatDateTime } from '@/lib/utils';
+import { comments, text } from '../api';
+
+type Status = 'VISIBLE' | 'HIDDEN';
 
 export function CommentsPage() {
-  const [status, setStatus] = useState<'VISIBLE' | 'HIDDEN'>('VISIBLE');
-  const [rows, setRows] = useState<BlogComment[]>([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setRows(await comments.list(status));
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load comments');
-    } finally {
-      setLoading(false);
-    }
-  }, [status]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function moderate(id: string, next: string) {
-    try {
-      await comments.moderate(id, next);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update comment');
-    }
-  }
+  const [status, setStatus] = useState<Status>('VISIBLE');
+  const client = useQueryClient();
+  const rows = useQuery({ queryKey: ['comments', status], queryFn: () => comments.list(status) });
+  const moderate = useMutation({
+    mutationFn: (id: string) => comments.moderate(id, status === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE'),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['comments'] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <>
-      <div className="page-hero">
-        <div>
-          <div className="chip" style={{ marginBottom: '0.65rem' }}>
-            Content · moderation
-          </div>
-          <h1>Blog comments</h1>
-          <p>New comments appear straight away. Hide anything inappropriate here.</p>
-        </div>
-      </div>
-      {error ? <p className="error">{error}</p> : null}
-      <div className="pill-tabs" style={{ marginBottom: '1rem' }}>
-        {(['VISIBLE', 'HIDDEN'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`pill-tab${s === status ? ' active' : ''}`}
-            onClick={() => setStatus(s)}
-          >
-            {s === 'VISIBLE' ? 'Visible' : 'Hidden'}
-          </button>
-        ))}
-      </div>
-      <section className="panel table-scroll">
-        {loading ? <p className="muted">Loading…</p> : null}
-        {!loading && rows.length === 0 ? (
-          <p className="muted">No {status.toLowerCase()} comments.</p>
-        ) : null}
-        {rows.length > 0 ? (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Comment</th>
-                <th>By</th>
-                <th>Article</th>
-                <th>Date</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.id}>
-                  <td className="cell-title">{c.body}</td>
-                  <td>{c.user.displayName ?? 'Learner'}</td>
-                  <td>{text(c.blog.title)}</td>
-                  <td>{new Date(c.createdAt).toLocaleDateString('en-IN')}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() =>
-                        void moderate(c.id, status === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE')
-                      }
-                    >
+      <PageHeader
+        title="Blog comments"
+        description="New comments appear straight away. Hide anything inappropriate here."
+        actions={
+          <Segmented
+            label="Comment status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: 'VISIBLE', label: 'Visible' },
+              { value: 'HIDDEN', label: 'Hidden' },
+            ]}
+          />
+        }
+      />
+      <Card className="overflow-x-auto">
+        {rows.isPending ? (
+          <Skeleton className="m-4 h-32" />
+        ) : rows.isError ? (
+          <ErrorState error={rows.error} onRetry={() => void rows.refetch()} />
+        ) : !rows.data.length ? (
+          <EmptyState title={`No ${status.toLowerCase()} comments`} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Comment</TableHead>
+                <TableHead>By</TableHead>
+                <TableHead>Article</TableHead>
+                <TableHead>When</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.data.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="max-w-96 whitespace-pre-wrap">{c.body}</TableCell>
+                  <TableCell>{c.user.displayName ?? 'Learner'}</TableCell>
+                  <TableCell>{text(c.blog.title)}</TableCell>
+                  <TableCell className="tabular whitespace-nowrap">{formatDateTime(c.createdAt)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="outline" disabled={moderate.isPending} onClick={() => moderate.mutate(c.id)}>
                       {status === 'VISIBLE' ? 'Hide' : 'Show'}
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        ) : null}
-      </section>
+            </TableBody>
+          </Table>
+        )}
+      </Card>
     </>
   );
 }

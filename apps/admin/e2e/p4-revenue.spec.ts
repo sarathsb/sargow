@@ -39,10 +39,13 @@ test.describe('P4 revenue', () => {
   });
 
   test('transactions: a paid plan shows a receipt and can be partly refunded', async ({ page, request }) => {
-    // A learner buys the monthly plan through the dev payment stub (no real money).
-    const login = await request.post(`${API}/auth/login`, { data: { email: 'student@sargow.local', password: 'Student@12345' } });
-    const token = (await login.json()).data.accessToken as string;
+    // An adult learner buys the monthly plan through the dev payment stub (no real money).
+    // Under-18s (and anyone with no birth year) cannot buy, so make a fresh adult.
+    const email = `e2e-buyer-${stamp().toLowerCase()}@sargow.local`;
+    const signup = await request.post(`${API}/auth/register`, { data: { email, password: `E2e@${stamp()}x9`, displayName: 'E2E Buyer' } });
+    const token = (await signup.json()).data.accessToken as string;
     const headers = { Authorization: `Bearer ${token}` };
+    expect((await request.patch(`${API}/users/me/preferences`, { headers, data: { birthYear: 1990 } })).ok()).toBeTruthy();
     const co = await (await request.post(`${API}/subscription/create`, { headers, data: { planCode: 'monthly_basic' } })).json();
     const paymentId = co.data.paymentId as string;
     const gatewayId = `pay_e2e_${stamp()}`;
@@ -65,6 +68,10 @@ test.describe('P4 revenue', () => {
     await dialog.getByLabel('Reason').fill('E2E goodwill partial refund');
     await dialog.getByRole('checkbox', { name: /End the learner/ }).click();
     await dialog.getByRole('button', { name: 'Refund ₹10' }).click();
+    // Refunds ask for the password again.
+    const reauth = page.getByRole('dialog', { name: 'Confirm it is you' });
+    await reauth.getByLabel('Password').fill(process.env.E2E_ADMIN_PASSWORD ?? 'Admin@12345');
+    await reauth.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText(/Refund started/)).toBeVisible();
     await expect(dialog).toContainText('E2E goodwill partial refund');
 

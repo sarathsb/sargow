@@ -143,8 +143,3 @@ export function Toaster() {
   const theme = useTheme();
   return <Sonner theme={theme} position="bottom-right" richColors closeButton />;
 }
-
-/** Wraps a page that still uses the legacy stylesheet (plan D14, removed in P7). */
-export function LegacyPage({ children }: { children: ReactNode }) {
-  return <div className="legacy rounded-xl">{children}</div>;
-}

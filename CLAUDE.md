@@ -27,7 +27,7 @@ apps/api      NestJS 11 modular monolith, Prisma 6, PostgreSQL, BullMQ/Redis (op
   prisma/schema.prisma    ~100 models; migrations in prisma/migrations; seed.ts
   src/worker.ts           BullMQ worker entry (queues: notifications, reminders, campaigns, reports)
 apps/admin    React 19 + Vite + react-router 7 + Tailwind v4/shadcn + TanStack Query/Table. lib/api.ts = fetch wrapper (adds Bearer + X-Organization-Id); console rules: docs/admin-console.md
-  src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable; pages/FeaturePages.tsx + styles/legacy.css are legacy
+  src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable
 apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
   lib/features/<feature>/{data,application,presentation}
 apps/website  Public coming-soon site for sargow.in: static Vite + TS, no admin/tenant code, waitlist via VITE_WAITLIST_ENDPOINT; see docs/website.md
@@ -74,7 +74,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Any new tenant endpoint needs an IDOR/isolation spec (see `organizations/*.idor*.spec.ts`, `common/testing/tenant-idor.harness.ts`).
 
 ## Admin / Mobile conventions
-- Presentation/demo mode is explicit opt-in only (`admin/src/lib/presentationMode.ts`, mobile `core/demo`). Never fall back to mock data when an API call fails; show an error state.
+- Demo mode is mobile only (`core/demo`, explicit opt-in); the admin panel has none. Never fall back to mock data when an API call fails; show an error state.
 - Mobile release builds require an HTTPS `API_BASE_URL` (enforced in `app_config.dart`).
 - Strings: `lib/core/i18n/app_strings.dart` (en + ml). Add both languages for new UI.
 
@@ -85,7 +85,7 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - Android release signing reads `android/key.properties` (see `.example`) and falls back to debug keys, which Play Store rejects.
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
 - Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
-- Admin: new pages use TanStack Query and the shared DataTable; pages not yet rebuilt render inside `.legacy` (see docs/admin-console.md).
+- Admin: pages use TanStack Query and the shared DataTable/kit (see docs/admin-console.md).
 - `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
 - After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.

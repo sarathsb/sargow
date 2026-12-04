@@ -300,7 +300,7 @@ describe('QuizzesService.submitAttempt', () => {
         deleteMany: jest.fn().mockResolvedValue({}),
         createMany: jest.fn().mockResolvedValue({}),
       },
-      userXp: { upsert: jest.fn().mockResolvedValue({}) },
+      userXp: { upsert: jest.fn().mockResolvedValue({}), update: jest.fn().mockResolvedValue({}) },
     };
     const prisma: any = {
       // A retry that races the first submit still reads IN_PROGRESS; only the

@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getQuestion, transitionQuestion } from '../api';
+import { ErrorState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
+import { AnswerList } from '../components/AnswerList';
 import { StatusBadge } from '../components/StatusBadge';
-import { labelOf, type Question } from '../types';
+import { labelOf } from '../types';
+import { useQuestion } from '../useQuestion';
 
-const checklist = [
+const CHECKLIST = [
   'Stem is clear and unambiguous',
   'Exactly one correct option for MCQ',
   'Distractors are plausible',
@@ -14,125 +18,72 @@ const checklist = [
 ];
 
 export function QuestionReviewPage() {
-  const { id } = useParams();
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [error, setError] = useState('');
-  const [checked, setChecked] = useState<Record<number, boolean>>({});
-  const [busy, setBusy] = useState(false);
+  const { id = '' } = useParams();
+  const { question, transition } = useQuestion(id);
+  const [checked, setChecked] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!id) return;
-    getQuestion(id)
-      .then(setQuestion)
-      .catch((err: Error) => setError(err.message));
-  }, [id]);
-
-  const allChecked = checklist.every((_, i) => checked[i]);
-
-  async function approve() {
-    if (!id || !allChecked) return;
-    setBusy(true);
-    try {
-      setQuestion(await transitionQuestion(id, 'approve'));
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Approve failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (error && !question) return <div className="error">{error}</div>;
-  if (!question) return <p className="muted">Loading review…</p>;
+  if (question.isPending) return <Skeleton className="h-64 w-full" />;
+  if (question.isError) return <ErrorState error={question.error} onRetry={() => void question.refetch()} />;
+  const q = question.data;
 
   return (
     <>
-      <div className="topbar">
-        <div>
-          <h1 style={{ margin: 0 }}>Review question</h1>
-          <p className="muted" style={{ margin: '0.35rem 0 0' }}>
-            Content must pass review before publish.
-          </p>
-        </div>
-        <Link className="btn btn-secondary btn-inline" to={`/content/questions/${question.id}`}>
-          Open preview
-        </Link>
-      </div>
-
-      {error ? <div className="error">{error}</div> : null}
-
-      <div className="card-grid">
-        <div className="panel">
-          <div className="preview-meta">
-            <StatusBadge status={question.status} />
-            <span className="muted">{question.difficulty}</span>
+      <PageHeader
+        title="Review question"
+        description="Content must pass review before publish."
+        actions={
+          <Button asChild variant="outline">
+            <Link to={`/content/questions/${q.id}`}>Open preview</Link>
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+        <Card className="grid gap-4 p-4">
+          <div className="flex items-center gap-2">
+            <StatusBadge status={q.status} />
+            <Badge variant="outline">{q.difficulty}</Badge>
           </div>
-          <h2 className="preview-stem">{labelOf(question.stem)}</h2>
-          <ul className="preview-options">
-            {question.options.map((option) => (
-              <li key={option.key} className={option.isCorrect ? 'correct' : ''}>
-                <strong>{option.key}.</strong> {labelOf(option.text)}
-              </li>
-            ))}
-          </ul>
-          {question.explanation?.en ? (
-            <div className="explanation">
-              <h3>Explanation</h3>
-              <p>{question.explanation.en}</p>
+          <h2 className="text-lg font-bold">{labelOf(q.stem)}</h2>
+          <AnswerList options={q.options} />
+          {q.explanation?.en ? (
+            <div className="rounded-md bg-muted p-3 text-sm">
+              <h3 className="font-bold">Explanation</h3>
+              <p>{q.explanation.en}</p>
             </div>
           ) : (
-            <p className="muted">No explanation provided.</p>
+            <p className="text-sm text-muted-foreground">No explanation provided.</p>
           )}
-        </div>
-
-        <div className="panel">
-          <h2>Review checklist</h2>
-          <div className="checklist">
-            {checklist.map((item, index) => (
-              <label key={item} className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={Boolean(checked[index])}
-                  onChange={(e) =>
-                    setChecked((prev) => ({ ...prev, [index]: e.target.checked }))
-                  }
-                />
-                <span>{item}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="action-row" style={{ marginTop: '1rem' }}>
-            {question.status === 'DRAFT' ? (
-              <button
-                className="btn btn-inline"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    setQuestion(await transitionQuestion(question.id, 'submit-for-review'));
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : 'Submit failed');
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Move to review
-              </button>
-            ) : null}
-            <button
-              className="btn btn-inline"
-              disabled={busy || !allChecked || question.status !== 'REVIEW'}
-              onClick={approve}
-            >
-              Approve question
-            </button>
-          </div>
-          <p className="muted" style={{ marginTop: '0.75rem' }}>
-            Approval requires `question.approve`. Publish remains a separate step.
+        </Card>
+        <Card className="grid gap-3 p-4">
+          <h2 className="text-lg font-bold">Review checklist</h2>
+          {CHECKLIST.map((item) => (
+            <label key={item} className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={checked.includes(item)}
+                onChange={(e) =>
+                  setChecked((now) => (e.target.checked ? [...now, item] : now.filter((x) => x !== item)))
+                }
+              />
+              <span>{item}</span>
+            </label>
+          ))}
+          {q.status === 'DRAFT' ? (
+            <Button variant="outline" disabled={transition.isPending} onClick={() => transition.mutate('submit-for-review')}>
+              Move to review
+            </Button>
+          ) : null}
+          <Button
+            disabled={transition.isPending || checked.length < CHECKLIST.length || q.status !== 'REVIEW'}
+            onClick={() => transition.mutate('approve')}
+          >
+            Approve question
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Approving needs the question approval permission. Publishing is a separate step.
           </p>
-        </div>
+        </Card>
       </div>
     </>
   );

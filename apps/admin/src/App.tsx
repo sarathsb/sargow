@@ -1,9 +1,11 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './app/AppShell';
-import { LegacyPage } from './components/common/states';
 import { ProfilePage } from './features/account/pages/ProfilePage';
 import { AssessmentEditorPage, AssessmentListPage } from './features/assessments/AssessmentPages';
 import { CourseEditorPage, CourseListPage } from './features/assessments/CoursePages';
+import { AnalyticsPage } from './features/analytics/pages/AnalyticsPage';
+import { ParentsPage } from './features/parents/pages/ParentsPage';
+import { TimetablePage } from './features/timetable/pages/TimetablePage';
 import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
 import { WaitlistPage } from './features/waitlist/pages/WaitlistPage';
@@ -44,22 +46,8 @@ import { ReauthDialog } from './features/security/ReauthDialog';
 import { SessionsPage } from './features/security/pages/SessionsPage';
 import { SettingsPage } from './features/security/pages/SettingsPage';
 import { StaffRolesPage } from './features/security/pages/StaffRolesPage';
+import { SystemPage } from './features/system/pages/SystemPage';
 import { InstituteDashboardPage } from './features/reports/pages/InstituteDashboardPage';
-import {
-  AnalyticsPage,
-  ParentPortalPage,
-  SystemPage,
-  TimetablePage,
-} from './pages/FeaturePages';
-
-/** Pages not yet rebuilt keep their old stylesheet, scoped under `.legacy` (plan D14). */
-function LegacyLayout() {
-  return (
-    <LegacyPage>
-      <Outlet />
-    </LegacyPage>
-  );
-}
 
 export default function App() {
   return (
@@ -114,37 +102,35 @@ export default function App() {
         <Route path="content/feed/:id" element={<FeedEditorPage />} />
         <Route path="content/media" element={<MediaLibraryPage />} />
         <Route path="content/questions" element={<QuestionListPage />} />
+        <Route path="content/questions/import" element={<QuestionImportPage />} />
+        <Route path="content/questions/:id" element={<QuestionPreviewPage />} />
+        <Route path="content/questions/:id/review" element={<QuestionReviewPage />} />
+        <Route path="institutes" element={<AllInstitutesPage />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="live/classes" element={<LiveClassesPage />} />
+        <Route path="live/teachers" element={<TeachersPage />} />
         <Route path="content/questions/new" element={<QuestionFormPage />} />
         <Route path="content/questions/:id/edit" element={<QuestionFormPage />} />
         <Route path="settings/profile" element={<ProfilePage />} />
+        <Route path="content/comments" element={<CommentsPage />} />
+        <Route path="system" element={<SystemPage />} />
 
         {/* Legacy pages: restyled phase by phase, removed from here as they are rebuilt */}
-        <Route element={<LegacyLayout />}>
-          <Route path="institutes" element={<AllInstitutesPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route element={<InstituteRoute />}>
-            <Route path="institute-dashboard" element={<InstituteDashboardPage />} />
-            <Route path="institute" element={<InstitutePage />} />
-            <Route path="people" element={<PeopleAcademicPage />} />
-            <Route path="lms" element={<LmsPage />} />
-            <Route path="exams-attendance" element={<ExamsAttendancePage />} />
-            <Route path="timetable" element={<TimetablePage />} />
-            <Route path="fees" element={<FeesPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="parents" element={<ParentPortalPage />} />
-            <Route path="leads" element={<LeadsPage />} />
-          </Route>
-          <Route path="marketing" element={<Navigate to="/engage/campaigns" replace />} />
-          <Route path="content/questions/import" element={<QuestionImportPage />} />
-          <Route path="content/questions/:id" element={<QuestionPreviewPage />} />
-          <Route path="content/questions/:id/review" element={<QuestionReviewPage />} />
-          <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
-          <Route path="content/comments" element={<CommentsPage />} />
-          <Route path="live/classes" element={<LiveClassesPage />} />
-          <Route path="live/teachers" element={<TeachersPage />} />
-          <Route path="monetization" element={<Navigate to="/engage/banners" replace />} />
-          <Route path="system" element={<SystemPage />} />
+        <Route element={<InstituteRoute />}>
+          <Route path="institute-dashboard" element={<InstituteDashboardPage />} />
+          <Route path="institute" element={<InstitutePage />} />
+          <Route path="people" element={<PeopleAcademicPage />} />
+          <Route path="fees" element={<FeesPage />} />
+          <Route path="leads" element={<LeadsPage />} />
+          <Route path="timetable" element={<TimetablePage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="exams-attendance" element={<ExamsAttendancePage />} />
+          <Route path="lms" element={<LmsPage />} />
+          <Route path="parents" element={<ParentsPage />} />
         </Route>
+        <Route path="marketing" element={<Navigate to="/engage/campaigns" replace />} />
+        <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
+        <Route path="monetization" element={<Navigate to="/engage/banners" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

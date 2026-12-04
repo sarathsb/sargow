@@ -13,6 +13,7 @@ import {
 } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { recordAttemptTracking, studyDay } from '../progress/learner-tracking';
+import { awardXp } from '../progress/levels';
 import { recordMistakes } from '../quizzes/mistakes';
 import { LeaderboardsService } from '../leaderboards/leaderboards.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -403,11 +404,7 @@ export class MockTestsService {
       }
 
       const xpGain = Math.max(1, Math.round(Number(scored.score)));
-      await tx.userXp.upsert({
-        where: { userId },
-        create: { userId, totalXp: xpGain, level: 1 },
-        update: { totalXp: { increment: xpGain } },
-      });
+      await awardXp(tx, userId, xpGain);
 
       const topicByQuestion = new Map(
         mockQuestions.map((q) => [q.questionId, q.question.topicId]),

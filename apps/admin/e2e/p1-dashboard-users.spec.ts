@@ -99,6 +99,10 @@ test.describe('P1 dashboard and users', () => {
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export all matching' }).click();
+    // Exports ask for the password again.
+    const reauth = page.getByRole('dialog', { name: 'Confirm it is you' });
+    await reauth.getByLabel('Password').fill(process.env.E2E_ADMIN_PASSWORD ?? 'Admin@12345');
+    await reauth.getByRole('button', { name: 'Continue' }).click();
     expect((await download).suggestedFilename()).toMatch(/^users-\d{4}-\d{2}-\d{2}\.csv$/);
   });
 

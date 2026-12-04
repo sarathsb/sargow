@@ -1,281 +1,157 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import {
-  getActiveOrganizationId,
-  setActiveOrganizationId,
-} from '../../../lib/api';
-import {
-  MOCK_ANNOUNCEMENTS,
-  MOCK_INBOX,
-  MOCK_ORGS,
-} from '../../../lib/mockData';
-import { isPresentationMode } from '../../../lib/presentationMode';
-import {
-  listMyOrganizations,
-  type Organization,
-} from '../../organizations/api';
-import { listBatches, type Batch } from '../../organizations/people-academic-api';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { QueryList } from '@/components/common/QueryList';
+import { PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Input, Label, NativeSelect, Textarea } from '@/components/ui/input';
+import { Badge, Card } from '@/components/ui/misc';
+import { useInstitute, useInstituteWrite } from '../../organizations/useInstitute';
 import {
   createAnnouncement,
   dispatchReminders,
   listAnnouncements,
   orgInbox,
   publishAnnouncement,
-  type Announcement,
   type InboxItem,
 } from '../api';
 
-function textOf(value: InboxItem['title']) {
-  if (typeof value === 'string') return value;
-  return value?.en ?? JSON.stringify(value);
-}
+const textOf = (value: InboxItem['title']) => (typeof value === 'string' ? value : (value?.en ?? ''));
+const EMPTY = { title: '', body: '', audience: 'ALL_MEMBERS', batchId: '' };
 
 export function NotificationsPage() {
-  const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [activeId, setActiveId] = useState(getActiveOrganizationId());
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [inbox, setInbox] = useState<InboxItem[]>([]);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [usingMock, setUsingMock] = useState(false);
-  const [title, setTitle] = useState('Batch update');
-  const [body, setBody] = useState('Please check tomorrow’s schedule.');
-  const [audience, setAudience] = useState('ALL_MEMBERS');
-  const [batchId, setBatchId] = useState('');
+  const { orgId, batches } = useInstitute();
+  const announcements = useQuery({ queryKey: ['institute', orgId, 'announcements'], queryFn: () => listAnnouncements(orgId) });
+  const inbox = useQuery({ queryKey: ['institute', orgId, 'inbox'], queryFn: () => orgInbox(orgId) });
+  const [form, setForm] = useState(EMPTY);
+  const [confirm, setConfirm] = useState<'publish' | 'reminders' | null>(null);
+  const batchId = form.batchId || batches[0]?.id || '';
 
-  async function load(orgId: string) {
-    setError('');
-    if (isPresentationMode()) {
-      setAnnouncements(MOCK_ANNOUNCEMENTS as Announcement[]);
-      setInbox(MOCK_INBOX as InboxItem[]);
-      setBatches([]);
-      setUsingMock(true);
-      return;
-    }
-    try {
-      const [a, i, b] = await Promise.all([
-        listAnnouncements(orgId),
-        orgInbox(orgId),
-        listBatches(orgId),
-      ]);
-      setAnnouncements(a);
-      setInbox(i);
-      setBatches(b);
-      setBatchId((id) => id || b[0]?.id || '');
-      setUsingMock(false);
-    } catch (err) {
-      setAnnouncements([]);
-      setInbox([]);
-      setBatches([]);
-      setUsingMock(false);
-      setError(err instanceof Error ? err.message : 'Failed to load notifications');
-    }
-  }
-
-  useEffect(() => {
-    if (isPresentationMode()) {
-      setOrgs(MOCK_ORGS as Organization[]);
-      setActiveId(MOCK_ORGS[0].id);
-      void load(MOCK_ORGS[0].id);
-      return;
-    }
-    listMyOrganizations()
-      .then((mine) => {
-        setOrgs(mine);
-        const selected =
-          activeId && mine.some((o) => o.id === activeId)
-            ? activeId
-            : mine[0]?.id ?? null;
-        if (selected) {
-          setActiveOrganizationId(selected);
-          setActiveId(selected);
-          return load(selected);
-        }
-        setAnnouncements([]);
-        setInbox([]);
-      })
-      .catch((err) => {
-        setOrgs([]);
-        setError(err instanceof Error ? err.message : 'Failed to load orgs');
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || usingMock) {
-      setMessage('Presentation mode — connect API to publish live.');
-      return;
-    }
-    setMessage('');
-    try {
-      await createAnnouncement(activeId, {
-        title,
-        body,
-        audience,
-        batchId: audience === 'BATCH' ? batchId : undefined,
-        ...(audience === 'ROLE' ? { roleTarget: 'STUDENT' } : {}),
+  const publishNew = useInstituteWrite(
+    () =>
+      createAnnouncement(orgId, {
+        title: form.title.trim(),
+        body: form.body.trim(),
+        audience: form.audience,
+        batchId: form.audience === 'BATCH' ? batchId : undefined,
+        ...(form.audience === 'ROLE' ? { roleTarget: 'STUDENT' } : {}),
         publishNow: true,
-      });
-      setMessage('Announcement published');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create failed');
-    }
-  }
-
-  async function onDispatch() {
-    if (!activeId || usingMock) {
-      setMessage('Presentation mode — reminders need a live institute.');
-      return;
-    }
-    setMessage('');
-    try {
-      const result = await dispatchReminders(activeId);
-      setMessage(`Reminders dispatched: ${JSON.stringify(result)}`);
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Dispatch failed');
-    }
-  }
+      }),
+    'Announcement published',
+    () => setForm(EMPTY),
+  );
+  const publishDraft = useInstituteWrite((id: string) => publishAnnouncement(orgId, id), 'Announcement published');
+  const remind = useInstituteWrite(() => dispatchReminders(orgId), 'Reminders sent');
 
   return (
     <>
-      <div className="page-hero">
-        <div>
-          <div className="chip" style={{ marginBottom: '0.65rem' }}>
-            {usingMock ? 'Presentation mode · sample outreach' : 'Live outreach'}
-          </div>
-          <h1>Announcements</h1>
-          <p>Publish institute notices and dispatch fee or exam reminders.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'end' }}>
-          {orgs.length > 0 ? (
-            <label className="field" style={{ margin: 0, minWidth: 200 }}>
-              <span>Institute</span>
-              <select
-                value={activeId ?? ''}
-                onChange={(e) => {
-                  setActiveOrganizationId(e.target.value);
-                  setActiveId(e.target.value);
-                  void load(e.target.value);
-                }}
-              >
-                {orgs.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <button className="btn btn-inline btn-secondary" type="button" onClick={() => void onDispatch()}>
-            Dispatch reminders
-          </button>
-        </div>
-      </div>
-
-      {error ? <div className="error">{error}</div> : null}
-      {message ? <p className="chip chip-accent">{message}</p> : null}
-
-      <div className="layout-2">
-        <section className="panel">
-          <h2>Compose</h2>
-          <form onSubmit={onCreate} style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-            <label className="field">
-              <span>Title</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </label>
-            <label className="field">
-              <span>Body</span>
-              <textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={4}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Audience</span>
-              <select value={audience} onChange={(e) => setAudience(e.target.value)}>
+      <PageHeader
+        title="Announcements"
+        description="Publish institute notices and send fee or exam reminders."
+        actions={
+          <Button variant="outline" disabled={remind.isPending} onClick={() => setConfirm('reminders')}>
+            Send reminders
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card className="p-4">
+          <h2 className="text-lg font-bold">Compose</h2>
+          <form
+            className="mt-3 grid gap-3"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              setConfirm('publish');
+            }}
+          >
+            <div className="grid gap-1.5">
+              <Label htmlFor="ann-title">Title</Label>
+              <Input id="ann-title" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="ann-body">Message</Label>
+              <Textarea id="ann-body" required rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="ann-audience">Audience</Label>
+              <NativeSelect id="ann-audience" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })}>
                 <option value="ALL_MEMBERS">All members</option>
-                <option value="BATCH">Batch</option>
+                <option value="BATCH">One batch</option>
                 <option value="ROLE">Students only</option>
-              </select>
-            </label>
-            {audience === 'BATCH' ? (
-              <label className="field">
-                <span>Batch</span>
-                <select value={batchId} onChange={(e) => setBatchId(e.target.value)}>
+              </NativeSelect>
+            </div>
+            {form.audience === 'BATCH' ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor="ann-batch">Batch</Label>
+                <NativeSelect id="ann-batch" required value={batchId} onChange={(e) => setForm({ ...form, batchId: e.target.value })}>
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
                   ))}
-                </select>
-              </label>
-            ) : null}
-            <button className="btn btn-inline" type="submit">
-              Publish now
-            </button>
-          </form>
-        </section>
-
-        <section className="panel">
-          <h2>Inbox preview</h2>
-          <p className="muted">What members see in this institute.</p>
-          <ul className="activity-list">
-            {inbox.map((n) => (
-              <li key={n.id} className="activity-item">
-                <span className={`tone-dot ${n.readAt ? 'tone-ok' : 'tone-warn'}`} />
-                <div>
-                  <strong>
-                    [{n.kind}] {textOf(n.title)}
-                  </strong>
-                  <div className="muted" style={{ fontSize: '0.85rem' }}>
-                    {textOf(n.body)}
-                    {n.readAt ? '' : ' · unread'}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <section className="panel" style={{ marginTop: '1rem' }}>
-        <h2>Published & drafts</h2>
-        <ul className="activity-list">
-          {announcements.map((a) => (
-            <li key={a.id} className="activity-item">
-              <span
-                className={`tone-dot ${a.status === 'PUBLISHED' ? 'tone-ok' : 'tone-info'}`}
-              />
-              <div style={{ width: '100%' }}>
-                <strong>{a.title}</strong>
-                <div className="muted" style={{ fontSize: '0.85rem' }}>
-                  {a.status} · {a.audience}
-                </div>
-                <div style={{ marginTop: 4 }}>{a.body}</div>
-                {a.status !== 'PUBLISHED' && activeId && !usingMock ? (
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    style={{ marginTop: 8 }}
-                    onClick={() =>
-                      void publishAnnouncement(activeId, a.id).then(() =>
-                        load(activeId),
-                      )
-                    }
-                  >
-                    Publish
-                  </button>
-                ) : null}
+                </NativeSelect>
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+            ) : null}
+            <Button type="submit" className="justify-self-start" disabled={publishNew.isPending}>
+              Publish now
+            </Button>
+          </form>
+        </Card>
+        <Card className="p-4">
+          <h2 className="text-lg font-bold">Inbox preview</h2>
+          <QueryList query={inbox} empty="Nothing in the inbox">
+            {(rows) => (
+              <ul className="mt-2 divide-y text-sm">
+                {rows.map((n) => (
+                  <li key={n.id} className="py-2">
+                    <div className="flex items-center gap-2 font-medium">
+                      <Badge variant="secondary">{n.kind}</Badge>
+                      {textOf(n.title)}
+                      {n.readAt ? null : <Badge variant="warning">Unread</Badge>}
+                    </div>
+                    <p className="text-muted-foreground">{textOf(n.body)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </QueryList>
+        </Card>
+      </div>
+      <Card className="mt-4 p-4">
+        <h2 className="text-lg font-bold">Published and drafts</h2>
+        <QueryList query={announcements} empty="No announcements yet">
+          {(rows) => (
+            <ul className="mt-2 divide-y text-sm">
+              {rows.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
+                  <div>
+                    <div className="flex items-center gap-2 font-medium">
+                      {a.title}
+                      <Badge variant={a.status === 'PUBLISHED' ? 'success' : 'secondary'}>{a.status}</Badge>
+                      <Badge variant="outline">{a.audience}</Badge>
+                    </div>
+                    <p className="text-muted-foreground">{a.body}</p>
+                  </div>
+                  {a.status !== 'PUBLISHED' ? (
+                    <Button size="sm" variant="outline" disabled={publishDraft.isPending} onClick={() => publishDraft.mutate(a.id)}>
+                      Publish
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryList>
+      </Card>
+      <ConfirmDialog
+        open={confirm !== null}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title={confirm === 'reminders' ? 'Send reminders now?' : 'Publish this announcement?'}
+        description={confirm === 'reminders' ? 'Fee and exam reminders go to the people due.' : 'Everyone in the audience is notified.'}
+        actionLabel={confirm === 'reminders' ? 'Send' : 'Publish'}
+        destructive={false}
+        onConfirm={() => (confirm === 'reminders' ? remind.mutate() : publishNew.mutate())}
+      />
     </>
   );
 }

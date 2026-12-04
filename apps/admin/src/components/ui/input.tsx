@@ -22,3 +22,7 @@ export function Label({ className, ...props }: ComponentProps<typeof LabelPrimit
     />
   );
 }
+
+export function NativeSelect({ className, ...props }: ComponentProps<'select'>) {
+  return <select data-slot="select" className={cn(field, 'h-9', className)} {...props} />;
+}

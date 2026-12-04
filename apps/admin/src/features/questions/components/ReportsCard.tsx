@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { ErrorState } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/misc';
 import { usePermission } from '@/lib/session';
 import { closeQuestionReports, listQuestionReports } from '../api';
 
@@ -25,38 +28,31 @@ export function ReportsCard({ questionId }: { questionId: string }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
   });
 
-  if (reports.error) {
-    return (
-      <div className="error">
-        Could not load reports: {reports.error.message}{' '}
-        <button className="btn btn-secondary btn-inline" onClick={() => reports.refetch()}>Retry</button>
-      </div>
-    );
-  }
+  if (reports.error) return <ErrorState error={reports.error} onRetry={() => void reports.refetch()} />;
   if (!reports.data?.length) return null;
 
   return (
-    <div className="panel" style={{ marginBottom: '1rem' }}>
-      <h3 style={{ marginTop: 0 }}>Open reports ({reports.data.length})</h3>
-      <ul>
+    <Card className="grid gap-3 border-warning p-4">
+      <h3 className="font-bold">Open reports ({reports.data.length})</h3>
+      <ul className="grid gap-1 text-sm">
         {reports.data.map((report) => (
           <li key={report.id}>
             <strong>{REASONS[report.reason] ?? report.reason}</strong>
             {report.details ? `: ${report.details}` : ''}
-            <span className="muted"> · {new Date(report.createdAt).toLocaleDateString()}</span>
+            <span className="text-muted-foreground"> · {new Date(report.createdAt).toLocaleDateString()}</span>
           </li>
         ))}
       </ul>
       {canClose ? (
-        <div className="action-row">
-          <button className="btn btn-inline" disabled={close.isPending} onClick={() => close.mutate('RESOLVED')}>
+        <div className="flex gap-2">
+          <Button size="sm" disabled={close.isPending} onClick={() => close.mutate('RESOLVED')}>
             Mark resolved
-          </button>
-          <button className="btn btn-secondary btn-inline" disabled={close.isPending} onClick={() => close.mutate('REJECTED')}>
+          </Button>
+          <Button size="sm" variant="outline" disabled={close.isPending} onClick={() => close.mutate('REJECTED')}>
             Reject
-          </button>
+          </Button>
         </div>
       ) : null}
-    </div>
+    </Card>
   );
 }

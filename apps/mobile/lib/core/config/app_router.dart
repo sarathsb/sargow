@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/devices/devices_screen.dart';
 import '../../features/mistakes/presentation/mistakes_screen.dart';
 import '../../features/offline/saved_notes.dart';
 import '../../features/ai/presentation/ai_screen.dart';
@@ -189,6 +190,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/devices',
+        builder: (context, state) => const DevicesScreen(),
+      ),
       GoRoute(
         path: '/delete-account',
         builder: (context, state) => const DeleteAccountScreen(),

@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ORG_CHANGED_EVENT } from '../../../lib/api';
-import {
-  leads as leadsApi,
-  type Lead,
-  type LeadActivity,
-  type LeadStatus,
-} from '../../content/api';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { SelectField, TextField } from '@/components/common/Field';
+import { StatCard } from '@/components/common/StatCard';
+import { ErrorState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/input';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/overlays';
+import { cn } from '@/lib/utils';
+import { leads as api, type Lead, type LeadStatus } from '../../content/api';
+import { useInstitute, useInstituteWrite } from '../../organizations/useInstitute';
 
 const COLUMNS: Array<[LeadStatus, string]> = [
   ['NEW', 'New'],
@@ -26,417 +31,221 @@ const SOURCES: Array<[string, string]> = [
   ['CAMPAIGN', 'Campaign'],
   ['OTHER', 'Other'],
 ];
-const sourceLabel = (code: string) =>
-  SOURCES.find(([c]) => c === code)?.[1] ?? code;
+const sourceLabel = (code: string) => SOURCES.find(([c]) => c === code)?.[1] ?? code;
 
-const ACTIVITY_LABELS: Record<string, string> = {
-  CALL: 'Call',
-  NOTE: 'Note',
-  WHATSAPP: 'WhatsApp',
-  VISIT: 'Visit',
-  STATUS_CHANGE: 'Status',
-};
+const ACTIVITY: Record<string, string> = { CALL: 'Call', WHATSAPP: 'WhatsApp', VISIT: 'Visit', NOTE: 'Note', STATUS_CHANGE: 'Status' };
 
-function followUp(lead: Lead): { label: string; tone: string } | null {
+function followUp(lead: Lead) {
   if (!lead.nextFollowUpAt) return null;
   const due = new Date(lead.nextFollowUpAt);
   const today = new Date();
   const label = due.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  if (due.toDateString() === today.toDateString()) {
-    return { label: 'Today', tone: 'badge-warn' };
-  }
+  if (due.toDateString() === today.toDateString()) return { label: 'Today', tone: 'warning' as const };
   return due < today
-    ? { label: `Overdue · ${label}`, tone: 'badge-danger' }
-    : { label, tone: 'badge-muted' };
+    ? { label: `Overdue · ${label}`, tone: 'destructive' as const }
+    : { label, tone: 'secondary' as const };
 }
 
-const EMPTY_FORM = {
-  studentName: '',
-  parentName: '',
-  phone: '',
-  email: '',
-  courseInterest: '',
-  source: 'WALK_IN',
-  nextFollowUpAt: '',
+const EMPTY = { studentName: '', parentName: '', phone: '', email: '', courseInterest: '', source: 'WALK_IN', nextFollowUpAt: '' };
+
+const submit = (write: () => void) => (e: FormEvent) => {
+  e.preventDefault();
+  write();
 };
 
-export function LeadsPage() {
-  const [rows, setRows] = useState<Lead[]>([]);
-  const [selected, setSelected] = useState<
-    (Lead & { activities: LeadActivity[] }) | null
-  >(null);
-  const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [note, setNote] = useState('');
-  const [noteType, setNoteType] = useState('CALL');
-  const [admitEmail, setAdmitEmail] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    try {
-      setRows(await leadsApi.list());
-      setError('');
-    } catch (err) {
-      setRows([]);
-      setError(err instanceof Error ? err.message : 'Failed to load enquiries');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-    const onOrg = () => {
-      setSelected(null);
-      void load();
-    };
-    window.addEventListener(ORG_CHANGED_EVENT, onOrg);
-    return () => window.removeEventListener(ORG_CHANGED_EVENT, onOrg);
-  }, [load]);
-
-  async function act(work: () => Promise<unknown>, reopen?: string) {
-    setError('');
-    try {
-      await work();
-      await load();
-      if (reopen) setSelected(await leadsApi.get(reopen));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    }
-  }
-
-  async function addLead(e: FormEvent) {
-    e.preventDefault();
-    await act(async () => {
-      await leadsApi.create({
+function NewLead({ onDone }: { onDone: () => void }) {
+  const [form, setForm] = useState(EMPTY);
+  const set = (key: keyof typeof EMPTY) => (value: string) => setForm({ ...form, [key]: value });
+  const create = useInstituteWrite(
+    () =>
+      api.create({
         studentName: form.studentName,
         phone: form.phone,
         source: form.source,
         ...(form.parentName ? { parentName: form.parentName } : {}),
         ...(form.email ? { email: form.email } : {}),
         ...(form.courseInterest ? { courseInterest: form.courseInterest } : {}),
-        ...(form.nextFollowUpAt
-          ? { nextFollowUpAt: new Date(form.nextFollowUpAt).toISOString() }
-          : {}),
-      });
-      setForm(EMPTY_FORM);
-      setAdding(false);
-    });
-  }
+        ...(form.nextFollowUpAt ? { nextFollowUpAt: new Date(form.nextFollowUpAt).toISOString() } : {}),
+      }),
+    'Enquiry saved',
+    onDone,
+  );
+  return (
+    <Card className="p-4">
+      <h2 className="text-lg font-bold">New enquiry</h2>
+      <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit(() => create.mutate())}>
+        <TextField label="Student name" required value={form.studentName} onValue={set('studentName')} />
+        <TextField label="Parent name" value={form.parentName} onValue={set('parentName')} />
+        <TextField label="Phone" type="tel" required value={form.phone} onValue={set('phone')} />
+        <TextField label="Email" type="email" value={form.email} onValue={set('email')} />
+        <TextField label="Interested in" placeholder="Class 10 · Maths" value={form.courseInterest} onValue={set('courseInterest')} />
+        <SelectField label="Source" options={SOURCES} value={form.source} onValue={set('source')} />
+        <TextField label="Next follow-up" type="date" value={form.nextFollowUpAt} onValue={set('nextFollowUpAt')} />
+        <Button type="submit" className="self-end justify-self-start" disabled={create.isPending}>
+          Save enquiry
+        </Button>
+      </form>
+    </Card>
+  );
+}
 
+function LeadDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const { orgId } = useInstitute();
+  const lead = useQuery({ queryKey: ['institute', orgId, 'lead', id], queryFn: () => api.get(id) });
+  const [note, setNote] = useState('');
+  const [noteType, setNoteType] = useState('CALL');
+  const [email, setEmail] = useState('');
+  const [admitting, setAdmitting] = useState(false);
+  const update = useInstituteWrite((body: Record<string, unknown>) => api.update(id, body), 'Enquiry updated');
+  const addNote = useInstituteWrite(() => api.addActivity(id, noteType, note), 'Added to timeline', () => setNote(''));
+  const admit = useInstituteWrite(() => api.admit(id, email || undefined), 'Student created');
+  const data = lead.data;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{data?.studentName ?? 'Enquiry'}</DialogTitle>
+          <DialogDescription>
+            {data ? `${data.phone}${data.email ? ` · ${data.email}` : ''}${data.parentName ? ` · Parent: ${data.parentName}` : ''}` : 'Loading'}
+          </DialogDescription>
+        </DialogHeader>
+        {lead.isError ? <ErrorState error={lead.error} onRetry={() => void lead.refetch()} /> : null}
+        {!data ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          <div className="grid gap-4">
+            {data.status === 'ADMITTED' ? (
+              <Badge variant="success">Admitted</Badge>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <SelectField
+                    label="Stage"
+                    options={COLUMNS.filter(([s]) => s !== 'ADMITTED')}
+                    value={data.status}
+                    onValue={(status) => update.mutate({ status })}
+                  />
+                  <TextField
+                    label="Next follow-up"
+                    type="date"
+                    value={data.nextFollowUpAt?.slice(0, 10) ?? ''}
+                    onValue={(value) => value && update.mutate({ nextFollowUpAt: new Date(value).toISOString() })}
+                  />
+                </div>
+                <form className="grid gap-2" onSubmit={submit(() => addNote.mutate())}>
+                  <SelectField
+                    label="Log activity"
+                    options={['CALL', 'WHATSAPP', 'VISIT', 'NOTE'].map((t) => [t, ACTIVITY[t]])}
+                    value={noteType}
+                    onValue={setNoteType}
+                  />
+                  <Textarea aria-label="Activity details" rows={2} placeholder="What happened?" value={note} onChange={(e) => setNote(e.target.value)} />
+                  <Button type="submit" variant="outline" className="justify-self-start" disabled={!note.trim() || addNote.isPending}>
+                    Add to timeline
+                  </Button>
+                </form>
+                <form className="grid gap-2 border-t pt-3" onSubmit={submit(() => setAdmitting(true))}>
+                  {!data.email ? <TextField label="Student email (needed to admit)" type="email" required value={email} onValue={setEmail} /> : null}
+                  <Button type="submit" className="justify-self-start" disabled={admit.isPending}>
+                    Admit: create student
+                  </Button>
+                </form>
+              </>
+            )}
+            <div>
+              <h3 className="font-bold">Timeline</h3>
+              {!data.activities.length ? <p className="text-sm text-muted-foreground">Nothing logged yet.</p> : null}
+              <ul className="divide-y text-sm">
+                {data.activities.map((a) => (
+                  <li key={a.id} className="py-2">
+                    <strong>{ACTIVITY[a.type] ?? a.type}</strong> · {a.body}
+                    <div className="text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleString('en-IN')}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        <ConfirmDialog
+          open={admitting}
+          onOpenChange={setAdmitting}
+          title={`Admit ${data?.studentName ?? 'this student'}?`}
+          description="A student record is created in this institute."
+          actionLabel="Admit"
+          destructive={false}
+          onConfirm={() => admit.mutate()}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LeadsPage() {
+  const { orgId } = useInstitute();
+  const leads = useQuery({ queryKey: ['institute', orgId, 'leads'], queryFn: api.list });
+  const [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const rows = leads.data ?? [];
   const open = rows.filter((l) => l.status !== 'ADMITTED' && l.status !== 'LOST');
-  const decided = rows.filter((l) => l.status === 'ADMITTED' || l.status === 'LOST');
+  const decided = rows.length - open.length;
   const admitted = rows.filter((l) => l.status === 'ADMITTED').length;
-  const dueToday = open.filter((l) => {
+  const dueNow = open.filter((l) => {
     const f = followUp(l);
-    return f && f.tone !== 'badge-muted';
+    return f && f.tone !== 'secondary';
   }).length;
 
   return (
     <>
-      <div className="page-hero">
-        <div>
-          <div className="chip" style={{ marginBottom: '0.65rem' }}>
-            Institute · CRM
-          </div>
-          <h1>Enquiries</h1>
-          <p>Track every enquiry from first contact to admission.</p>
+      <PageHeader
+        title="Enquiries"
+        description="Track every enquiry from first contact to admission."
+        actions={<Button onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New enquiry'}</Button>}
+      />
+      <div className="grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Open" value={leads.data ? open.length : '—'} />
+          <StatCard label="Follow-ups due" value={leads.data ? dueNow : '—'} />
+          <StatCard label="Admitted" value={leads.data ? admitted : '—'} />
+          <StatCard label="Conversion" value={decided ? `${Math.round((admitted / decided) * 100)}%` : '—'} />
         </div>
-        <button
-          type="button"
-          className="btn btn-inline"
-          onClick={() => setAdding((v) => !v)}
-        >
-          {adding ? 'Close' : '+ New enquiry'}
-        </button>
-      </div>
-      {error ? <p className="error">{error}</p> : null}
-
-      <div className="card-grid">
-        <div className="stat-card">
-          <h3>Open</h3>
-          <p>{open.length}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Follow-ups due</h3>
-          <p>{dueToday}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Admitted</h3>
-          <p>{admitted}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Conversion</h3>
-          <p>{decided.length ? `${Math.round((admitted / decided.length) * 100)}%` : '—'}</p>
-        </div>
-      </div>
-
-      {adding ? (
-        <section className="panel" style={{ marginBottom: '1rem' }}>
-          <h2>New enquiry</h2>
-          <form className="form-grid" onSubmit={addLead}>
-            <label className="field">
-              <span>Student name</span>
-              <input
-                required
-                value={form.studentName}
-                onChange={(e) => setForm({ ...form, studentName: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Parent name</span>
-              <input
-                value={form.parentName}
-                onChange={(e) => setForm({ ...form, parentName: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Phone</span>
-              <input
-                required
-                type="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Email</span>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Interested in</span>
-              <input
-                placeholder="Class 10 · Maths"
-                value={form.courseInterest}
-                onChange={(e) => setForm({ ...form, courseInterest: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>Source</span>
-              <select
-                value={form.source}
-                onChange={(e) => setForm({ ...form, source: e.target.value })}
-              >
-                {SOURCES.map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Next follow-up</span>
-              <input
-                type="date"
-                value={form.nextFollowUpAt}
-                onChange={(e) => setForm({ ...form, nextFollowUpAt: e.target.value })}
-              />
-            </label>
-            <div className="full">
-              <button className="btn btn-inline" type="submit">
-                Save enquiry
-              </button>
-            </div>
-          </form>
-        </section>
-      ) : null}
-
-      {loading ? <p className="muted">Loading…</p> : null}
-
-      <div className={`crm-layout${selected ? ' has-drawer' : ''}`}>
-        <div className="kanban">
-          {COLUMNS.map(([status, label]) => {
-            const cards = rows.filter((l) => l.status === status);
-            return (
-              <section key={status} className="kanban-col" aria-label={label}>
-                <header>
-                  <h3>{label}</h3>
-                  <span className="kanban-count">{cards.length}</span>
-                </header>
-                {cards.map((lead) => {
-                  const due = followUp(lead);
-                  return (
-                    <button
-                      key={lead.id}
-                      type="button"
-                      className={`kanban-card${selected?.id === lead.id ? ' active' : ''}`}
-                      onClick={() =>
-                        void act(async () => {
-                          setAdmitEmail('');
-                          setSelected(await leadsApi.get(lead.id));
-                        })
-                      }
-                    >
-                      <strong>{lead.studentName}</strong>
-                      <small className="muted">
-                        {lead.courseInterest ?? lead.phone}
-                      </small>
-                      <span className="kanban-meta">
-                        <span className="badge badge-muted">
-                          {sourceLabel(lead.source)}
-                        </span>
-                        {due ? (
-                          <span className={`badge ${due.tone}`}>{due.label}</span>
-                        ) : null}
-                      </span>
-                    </button>
-                  );
-                })}
-              </section>
-            );
-          })}
-        </div>
-
-        {selected ? (
-          <aside className="panel crm-drawer" aria-label="Enquiry details">
-            <div className="crm-drawer-head">
-              <h2>{selected.studentName}</h2>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setSelected(null)}
-              >
-                Close
-              </button>
-            </div>
-            {selected.parentName ? (
-              <p className="muted">Parent: {selected.parentName}</p>
-            ) : null}
-            <p>
-              <a className="link" href={`tel:${selected.phone}`}>
-                {selected.phone}
-              </a>
-              {selected.email ? ` · ${selected.email}` : ''}
-            </p>
-
-            {selected.status === 'ADMITTED' ? (
-              <p className="badge badge-ok">Admitted</p>
-            ) : (
-              <>
-                <label className="field">
-                  <span>Stage</span>
-                  <select
-                    value={selected.status}
-                    onChange={(e) =>
-                      void act(
-                        () => leadsApi.update(selected.id, { status: e.target.value }),
-                        selected.id,
-                      )
-                    }
-                  >
-                    {COLUMNS.filter(([s]) => s !== 'ADMITTED').map(([s, label]) => (
-                      <option key={s} value={s}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  <span>Next follow-up</span>
-                  <input
-                    type="date"
-                    value={selected.nextFollowUpAt?.slice(0, 10) ?? ''}
-                    onChange={(e) =>
-                      e.target.value
-                        ? void act(
-                            () =>
-                              leadsApi.update(selected.id, {
-                                nextFollowUpAt: new Date(e.target.value).toISOString(),
-                              }),
-                            selected.id,
-                          )
-                        : undefined
-                    }
-                  />
-                </label>
-                <form
-                  className="stack-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!note.trim()) return;
-                    void act(async () => {
-                      await leadsApi.addActivity(selected.id, noteType, note);
-                      setNote('');
-                    }, selected.id);
-                  }}
-                >
-                  <label className="field">
-                    <span>Log activity</span>
-                    <select
-                      value={noteType}
-                      onChange={(e) => setNoteType(e.target.value)}
-                    >
-                      {['CALL', 'WHATSAPP', 'VISIT', 'NOTE'].map((t) => (
-                        <option key={t} value={t}>
-                          {ACTIVITY_LABELS[t]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <textarea
-                    aria-label="Activity details"
-                    rows={2}
-                    placeholder="What happened?"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                  <button className="btn btn-ghost" type="submit">
-                    Add to timeline
-                  </button>
-                </form>
-                <form
-                  className="stack-form admit-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void act(
-                      () => leadsApi.admit(selected.id, admitEmail || undefined),
-                      selected.id,
+        {adding ? <NewLead onDone={() => setAdding(false)} /> : null}
+        {leads.isPending ? (
+          <Skeleton className="h-64 w-full" />
+        ) : leads.isError ? (
+          <ErrorState error={leads.error} onRetry={() => void leads.refetch()} />
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {COLUMNS.map(([status, label]) => {
+              const cards = rows.filter((l) => l.status === status);
+              return (
+                <section key={status} aria-label={label} className="grid w-60 shrink-0 content-start gap-2 rounded-xl bg-muted p-2">
+                  <h2 className="flex justify-between px-1 text-sm font-bold">
+                    {label} <span className="text-muted-foreground">{cards.length}</span>
+                  </h2>
+                  {cards.map((lead) => {
+                    const due = followUp(lead);
+                    return (
+                      <button key={lead.id} type="button" className="text-left" onClick={() => setSelected(lead.id)}>
+                        <Card className={cn('grid gap-1 p-3 text-sm hover:border-primary')}>
+                          <strong>{lead.studentName}</strong>
+                          <span className="text-xs text-muted-foreground">{lead.courseInterest ?? lead.phone}</span>
+                          <span className="flex flex-wrap gap-1">
+                            <Badge variant="secondary">{sourceLabel(lead.source)}</Badge>
+                            {due ? <Badge variant={due.tone}>{due.label}</Badge> : null}
+                          </span>
+                        </Card>
+                      </button>
                     );
-                  }}
-                >
-                  {!selected.email ? (
-                    <label className="field">
-                      <span>Student email (needed to admit)</span>
-                      <input
-                        required
-                        type="email"
-                        value={admitEmail}
-                        onChange={(e) => setAdmitEmail(e.target.value)}
-                      />
-                    </label>
-                  ) : null}
-                  <button className="btn" type="submit">
-                    Admit: create student
-                  </button>
-                </form>
-              </>
-            )}
-
-            <h3 style={{ marginTop: '1rem' }}>Timeline</h3>
-            {selected.activities.length === 0 ? (
-              <p className="muted">Nothing logged yet.</p>
-            ) : null}
-            <ul className="activity-list">
-              {selected.activities.map((a) => (
-                <li key={a.id} className="activity-item">
-                  <span className="tone-dot tone-ok" />
-                  <div>
-                    <strong>{ACTIVITY_LABELS[a.type] ?? a.type}</strong> · {a.body}
-                    <div className="muted" style={{ fontSize: '0.85rem' }}>
-                      {new Date(a.createdAt).toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : null}
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
+      {selected ? <LeadDialog key={selected} id={selected} onClose={() => setSelected(null)} /> : null}
     </>
   );
 }

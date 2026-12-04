@@ -749,6 +749,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          ListTile(
+            leading: const Icon(Icons.devices_other),
+            title: Text(
+              ref.watch(appStringsProvider).t(
+                    'Signed-in devices',
+                    'സൈൻ ഇൻ ചെയ്ത ഉപകരണങ്ങൾ',
+                  ),
+            ),
+            onTap: () => context.push('/devices'),
+          ),
           const DeleteAccountTile(),
         ],
       ),

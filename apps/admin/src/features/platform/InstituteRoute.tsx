@@ -1,12 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Building2Icon } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 import { Link, Outlet } from 'react-router-dom';
-import {
-  getActiveOrganizationId,
-  ORG_CHANGED_EVENT,
-  setActiveOrganizationId,
-} from '../../lib/api';
-import { Icon } from '../../components/Icon';
-import { listMyOrganizations, type Organization } from '../organizations/api';
+import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
+import { Card, Skeleton } from '@/components/ui/misc';
+import { getActiveOrganizationId, ORG_CHANGED_EVENT, setActiveOrganizationId } from '@/lib/api';
+import { listMyOrganizations } from '../organizations/api';
 
 function subscribe(listener: () => void) {
   window.addEventListener(ORG_CHANGED_EVENT, listener);
@@ -21,39 +20,42 @@ export function InstituteRoute() {
 }
 
 function ChooseInstitute() {
-  const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    listMyOrganizations()
-      .then(setOrgs)
-      .catch((err: Error) => setError(err.message || 'Failed to load institutes'));
-  }, []);
-
+  const orgs = useQuery({ queryKey: ['institute', 'mine'], queryFn: listMyOrganizations });
   return (
-    <section className="panel" style={{ maxWidth: 880 }}>
-      <h2>Choose an institute</h2>
-      <p className="muted">
-        This page manages one institute at a time. To see everything together, go
-        to <Link className="link" to="/institutes">All institutes</Link>.
-      </p>
-      {error ? <p className="error">{error}</p> : null}
-      <div className="module-grid" style={{ marginTop: '1rem' }}>
-        {orgs.map((org) => (
-          <button
-            key={org.id}
-            type="button"
-            className="module-tile institute-tile"
-            onClick={() => setActiveOrganizationId(org.id)}
-          >
-            <span className="tile-icon"><Icon name="building" /></span>
-            <span>
-              <h3>{org.name}</h3>
-              <p>Code {org.code}</p>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+    <>
+      <PageHeader
+        title="Choose an institute"
+        description={
+          <>
+            This page manages one institute at a time. To see everything together, go to{' '}
+            <Link className="text-primary underline" to="/institutes">
+              All institutes
+            </Link>
+            .
+          </>
+        }
+      />
+      {orgs.isPending ? (
+        <Skeleton className="h-32 w-full" />
+      ) : orgs.isError ? (
+        <ErrorState error={orgs.error} onRetry={() => void orgs.refetch()} />
+      ) : !orgs.data.length ? (
+        <EmptyState title="No institutes yet" />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {orgs.data.map((org) => (
+            <button key={org.id} type="button" className="text-left" onClick={() => setActiveOrganizationId(org.id)}>
+              <Card className="flex items-center gap-3 p-4 hover:bg-muted">
+                <Building2Icon className="size-5 text-primary" />
+                <span>
+                  <span className="block font-bold">{org.name}</span>
+                  <span className="text-xs text-muted-foreground">Code {org.code}</span>
+                </span>
+              </Card>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

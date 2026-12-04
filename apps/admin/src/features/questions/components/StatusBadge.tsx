@@ -1,13 +1,14 @@
+import { Badge } from '@/components/ui/misc';
 import type { QuestionStatus } from '../types';
 
-const tones: Record<QuestionStatus, string> = {
-  DRAFT: 'badge badge-muted',
-  REVIEW: 'badge badge-warn',
-  APPROVED: 'badge badge-info',
-  PUBLISHED: 'badge badge-ok',
-  RETIRED: 'badge badge-danger',
-};
+const tones = {
+  DRAFT: 'secondary',
+  REVIEW: 'warning',
+  APPROVED: 'default',
+  PUBLISHED: 'success',
+  RETIRED: 'destructive',
+} as const;
 
 export function StatusBadge({ status }: { status: QuestionStatus }) {
-  return <span className={tones[status] ?? 'badge'}>{status}</span>;
+  return <Badge variant={tones[status] ?? 'outline'}>{status}</Badge>;
 }

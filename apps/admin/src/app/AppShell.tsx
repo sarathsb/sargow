@@ -34,11 +34,6 @@ import {
   ORG_CHANGED_EVENT,
   setActiveOrganizationId,
 } from '@/lib/api';
-import {
-  isPresentationMode,
-  isPresentationModeAllowed,
-  togglePresentationMode,
-} from '@/lib/presentationMode';
 import { initials, isPlatformAdmin, useMe } from '@/lib/session';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { cn, readStorage, writeStorage } from '@/lib/utils';
@@ -313,16 +308,6 @@ export function AppShell() {
                 <DropdownMenuItem onSelect={() => navigate('/settings/profile')}>
                   <UserCogIcon /> My profile
                 </DropdownMenuItem>
-                {isPresentationModeAllowed() ? (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      togglePresentationMode();
-                      window.location.reload();
-                    }}
-                  >
-                    <GlobeIcon /> {isPresentationMode() ? 'Turn off demo data' : 'Turn on demo data'}
-                  </DropdownMenuItem>
-                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={signOut} destructive>
                   <LogOutIcon /> Sign out
@@ -330,12 +315,6 @@ export function AppShell() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-
-          {isPresentationMode() ? (
-            <div className="border-b bg-warning-soft px-4 py-1.5 text-xs font-semibold text-warning">
-              Demo data is on. Numbers on some pages are samples, not live data.
-            </div>
-          ) : null}
 
           <main id="main" className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[1400px] px-6 py-6">

@@ -1,16 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import {
-  getActiveOrganizationId,
-  setActiveOrganizationId,
-} from '../../../lib/api';
-import {
-  listAcademicYears,
-  listBranches,
-  listMyOrganizations,
-  type AcademicYear,
-  type Branch,
-  type Organization,
-} from '../api';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { SelectField, TextField } from '@/components/common/Field';
+import { QueryList } from '@/components/common/QueryList';
+import { PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/input';
+import { Card } from '@/components/ui/misc';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { text } from '../../content/api';
+import { listAcademicYears, listBranches } from '../api';
+import { courseCreatePayload, syllabusPatch } from '../courseSyllabus';
 import {
   assignTeacher,
   createBatch,
@@ -18,522 +17,315 @@ import {
   createStaff,
   createStudent,
   linkParent,
-  updateCourseSyllabus,
   listBatches,
   listCourses,
   listParentLinks,
   listStaff,
   listStudents,
   listSyllabusExams,
-  type Batch,
-  type Course,
-  type ParentLink,
-  type Staff,
-  type SyllabusExam,
-  type Student,
+  updateCourseSyllabus,
 } from '../people-academic-api';
-import { courseCreatePayload, syllabusPatch } from '../courseSyllabus';
-import { text } from '../../content/api';
+import { useInstitute, useInstituteWrite } from '../useInstitute';
 
-export function PeopleAcademicPage() {
-  const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [activeId, setActiveId] = useState(getActiveOrganizationId());
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [years, setYears] = useState<AcademicYear[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [batches, setBatches] = useState<Batch[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [parents, setParents] = useState<ParentLink[]>([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+const person = (user: { displayName?: string | null; email?: string | null }) => user.displayName ?? user.email ?? '—';
 
-  const [courseName, setCourseName] = useState('');
-  const [courseCode, setCourseCode] = useState('');
-  const [courseExamId, setCourseExamId] = useState('');
-  const [exams, setExams] = useState<SyllabusExam[]>([]);
-  const [batchName, setBatchName] = useState('');
-  const [batchCode, setBatchCode] = useState('');
-  const [batchCourseId, setBatchCourseId] = useState('');
-  const [batchBranchId, setBatchBranchId] = useState('');
-  const [batchYearId, setBatchYearId] = useState('');
-  const [studentEmail, setStudentEmail] = useState('');
-  const [studentName, setStudentName] = useState('');
-  const [staffEmail, setStaffEmail] = useState('');
-  const [staffName, setStaffName] = useState('');
-  const [staffDesignation, setStaffDesignation] = useState('Teacher');
-  const [assignBatchId, setAssignBatchId] = useState('');
-  const [assignStaffId, setAssignStaffId] = useState('');
-  const [parentEmail, setParentEmail] = useState('');
-  const [parentStudentId, setParentStudentId] = useState('');
-
-  async function load(orgId: string) {
-    setLoading(true);
-    setError('');
-    try {
-      const [
-        branchList,
-        yearList,
-        courseList,
-        batchList,
-        studentList,
-        staffList,
-        parentList,
-        examList,
-      ] = await Promise.all([
-        listBranches(orgId),
-        listAcademicYears(orgId),
-        listCourses(orgId),
-        listBatches(orgId),
-        listStudents(orgId),
-        listStaff(orgId),
-        listParentLinks(orgId),
-        // A failing exam list must not take the whole page down.
-        listSyllabusExams().catch(() => [] as SyllabusExam[]),
-      ]);
-      setBranches(branchList);
-      setYears(yearList);
-      setCourses(courseList);
-      setBatches(batchList);
-      setStudents(studentList);
-      setStaff(staffList);
-      setParents(parentList);
-      setExams(examList);
-      setBatchCourseId((id) => id || courseList[0]?.id || '');
-      setBatchBranchId((id) => id || branchList[0]?.id || '');
-      setBatchYearId((id) => id || yearList[0]?.id || '');
-      setAssignBatchId((id) => id || batchList[0]?.id || '');
-      setAssignStaffId((id) => id || staffList[0]?.id || '');
-      setParentStudentId((id) => id || studentList[0]?.id || '');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load people/academic data');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    listMyOrganizations()
-      .then((mine) => {
-        setOrgs(mine);
-        const selected =
-          activeId && mine.some((o) => o.id === activeId)
-            ? activeId
-            : mine[0]?.id ?? null;
-        if (selected) {
-          setActiveOrganizationId(selected);
-          setActiveId(selected);
-          return load(selected);
-        }
-        setLoading(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message);
-        setLoading(false);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function onCreateCourse(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId) return;
-    try {
-      await createCourse(
-        activeId,
-        courseCreatePayload({ name: courseName, code: courseCode, examId: courseExamId }),
-      );
-      setCourseName('');
-      setCourseCode('');
-      setCourseExamId('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create course failed');
-    }
-  }
-
-  async function onChangeSyllabus(courseId: string, examId: string) {
-    if (!activeId) return;
-    try {
-      await updateCourseSyllabus(activeId, courseId, syllabusPatch(examId));
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update syllabus failed');
-    }
-  }
-
-  async function onCreateBatch(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || !batchCourseId || !batchBranchId || !batchYearId) return;
-    try {
-      await createBatch(activeId, {
-        name: batchName,
-        code: batchCode,
-        courseId: batchCourseId,
-        branchId: batchBranchId,
-        academicYearId: batchYearId,
-      });
-      setBatchName('');
-      setBatchCode('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create batch failed');
-    }
-  }
-
-  async function onCreateStudent(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId) return;
-    try {
-      await createStudent(activeId, {
-        email: studentEmail,
-        displayName: studentName || undefined,
-        courseId: batchCourseId || undefined,
-        branchId: batchBranchId || undefined,
-        academicYearId: batchYearId || undefined,
-        batchId: assignBatchId || undefined,
-      });
-      setStudentEmail('');
-      setStudentName('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create student failed');
-    }
-  }
-
-  async function onCreateStaff(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId) return;
-    try {
-      await createStaff(activeId, {
-        email: staffEmail,
-        displayName: staffName || undefined,
-        designation: staffDesignation,
-        membershipRole: 'TEACHER',
-        branchId: batchBranchId || undefined,
-      });
-      setStaffEmail('');
-      setStaffName('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create staff failed');
-    }
-  }
-
-  async function onAssignTeacher(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || !assignBatchId || !assignStaffId) return;
-    try {
-      await assignTeacher(activeId, assignBatchId, assignStaffId);
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Assign teacher failed');
-    }
-  }
-
-  async function onLinkParent(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || !parentStudentId) return;
-    try {
-      await linkParent(activeId, {
-        email: parentEmail,
-        studentProfileId: parentStudentId,
-        relationship: 'Guardian',
-      });
-      setParentEmail('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Link parent failed');
-    }
-  }
-
-  if (!activeId && !loading) {
-    return (
-      <div className="panel">
-        <h2>People & academic</h2>
-        <p className="muted">Select or create an institute first.</p>
-      </div>
-    );
-  }
-
+/** One tab: the current records, then the form that adds to them. */
+function Section<T extends { id: string }>({
+  query,
+  empty,
+  row,
+  children,
+}: {
+  query: UseQueryResult<T[]>;
+  empty: string;
+  row: (item: T) => ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="stack">
-      <div className="panel">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0 }}>People & academic structure</h2>
-          <select
-            value={activeId ?? ''}
-            onChange={(e) => {
-              const id = e.target.value;
-              setActiveOrganizationId(id);
-              setActiveId(id);
-              void load(id);
-            }}
+    <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+      <Card className="p-2">
+        <QueryList query={query} empty={empty}>
+          {(rows) => (
+            <ul className="divide-y text-sm">
+              {rows.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
+                  {row(item)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryList>
+      </Card>
+      <div className="grid gap-4">{children}</div>
+    </div>
+  );
+}
+
+function AddForm({ title, action, busy, onSubmit, children }: { title: string; action: string; busy: boolean; onSubmit: () => void; children: ReactNode }) {
+  return (
+    <Card className="p-4">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <form
+        className="mt-3 grid gap-3"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        {children}
+        <Button type="submit" className="justify-self-start" disabled={busy}>
+          {action}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function Courses() {
+  const { orgId } = useInstitute();
+  const courses = useQuery({ queryKey: ['institute', orgId, 'courses'], queryFn: () => listCourses(orgId) });
+  // A failing exam list must not take the tab down.
+  const exams = useQuery({ queryKey: ['syllabus-exams'], queryFn: listSyllabusExams });
+  const examOptions: Array<[string, string]> = (exams.data ?? []).map((x) => [x.id, text(x.name)]);
+  const empty = { name: '', code: '', examId: '' };
+  const [form, setForm] = useState(empty);
+  const add = useInstituteWrite(() => createCourse(orgId, courseCreatePayload(form)), 'Course added', () => setForm(empty));
+  const syllabus = useInstituteWrite(
+    (v: { courseId: string; examId: string }) => updateCourseSyllabus(orgId, v.courseId, syllabusPatch(v.examId)),
+    'Syllabus updated',
+  );
+  return (
+    <Section
+      query={courses}
+      empty="No courses yet"
+      row={(c) => (
+        <>
+          <span>
+            {c.name} ({c.code}) · {c.status}
+          </span>
+          <NativeSelect
+            className="w-52"
+            aria-label={`Syllabus for ${c.name}`}
+            value={c.examId ?? ''}
+            onChange={(e) => syllabus.mutate({ courseId: c.id, examId: e.target.value })}
           >
-            {orgs.map((org) => (
-              <option key={org.id} value={org.id}>
-                {org.name}
+            <option value="">No syllabus</option>
+            {c.examId && !examOptions.some(([id]) => id === c.examId) ? <option value={c.examId}>Current syllabus</option> : null}
+            {examOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
-          </select>
-        </div>
-        {error ? <p className="error">{error}</p> : null}
-        {loading ? <p className="muted">Loading…</p> : null}
-      </div>
+          </NativeSelect>
+        </>
+      )}
+    >
+      <AddForm title="Add course" action="Add course" busy={add.isPending} onSubmit={() => add.mutate()}>
+        <TextField label="Name" required value={form.name} onValue={(name) => setForm({ ...form, name })} />
+        <TextField label="Code" required value={form.code} onValue={(code) => setForm({ ...form, code })} />
+        <SelectField label="Syllabus (optional)" empty="None" options={examOptions} value={form.examId} onValue={(examId) => setForm({ ...form, examId })} />
+      </AddForm>
+    </Section>
+  );
+}
 
-      <div className="panel">
-        <h3>Courses</h3>
-        <ul>
-          {courses.map((c) => (
-            <li key={c.id}>
-              {c.name} ({c.code}) — {c.status}
-              {' · '}
-              <label>
-                Syllabus{' '}
-                <select
-                  aria-label={`Syllabus for ${c.name}`}
-                  value={c.examId ?? ''}
-                  onChange={(e) => void onChangeSyllabus(c.id, e.target.value)}
-                >
-                  <option value="">None</option>
-                  {c.examId && !exams.some((x) => x.id === c.examId) ? (
-                    <option value={c.examId}>Current syllabus</option>
-                  ) : null}
-                  {exams.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {text(x.name)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </li>
-          ))}
-        </ul>
-        <form className="stack" onSubmit={onCreateCourse}>
-          <div className="row">
-            <label className="field">
-              Name
-              <input value={courseName} onChange={(e) => setCourseName(e.target.value)} required />
-            </label>
-            <label className="field">
-              Code
-              <input value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required />
-            </label>
-            <label className="field">
-              Syllabus (optional)
-              <select value={courseExamId} onChange={(e) => setCourseExamId(e.target.value)}>
-                <option value="">None</option>
-                {exams.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {text(x.name)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Add course
-          </button>
-        </form>
-      </div>
+function Batches() {
+  const { orgId } = useInstitute();
+  const batches = useQuery({ queryKey: ['institute', orgId, 'batches'], queryFn: () => listBatches(orgId) });
+  const courses = useQuery({ queryKey: ['institute', orgId, 'courses'], queryFn: () => listCourses(orgId) });
+  const branches = useQuery({ queryKey: ['institute', orgId, 'branches'], queryFn: () => listBranches(orgId) });
+  const years = useQuery({ queryKey: ['institute', orgId, 'years'], queryFn: () => listAcademicYears(orgId) });
+  const staff = useQuery({ queryKey: ['institute', orgId, 'staff'], queryFn: () => listStaff(orgId) });
+  const empty = { name: '', code: '', courseId: '', branchId: '', academicYearId: '' };
+  const [form, setForm] = useState(empty);
+  const [teacher, setTeacher] = useState({ batchId: '', staffId: '' });
+  const add = useInstituteWrite(() => createBatch(orgId, form), 'Batch added', () => setForm(empty));
+  const assign = useInstituteWrite(() => assignTeacher(orgId, teacher.batchId, teacher.staffId), 'Teacher assigned');
+  const named = (rows: Array<{ id: string; name: string }> | undefined): Array<[string, string]> =>
+    (rows ?? []).map((r) => [r.id, r.name]);
 
-      <div className="panel">
-        <h3>Batches</h3>
-        <ul>
-          {batches.map((b) => (
-            <li key={b.id}>
-              {b.name} ({b.code}) — {b.course?.name ?? '—'} · teachers{' '}
-              {b._count?.teachers ?? 0} · students {b._count?.enrollments ?? 0}
-            </li>
-          ))}
-        </ul>
-        <form className="stack" onSubmit={onCreateBatch}>
-          <div className="row">
-            <label className="field">
-              Name
-              <input value={batchName} onChange={(e) => setBatchName(e.target.value)} required />
-            </label>
-            <label className="field">
-              Code
-              <input value={batchCode} onChange={(e) => setBatchCode(e.target.value)} required />
-            </label>
-          </div>
-          <div className="row">
-            <label className="field">
-              Course
-              <select value={batchCourseId} onChange={(e) => setBatchCourseId(e.target.value)} required>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Branch
-              <select value={batchBranchId} onChange={(e) => setBatchBranchId(e.target.value)} required>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Academic year
-              <select value={batchYearId} onChange={(e) => setBatchYearId(e.target.value)} required>
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>
-                    {y.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Add batch
-          </button>
-        </form>
-        <form className="stack" onSubmit={onAssignTeacher} style={{ marginTop: '1rem' }}>
-          <h4>Assign teacher to batch</h4>
-          <div className="row">
-            <label className="field">
-              Batch
-              <select value={assignBatchId} onChange={(e) => setAssignBatchId(e.target.value)}>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Staff
-              <select value={assignStaffId} onChange={(e) => setAssignStaffId(e.target.value)}>
-                {staff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.user.displayName ?? s.user.email} ({s.designation})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Assign teacher
-          </button>
-        </form>
-      </div>
+  return (
+    <Section
+      query={batches}
+      empty="No batches yet"
+      row={(b) => (
+        <>
+          <span>
+            {b.name} ({b.code}) · {b.course?.name ?? 'no course'}
+          </span>
+          <span className="text-muted-foreground">
+            {b._count?.teachers ?? 0} teachers · {b._count?.enrollments ?? 0} students
+          </span>
+        </>
+      )}
+    >
+      <AddForm title="Add batch" action="Add batch" busy={add.isPending} onSubmit={() => add.mutate()}>
+        <TextField label="Name" required value={form.name} onValue={(name) => setForm({ ...form, name })} />
+        <TextField label="Code" required value={form.code} onValue={(code) => setForm({ ...form, code })} />
+        <SelectField label="Course" required empty="Choose a course" options={named(courses.data)} value={form.courseId} onValue={(courseId) => setForm({ ...form, courseId })} />
+        <SelectField label="Branch" required empty="Choose a branch" options={named(branches.data)} value={form.branchId} onValue={(branchId) => setForm({ ...form, branchId })} />
+        <SelectField label="Academic year" required empty="Choose a year" options={named(years.data)} value={form.academicYearId} onValue={(academicYearId) => setForm({ ...form, academicYearId })} />
+      </AddForm>
+      <AddForm title="Assign a teacher" action="Assign teacher" busy={assign.isPending} onSubmit={() => assign.mutate()}>
+        <SelectField label="Batch" required empty="Choose a batch" options={named(batches.data)} value={teacher.batchId} onValue={(batchId) => setTeacher({ ...teacher, batchId })} />
+        <SelectField
+          label="Staff member"
+          required
+          empty="Choose a person"
+          options={(staff.data ?? []).map((s) => [s.id, `${person(s.user)} (${s.designation ?? 'staff'})`])}
+          value={teacher.staffId}
+          onValue={(staffId) => setTeacher({ ...teacher, staffId })}
+        />
+      </AddForm>
+    </Section>
+  );
+}
 
-      <div className="panel">
-        <h3>Students</h3>
-        <ul>
-          {students.map((s) => (
-            <li key={s.id}>
-              {s.user.displayName ?? s.user.email} — {s.studentCode ?? 'no code'} ·{' '}
-              {s.course?.name ?? 'no course'}
-            </li>
-          ))}
-        </ul>
-        <form className="stack" onSubmit={onCreateStudent}>
-          <div className="row">
-            <label className="field">
-              Email
-              <input
-                type="email"
-                value={studentEmail}
-                onChange={(e) => setStudentEmail(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              Display name
-              <input value={studentName} onChange={(e) => setStudentName(e.target.value)} />
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Add student
-          </button>
-        </form>
-      </div>
+function Students() {
+  const { orgId, batches } = useInstitute();
+  const students = useQuery({ queryKey: ['institute', orgId, 'students'], queryFn: () => listStudents(orgId) });
+  const empty = { email: '', displayName: '', batchId: '' };
+  const [form, setForm] = useState(empty);
+  const add = useInstituteWrite(
+    () => {
+      // Course, branch and year follow the chosen batch, so they can't contradict it.
+      const batch = batches.find((b) => b.id === form.batchId);
+      return createStudent(orgId, {
+        email: form.email,
+        displayName: form.displayName || undefined,
+        batchId: batch?.id,
+        courseId: batch?.course?.id,
+        branchId: batch?.branch?.id,
+        academicYearId: batch?.academicYear?.id,
+      });
+    },
+    'Student added',
+    () => setForm(empty),
+  );
+  return (
+    <Section
+      query={students}
+      empty="No students yet"
+      row={(s) => (
+        <>
+          <span>{person(s.user)}</span>
+          <span className="text-muted-foreground">
+            {s.studentCode ?? 'no code'} · {s.course?.name ?? 'no course'}
+          </span>
+        </>
+      )}
+    >
+      <AddForm title="Add student" action="Add student" busy={add.isPending} onSubmit={() => add.mutate()}>
+        <TextField label="Email" type="email" required value={form.email} onValue={(email) => setForm({ ...form, email })} />
+        <TextField label="Name" value={form.displayName} onValue={(displayName) => setForm({ ...form, displayName })} />
+        <SelectField label="Batch (optional)" empty="No batch yet" options={batches.map((b) => [b.id, b.name])} value={form.batchId} onValue={(batchId) => setForm({ ...form, batchId })} />
+      </AddForm>
+    </Section>
+  );
+}
 
-      <div className="panel">
-        <h3>Staff / teachers</h3>
-        <ul>
-          {staff.map((s) => (
-            <li key={s.id}>
-              {s.user.displayName ?? s.user.email} — {s.designation} ({s.employeeId ?? 'no emp id'})
-            </li>
-          ))}
-        </ul>
-        <form className="stack" onSubmit={onCreateStaff}>
-          <div className="row">
-            <label className="field">
-              Email
-              <input
-                type="email"
-                value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              Display name
-              <input value={staffName} onChange={(e) => setStaffName(e.target.value)} />
-            </label>
-            <label className="field">
-              Designation
-              <input
-                value={staffDesignation}
-                onChange={(e) => setStaffDesignation(e.target.value)}
-              />
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Add staff
-          </button>
-        </form>
-      </div>
+function StaffTab() {
+  const { orgId } = useInstitute();
+  const staff = useQuery({ queryKey: ['institute', orgId, 'staff'], queryFn: () => listStaff(orgId) });
+  const branches = useQuery({ queryKey: ['institute', orgId, 'branches'], queryFn: () => listBranches(orgId) });
+  const empty = { email: '', displayName: '', designation: 'Teacher', branchId: '' };
+  const [form, setForm] = useState(empty);
+  const add = useInstituteWrite(
+    () =>
+      createStaff(orgId, {
+        email: form.email,
+        displayName: form.displayName || undefined,
+        designation: form.designation,
+        membershipRole: 'TEACHER',
+        branchId: form.branchId || undefined,
+      }),
+    'Staff member added',
+    () => setForm(empty),
+  );
+  return (
+    <Section
+      query={staff}
+      empty="No staff yet"
+      row={(s) => (
+        <>
+          <span>{person(s.user)}</span>
+          <span className="text-muted-foreground">
+            {s.designation ?? 'staff'} · {s.employeeId ?? 'no employee ID'}
+          </span>
+        </>
+      )}
+    >
+      <AddForm title="Add teacher" action="Add teacher" busy={add.isPending} onSubmit={() => add.mutate()}>
+        <TextField label="Email" type="email" required value={form.email} onValue={(email) => setForm({ ...form, email })} />
+        <TextField label="Name" value={form.displayName} onValue={(displayName) => setForm({ ...form, displayName })} />
+        <TextField label="Designation" value={form.designation} onValue={(designation) => setForm({ ...form, designation })} />
+        <SelectField label="Branch (optional)" empty="No branch" options={(branches.data ?? []).map((b) => [b.id, b.name])} value={form.branchId} onValue={(branchId) => setForm({ ...form, branchId })} />
+      </AddForm>
+    </Section>
+  );
+}
 
-      <div className="panel">
-        <h3>Parents</h3>
-        <ul>
-          {parents.map((p) => (
-            <li key={p.id}>
-              {p.parentUser.displayName ?? p.parentUser.email} →{' '}
-              {p.student.user.displayName ?? p.student.user.email} ({p.relationship ?? 'linked'})
-            </li>
+function Parents() {
+  const { orgId } = useInstitute();
+  const parents = useQuery({ queryKey: ['institute', orgId, 'parents'], queryFn: () => listParentLinks(orgId) });
+  const students = useQuery({ queryKey: ['institute', orgId, 'students'], queryFn: () => listStudents(orgId) });
+  const empty = { email: '', studentProfileId: '' };
+  const [form, setForm] = useState(empty);
+  const link = useInstituteWrite(() => linkParent(orgId, { ...form, relationship: 'Guardian' }), 'Parent linked', () => setForm(empty));
+  return (
+    <Section
+      query={parents}
+      empty="No parents linked yet"
+      row={(p) => (
+        <>
+          <span>
+            {person(p.parentUser)} → {person(p.student.user)}
+          </span>
+          <span className="text-muted-foreground">{p.relationship ?? 'linked'}</span>
+        </>
+      )}
+    >
+      <AddForm title="Link a parent" action="Link parent" busy={link.isPending} onSubmit={() => link.mutate()}>
+        <TextField label="Parent email" type="email" required value={form.email} onValue={(email) => setForm({ ...form, email })} />
+        <SelectField
+          label="Student"
+          required
+          empty="Choose a student"
+          options={(students.data ?? []).map((s) => [s.id, person(s.user)])}
+          value={form.studentProfileId}
+          onValue={(studentProfileId) => setForm({ ...form, studentProfileId })}
+        />
+      </AddForm>
+    </Section>
+  );
+}
+
+const TABS = [
+  ['courses', 'Courses', Courses],
+  ['batches', 'Batches', Batches],
+  ['students', 'Students', Students],
+  ['staff', 'Teachers', StaffTab],
+  ['parents', 'Parents', Parents],
+] as const;
+
+export function PeopleAcademicPage() {
+  return (
+    <>
+      <PageHeader title="People and academics" description="Courses, batches, students, teachers and parents." />
+      <Tabs defaultValue="courses">
+        <TabsList>
+          {TABS.map(([value, label]) => (
+            <TabsTrigger key={value} value={value}>
+              {label}
+            </TabsTrigger>
           ))}
-        </ul>
-        <form className="stack" onSubmit={onLinkParent}>
-          <div className="row">
-            <label className="field">
-              Parent email
-              <input
-                type="email"
-                value={parentEmail}
-                onChange={(e) => setParentEmail(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              Student
-              <select
-                value={parentStudentId}
-                onChange={(e) => setParentStudentId(e.target.value)}
-                required
-              >
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.user.displayName ?? s.user.email}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className="btn" type="submit">
-            Link parent
-          </button>
-        </form>
-      </div>
-    </div>
+        </TabsList>
+        {TABS.map(([value, , Tab]) => (
+          <TabsContent key={value} value={value}>
+            <Tab />
+          </TabsContent>
+        ))}
+      </Tabs>
+    </>
   );
 }

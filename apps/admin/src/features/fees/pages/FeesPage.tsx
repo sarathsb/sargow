@@ -1,22 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import {
-  getActiveOrganizationId,
-  setActiveOrganizationId,
-} from '../../../lib/api';
-import {
-  MOCK_FEE_PLANS,
-  MOCK_FEE_REPORT,
-  MOCK_ORGS,
-  MOCK_RECEIPTS,
-} from '../../../lib/mockData';
-import {
-  listMyOrganizations,
-  type Organization,
-} from '../../organizations/api';
-import {
-  listStudents,
-  type Student,
-} from '../../organizations/people-academic-api';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { SelectField, TextField } from '@/components/common/Field';
+import { QueryList } from '@/components/common/QueryList';
+import { StatCard } from '@/components/common/StatCard';
+import { ErrorState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
+import { listStudents } from '../../organizations/people-academic-api';
+import { useInstitute, useInstituteWrite } from '../../organizations/useInstitute';
 import {
   assignFeePlan,
   createFeeCheckout,
@@ -26,437 +19,212 @@ import {
   listFeePlans,
   listFeeReceipts,
   recordManualPayment,
-  type FeeAssignment,
-  type FeePlan,
-  type FeeReceipt,
-  type FeeReport,
 } from '../api';
-import { isPresentationMode } from '../../../lib/presentationMode';
 
-function paiseToInr(paise: number) {
-  return `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-}
+const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const NEW_PLAN = { code: '', name: '', total: '', installments: '1' };
+
+const submit = (write: () => void) => (e: FormEvent) => {
+  e.preventDefault();
+  write();
+};
 
 export function FeesPage() {
-  const [orgs, setOrgs] = useState<Organization[]>([]);
-  const [activeId, setActiveId] = useState(getActiveOrganizationId());
-  const [plans, setPlans] = useState<FeePlan[]>([]);
-  const [assignments, setAssignments] = useState<FeeAssignment[]>([]);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [report, setReport] = useState<FeeReport | null>(null);
-  const [receipts, setReceipts] = useState<FeeReceipt[]>([]);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [usingMock, setUsingMock] = useState(false);
-  const [planCode, setPlanCode] = useState('ANNUAL');
-  const [planName, setPlanName] = useState('Annual Tuition');
-  const [planAmount, setPlanAmount] = useState('50000');
-  const [installments, setInstallments] = useState('2');
-  const [assignPlanId, setAssignPlanId] = useState('');
-  const [assignStudentId, setAssignStudentId] = useState('');
-  const [manualInstallmentId, setManualInstallmentId] = useState('');
-  const [manualAmount, setManualAmount] = useState('');
+  const { orgId } = useInstitute();
+  const key = (name: string) => ['institute', orgId, name];
+  const report = useQuery({ queryKey: key('fee-report'), queryFn: () => feeReport(orgId) });
+  const plans = useQuery({ queryKey: key('fee-plans'), queryFn: () => listFeePlans(orgId) });
+  const assignments = useQuery({ queryKey: key('fee-assignments'), queryFn: () => listFeeAssignments(orgId) });
+  const receipts = useQuery({ queryKey: key('fee-receipts'), queryFn: () => listFeeReceipts(orgId) });
+  const students = useQuery({ queryKey: key('students'), queryFn: () => listStudents(orgId) });
 
-  async function load(orgId: string) {
-    setError('');
-    if (isPresentationMode()) {
-      setPlans(MOCK_FEE_PLANS as FeePlan[]);
-      setReport(MOCK_FEE_REPORT as FeeReport);
-      setReceipts(MOCK_RECEIPTS as FeeReceipt[]);
-      setAssignments([]);
-      setStudents([]);
-      setUsingMock(true);
-      setAssignPlanId(MOCK_FEE_PLANS[0].id);
-      return;
-    }
-    try {
-      const [planList, assignmentList, studentList, summary, receiptList] =
-        await Promise.all([
-          listFeePlans(orgId),
-          listFeeAssignments(orgId),
-          listStudents(orgId),
-          feeReport(orgId),
-          listFeeReceipts(orgId),
-        ]);
-      setPlans(planList);
-      setAssignments(assignmentList);
-      setStudents(studentList);
-      setReport(summary);
-      setReceipts(receiptList);
-      setUsingMock(false);
-      setAssignPlanId((id) => id || planList[0]?.id || '');
-      setAssignStudentId((id) => id || studentList[0]?.id || '');
-    } catch (err) {
-      setPlans([]);
-      setAssignments([]);
-      setStudents([]);
-      setReport(null);
-      setReceipts([]);
-      setUsingMock(false);
-      setError(err instanceof Error ? err.message : 'Failed to load fees');
-    }
-  }
+  const [plan, setPlan] = useState(NEW_PLAN);
+  const [assign, setAssign] = useState({ feePlanId: '', studentProfileId: '' });
+  const [pay, setPay] = useState({ installmentId: '', amount: '' });
+  const [confirmPay, setConfirmPay] = useState(false);
 
-  useEffect(() => {
-    if (isPresentationMode()) {
-      setOrgs(MOCK_ORGS as Organization[]);
-      setActiveId(MOCK_ORGS[0].id);
-      void load(MOCK_ORGS[0].id);
-      return;
-    }
-    listMyOrganizations()
-      .then((mine) => {
-        setOrgs(mine);
-        const selected =
-          activeId && mine.some((o) => o.id === activeId)
-            ? activeId
-            : mine[0]?.id ?? null;
-        if (selected) {
-          setActiveOrganizationId(selected);
-          setActiveId(selected);
-          return load(selected);
-        }
-      })
-      .catch((err) => {
-        setOrgs([]);
-        setError(err instanceof Error ? err.message : 'Failed to load orgs');
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const due = (assignments.data ?? []).flatMap((a) =>
+    (a.installments ?? [])
+      .filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED')
+      .map((i) => ({
+        id: i.id,
+        left: i.amountInPaise - i.paidAmountInPaise,
+        label: `${a.studentProfile?.user?.displayName ?? a.studentProfile?.user?.email} · #${i.sequence}`,
+      })),
+  );
+  const paying = due.find((d) => d.id === pay.installmentId);
 
-  async function onCreatePlan(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || usingMock) {
-      setMessage('Presentation mode — connect API to create plans.');
-      return;
-    }
-    setMessage('');
-    try {
-      await createFeePlan(activeId, {
-        code: planCode,
-        name: planName,
-        totalAmountInPaise: Math.round(Number(planAmount) * 100),
-        installmentCount: Number(installments) || 1,
-      });
-      setMessage('Fee plan created');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Create plan failed');
-    }
-  }
+  const createPlan = useInstituteWrite(
+    () =>
+      createFeePlan(orgId, {
+        code: plan.code,
+        name: plan.name,
+        totalAmountInPaise: Math.round(Number(plan.total) * 100),
+        installmentCount: Number(plan.installments) || 1,
+      }),
+    'Fee plan created',
+    () => setPlan(NEW_PLAN),
+  );
+  const assignPlan = useInstituteWrite(() => assignFeePlan(orgId, assign), 'Fee plan assigned');
+  const recordCash = useInstituteWrite(
+    () => recordManualPayment(orgId, pay.installmentId, { amountInPaise: Math.round(Number(pay.amount) * 100), method: 'CASH' }),
+    'Payment recorded',
+    () => setPay({ installmentId: '', amount: '' }),
+  );
+  const checkout = useInstituteWrite(
+    (installmentId: string) => createFeeCheckout(orgId, installmentId),
+    'Checkout order created',
+    (order) => toast.info(`Order ${order.providerOrderId} for ${inr(order.amountInPaise)}`, { duration: 15000 }),
+  );
 
-  async function onAssign(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || !assignPlanId || !assignStudentId || usingMock) {
-      setMessage('Presentation mode — connect API to assign plans.');
-      return;
-    }
-    setMessage('');
-    try {
-      await assignFeePlan(activeId, {
-        feePlanId: assignPlanId,
-        studentProfileId: assignStudentId,
-      });
-      setMessage('Fee plan assigned');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Assign failed');
-    }
-  }
-
-  async function onManualPay(e: FormEvent) {
-    e.preventDefault();
-    if (!activeId || !manualInstallmentId || !manualAmount || usingMock) {
-      setMessage('Presentation mode — connect API to record payments.');
-      return;
-    }
-    setMessage('');
-    try {
-      await recordManualPayment(activeId, manualInstallmentId, {
-        amountInPaise: Math.round(Number(manualAmount) * 100),
-        method: 'CASH',
-      });
-      setMessage('Manual payment recorded');
-      setManualAmount('');
-      await load(activeId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Payment failed');
-    }
-  }
-
-  async function onCheckout(installmentId: string) {
-    if (!activeId || usingMock) {
-      setMessage('Presentation mode — checkout requires live fee installments.');
-      return;
-    }
-    setMessage('');
-    try {
-      const checkout = await createFeeCheckout(activeId, installmentId);
-      setMessage(
-        `Checkout ready: order ${checkout.providerOrderId} (${paiseToInr(checkout.amountInPaise)})`,
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout failed');
-    }
-  }
-
-  const summary = usingMock ? (MOCK_FEE_REPORT as FeeReport) : report;
+  const totals = report.data?.totals;
 
   return (
     <>
-      <div className="page-hero">
-        <div>
-          <div className="chip" style={{ marginBottom: '0.65rem' }}>
-            {usingMock ? 'Presentation mode · sample fees' : 'Live fee desk'}
+      <PageHeader title="Fees" description="Plans, installments, payments and receipts." />
+      <div className="grid gap-4">
+        {report.isError ? (
+          <ErrorState error={report.error} onRetry={() => void report.refetch()} />
+        ) : !totals ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="Assigned" value={inr(totals.assignedInPaise)} />
+            <StatCard label="Collected" value={inr(totals.collectedInPaise)} />
+            <StatCard label="Pending" value={inr(totals.pendingInPaise)} />
+            <StatCard label="Overdue" value={inr(totals.overdueInPaise)} hint={`${report.data?.overdueCount ?? 0} installments`} />
           </div>
-          <h1>Fee desk</h1>
-          <p>Plans, installments, receipts, and reminders for institute collections.</p>
-        </div>
-        {orgs.length > 0 ? (
-          <label className="field" style={{ margin: 0, minWidth: 220 }}>
-            <span>Institute</span>
-            <select
-              value={activeId ?? ''}
-              onChange={(e) => {
-                setActiveOrganizationId(e.target.value);
-                setActiveId(e.target.value);
-                void load(e.target.value);
-              }}
-            >
-              {orgs.map((org) => (
-                <option key={org.id} value={org.id}>
-                  {org.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-      </div>
+        )}
 
-      {error ? <div className="error">{error}</div> : null}
-      {message ? <p className="chip chip-accent">{message}</p> : null}
-
-      {!summary ? (
-        <section className="panel">
-          <p className="muted">No fee summary available for this institute.</p>
-        </section>
-      ) : (
-      <>
-      <div className="card-grid">
-        <div className="stat-card">
-          <h3>Assigned</h3>
-          <p>{paiseToInr(summary.totals.assignedInPaise)}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Collected</h3>
-          <p>{paiseToInr(summary.totals.collectedInPaise)}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Pending</h3>
-          <p>{paiseToInr(summary.totals.pendingInPaise)}</p>
-        </div>
-        <div className="stat-card">
-          <h3>Overdue</h3>
-          <p>{paiseToInr(summary.totals.overdueInPaise)}</p>
-          <div className="delta">{summary.overdueCount} installments</div>
-        </div>
-      </div>
-
-      <div className="layout-2" style={{ marginTop: '1rem' }}>
-        <section className="panel">
-          <h2>Create fee plan</h2>
-          <form onSubmit={onCreatePlan} className="form-grid" style={{ marginTop: '0.85rem' }}>
-            <label className="field">
-              <span>Code</span>
-              <input value={planCode} onChange={(e) => setPlanCode(e.target.value)} required />
-            </label>
-            <label className="field">
-              <span>Name</span>
-              <input value={planName} onChange={(e) => setPlanName(e.target.value)} required />
-            </label>
-            <label className="field">
-              <span>Total (INR)</span>
-              <input
-                type="number"
-                min="1"
-                step="0.01"
-                value={planAmount}
-                onChange={(e) => setPlanAmount(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>Installments</span>
-              <input
-                type="number"
-                min="1"
-                max="24"
-                value={installments}
-                onChange={(e) => setInstallments(e.target.value)}
-              />
-            </label>
-            <div className="full">
-              <button className="btn btn-inline" type="submit">
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">New fee plan</h2>
+            <form className="mt-3 grid gap-3" onSubmit={submit(() => createPlan.mutate())}>
+              <TextField label="Code" required value={plan.code} onValue={(code) => setPlan({ ...plan, code })} />
+              <TextField label="Name" required value={plan.name} onValue={(name) => setPlan({ ...plan, name })} />
+              <TextField label="Total (₹)" type="number" min={1} step="0.01" required value={plan.total} onValue={(total) => setPlan({ ...plan, total })} />
+              <TextField label="Installments" type="number" min={1} max={24} required value={plan.installments} onValue={(installments) => setPlan({ ...plan, installments })} />
+              <Button type="submit" className="justify-self-start" disabled={createPlan.isPending}>
                 Create plan
-              </button>
-            </div>
-          </form>
-
-          <h2 style={{ marginTop: '1.5rem' }}>Plans</h2>
-          <ul className="activity-list">
-            {plans.map((p) => (
-              <li key={p.id} className="activity-item">
-                <span className="tone-dot tone-ok" />
-                <div>
-                  <strong>
-                    {p.code} — {p.name}
-                  </strong>
-                  <div className="muted" style={{ fontSize: '0.85rem' }}>
-                    {paiseToInr(p.totalAmountInPaise)} · {p.installmentCount} installment(s)
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="panel">
-          <h2>Recent receipts</h2>
-          <ul className="activity-list">
-            {receipts.length === 0 ? (
-              <li className="muted">No receipts yet.</li>
-            ) : (
-              receipts.map((r) => (
-                <li key={r.id} className="activity-item">
-                  <span className="tone-dot tone-info" />
-                  <div>
-                    <strong>{r.receiptNumber}</strong>
-                    <div className="muted" style={{ fontSize: '0.85rem' }}>
-                      {paiseToInr(r.amountInPaise)} · {r.method || '—'}
-                    </div>
-                  </div>
-                </li>
-              ))
-            )}
-          </ul>
-
-          <h2 style={{ marginTop: '1.5rem' }}>Assign / collect</h2>
-          <form onSubmit={onAssign} style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-            <label className="field">
-              <span>Plan</span>
-              <select
-                value={assignPlanId}
-                onChange={(e) => setAssignPlanId(e.target.value)}
+              </Button>
+            </form>
+          </Card>
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">Assign a plan</h2>
+            <form className="mt-3 grid gap-3" onSubmit={submit(() => assignPlan.mutate())}>
+              <SelectField
+                label="Plan"
                 required
-              >
-                <option value="">Select plan</option>
-                {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Student</span>
-              <select
-                value={assignStudentId}
-                onChange={(e) => setAssignStudentId(e.target.value)}
-                required={!usingMock}
-              >
-                <option value="">Select student</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.user?.displayName || s.user?.email || s.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="btn btn-inline" type="submit">
-              Assign plan
-            </button>
-          </form>
-
-          <form onSubmit={onManualPay} style={{ display: 'grid', gap: 10, marginTop: 20 }}>
-            <label className="field">
-              <span>Installment</span>
-              <select
-                value={manualInstallmentId}
-                onChange={(e) => setManualInstallmentId(e.target.value)}
-                required={!usingMock}
-              >
-                <option value="">Select installment</option>
-                {assignments.flatMap((a) =>
-                  (a.installments ?? [])
-                    .filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED')
-                    .map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {a.studentProfile?.user?.displayName ||
-                          a.studentProfile?.user?.email}{' '}
-                        — #{i.sequence} remaining{' '}
-                        {paiseToInr(i.amountInPaise - i.paidAmountInPaise)}
-                      </option>
-                    )),
-                )}
-              </select>
-            </label>
-            <label className="field">
-              <span>Amount (INR)</span>
-              <input
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={manualAmount}
-                onChange={(e) => setManualAmount(e.target.value)}
-                required={!usingMock}
+                empty="Choose a plan"
+                options={(plans.data ?? []).map((p) => [p.id, `${p.code}: ${p.name}`])}
+                value={assign.feePlanId}
+                onValue={(feePlanId) => setAssign({ ...assign, feePlanId })}
               />
-            </label>
-            <button className="btn btn-inline" type="submit">
-              Record cash payment
-            </button>
-          </form>
-        </section>
-      </div>
+              <SelectField
+                label="Student"
+                required
+                empty="Choose a student"
+                options={(students.data ?? []).map((s) => [s.id, s.user.displayName ?? s.user.email ?? s.id])}
+                value={assign.studentProfileId}
+                onValue={(studentProfileId) => setAssign({ ...assign, studentProfileId })}
+              />
+              <Button type="submit" className="justify-self-start" disabled={assignPlan.isPending}>
+                Assign plan
+              </Button>
+            </form>
+          </Card>
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">Record cash payment</h2>
+            <form className="mt-3 grid gap-3" onSubmit={submit(() => setConfirmPay(true))}>
+              <SelectField
+                label="Installment"
+                required
+                empty="Choose an installment"
+                options={due.map((d) => [d.id, `${d.label} · ${inr(d.left)} left`])}
+                value={pay.installmentId}
+                onValue={(installmentId) => setPay({ ...pay, installmentId })}
+              />
+              <TextField label="Amount (₹)" type="number" min="0.01" step="0.01" required value={pay.amount} onValue={(amount) => setPay({ ...pay, amount })} />
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" disabled={recordCash.isPending}>
+                  Record payment
+                </Button>
+                <Button variant="outline" disabled={!pay.installmentId || checkout.isPending} onClick={() => checkout.mutate(pay.installmentId)}>
+                  Create online checkout
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
 
-      {assignments.length > 0 ? (
-        <section className="panel" style={{ marginTop: '1rem' }}>
-          <h2>Assignments</h2>
-          <ul className="activity-list">
-            {assignments.map((a) => (
-              <li key={a.id} className="activity-item">
-                <span className="tone-dot tone-ok" />
-                <div style={{ width: '100%' }}>
-                  <strong>
-                    {a.studentProfile?.user?.displayName ||
-                      a.studentProfile?.user?.email}{' '}
-                    — {a.feePlan?.name}
-                  </strong>
-                  <div className="muted" style={{ fontSize: '0.85rem' }}>
-                    {a.status} · net {paiseToInr(a.netAmountInPaise)} · paid{' '}
-                    {paiseToInr(a.paidAmountInPaise)}
-                  </div>
-                  <div className="actions" style={{ marginTop: 8 }}>
-                    {(a.installments ?? [])
-                      .filter((i) => i.status !== 'PAID' && i.status !== 'CANCELLED')
-                      .map((i) => (
-                        <button
-                          key={i.id}
-                          type="button"
-                          className="btn-ghost"
-                          onClick={() => void onCheckout(i.id)}
-                        >
-                          Checkout #{i.sequence}
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      </>
-      )}
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">Plans</h2>
+            <QueryList query={plans} empty="No fee plans yet">
+              {(rows) => (
+                <ul className="mt-2 divide-y text-sm">
+                  {rows.map((p) => (
+                    <li key={p.id} className="py-2">
+                      <div className="font-medium">
+                        {p.code}: {p.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {inr(p.totalAmountInPaise)} · {p.installmentCount} installments
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </QueryList>
+          </Card>
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">Assignments</h2>
+            <QueryList query={assignments} empty="No plans assigned yet">
+              {(rows) => (
+                <ul className="mt-2 divide-y text-sm">
+                  {rows.map((a) => (
+                    <li key={a.id} className="py-2">
+                      <div className="flex justify-between gap-2 font-medium">
+                        {a.studentProfile?.user?.displayName ?? a.studentProfile?.user?.email}
+                        <Badge variant="secondary">{a.status}</Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {a.feePlan?.name} · {inr(a.paidAmountInPaise)} of {inr(a.netAmountInPaise)} paid
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </QueryList>
+          </Card>
+          <Card className="p-4">
+            <h2 className="text-lg font-bold">Recent receipts</h2>
+            <QueryList query={receipts} empty="No receipts yet">
+              {(rows) => (
+                <ul className="mt-2 divide-y text-sm">
+                  {rows.map((r) => (
+                    <li key={r.id} className="flex justify-between gap-2 py-2">
+                      <span className="font-medium">{r.receiptNumber}</span>
+                      <span className="tabular">
+                        {inr(r.amountInPaise)} · {r.method || '—'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </QueryList>
+          </Card>
+        </div>
+      </div>
+      <ConfirmDialog
+        open={confirmPay}
+        onOpenChange={setConfirmPay}
+        title={`Record ${inr(Math.round(Number(pay.amount) * 100))} in cash?`}
+        description={`${paying?.label ?? 'This installment'}. A receipt is issued.`}
+        actionLabel="Record"
+        destructive={false}
+        onConfirm={() => recordCash.mutate()}
+      />
     </>
   );
 }

@@ -6,7 +6,6 @@ import App from './App';
 import { Toaster } from './components/common/states';
 import { ApiError } from './lib/api';
 import './styles/globals.css';
-import './styles/legacy.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

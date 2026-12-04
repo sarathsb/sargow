@@ -1,6 +1,10 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon } from '../../../components/Icon';
+import { EmptyState, PageHeader } from '@/components/common/states';
+import { Button } from '@/components/ui/button';
+import { Input, Label } from '@/components/ui/input';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { csvToRows, parseCsv } from '../../../lib/csv';
 import { importQuestions, listExams, type ImportReport } from '../api';
 import { labelOf, type TaxonomyItem } from '../types';
@@ -80,27 +84,30 @@ export function QuestionImportPage() {
 
   return (
     <>
-      <div className="page-hero">
-        <div>
-          <h1>Import questions</h1>
-          <p>Upload a CSV for one exam. Every row is checked first; nothing is saved until all rows are right.</p>
-        </div>
-        <div className="page-actions">
-          <a className="btn btn-ghost" href="/question-import-template.csv" download>
-            <Icon name="book" />
-            Download template
-          </a>
-          <Link className="btn btn-ghost" to="/content/questions">
-            Back to question bank
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Import questions"
+        description="Upload a CSV for one exam. Every row is checked first; nothing is saved until all rows are right."
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <a href="/question-import-template.csv" download>
+                Download template
+              </a>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link to="/content/questions">Back to question bank</Link>
+            </Button>
+          </>
+        }
+      />
 
-      <section className="panel">
-        <div className="form-grid">
-          <label className="field">
-            <span>Exam</span>
+      <Card className="grid gap-3 p-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="import-exam">Exam</Label>
             <select
+              id="import-exam"
+              className="h-9 rounded-md border border-input bg-card px-3 text-sm"
               value={examId}
               onChange={(e) => {
                 setExamId(e.target.value);
@@ -115,104 +122,124 @@ export function QuestionImportPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="field">
-            <span>CSV file (UTF-8)</span>
-            <input type="file" accept=".csv,text/csv" onChange={onFile} disabled={!examId} />
-          </label>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="import-file">CSV file (UTF-8)</Label>
+            <Input id="import-file" type="file" accept=".csv,text/csv" onChange={onFile} disabled={!examId} className="py-1.5" />
+          </div>
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+        <p className="text-sm text-muted-foreground">
           {examId ? (file ? `${file.fileName} · ${file.rows.length} rows.` : 'Pick a file to check it.') : 'Choose the exam first; subject and topic names are matched inside it.'}
           {' '}Up to {MAX_ROWS} rows. Questions are saved as drafts for review.
         </p>
-        {error ? <div className="error" role="alert">{error}</div> : null}
-      </section>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </Card>
 
-      {busy && !report ? <div className="skeleton" style={{ height: 120, marginTop: 16, borderRadius: 16 }} /> : null}
+      {busy && !report ? <Skeleton className="mt-4 h-32 w-full" /> : null}
 
       {report ? (
-        <section className="panel" style={{ marginTop: '1rem' }} aria-live="polite">
+        <Card className="mt-4 grid gap-3 p-4" aria-live="polite">
           {created ? (
-            <div className="empty-state">
-              <span className="tile-icon"><Icon name="quiz" /></span>
-              <strong>{created} questions added as drafts</strong>
-              <span>Send them for review, then publish so learners can see them.</span>
-              <Link className="btn btn-inline" to="/content/questions?status=DRAFT" style={{ marginTop: '0.75rem' }}>
-                Open drafts
-              </Link>
-            </div>
+            <EmptyState
+              title={`${created} questions added as drafts`}
+              description="Send them for review, then publish so learners can see them."
+              action={
+                <Button asChild>
+                  <Link to="/content/questions?status=DRAFT">Open drafts</Link>
+                </Button>
+              }
+            />
           ) : (
             <>
-              <div className="panel-head">
-                <h2 className="panel-title">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold">
                   {report.total} rows · {report.valid} ready · {report.errors.length} need fixing
                 </h2>
-                <button className="btn btn-inline" type="button" disabled={!canImport || busy} onClick={onImport}>
+                <Button disabled={!canImport || busy} onClick={onImport}>
                   {busy ? 'Importing…' : `Import ${report.valid - dupSkip} questions as drafts`}
-                </button>
+                </Button>
               </div>
               {report.duplicates?.length ? (
-                <div className="table-scroll" style={{ marginBottom: '0.75rem' }}>
-                  <p className="muted" style={{ margin: '0 0 0.5rem' }}>
+                <>
+                  <p className="text-sm text-muted-foreground">
                     {dupSkip} row(s) match a question already in the bank and will be skipped. Near matches are imported; check them after.
                   </p>
-                  <table className="data-table">
-                    <thead><tr><th>Row</th><th>Question</th><th>Match</th></tr></thead>
-                    <tbody>
-                      {report.duplicates.map((d) => (
-                        <tr key={d.row}>
-                          <td>{d.row}</td>
-                          <td>{(file?.rows[d.row - 1]?.stem_en ?? '').slice(0, 60)}</td>
-                          <td>
-                            {d.kind === 'near' ? `${Math.round(d.similarity * 100)}% similar` : 'Same text (skipped)'}
-                            {d.questionId ? <> · <a href={`/content/questions/${d.questionId}`} target="_blank" rel="noreferrer">open</a></> : null}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Row</TableHead>
+                          <TableHead>Question</TableHead>
+                          <TableHead>Match</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {report.duplicates.map((d) => (
+                          <TableRow key={d.row}>
+                            <TableCell className="tabular">{d.row}</TableCell>
+                            <TableCell>{(file?.rows[d.row - 1]?.stem_en ?? '').slice(0, 60)}</TableCell>
+                            <TableCell>
+                              {d.kind === 'near' ? `${Math.round(d.similarity * 100)}% similar` : 'Same text (skipped)'}
+                              {d.questionId ? (
+                                <>
+                                  {' · '}
+                                  <a className="text-primary underline" href={`/content/questions/${d.questionId}`} target="_blank" rel="noreferrer">
+                                    open
+                                  </a>
+                                </>
+                              ) : null}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               ) : null}
               {report.errors.length === 0 ? (
-                <p className="muted" style={{ margin: 0 }}>All rows are ready.</p>
+                <p className="text-sm text-muted-foreground">All rows are ready.</p>
               ) : (
                 <>
-                  <p className="muted" style={{ margin: '0 0 0.5rem' }}>
+                  <p className="text-sm text-muted-foreground">
                     Fix these rows in your sheet, save as CSV UTF-8 and upload again. Row 1 is the first row under the header.
                   </p>
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Row</th>
-                          <th>Question</th>
-                          <th>What to fix</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Row</TableHead>
+                          <TableHead>Question</TableHead>
+                          <TableHead>What to fix</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {report.errors.map((e) => (
-                          <tr key={e.row}>
-                            <td><span className="badge badge-danger">{e.row}</span></td>
-                            <td style={{ maxWidth: 280 }}>
-                              {(file?.rows[e.row - 1]?.stem_en ?? '').slice(0, 60) || <span className="muted">(empty)</span>}
-                            </td>
-                            <td>
-                              <ul style={{ margin: 0, paddingLeft: '1rem' }}>
+                          <TableRow key={e.row}>
+                            <TableCell>
+                              <Badge variant="destructive">{e.row}</Badge>
+                            </TableCell>
+                            <TableCell className="max-w-72">{(file?.rows[e.row - 1]?.stem_en ?? '').slice(0, 60) || '(empty)'}</TableCell>
+                            <TableCell>
+                              <ul className="list-disc pl-4">
                                 {e.errors.map((m) => (
                                   <li key={m}>{m}</li>
                                 ))}
                               </ul>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </>
               )}
             </>
           )}
-        </section>
+        </Card>
       ) : null}
     </>
   );

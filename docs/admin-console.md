@@ -16,10 +16,9 @@ This document describes how the admin console is built. The phases and the scope
 | Path | What |
 |---|---|
 | `src/styles/globals.css` | Brand v2 tokens for light and dark (`:root` and `[data-theme="dark"]`), mapped into Tailwind through `@theme inline` |
-| `src/styles/legacy.css` | The old stylesheet, nested under `.legacy`. P7 deletes it |
 | `src/app/` | `AppShell` (sidebar, breadcrumbs, top bar), `CommandPalette`, `NotificationsBell`, `nav.ts` (navigation groups and the permission each page needs) |
 | `src/components/ui/` | Basic UI components (button, input, menus, overlays, table, command) |
-| `src/components/common/` | `DataTable` and `useListParams`, `FormShell` (autosaved drafts, unsaved-changes warning), `ConfirmDialog`, `PermissionGate`, page states (`PageHeader`, `EmptyState`, `ErrorState`, `ErrorBoundary`, `LegacyPage`) |
+| `src/components/common/` | `DataTable` and `useListParams`, `FormShell` (autosaved drafts, unsaved-changes warning), `ConfirmDialog`, `PermissionGate`, page states (`PageHeader`, `EmptyState`, `ErrorState`, `ErrorBoundary`), `QueryList`, `StatCard`, `Field` |
 | `src/lib/session.ts` | `useMe()` and `hasPermission()`. Permissions come from `GET /users/me` → `access` |
 
 ## Rules
@@ -29,12 +28,6 @@ This document describes how the admin console is built. The phases and the scope
 - `data-theme` on `<html>` sets light or dark. A script in `index.html` sets it before the first paint.
 - The choice is saved in `localStorage` under `sargow_theme`. If nothing is saved, the console follows the system setting.
 - Components use only the tokens, never hex colours.
-
-### Legacy pages
-
-- A page that hasn't been rebuilt renders under the `LegacyLayout` route in `App.tsx`. That route wraps it in `.legacy`.
-- When a page is rebuilt, move its route out of that block.
-- Legacy pages keep their old light look in dark mode until they are rebuilt.
 
 ### Lists
 
@@ -82,7 +75,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - Suspending or banning someone signs them out of every session. You can't suspend or ban yourself, and nobody can suspend or ban a `SUPER_ADMIN` here.
 - Every action, note and export goes into the audit log.
 - CSV export (`GET admin/users/export`) needs both `user.read` and `user.export`. It streams the file and uses the same filters as the list.
-- Password reset is not built yet. It needs the email service planned for P5/P6.
+- Password reset is "Forgot password" on the sign-in page; it needs SMTP configured to deliver mail. Roles, sessions and settings: see [security.md](security.md).
 
 ## Content and question bank (P2)
 
