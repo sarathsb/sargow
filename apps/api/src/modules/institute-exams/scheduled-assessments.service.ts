@@ -27,6 +27,7 @@ import {
   SubmitAssessmentDto,
   UpdateScheduledAssessmentDto,
 } from './dto/institute-exam.dto';
+import { maxScoreFor, servableRows, servedSet, toPlayable } from '../quizzes/served-questions';
 
 @Injectable()
 export class ScheduledAssessmentsService {
@@ -410,14 +411,6 @@ export class ScheduledAssessmentsService {
         },
       },
     });
-    const playable = questions.map((q) => ({
-      id: q.question.id,
-      stem: q.question.stem,
-      type: q.question.type,
-      marks: q.marks,
-      options: q.question.options,
-    }));
-
     if (inProgress) {
       const savedAnswers = await this.prisma.attemptAnswer.findMany({
         where: { attemptId: inProgress.id },
@@ -425,7 +418,7 @@ export class ScheduledAssessmentsService {
       });
       return {
         attempt: inProgress,
-        questions: playable,
+        questions: toPlayable(servedSet(questions, inProgress.metadata)),
         savedAnswers,
         endsAt: deadline(inProgress.startedAt, inProgress.durationSec ?? undefined).toISOString(),
         resumed: true,
@@ -438,6 +431,8 @@ export class ScheduledAssessmentsService {
       };
     }
 
+    const served = servableRows(questions);
+
     const attempt = await this.prisma.attempt.create({
       data: {
         userId: tenant.userId,
@@ -445,18 +440,19 @@ export class ScheduledAssessmentsService {
         scheduledAssessmentId: id,
         type: 'QUIZ',
         status: 'IN_PROGRESS',
-        maxScore: assessment.quiz.totalMarks,
+        maxScore: maxScoreFor(questions, served, assessment.quiz.totalMarks),
         durationSec: assessment.durationSec,
         metadata: {
           organizationId,
           scheduledAssessmentId: id,
+          questionIds: served.map((q) => q.questionId),
         },
       },
     });
 
     return {
       attempt,
-      questions: playable,
+      questions: toPlayable(served),
       savedAnswers: [],
       endsAt: deadline(attempt.startedAt).toISOString(),
       resumed: false,

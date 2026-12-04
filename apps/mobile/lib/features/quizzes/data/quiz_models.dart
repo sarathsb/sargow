@@ -186,8 +186,11 @@ class QuizReviewItem {
     this.explanation,
     this.isCorrect,
     this.markedForReview = false,
+    this.provenance = const {},
   });
 
+  /// Source and answer-key fields as the server sent them.
+  final Map<String, dynamic> provenance;
   final String questionId;
   final String stem;
   final String? explanation;
@@ -215,6 +218,28 @@ class QuizReviewItem {
           .toList(),
       isCorrect: json['isCorrect'] as bool?,
       markedForReview: json['markedForReview'] == true,
+      provenance: json,
+    );
+  }
+}
+
+class MockStanding {
+  const MockStanding({
+    required this.rank,
+    required this.total,
+    required this.percentile,
+  });
+
+  final int rank;
+  final int total;
+  final double percentile;
+
+  static MockStanding? fromJson(Object? json) {
+    if (json is! Map) return null;
+    return MockStanding(
+      rank: (json['rank'] as num).toInt(),
+      total: (json['total'] as num).toInt(),
+      percentile: (json['percentile'] as num).toDouble(),
     );
   }
 }
@@ -224,8 +249,10 @@ class QuizResult {
     required this.attempt,
     required this.review,
     this.quizTitle,
+    this.standing,
   });
 
+  final MockStanding? standing;
   final QuizAttempt attempt;
   final List<QuizReviewItem> review;
   final String? quizTitle;
@@ -243,6 +270,7 @@ class QuizResult {
           .map((e) => QuizReviewItem.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       quizTitle: quiz == null ? null : LocalizedText.fromJson(quiz['title']).en,
+      standing: MockStanding.fromJson(json['standing']),
     );
   }
 }

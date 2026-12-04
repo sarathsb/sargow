@@ -14,6 +14,9 @@ import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
+import type { ReportReason } from '@prisma/client';
+import { OPEN_REPORT } from './open-reports';
+import type { ProvenanceDto } from './dto/question.dto';
 import {
   CreateQuestionDto,
   ImportQuestionsDto,
@@ -39,6 +42,18 @@ import {
   requireLocalizedText,
   validateMcqOptions,
 } from './questions.validation';
+
+/** Only the fields the request sent; null clears one. */
+function provenanceData(dto: ProvenanceDto) {
+  return {
+    paperCode: dto.paperCode,
+    paperQuestionNo: dto.paperQuestionNo,
+    examDate: dto.examDate ? new Date(`${dto.examDate}T00:00:00.000Z`) : dto.examDate,
+    keyStatus: dto.keyStatus,
+    paperUrl: dto.paperUrl,
+    keyUrl: dto.keyUrl,
+  } as const;
+}
 
 const questionInclude = {
   options: { orderBy: { sortOrder: 'asc' as const } },
@@ -83,6 +98,8 @@ export class QuestionsService {
         : {}),
     };
 
+    if (query.reported === 'true') return this.listReported(where, page, limit, skip, take, query.reportReason);
+
     const orderBy = this.resolveSort(query.sort);
 
     const [items, total] = await this.prisma.$transaction([
@@ -96,7 +113,44 @@ export class QuestionsService {
       this.prisma.question.count({ where }),
     ]);
 
-    return { items, meta: pageMeta(total, page, limit) };
+    const counts = await this.openReportCounts({ questionId: { in: items.map((q) => q.id) } });
+    const byId = new Map(counts.map((c) => [c.questionId, c._count.questionId]));
+    return {
+      items: items.map((q) => ({ ...q, openReportCount: byId.get(q.id) ?? 0 })),
+      meta: pageMeta(total, page, limit),
+    };
+  }
+
+  /** Most reported first. Prisma cannot order by a filtered relation count, so group the reports. */
+  private async listReported(
+    where: Prisma.QuestionWhereInput,
+    page: number,
+    limit: number,
+    skip: number,
+    take: number,
+    reason?: ReportReason,
+  ) {
+    const counts = await this.openReportCounts({ question: where, ...(reason ? { reason } : {}) });
+    const slice = counts.slice(skip, skip + take);
+    const rows = await this.prisma.question.findMany({
+      where: { id: { in: slice.map((c) => c.questionId as string) } },
+      include: questionInclude,
+    });
+    const byId = new Map(rows.map((q) => [q.id, q]));
+    const items = slice.flatMap((c) => {
+      const question = byId.get(c.questionId as string);
+      return question ? [{ ...question, openReportCount: c._count.questionId }] : [];
+    });
+    return { items, meta: pageMeta(counts.length, page, limit) };
+  }
+
+  private openReportCounts(where: Prisma.ReportWhereInput) {
+    return this.prisma.report.groupBy({
+      by: ['questionId'],
+      where: { ...where, status: OPEN_REPORT },
+      _count: { questionId: true },
+      orderBy: [{ _count: { questionId: 'desc' } }, { questionId: 'asc' }],
+    });
   }
 
   async getById(id: string) {
@@ -129,6 +183,12 @@ export class QuestionsService {
         explanation: true,
         year: true,
         source: true,
+        paperCode: true,
+        paperQuestionNo: true,
+        examDate: true,
+        keyStatus: true,
+        paperUrl: true,
+        keyUrl: true,
         isPremium: true,
       },
     });
@@ -167,6 +227,7 @@ export class QuestionsService {
             : undefined,
           year: dto.year,
           source: dto.source,
+          ...provenanceData(dto),
           isPremium: dto.isPremium ?? false,
           status: QuestionStatus.DRAFT,
           createdById: actorId,
@@ -287,6 +348,12 @@ export class QuestionsService {
               explanation: row.explanation,
               year: row.year,
               source: row.source,
+              paperCode: row.paperCode,
+              paperQuestionNo: row.paperQuestionNo,
+              examDate: row.examDate,
+              keyStatus: row.keyStatus,
+              paperUrl: row.paperUrl,
+              keyUrl: row.keyUrl,
               isPremium: row.isPremium,
               status: QuestionStatus.DRAFT,
               createdById: actorId,
@@ -453,6 +520,7 @@ export class QuestionsService {
                 : Prisma.DbNull,
           year: dto.year === undefined ? undefined : dto.year,
           source: dto.source === undefined ? undefined : dto.source,
+          ...provenanceData(dto),
           isPremium: dto.isPremium ?? existing.isPremium,
           status: nextStatus,
           ...(dto.options

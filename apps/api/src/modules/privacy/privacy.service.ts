@@ -83,14 +83,14 @@ export class PrivacyService {
   async export(parentId: string, childId: string) {
     await assertActiveParentOf(this.prisma, parentId, childId);
     const where = { userId: childId };
-    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes] =
+    const [child, link, streak, partner, promise, logs, attempts, progress, planner, mistakes, questionReports] =
       await Promise.all([
         this.prisma.user.findUnique({
           where: { id: childId },
           select: {
             displayName: true,
             createdAt: true,
-            preference: { select: { birthYear: true, preferMalayalam: true } },
+            preference: { select: { birthYear: true, preferMalayalam: true, district: true } },
           },
         }),
         this.prisma.familyLink.findFirst({
@@ -126,6 +126,10 @@ export class PrivacyService {
           where,
           select: { questionId: true, stage: true, dueOn: true, resolvedAt: true },
         }),
+        this.prisma.report.findMany({
+          where: { reporterId: childId },
+          select: { questionId: true, reason: true, details: true, status: true, createdAt: true },
+        }),
       ]);
     await this.audit.log({
       actorId: parentId,
@@ -145,6 +149,7 @@ export class PrivacyService {
       topicProgress: progress,
       plannerItems: planner,
       mistakeCards: mistakes,
+      questionReports,
       diary: 'Private to the child; never included.',
     };
   }
@@ -176,6 +181,7 @@ export class PrivacyService {
       this.prisma.diaryEntry.deleteMany({ where }),
       this.prisma.userStreak.deleteMany({ where }),
       this.prisma.mistakeCard.deleteMany({ where }),
+      this.prisma.report.deleteMany({ where: { reporterId: childId } }),
     ]);
     await this.audit.log({
       actorId: parentId,

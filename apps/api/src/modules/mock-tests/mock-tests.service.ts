@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
+import { AttemptStatus, AttemptType, ContentStatus, Prisma } from '@prisma/client';
 import {
   pageMeta,
   paginate,
@@ -28,6 +28,8 @@ export type SubmitAnswer = {
   selectedKeys: string[];
   markedForReview?: boolean;
 };
+import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from '../quizzes/served-questions';
+import { standingOf } from './standing';
 
 @Injectable()
 export class MockTestsService {
@@ -42,6 +44,7 @@ export class MockTestsService {
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
+      questions: hasServable,
       ...(examId ? { examId } : {}),
     };
     const [items, total] = await this.prisma.$transaction([
@@ -60,11 +63,12 @@ export class MockTestsService {
           totalMarks: true,
           exam: { select: { id: true, slug: true, name: true } },
           _count: { select: { questions: true } },
+          questions: askedQuery,
         },
       }),
       this.prisma.mockTest.count({ where }),
     ]);
-    return { items, meta: pageMeta(total, page, limit) };
+    return { items: items.map(askedOnly), meta: pageMeta(total, page, limit) };
   }
 
   async get(id: string) {
@@ -73,10 +77,11 @@ export class MockTestsService {
       include: {
         exam: { select: { id: true, slug: true, name: true } },
         _count: { select: { questions: true } },
+        questions: askedQuery,
       },
     });
     if (!item) throw new NotFoundException('Mock test not found');
-    return item;
+    return askedOnly(item);
   }
 
   async start(userId: string, mockTestId: string) {
@@ -88,7 +93,7 @@ export class MockTestsService {
       }
     }
 
-    const questions = await this.loadPlayableQuestions(mockTestId);
+    const rows = await this.loadQuestionRows(mockTestId);
 
     const existing = await this.prisma.attempt.findFirst({
       where: {
@@ -112,7 +117,7 @@ export class MockTestsService {
       });
       return {
         attempt: existing,
-        questions,
+        questions: toPlayable(servedSet(rows, existing.metadata)),
         savedAnswers: saved,
         resumed: true,
         endsAt: attemptEndsAt(existing.startedAt, existing.durationSec),
@@ -137,20 +142,23 @@ export class MockTestsService {
       }
     }
 
+    const served = servableRows(rows);
+
     const attempt = await this.prisma.attempt.create({
       data: {
         userId,
         mockTestId,
         type: AttemptType.MOCK_TEST,
         status: AttemptStatus.IN_PROGRESS,
-        maxScore: mock.totalMarks,
+        maxScore: maxScoreFor(rows, served, mock.totalMarks),
+        metadata: { questionIds: served.map((q) => q.questionId) },
         durationSec: mock.durationSec,
       },
     });
 
     return {
       attempt,
-      questions,
+      questions: toPlayable(served),
       savedAnswers: [],
       resumed: false,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
@@ -178,11 +186,12 @@ export class MockTestsService {
     }
 
     const questionIds = new Set(
-      (
+      servedSet(
         await this.prisma.mockTestQuestion.findMany({
           where: { mockTestId },
           select: { questionId: true },
-        })
+        }),
+        attempt.metadata,
       ).map((q) => q.questionId),
     );
 
@@ -312,11 +321,14 @@ export class MockTestsService {
     const mock = await this.prisma.mockTest.findUnique({
       where: { id: mockTestId },
     });
-    const mockQuestions = await this.prisma.mockTestQuestion.findMany({
-      where: { mockTestId },
-      include: { question: { include: { options: true } } },
-      orderBy: { sortOrder: 'asc' },
-    });
+    const mockQuestions = servedSet(
+      await this.prisma.mockTestQuestion.findMany({
+        where: { mockTestId },
+        include: { question: { include: { options: true } } },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      attempt.metadata,
+    );
 
     const scored = scoreAttemptAnswers({
       negativeMark: mock?.negativeMark,
@@ -353,6 +365,7 @@ export class MockTestsService {
           skippedCount: scored.skippedCount,
           accuracy: scored.accuracy,
           metadata: {
+            ...((attempt.metadata ?? {}) as Prisma.JsonObject),
             timeTakenSec,
             autoSubmitted: status === AttemptStatus.AUTO_SUBMITTED,
             negativeMark: Number(mock?.negativeMark ?? 0),
@@ -467,7 +480,7 @@ export class MockTestsService {
       attempt.answers.map((a) => [a.questionId, a]),
     );
 
-    const review = mockQuestions.map((mq) => {
+    const review = servedSet(mockQuestions, attempt.metadata).map((mq) => {
       const answer = answerByQuestion.get(mq.questionId);
       const correctKeys = mq.question.options
         .filter((o) => o.isCorrect)
@@ -476,6 +489,7 @@ export class MockTestsService {
         questionId: mq.question.id,
         stem: mq.question.stem,
         explanation: mq.question.explanation,
+        ...provenanceOf(mq.question),
         type: mq.question.type,
         marks: mq.marks,
         options: mq.question.options.map((o) => ({
@@ -494,6 +508,7 @@ export class MockTestsService {
     });
 
     const metadata = (attempt.metadata ?? {}) as { timeTakenSec?: number };
+    const standing = await this.standing(attempt);
     return {
       attempt: {
         id: attempt.id,
@@ -522,11 +537,28 @@ export class MockTestsService {
         : null,
       mockTest: attempt.mockTest,
       review,
+      standing,
     };
   }
 
-  private async loadPlayableQuestions(mockTestId: string) {
-    const questions = await this.prisma.mockTestQuestion.findMany({
+  /** Rank and percentile against each learner's best score on this paper. */
+  private async standing(attempt: { userId: string; mockTestId: string | null; score: unknown }) {
+    if (attempt.score == null || !attempt.mockTestId) return null;
+    const rows = await this.prisma.attempt.groupBy({
+      by: ['userId'],
+      where: {
+        mockTestId: attempt.mockTestId,
+        status: { in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED] },
+        userId: { not: attempt.userId },
+      },
+      _max: { score: true },
+    });
+    const score = Number(attempt.score);
+    return standingOf(score, [score, ...rows.map((r) => Number(r._max.score ?? 0))]);
+  }
+
+  private loadQuestionRows(mockTestId: string) {
+    return this.prisma.mockTestQuestion.findMany({
       where: { mockTestId },
       orderBy: { sortOrder: 'asc' },
       include: {
@@ -545,14 +577,5 @@ export class MockTestsService {
         },
       },
     });
-
-    return questions.map((q) => ({
-      id: q.question.id,
-      stem: q.question.stem,
-      type: q.question.type,
-      marks: q.marks,
-      sectionId: q.sectionId,
-      options: q.question.options,
-    }));
   }
 }

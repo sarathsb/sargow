@@ -56,7 +56,7 @@ export function QuestionListPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
   });
   const f = list.params.filters;
-  const queue = f.status === 'REVIEW' ? 'review' : 'all';
+  const queue = f.reported === 'true' ? 'reported' : f.status === 'REVIEW' ? 'review' : 'all';
 
   const columns = useMemo<ColumnDef<Question, unknown>[]>(
     () => [
@@ -70,6 +70,11 @@ export function QuestionListPage() {
           <span className="block max-w-xl">
             <span className="line-clamp-2 font-medium">{row.original.stem.en}</span>
             <LangDots value={row.original.stem} />
+            {row.original.openReportCount ? (
+              <Badge variant="warning">
+                {row.original.openReportCount} {row.original.openReportCount === 1 ? 'report' : 'reports'}
+              </Badge>
+            ) : null}
           </span>
         ),
       },
@@ -140,8 +145,13 @@ export function QuestionListPage() {
           options={[
             { value: 'all', label: 'All questions' },
             { value: 'review', label: 'Review queue' },
+            { value: 'reported', label: 'Reported' },
           ]}
-          onChange={(v) => list.setFilter('status', v === 'review' ? 'REVIEW' : null)}
+          onChange={(v) => {
+            list.setFilter('reported', v === 'reported' ? 'true' : null);
+            list.setFilter('status', v === 'review' ? 'REVIEW' : null);
+            if (v !== 'reported') list.setFilter('reportReason', null);
+          }}
         />
       </div>
       <DataTable
@@ -168,6 +178,21 @@ export function QuestionListPage() {
         }
         filters={
           <>
+            {queue === 'reported' ? (
+              <FilterSelect
+                label="Reason"
+                value={f.reportReason}
+                onChange={(v) => list.setFilter('reportReason', v)}
+                options={[
+                  { value: 'WRONG_ANSWER', label: 'Wrong answer (check key)' },
+                  { value: 'WRONG_EXPLANATION', label: 'Wrong explanation' },
+                  { value: 'TYPO', label: 'Typo' },
+                  { value: 'OUTDATED', label: 'Outdated' },
+                  { value: 'BROKEN_CONTENT', label: 'Broken' },
+                  { value: 'OTHER', label: 'Other' },
+                ]}
+              />
+            ) : null}
             <FilterSelect
               label="Status"
               value={f.status}

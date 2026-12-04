@@ -3,6 +3,7 @@ import {
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
+  ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
@@ -17,6 +18,8 @@ import {
   RequestOtpDto,
   VerifyOtpDto,
 } from './dto/auth.dto';
+
+import { type GoogleKey, verifyGoogleIdToken } from './google-id-token';
 
 @Injectable()
 export class AuthService {
@@ -95,6 +98,47 @@ export class AuthService {
     });
 
     return this.issueTokens(user.id);
+  }
+
+  /**
+   * Sign in with a Google ID token. An existing account is linked only when its
+   * email was already verified; otherwise someone could register another
+   * person's address first and wait for them to arrive.
+   */
+  async google(idToken: string) {
+    const clientIds = (this.config.get<string>('GOOGLE_CLIENT_IDS') ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!clientIds.length) throw new ServiceUnavailableException('Google sign-in is not set up');
+    const profile = verifyGoogleIdToken(idToken, await this.googleKeys(), clientIds);
+    let user = await this.prisma.user.findUnique({ where: { email: profile.email } });
+    if (user) {
+      if (!user.emailVerified) {
+        throw new ConflictException('This email already has an account. Sign in with your password.');
+      }
+      if (user.isSuspended || !user.isActive || user.deletedAt) {
+        throw new UnauthorizedException('Account is not active');
+      }
+    } else {
+      const role = await this.prisma.role.findUnique({ where: { code: 'USER' } });
+      user = await this.prisma.user.create({
+        data: {
+          email: profile.email,
+          emailVerified: true,
+          displayName: profile.name?.slice(0, 80) ?? 'Learner',
+          roles: role ? { create: [{ roleId: role.id }] } : undefined,
+          preference: { create: {} },
+          streak: { create: {} },
+          xp: { create: {} },
+        },
+      });
+    }
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    return this.issueTokens(user.id);
+  }
+
+  private async googleKeys(): Promise<GoogleKey[]> {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new ServiceUnavailableException('Google sign-in is unavailable');
+    return ((await res.json()) as { keys: GoogleKey[] }).keys;
   }
 
   async refresh(refreshToken: string) {

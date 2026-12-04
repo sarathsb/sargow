@@ -520,6 +520,8 @@ model UserPreference {
   instituteBatchHint  String?  @map("institute_batch_hint")
   /// Learner's birth year, used for DPDP child protections (ads, leaderboards). Unknown is treated as under 18.
   birthYear           Int?     @map("birth_year")
+  /// Set only by a learner who joins the district leaderboard.
+  district            String?
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -779,6 +781,14 @@ model Question {
   explanation  Json?
   year         Int?
   source       String?
+  /// Where a past-paper question came from.
+  paperCode       String?   @map("paper_code")
+  paperQuestionNo Int?      @map("paper_question_no")
+  examDate        DateTime? @map("exam_date") @db.Date
+  /// PROVISIONAL or FINAL.
+  keyStatus       String?   @map("key_status")
+  paperUrl        String?   @map("paper_url")
+  keyUrl          String?   @map("key_url")
   /// sha256 of the normalised English stem; finds exact duplicates.
   textHash     String?            @map("text_hash")
   isPremium    Boolean            @default(false) @map("is_premium")

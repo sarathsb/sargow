@@ -33,6 +33,12 @@ const schema = z
     tax: z.object({ examId: z.string(), subjectId: z.string(), topicId: z.string() }),
     year: z.string().regex(/^(\d{4})?$/, 'Four-digit year'),
     source: z.string().max(200),
+    paperCode: z.string().max(64),
+    paperQuestionNo: z.string().regex(/^([1-9]\d*)?$/, 'A question number from 1'),
+    examDate: z.string(),
+    keyStatus: z.enum(['', 'PROVISIONAL', 'FINAL']),
+    paperUrl: z.string().regex(/^(https:\/\/\S+)?$/, 'Use an https:// link'),
+    keyUrl: z.string().regex(/^(https:\/\/\S+)?$/, 'Use an https:// link'),
     tags: z.string().max(500),
     isPremium: z.boolean(),
   })
@@ -68,6 +74,7 @@ export function QuestionFormPage() {
       type: 'MCQ', difficulty: 'MEDIUM', locale: 'en', stem: full(null), explanation: full(null),
       options: Array.from({ length: 4 }, () => ({ text: full(null), isCorrect: false })),
       tax: { examId: '', subjectId: '', topicId: '' }, year: '', source: '', tags: '', isPremium: false,
+      paperCode: '', paperQuestionNo: '', examDate: '', keyStatus: '', paperUrl: '', keyUrl: '',
     },
   });
   const options = useFieldArray({ control: form.control, name: 'options' });
@@ -86,6 +93,12 @@ export function QuestionFormPage() {
       tax: { examId: d.examId, subjectId: d.subjectId ?? '', topicId: d.topicId ?? '' },
       year: d.year ? String(d.year) : '',
       source: d.source ?? '',
+      paperCode: d.paperCode ?? '',
+      paperQuestionNo: d.paperQuestionNo ? String(d.paperQuestionNo) : '',
+      examDate: d.examDate?.slice(0, 10) ?? '',
+      keyStatus: d.keyStatus ?? '',
+      paperUrl: d.paperUrl ?? '',
+      keyUrl: d.keyUrl ?? '',
       tags: (d.tags ?? []).map((t) => t.tag.name.en).join(', '),
       isPremium: d.isPremium,
     });
@@ -109,6 +122,12 @@ export function QuestionFormPage() {
       ...(explanation.en ? { explanation } : {}),
       year: v.year ? Number(v.year) : undefined,
       source: v.source.trim() || undefined,
+      paperCode: v.paperCode.trim() || null,
+      paperQuestionNo: v.paperQuestionNo ? Number(v.paperQuestionNo) : null,
+      examDate: v.examDate || null,
+      keyStatus: v.keyStatus || null,
+      paperUrl: v.paperUrl.trim() || null,
+      keyUrl: v.keyUrl.trim() || null,
       isPremium: v.isPremium,
       options: v.options.map((o, i) => ({ key: KEYS[i], text: clean(o.text), isCorrect: o.isCorrect, sortOrder: i + 1 })),
       tags: v.tags.split(',').map((t) => t.trim()).filter(Boolean),
@@ -272,6 +291,32 @@ export function QuestionFormPage() {
                 <Label htmlFor="qsource">Source</Label>
                 <Input id="qsource" placeholder="e.g. Kerala PSC LDC 2023, paper 2" {...form.register('source')} />
               </div>
+              <fieldset className="grid gap-3">
+                <legend className="mb-2 text-sm font-semibold">Past paper (optional)</legend>
+                {(
+                  [
+                    ['paperCode', 'Paper code', 'text'],
+                    ['paperQuestionNo', 'Question number', 'number'],
+                    ['examDate', 'Exam date', 'date'],
+                    ['paperUrl', 'Question paper link', 'url'],
+                    ['keyUrl', 'Answer key link', 'url'],
+                  ] as const
+                ).map(([name, label, type]) => (
+                  <div key={name} className="grid gap-1.5">
+                    <Label htmlFor={`q-${name}`}>{label}</Label>
+                    <Input id={`q-${name}`} type={type} {...form.register(name)} />
+                    {errors[name] ? <p className="text-sm text-destructive">{errors[name]?.message}</p> : null}
+                  </div>
+                ))}
+                <div className="grid gap-1.5">
+                  <Label htmlFor="q-keyStatus">Answer key</Label>
+                  <select id="q-keyStatus" className="h-9 rounded-md border bg-background px-3 text-sm" {...form.register('keyStatus')}>
+                    <option value="">Not stated</option>
+                    <option value="PROVISIONAL">Provisional</option>
+                    <option value="FINAL">Final</option>
+                  </select>
+                </div>
+              </fieldset>
               <div className="grid gap-1.5">
                 <Label htmlFor="qtags">Tags (comma separated)</Label>
                 <Input id="qtags" {...form.register('tags')} />

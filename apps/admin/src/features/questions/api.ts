@@ -15,6 +15,8 @@ export type QuestionListParams = {
   difficulty?: string;
   status?: string;
   sort?: string;
+  reported?: string;
+  reportReason?: string;
 };
 
 export type QuestionPayload = {
@@ -28,6 +30,13 @@ export type QuestionPayload = {
   explanation?: { en: string; ml?: string; hi?: string };
   year?: number;
   source?: string;
+  /** Past-paper details; null clears a saved value. */
+  paperCode?: string | null;
+  paperQuestionNo?: number | null;
+  examDate?: string | null;
+  keyStatus?: string | null;
+  paperUrl?: string | null;
+  keyUrl?: string | null;
   isPremium?: boolean;
   options: Array<{
     key: string;
@@ -92,6 +101,24 @@ export function bulkPublishQuestions(ids: string[]) {
   return api<BulkPublishResult>('/admin/questions/bulk-publish', {
     method: 'POST',
     body: JSON.stringify({ ids }),
+  });
+}
+
+export type QuestionReport = {
+  id: string;
+  reason: string;
+  details: string | null;
+  createdAt: string;
+};
+
+export function listQuestionReports(id: string) {
+  return api<QuestionReport[]>(`/admin/questions/${id}/reports`);
+}
+
+export function closeQuestionReports(id: string, status: 'RESOLVED' | 'REJECTED') {
+  return api<{ closed: number }>(`/admin/questions/${id}/reports/close`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
   });
 }
 

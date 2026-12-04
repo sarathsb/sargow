@@ -7,11 +7,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import '../../report/presentation/report_sheet.dart';
 import '../../study_material/data/material_kind.dart';
 import '../../study_material/presentation/viewers/material_opener.dart';
 import '../../today/application/study_time_tracker.dart';
 import '../../today/data/today_api.dart';
 import '../data/learn_repository.dart';
+import '../../quizzes/presentation/widgets/question_provenance.dart';
 
 class ChapterScreen extends ConsumerStatefulWidget {
   const ChapterScreen({
@@ -452,6 +454,10 @@ class _PyqCardState extends State<_PyqCard> {
     final answer = vmLocalized(q['explanation'], ml: s.ml);
     final locked = q['locked'] == true;
     final source = q['source']?.toString();
+    // Source and year are already shown as chips.
+    final paper = Map<String, dynamic>.from(q)
+      ..remove('source')
+      ..remove('year');
     return VmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,6 +471,7 @@ class _PyqCardState extends State<_PyqCard> {
                 VmChip(source, accent: true),
             ],
           ),
+          QuestionProvenance(data: paper),
           const SizedBox(height: 8),
           Text(
             vmLocalized(q['stem'], ml: s.ml),
@@ -511,6 +518,7 @@ class _PyqCardState extends State<_PyqCard> {
               ),
             ),
           ],
+          if (q['id'] != null) ReportQuestionButton(questionId: '${q['id']}'),
         ],
       ),
     );

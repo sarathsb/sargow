@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength , MaxLength } from 'class-validator';
 
 export class RegisterDto {
   @IsOptional()
@@ -50,4 +50,10 @@ export class VerifyOtpDto {
 
   @IsString()
   code!: string;
+}
+
+export class GoogleLoginDto {
+  @IsString()
+  @MaxLength(4096)
+  idToken!: string;
 }

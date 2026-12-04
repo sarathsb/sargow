@@ -21,6 +21,8 @@ export type QuestionOption = {
 
 export type Question = {
   id: string;
+  /** List only. */
+  openReportCount?: number;
   examId: string;
   subjectId?: string | null;
   topicId?: string | null;
@@ -32,6 +34,12 @@ export type Question = {
   explanation?: LocalizedText | null;
   year?: number | null;
   source?: string | null;
+  paperCode?: string | null;
+  paperQuestionNo?: number | null;
+  examDate?: string | null;
+  keyStatus?: 'PROVISIONAL' | 'FINAL' | null;
+  paperUrl?: string | null;
+  keyUrl?: string | null;
   isPremium: boolean;
   publishedAt?: string | null;
   createdAt: string;

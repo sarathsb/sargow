@@ -9,6 +9,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../application/quiz_session_notifier.dart';
 import 'widgets/quiz_widgets.dart';
 import 'widgets/share_result.dart';
+import 'widgets/standing_card.dart';
 
 class QuizResultScreen extends ConsumerWidget {
   const QuizResultScreen({super.key, required this.quizId});
@@ -68,6 +69,10 @@ class QuizResultScreen extends ConsumerWidget {
                   ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!),
             )),
           ),
+          if (result.standing != null) ...[
+            const SizedBox(height: 10),
+            StandingCard(standing: result.standing!),
+          ],
           const SizedBox(height: 14),
           VmReveal(
             index: 2,

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import {
   LoginDto,
   RefreshTokenDto,
+  GoogleLoginDto,
   RegisterDto,
   RequestOtpDto,
   VerifyOtpDto,
@@ -29,6 +30,13 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('google')
+  google(@Body() dto: GoogleLoginDto) {
+    return this.auth.google(dto.idToken);
   }
 
   @Public()

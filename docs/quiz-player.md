@@ -33,3 +33,10 @@ Existing quiz module extended (not replaced):
 - Mid-attempt answers are kept in Flutter memory (not autosaved to API yet)
 - Refresh-token retry is not implemented; expired sessions prompt re-login
 - Only MCQ interaction is implemented in the player UI
+
+## Daily 10, guest play, standing and district board
+- **Daily 10:** hourly job (India time) creates one quiz per published exam that has at least 10 published free questions, unless a daily quiz already exists. Questions used in the last 14 days are avoided. Turn off with `DAILY_QUIZ_CRON_ENABLED` (see `.env.example`).
+- **Guest play:** `GET /public/daily` and `POST /public/daily/:id/check`, no sign-in, throttled, nothing stored. It serves the latest *past* daily quiz, so it cannot leak today's answers.
+- **Mock standing:** the mock result carries `standing {rank, total, percentile}` from each learner's best score; null with fewer than two learners.
+- **District board:** `GET /leaderboard?district=<name>`. Learners opt in with `PATCH /users/me/preferences {district}` (null leaves). Minors appear as "Learner".
+- **Score sharing:** the result screen shares a picture of the score card, which names nobody.

@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/notebook.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../report/presentation/report_sheet.dart';
 import '../application/quiz_session_notifier.dart';
 import '../data/quiz_models.dart';
+import 'widgets/question_provenance.dart';
 
 class QuizReviewScreen extends ConsumerWidget {
   const QuizReviewScreen({super.key, required this.quizId});
@@ -48,7 +50,11 @@ class QuizReviewScreen extends ConsumerWidget {
         separatorBuilder: (_, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final item = result.review[index];
-          return _ReviewCard(index: index, item: item);
+          return _ReviewCard(
+            index: index,
+            item: item,
+            canReport: !state.isMockAssessment,
+          );
         },
       ),
     );
@@ -56,7 +62,12 @@ class QuizReviewScreen extends ConsumerWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.index, required this.item});
+  const _ReviewCard({
+    required this.index,
+    required this.item,
+    required this.canReport,
+  });
+  final bool canReport;
   final int index;
   final QuizReviewItem item;
 
@@ -106,6 +117,7 @@ class _ReviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(item.stem, style: Theme.of(context).textTheme.titleMedium),
+          QuestionProvenance(data: item.provenance),
           const SizedBox(height: 10),
           ...item.options.map((option) {
             final selected = item.selectedKeys.contains(option.key);
@@ -156,6 +168,7 @@ class _ReviewCard extends StatelessWidget {
             Text('Explanation', style: Theme.of(context).textTheme.labelLarge),
             Text(item.explanation!),
           ],
+          if (canReport) ReportQuestionButton(questionId: item.questionId),
         ],
       ),
     );

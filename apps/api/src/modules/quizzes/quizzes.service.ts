@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { recordMistakes } from './mistakes';
 import { studyDay } from '../progress/learner-tracking';
-import { AttemptStatus, AttemptType, ContentStatus } from '@prisma/client';
+import { AttemptStatus, AttemptType, ContentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
 import { recordAttemptTracking } from '../progress/learner-tracking';
@@ -24,6 +24,7 @@ export type SubmitAnswer = {
   selectedKeys: string[];
   markedForReview?: boolean;
 };
+import { askedOnly, askedQuery, hasServable, maxScoreFor, servableRows, servedSet, provenanceOf, toPlayable } from './served-questions';
 
 @Injectable()
 export class QuizzesService {
@@ -35,8 +36,9 @@ export class QuizzesService {
 
   async getDaily(examId?: string) {
     const today = indiaToday();
-    return this.prisma.quiz.findFirst({
+    const daily = await this.prisma.quiz.findFirst({
       where: {
+        questions: hasServable,
         isDaily: true,
         dailyDate: today,
         status: ContentStatus.PUBLISHED,
@@ -45,9 +47,11 @@ export class QuizzesService {
       },
       include: {
         _count: { select: { questions: true } },
+        questions: askedQuery,
         exam: { select: { id: true, slug: true, name: true } },
       },
     });
+    return daily && askedOnly(daily);
   }
 
   /** Platform quizzes only: institute quizzes are served through scheduled assessments. */
@@ -56,8 +60,9 @@ export class QuizzesService {
     subjectId?: string;
     topicId?: string;
   }) {
-    return this.prisma.quiz.findMany({
+    const quizzes = await this.prisma.quiz.findMany({
       where: {
+        questions: hasServable,
         organizationId: null,
         // Past daily quizzes stay open for practice; today's and future ones are not listed here.
         OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
@@ -79,18 +84,22 @@ export class QuizzesService {
         isPremium: true,
         exam: { select: { id: true, slug: true, name: true } },
         _count: { select: { questions: true } },
+        questions: askedQuery,
       },
     });
+    return quizzes.map(askedOnly);
   }
 
   async getById(id: string) {
-    return this.prisma.quiz.findFirst({
+    const quiz = await this.prisma.quiz.findFirst({
       where: { id, deletedAt: null, status: ContentStatus.PUBLISHED },
       include: {
         _count: { select: { questions: true } },
+        questions: askedQuery,
         exam: { select: { id: true, slug: true, name: true } },
       },
     });
+    return quiz && askedOnly(quiz);
   }
 
   async start(userId: string, quizId: string) {
@@ -103,7 +112,7 @@ export class QuizzesService {
       }
     }
 
-    const questions = await this.loadPlayableQuestions(quizId);
+    const rows = await this.loadQuestionRows(quizId);
 
     const existing = await this.prisma.attempt.findFirst({
       where: {
@@ -128,7 +137,7 @@ export class QuizzesService {
       });
       return {
         attempt: existing,
-        questions,
+        questions: toPlayable(servedSet(rows, existing.metadata)),
         savedAnswers: saved,
         resumed: true,
         endsAt: attemptEndsAt(existing.startedAt, existing.durationSec),
@@ -174,20 +183,23 @@ export class QuizzesService {
       }
     }
 
+    const served = servableRows(rows);
+
     const attempt = await this.prisma.attempt.create({
       data: {
         userId,
         quizId,
         type: AttemptType.QUIZ,
         status: AttemptStatus.IN_PROGRESS,
-        maxScore: quiz.totalMarks,
+        maxScore: maxScoreFor(rows, served, quiz.totalMarks),
+        metadata: { questionIds: served.map((q) => q.questionId) },
         durationSec: quiz.durationSec ?? undefined,
       },
     });
 
     return {
       attempt,
-      questions,
+      questions: toPlayable(served),
       savedAnswers: [],
       resumed: false,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
@@ -219,11 +231,12 @@ export class QuizzesService {
     }
 
     const questionIds = new Set(
-      (
+      servedSet(
         await this.prisma.quizQuestion.findMany({
           where: { quizId },
           select: { questionId: true },
-        })
+        }),
+        attempt.metadata,
       ).map((q) => q.questionId),
     );
 
@@ -358,11 +371,14 @@ export class QuizzesService {
     }
 
     const quiz = await this.prisma.quiz.findUnique({ where: { id: quizId } });
-    const quizQuestions = await this.prisma.quizQuestion.findMany({
-      where: { quizId },
-      include: { question: { include: { options: true } } },
-      orderBy: { sortOrder: 'asc' },
-    });
+    const quizQuestions = servedSet(
+      await this.prisma.quizQuestion.findMany({
+        where: { quizId },
+        include: { question: { include: { options: true } } },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      attempt.metadata,
+    );
 
     const scored = scoreAttemptAnswers({
       negativeMark: quiz?.negativeMark,
@@ -399,6 +415,7 @@ export class QuizzesService {
           skippedCount: scored.skippedCount,
           accuracy: scored.accuracy,
           metadata: {
+            ...((attempt.metadata ?? {}) as Prisma.JsonObject),
             timeTakenSec,
             autoSubmitted: status === AttemptStatus.AUTO_SUBMITTED,
             negativeMark: Number(quiz?.negativeMark ?? 0),
@@ -518,7 +535,7 @@ export class QuizzesService {
       attempt.answers.map((a) => [a.questionId, a]),
     );
 
-    const review = quizQuestions.map((qq) => {
+    const review = servedSet(quizQuestions, attempt.metadata).map((qq) => {
       const answer = answerByQuestion.get(qq.questionId);
       const correctKeys = qq.question.options
         .filter((o) => o.isCorrect)
@@ -527,6 +544,7 @@ export class QuizzesService {
         questionId: qq.question.id,
         stem: qq.question.stem,
         explanation: qq.question.explanation,
+        ...provenanceOf(qq.question),
         type: qq.question.type,
         marks: qq.marks,
         options: qq.question.options.map((o) => ({
@@ -566,8 +584,8 @@ export class QuizzesService {
     };
   }
 
-  private async loadPlayableQuestions(quizId: string) {
-    const questions = await this.prisma.quizQuestion.findMany({
+  private loadQuestionRows(quizId: string) {
+    return this.prisma.quizQuestion.findMany({
       where: { quizId },
       orderBy: { sortOrder: 'asc' },
       include: {
@@ -586,15 +604,6 @@ export class QuizzesService {
         },
       },
     });
-
-    return questions.map((q) => ({
-      id: q.question.id,
-      stem: q.question.stem,
-      type: q.question.type,
-      marks: q.marks,
-      sectionId: q.sectionId,
-      options: q.question.options,
-    }));
   }
 }
 

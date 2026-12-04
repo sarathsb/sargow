@@ -23,6 +23,7 @@ export type UpdatePreferencesDto = {
   parentShareEnabled?: boolean;
   instituteBatchHint?: string;
   birthYear?: number;
+  district?: string | null;
 };
 
 export type CreateBookmarkDto = {
@@ -129,6 +130,7 @@ export class UsersService {
         ...(dto.parentShareEnabled !== undefined
           ? { parentShareEnabled: dto.parentShareEnabled }
           : {}),
+        ...(dto.district !== undefined ? { district: dto.district } : {}),
         ...(dto.instituteBatchHint !== undefined
           ? { instituteBatchHint: dto.instituteBatchHint }
           : {}),

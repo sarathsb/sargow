@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getQuestion, transitionQuestion } from '../api';
+import { ReportsCard } from '../components/ReportsCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { labelOf, type Question } from '../types';
 
@@ -76,6 +77,8 @@ export function QuestionPreviewPage() {
 
       {error ? <div className="error">{error}</div> : null}
 
+      <ReportsCard questionId={question.id} />
+
       <div className="panel">
         <div className="preview-meta">
           <StatusBadge status={question.status} />
@@ -115,6 +118,19 @@ export function QuestionPreviewPage() {
           <div>
             <strong>Source</strong>
             <div>{question.source || '—'}</div>
+          </div>
+          <div>
+            <strong>Past paper</strong>
+            <div>
+              {[
+                question.paperCode,
+                question.paperQuestionNo ? `Q ${question.paperQuestionNo}` : null,
+                question.examDate?.slice(0, 10),
+                question.keyStatus ? `${question.keyStatus.toLowerCase()} key` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || '—'}
+            </div>
           </div>
           <div>
             <strong>Created by</strong>

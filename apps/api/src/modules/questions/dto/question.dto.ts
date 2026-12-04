@@ -1,16 +1,20 @@
 import { CONTENT_LOCALES } from '../../../common/localized';
+import { ReportReason } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsDateString,
+  IsEnum,
   IsIn,
   IsInt,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   Min,
   ValidateNested,
@@ -51,7 +55,38 @@ export class QuestionOptionDto {
   sortOrder?: number;
 }
 
-export class CreateQuestionDto {
+/** Past-paper source fields, shared by create and update. */
+export class ProvenanceDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  paperCode?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  paperQuestionNo?: number | null;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateString()
+  examDate?: string | null;
+
+  @IsOptional()
+  @IsIn(['PROVISIONAL', 'FINAL'])
+  keyStatus?: string | null;
+
+  @IsOptional()
+  @Matches(/^https:\/\/\S+$/)
+  paperUrl?: string | null;
+
+  @IsOptional()
+  @Matches(/^https:\/\/\S+$/)
+  keyUrl?: string | null;
+}
+
+export class CreateQuestionDto extends ProvenanceDto {
   @IsUUID()
   examId!: string;
 
@@ -109,7 +144,7 @@ export class CreateQuestionDto {
   tags?: string[];
 }
 
-export class UpdateQuestionDto {
+export class UpdateQuestionDto extends ProvenanceDto {
   @IsOptional()
   @IsUUID()
   examId?: string;
@@ -197,6 +232,16 @@ export class QuestionQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(CONTENT_LOCALES)
   locale?: string;
+
+  /** Only questions with open reports, most reported first. */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  reported?: string;
+
+  /** With reported=true: only this kind of report, e.g. WRONG_ANSWER for answer-key checks. */
+  @IsOptional()
+  @IsEnum(ReportReason)
+  reportReason?: ReportReason;
 }
 
 /** Rows parsed from a CSV in the admin. Keys are the CSV headers; see questions.import.ts. */

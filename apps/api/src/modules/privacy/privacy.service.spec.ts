@@ -46,6 +46,7 @@ function setup(linked = true) {
     diaryEntry: model(counts.diaryEntry),
     userStreak: model(1),
     mistakeCard: model(1),
+    report: model(2),
     $transaction: jest.fn().mockImplementation((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
@@ -97,6 +98,18 @@ describe('PrivacyService', () => {
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.attempt.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('exports and erases the reports the child sent', async () => {
+    const { service, prisma } = setup();
+    const out = await service.export(PARENT, CHILD);
+    expect(out).toHaveProperty('questionReports', []);
+    expect(prisma.report.findMany).toHaveBeenCalledWith({
+      where: { reporterId: CHILD },
+      select: { questionId: true, reason: true, details: true, status: true, createdAt: true },
+    });
+    await service.erase(PARENT, CHILD, ERASE_CONFIRMATION);
+    expect(prisma.report.deleteMany).toHaveBeenCalledWith({ where: { reporterId: CHILD } });
   });
 
   it('erases only that child\'s learning data, audits it, keeps the account and link', async () => {

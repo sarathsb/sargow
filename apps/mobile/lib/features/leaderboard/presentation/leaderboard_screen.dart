@@ -9,6 +9,18 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
 
+/// Must match the server's list (leaderboards/districts.ts).
+const keralaDistricts = [
+  'Thiruvananthapuram', 'Kollam', 'Pathanamthitta', 'Alappuzha', 'Kottayam',
+  'Idukki', 'Ernakulam', 'Thrissur', 'Palakkad', 'Malappuram', 'Kozhikode',
+  'Wayanad', 'Kannur', 'Kasaragod',
+];
+
+Map<String, dynamic> leaderboardQuery(String period, String? district) => {
+  'period': period,
+  'district': ?district,
+};
+
 class LeaderboardRow {
   const LeaderboardRow(this.rank, this.name, this.score);
   final int rank;
@@ -46,6 +58,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   bool _loading = true;
   String? _error;
   int _period = 0;
+  String? _district;
+  int _request = 0;
 
   @override
   void initState() {
@@ -70,12 +84,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       _loading = true;
       _error = null;
     });
+    // A slow answer for an earlier tab must not replace a newer one.
+    final request = ++_request;
     try {
       final rows = await ref.read(apiClientProvider).getList(
         '/leaderboard',
-        query: {'period': _periods[_period]},
+        query: leaderboardQuery(_periods[_period], _district),
       );
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _rows = [
           for (final r in rows.whereType<Map>())
@@ -87,7 +103,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _rows = const [];
         _loading = false;
@@ -140,6 +156,28 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     _load();
                   },
                 ),
+                if (!isDemo) ...[
+                  const SizedBox(height: 8),
+                  DropdownButton<String?>(
+                    value: _district,
+                    isExpanded: true,
+                    dropdownColor: VmColors.navy,
+                    iconEnabledColor: VmColors.paper,
+                    style: const TextStyle(color: VmColors.paper),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(s.t('All districts', 'എല്ലാ ജില്ലകളും')),
+                      ),
+                      for (final d in keralaDistricts)
+                        DropdownMenuItem<String?>(value: d, child: Text(d)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _district = v);
+                      _load();
+                    },
+                  ),
+                ],
                 if (podium.length == 3) ...[
                   const SizedBox(height: 14),
                   Row(

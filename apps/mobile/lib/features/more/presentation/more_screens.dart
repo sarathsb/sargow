@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../leaderboard/presentation/leaderboard_screen.dart';
 import '../../../core/ads/ads.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -481,6 +482,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool reminders = true;
   bool malayalam = false;
   bool parentShare = false;
+  String? district;
   int? birthYear;
   bool _loading = true;
   String? _message;
@@ -506,6 +508,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         malayalam = data['preferMalayalam'] == true;
         parentShare = data['parentShareEnabled'] == true;
         birthYear = (data['birthYear'] as num?)?.toInt();
+        district = data['district']?.toString();
         _loading = false;
       });
       await ref
@@ -548,6 +551,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       setState(() => _message = 'Saved');
     } catch (_) {
       setState(() => _message = 'Could not save settings');
+    }
+  }
+
+  Future<void> _pickDistrict() async {
+    final s = ref.read(appStringsProvider);
+    // An empty string stands for "not set"; null means the dialog was closed.
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(s.t('Your district', 'നിങ്ങളുടെ ജില്ല')),
+        children: [
+          for (final d in ['', ...keralaDistricts])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, d),
+              child: Text(d.isEmpty ? s.t('Not set', 'നൽകിയിട്ടില്ല') : d),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || ref.read(sessionProvider).isDemo) return;
+    final next = picked.isEmpty ? null : picked;
+    try {
+      await ref.read(apiClientProvider).patch('/users/me/preferences', data: {'district': next});
+      if (!mounted) return;
+      setState(() {
+        district = next;
+        _message = s.t('Saved', 'സേവ് ചെയ്തു');
+      });
+    } catch (_) {
+      if (mounted) setState(() => _message = s.t('Could not save', 'സേവ് ചെയ്യാനായില്ല'));
     }
   }
 
@@ -681,6 +714,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const AppearanceSettings(),
           const SizedBox(height: 12),
           const CareSettings(),
+          const SizedBox(height: 10),
+          ListTile(
+            onTap: _pickDistrict,
+            title: Text(s.t('Your district', 'നിങ്ങളുടെ ജില്ല')),
+            subtitle: Text(
+              district ??
+                  s.t('Set it to appear on your district leaderboard.', 'ജില്ലാ ലീഡർബോർഡിൽ വരാൻ ജില്ല നൽകുക.'),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            tileColor: VmColors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: VmColors.line),
+            ),
+          ),
           const SizedBox(height: 10),
           ListTile(
             onTap: _pickBirthYear,

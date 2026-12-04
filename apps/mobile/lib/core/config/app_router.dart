@@ -8,6 +8,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/blogs/presentation/blogs_screen.dart';
 import '../../features/classes/presentation/classes_screen.dart';
 import '../../features/family/application/roles_provider.dart';
+import '../../features/guest/presentation/guest_quiz_screen.dart';
 import '../../features/family/data/family_api.dart' show normalizeInviteCode;
 import '../../features/family/presentation/family_screen.dart';
 import '../../features/family/presentation/join_family_screen.dart';
@@ -103,7 +104,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (status == AppSessionStatus.unauthenticated) {
-        return loggingIn ? null : '/login';
+        // The public daily set needs no account.
+        return loggingIn || loc == '/try' ? null : '/login';
       }
 
       // The router is rebuilt on every session change and restarts at /home,
@@ -174,6 +176,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
+      GoRoute(path: '/try', builder: (context, state) => const GuestQuizScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/partner', builder: (context, state) => const PartnerScreen()),
       GoRoute(path: '/diary', builder: (context, state) => const DiaryScreen()),

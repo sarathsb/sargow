@@ -19,7 +19,9 @@ import {
   IsUUID,
   Max,
   Min,
+  IsIn,
 } from 'class-validator';
+import { KERALA_DISTRICTS } from '../leaderboards/districts';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
 import { UsersService } from './users.service';
 
@@ -38,6 +40,11 @@ class UpdateProfileDto {
 }
 
 class UpdatePreferencesDto {
+  /** Joins the district leaderboard; null leaves it. */
+  @IsOptional()
+  @IsIn(KERALA_DISTRICTS)
+  district?: string | null;
+
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })

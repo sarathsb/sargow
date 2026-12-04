@@ -29,10 +29,12 @@ export class LeaderboardsService {
     period: LeaderboardPeriod;
     periodKey?: string;
     examId?: string;
+    userIds?: string[];
   }) {
     const periodKey = params.periodKey ?? this.periodKey(params.period);
     return this.prisma.leaderboardEntry.findMany({
       where: {
+        ...(params.userIds ? { userId: { in: params.userIds } } : {}),
         period: params.period,
         periodKey,
         examId: params.examId ?? null,
@@ -65,6 +67,33 @@ export class LeaderboardsService {
     return rows
       .filter((r) => byId.has(r.userId))
       .map((r) => ({ ...r, user: byId.get(r.userId) ?? null }));
+  }
+
+  /**
+   * Learners who chose this district, ranked among themselves. A child is never
+   * named here: a name next to a district says too much.
+   */
+  async listDistrict(params: { period: LeaderboardPeriod; periodKey?: string; examId?: string; district: string }) {
+    const adultYear = new Date().getFullYear() - ADULT_AGE;
+    const members = await this.prisma.user.findMany({
+      where: {
+        preference: { is: { district: params.district } },
+        leaderboardHidden: false,
+        OR: [{ parentalConsentAt: { not: null } }, { preference: { is: { birthYear: { lte: adultYear } } } }],
+      },
+      select: { id: true, displayName: true, preference: { select: { birthYear: true } } },
+    });
+    const byId = new Map(members.map((m) => [m.id, m]));
+    const rows = await this.list({ ...params, userIds: [...byId.keys()] });
+    return rows.map((row, index) => {
+      const member = byId.get(row.userId);
+      const adult = (member?.preference?.birthYear ?? Infinity) <= adultYear;
+      return {
+        ...row,
+        rank: index + 1,
+        user: { id: row.userId, displayName: adult ? (member?.displayName ?? 'Learner') : 'Learner' },
+      };
+    });
   }
 
   /** Recompute daily + weekly + monthly + all_time for a user's exam scope. */

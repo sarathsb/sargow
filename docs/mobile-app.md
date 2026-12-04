@@ -125,3 +125,8 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - `heroGradient`, `brandGradient`, `goldGradient` are now flat tones kept for call sites.
 - Study calendar reads `studyDays` from `GET /progress`; recent searches stay on the phone and clear on sign-out.
 - Method: unslop by Damir Sokolovsky (CC BY 4.0).
+
+## Try without an account
+`/try` (from the login screen) plays the public daily set and ends with a link to create an account. District is chosen under Settings; the leaderboard has a district filter.
+
+Google sign-in has an API (`POST /auth/google {idToken}`) but no button in the app: it needs OAuth client IDs and native setup first. The API answers 503 until `GOOGLE_CLIENT_IDS` is set, and does not link to an existing account whose email is unverified.

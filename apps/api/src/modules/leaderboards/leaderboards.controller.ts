@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import { RequiresConsent } from '../../common/decorators/requires-consent.decorator';
+import { KERALA_DISTRICTS } from './districts';
 import {
   LeaderboardsService,
   type LeaderboardPeriod,
@@ -18,6 +19,10 @@ class LeaderboardQuery {
   @IsOptional()
   @IsUUID()
   examId?: string;
+
+  @IsOptional()
+  @IsIn(KERALA_DISTRICTS)
+  district?: string;
 }
 
 @ApiTags('leaderboard')
@@ -29,6 +34,14 @@ export class LeaderboardsController {
   @RequiresConsent()
   @Get()
   list(@Query() query: LeaderboardQuery) {
+    if (query.district) {
+      return this.leaderboards.listDistrict({
+        period: query.period,
+        periodKey: query.periodKey,
+        examId: query.examId,
+        district: query.district,
+      });
+    }
     return this.leaderboards.listWithUsers({
       period: query.period,
       periodKey: query.periodKey,

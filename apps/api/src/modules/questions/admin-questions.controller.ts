@@ -23,6 +23,8 @@ import {
   QuestionQueryDto,
   UpdateQuestionDto,
 } from './dto/question.dto';
+import { CloseQuestionReportsDto } from './dto/question-report.dto';
+import { QuestionReportsService } from './question-reports.service';
 import { QuestionsService } from './questions.service';
 
 type AuthUser = { id: string };
@@ -32,7 +34,26 @@ type AuthUser = { id: string };
 @UseGuards(PermissionsGuard)
 @Controller('admin/questions')
 export class AdminQuestionsController {
-  constructor(private readonly questions: QuestionsService) {}
+  constructor(
+    private readonly questions: QuestionsService,
+    private readonly questionReports: QuestionReportsService,
+  ) {}
+
+  @RequirePermissions('question.read')
+  @Get(':id/reports')
+  reports(@Param('id', ParseUUIDPipe) id: string) {
+    return this.questionReports.listOpen(id);
+  }
+
+  @RequirePermissions('question.update')
+  @Post(':id/reports/close')
+  closeReports(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CloseQuestionReportsDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.questionReports.close(id, dto.status, user.id);
+  }
 
   @RequirePermissions('question.create')
   @Post('import')

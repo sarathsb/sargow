@@ -19,6 +19,7 @@ describe('QuizzesService.listPublished', () => {
     await service.listPublished({ topicId: 'topic-1' });
     expect(findMany.mock.calls[0][0].where).toEqual({
       organizationId: null,
+      questions: { some: { question: { status: ContentStatus.PUBLISHED, deletedAt: null } } },
       OR: [{ isDaily: false }, { isDaily: true, dailyDate: { lt: indiaToday() } }],
       status: ContentStatus.PUBLISHED,
       deletedAt: null,
@@ -29,7 +30,7 @@ describe('QuizzesService.listPublished', () => {
   it('never selects question content or answers', async () => {
     await service.listPublished({});
     const select = findMany.mock.calls[0][0].select;
-    expect(select.questions).toBeUndefined();
+    expect(select.questions.select).toEqual({ marks: true });
     expect(select._count).toEqual({ select: { questions: true } });
   });
 });

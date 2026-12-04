@@ -205,6 +205,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: Text(_loading ? 'Signing in…' : 'Sign in'),
                           ),
                         ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: TextButton(
+                            onPressed: _loading ? null : () => context.go('/try'),
+                            child: const Text('Try 10 questions free'),
+                          ),
+                        ),
                         if (AppConfig.allowDemoMode) ...[
                           const SizedBox(height: 10),
                           SizedBox(

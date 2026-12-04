@@ -50,7 +50,8 @@ export function questionStats(
     return {
       questionId: qid,
       answered: answered.length,
-      skipped: attempts.length - answered.length,
+      // Submit writes a row for every question served, so no row means never asked.
+      skipped: rows.length - answered.length,
       correctRate: answered.length ? Math.round((correct / answered.length) * 1000) / 10 : null,
       avgTimeSec: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : null,
       options,

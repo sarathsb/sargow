@@ -42,6 +42,17 @@ Taxonomy helpers:
 - `GET /api/v1/admin/taxonomy/subjects?examId=`
 - `GET /api/v1/admin/taxonomy/topics?subjectId=`
 
+## Learner reports
+
+- Learner: `POST /api/v1/questions/:id/reports` `{ reason, details? }` (signed in, 10 a minute). Published questions only. One open report per learner per question; a repeat returns `alreadyReported: true`.
+- Editors: `GET /admin/questions?reported=true` (most reported first; every list item has `openReportCount`), `GET /:id/reports` (`question.read`, never says who reported), `POST /:id/reports/close` `{ status: RESOLVED | REJECTED }` (`question.update`).
+- In the panel: **Reported** in the question bank, then open a question to see and close its reports.
+- A reported question stays live. To fix it: unpublish, edit, approve, publish, then mark the reports resolved. Past attempts are not re-scored, so an old review can show a corrected answer beside the old mark.
+
+## Unpublished questions in tests
+
+New quiz, mock and scheduled attempts include only published questions, and record the set in `Attempt.metadata.questionIds`. Attempts in progress or submitted keep their set. A paper with no published question cannot be started and is left out of the quiz and mock lists; counts and total marks shown there exclude unpublished questions.
+
 ## Admin UI
 
 - `/content/questions` list
@@ -87,3 +98,11 @@ A question can't be published without an English explanation (`assertPublishable
 - **Exams:** six Kerala PSC exams. LDC is published; LGS, VEO, Degree prelims, CPO and Secretariat Assistant are drafts with subjects only, waiting for editors.
 - **LDC:** 10 subjects, 10 chapters with notes, and 29 original practice questions with explanations (source "Sargow practice set", not previous-year papers).
 - **Safe to re-run:** existing exams, subjects and chapters are not overwritten, and questions are matched by exam, chapter and English text.
+
+## Past-paper source and answer key
+Optional on every question: `paperCode`, `paperQuestionNo`, `examDate` (YYYY-MM-DD), `keyStatus` (`PROVISIONAL` or `FINAL`), `paperUrl`, `keyUrl` (https only), beside `year` and `source`. CSV columns: `paper_code, question_no, exam_date, key_status, paper_url, key_url`. Learners see them in quiz review and PYQ cards.
+
+Import real papers only after their reuse terms are confirmed and a person has checked the answers.
+
+## Answer-key checks
+`GET /admin/questions?reported=true&reportReason=WRONG_ANSWER`, or the Reason filter on the Reported queue. Staff cannot flag a key themselves yet.
