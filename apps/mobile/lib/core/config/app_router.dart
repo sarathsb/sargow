@@ -39,6 +39,7 @@ import '../../features/live/presentation/live_class_screen.dart';
 import '../../features/live/presentation/teacher_profile_screen.dart';
 import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
+import '../../features/dictionary/dictionary_screen.dart';
 import '../../features/exam_prep/presentation/exam_prep_lists.dart';
 import '../../features/exam_prep/presentation/exam_prep_screen.dart';
 import '../../features/revision/presentation/challenge_screen.dart';
@@ -313,6 +314,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/target',
         builder: (context, state) => const TargetScreen(),
+      ),
+      GoRoute(
+        path: '/dictionary',
+        builder: (context, state) => const DictionaryScreen(),
       ),
       GoRoute(
         path: '/revision',

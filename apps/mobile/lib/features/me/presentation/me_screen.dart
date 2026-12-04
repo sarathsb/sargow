@@ -136,9 +136,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
+                        style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(letterSpacing: -0.5),
                       ),
                     ],
@@ -276,6 +274,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/exam-prep'),
                 ),
                 _Link(
+                  CupertinoIcons.book,
+                  s.t('Dictionary', 'നിഘണ്ടു'),
+                  () => context.push('/dictionary'),
+                ),
+                _Link(
                   CupertinoIcons.square_list,
                   s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
                   () => context.push('/mock'),
@@ -295,10 +298,14 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   s.t('Settings', 'ക്രമീകരണങ്ങൾ'),
                   () => context.push('/settings'),
                 ),
-                _Link(CupertinoIcons.square_arrow_right, s.t('Sign out', 'സൈൻ ഔട്ട്'), () async {
-                  await ref.read(signOutProvider)();
-                  if (context.mounted) context.go('/login');
-                }),
+                _Link(
+                  CupertinoIcons.square_arrow_right,
+                  s.t('Sign out', 'സൈൻ ഔട്ട്'),
+                  () async {
+                    await ref.read(signOutProvider)();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
               ],
             ),
           ),
