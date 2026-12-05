@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { AttemptStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { ADULT_AGE, isMinor } from '../family/minor-rules';
@@ -27,13 +27,22 @@ export function publicName(user?: {
 /** A full board is thousands of rows; the 5 s default is too tight. */
 const RECOMPUTE_TX = { maxWait: 10_000, timeout: 60_000 };
 
+/** Updates wait behind a running rebuild; cap them so they leave the pool free. */
+const MAX_CONCURRENT_UPDATES = 3;
+
+const PERIODS = ['daily', 'weekly', 'monthly', 'all_time'] as const;
+
+const boardLock = (period: string, periodKey: string, examId: string | null) =>
+  `leaderboard:${period}:${periodKey}:${examId ?? 'all'}`;
+
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
 
 @Injectable()
-export class LeaderboardsService {
+export class LeaderboardsService implements OnModuleDestroy {
   private readonly logger = new Logger(LeaderboardsService.name);
-  private readonly running = new Map<string, Promise<void>>();
-  private readonly queued = new Map<string, Promise<void>>();
+  private readonly pending = new Set<Promise<void>>();
+  private readonly waiting: Array<() => void> = [];
+  private active = 0;
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -58,16 +67,18 @@ export class LeaderboardsService {
     userIds?: string[];
   }) {
     const periodKey = params.periodKey ?? this.periodKey(params.period);
-    return this.prisma.leaderboardEntry.findMany({
+    const rows = await this.prisma.leaderboardEntry.findMany({
       where: {
         ...(params.userIds ? { userId: { in: params.userIds } } : {}),
         period: params.period,
         periodKey,
         examId: params.examId ?? null,
       },
-      orderBy: { rank: 'asc' },
+      // Ranked on read: a submit updates one row, not everyone's stored rank.
+      orderBy: [{ score: 'desc' }, { userId: 'asc' }],
       take: 100,
     });
+    return rows.map((row, index) => ({ ...row, rank: index + 1 }));
   }
 
   async listWithUsers(params: {
@@ -128,64 +139,99 @@ export class LeaderboardsService {
     }));
   }
 
-  /** Recompute daily + weekly + monthly + all_time for a user's exam scope. */
-  async recomputeForUser(userId: string, examId: string | null) {
-    const periods: LeaderboardPeriod[] = [
-      'daily',
-      'weekly',
-      'monthly',
-      'all_time',
-    ];
-    for (const period of periods) {
+  /**
+   * After a submit: rewrite only this learner's rows (daily, weekly, monthly
+   * and all time, for the exam and overall). The hourly rebuild repairs any
+   * update lost to a crash.
+   */
+  recomputeForUser(userId: string, examId: string | null): Promise<void> {
+    const task = this.limited(() => this.updateUser(userId, examId));
+    this.pending.add(task);
+    return task.finally(() => this.pending.delete(task));
+  }
+
+  /** Let updates already accepted finish on a graceful shutdown. */
+  async onModuleDestroy() {
+    await Promise.allSettled([...this.pending]);
+  }
+
+  private async limited(run: () => Promise<void>): Promise<void> {
+    if (this.active >= MAX_CONCURRENT_UPDATES) {
+      // The finishing task hands its slot over, so `active` is unchanged.
+      await new Promise<void>((wake) => this.waiting.push(wake));
+    } else {
+      this.active += 1;
+    }
+    try {
+      await run();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.active -= 1;
+    }
+  }
+
+  private async updateUser(userId: string, examId: string | null) {
+    for (const period of PERIODS) {
       for (const scope of examId ? [examId, null] : [null]) {
         const periodKey = this.periodKey(period);
         try {
-          await this.recomputeCoalesced(period, periodKey, scope);
+          await this.updateEntry(userId, period, periodKey, scope);
         } catch (err) {
           this.logger.error(
-            `Leaderboard recompute failed (${period} ${periodKey}, exam ${scope ?? 'all'}, after attempt by ${userId}): ${err instanceof Error ? err.message : String(err)}`,
+            `Leaderboard update failed (${period} ${periodKey}, exam ${scope ?? 'all'}, user ${userId}): ${err instanceof Error ? err.message : String(err)}`,
           );
         }
       }
     }
   }
 
-  /**
-   * One run per board at a time in this process, plus at most one waiting run
-   * that every later request shares (it reads their attempts too).
-   */
-  private recomputeCoalesced(
-    period: LeaderboardPeriod,
-    periodKey: string,
-    examId: string | null,
-  ): Promise<void> {
-    const key = `${period}:${periodKey}:${examId ?? 'all'}`;
-    const waiting = this.queued.get(key);
-    if (waiting) return waiting;
-
-    const run = (): Promise<void> => {
-      this.queued.delete(key);
-      const current = this.recomputePeriod(period, periodKey, examId)
-        .then(() => undefined)
-        .finally(() => this.running.delete(key));
-      this.running.set(key, current);
-      return current;
-    };
-
-    const active = this.running.get(key);
-    if (!active) return run();
-    const next = active.then(run, run);
-    this.queued.set(key, next);
-    return next;
-  }
-
-  async recomputePeriod(
+  private async updateEntry(
+    userId: string,
     period: LeaderboardPeriod,
     periodKey: string,
     examId: string | null,
   ) {
+    const lockKey = boardLock(period, periodKey, examId);
+    const userKey = `${lockKey}:${userId}`;
+    await this.prisma.$transaction(async (tx) => {
+      // Shared with other learners, but never during a rebuild of this board.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${lockKey}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userKey}))`;
+
+      const total = await tx.attempt.aggregate({
+        where: { ...this.scoredAttempts(period, periodKey, examId), userId },
+        _sum: { score: true },
+        _count: { _all: true },
+      });
+      // Not an upsert: Postgres treats the null exam of overall boards as distinct.
+      await tx.leaderboardEntry.deleteMany({
+        where: { period, periodKey, examId, userId },
+      });
+      if (!total._count._all) return;
+      await tx.leaderboardEntry.create({
+        data: {
+          period,
+          periodKey,
+          examId,
+          userId,
+          score: new Prisma.Decimal(total._sum.score ?? 0),
+          rank: 0,
+          metadata: { attempts: total._count._all },
+          computedAt: new Date(),
+        },
+      });
+    }, RECOMPUTE_TX);
+  }
+
+  /** Submitted attempts that count towards one board. */
+  private scoredAttempts(
+    period: LeaderboardPeriod,
+    periodKey: string,
+    examId: string | null,
+  ): Prisma.AttemptWhereInput {
     const range = this.rangeFor(period, periodKey);
-    const where: Prisma.AttemptWhereInput = {
+    return {
       status: {
         in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED],
       },
@@ -199,16 +245,22 @@ export class LeaderboardsService {
       },
       ...(range ? { submittedAt: { gte: range.from, lt: range.to } } : {}),
       ...(examId
-        ? {
-            OR: [{ quiz: { examId } }, { mockTest: { examId } }],
-          }
+        ? { OR: [{ quiz: { examId } }, { mockTest: { examId } }] }
         : {}),
     };
+  }
+
+  async recomputePeriod(
+    period: LeaderboardPeriod,
+    periodKey: string,
+    examId: string | null,
+  ) {
+    const where = this.scoredAttempts(period, periodKey, examId);
 
     // Locked across processes, and read inside the lock so a later run never
     // writes older totals over newer ones.
     const count = await this.prisma.$transaction(async (tx) => {
-      const lockKey = `leaderboard:${period}:${periodKey}:${examId ?? 'all'}`;
+      const lockKey = boardLock(period, periodKey, examId);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
       const grouped = await tx.attempt.groupBy({
@@ -252,21 +304,42 @@ export class LeaderboardsService {
     return { period, periodKey, examId, count };
   }
 
+  /** Hourly repair: overall boards, and those of exams attempted lately. */
   async scheduledRecompute() {
+    let examIds: string[] = [];
     try {
-      const periods: LeaderboardPeriod[] = [
-        'daily',
-        'weekly',
-        'monthly',
-        'all_time',
-      ];
-      for (const period of periods) {
-        await this.recomputePeriod(period, this.periodKey(period), null);
-      }
+      const now = new Date();
+      const since = new Date(
+        Math.min(
+          ...(['weekly', 'monthly'] as const).map((p) =>
+            this.rangeFor(p, this.periodKey(p, now))!.from.getTime(),
+          ),
+        ),
+      );
+      const rows = await this.prisma.$queryRaw<{ examId: string }[]>`
+        SELECT DISTINCT COALESCE(q.exam_id, m.exam_id) AS "examId"
+        FROM attempts a
+        LEFT JOIN quizzes q ON q.id = a.quiz_id
+        LEFT JOIN mock_tests m ON m.id = a.mock_test_id
+        WHERE a.submitted_at >= ${since}
+          AND COALESCE(q.exam_id, m.exam_id) IS NOT NULL`;
+      examIds = rows.map((r) => r.examId);
     } catch (err) {
       this.logger.error(
-        `Leaderboard recompute failed: ${err instanceof Error ? err.message : err}`,
+        `Leaderboard exam lookup failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+    }
+
+    for (const period of PERIODS) {
+      for (const examId of [null, ...examIds]) {
+        try {
+          await this.recomputePeriod(period, this.periodKey(period), examId);
+        } catch (err) {
+          this.logger.error(
+            `Leaderboard recompute failed (${period}, exam ${examId ?? 'all'}): ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
     }
   }
 

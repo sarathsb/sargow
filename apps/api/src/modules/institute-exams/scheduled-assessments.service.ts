@@ -1,3 +1,4 @@
+import { createAttemptOnce } from '../quizzes/create-attempt-once';
 import {
   BadRequestException,
   ForbiddenException,
@@ -454,8 +455,15 @@ export class ScheduledAssessmentsService {
 
     const served = servableRows(questions);
 
-    const attempt = await this.prisma.attempt.create({
-      data: {
+    const { attempt, created } = await createAttemptOnce(
+      this.prisma,
+      `attempt:${tenant.userId}:sa:${id}`,
+      {
+        userId: tenant.userId,
+        scheduledAssessmentId: id,
+        status: 'IN_PROGRESS',
+      },
+      {
         userId: tenant.userId,
         quizId: assessment.quizId,
         scheduledAssessmentId: id,
@@ -469,14 +477,15 @@ export class ScheduledAssessmentsService {
           questionIds: served.map((q) => q.questionId),
         },
       },
-    });
+    );
 
     return {
       attempt,
-      questions: toPlayable(served),
+      questions: toPlayable(servedSet(questions, attempt.metadata)),
       savedAnswers: [],
       endsAt: deadline(attempt.startedAt).toISOString(),
-      resumed: false,
+      // False when a parallel start created it a moment earlier.
+      resumed: !created,
       serverNow: new Date().toISOString(),
       scheduledAssessmentId: id,
       assessmentWindow: {

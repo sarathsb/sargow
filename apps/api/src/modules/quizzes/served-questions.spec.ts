@@ -222,6 +222,8 @@ describe('scheduled assessment start', () => {
         })),
       },
       quizQuestion: { findMany: jest.fn().mockResolvedValue(rows) },
+      $transaction: (run: (tx: unknown) => unknown): unknown =>
+        run({ $executeRaw: jest.fn(), attempt: prisma.attempt }),
     };
     const service = Object.create(
       ScheduledAssessmentsService.prototype,
@@ -264,5 +266,53 @@ describe('scheduled assessment start', () => {
       service.start('org', 'sa', { userId: 'u' } as never),
     ).rejects.toThrow(ConflictException);
     expect(prisma.attempt.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('scheduled assessment start, twice at once', () => {
+  it('resumes the attempt a parallel request created', async () => {
+    const other = {
+      id: 'first',
+      startedAt: new Date(),
+      durationSec: 600,
+      metadata: { questionIds: ['a'] },
+    };
+    const create = jest.fn();
+    const prisma = {
+      attempt: {
+        // Nothing yet when first checked; there once the lock is held.
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        create,
+      },
+      quizQuestion: { findMany: jest.fn().mockResolvedValue([row('a')]) },
+      $transaction: (run: (tx: unknown) => unknown) =>
+        run({
+          $executeRaw: jest.fn(),
+          attempt: { findFirst: jest.fn().mockResolvedValue(other), create },
+        }),
+    };
+    const service = Object.create(
+      ScheduledAssessmentsService.prototype,
+    ) as ScheduledAssessmentsService;
+    Object.assign(service, {
+      prisma,
+      requirePlayable: jest.fn().mockResolvedValue({
+        quizId: 'p',
+        status: 'LIVE',
+        maxAttempts: 1,
+        durationSec: 600,
+        startsAt: new Date(Date.now() - 1000),
+        endsAt: new Date(Date.now() + 3_600_000),
+        quiz: { totalMarks: 4 },
+      }),
+      effectiveStatus: () => 'LIVE',
+    });
+    const result = (await service.start('org', 'sa', {
+      userId: 'u',
+    } as never)) as { attempt: { id: string }; resumed: boolean };
+    expect(result.attempt.id).toBe('first');
+    expect(result.resumed).toBe(true);
+    expect(create).not.toHaveBeenCalled();
   });
 });

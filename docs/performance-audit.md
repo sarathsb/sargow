@@ -25,11 +25,31 @@ A1 stage 1 and A2 are done; no schema or dependency change.
 
 Changes: `create-attempt-once.ts` takes a per learner and test advisory lock (quiz and mock start). Leaderboard recompute takes a per board advisory lock, folds concurrent requests in each process, and logs failures.
 
-Still open:
-- Each recompute still reads every attempt: about 10 s for all eight boards here, so boards lag a submit and the load grows with history (batch 4).
-- A restart drops queued recomputes; the next submit or the hourly cron repairs the boards (the cron covers the overall boards only).
-- Institute scheduled-assessment start (`scheduled-assessments.service.ts`) uses the same find-then-create pattern. Not tested or changed.
-- The mock-test start race is covered by the shared helper's unit test, not by a load run.
+The items left open here were closed by the follow-up below.
+
+## Follow-up to batch 1 (2026-12-05)
+
+No schema or dependency change.
+
+- A submit now rewrites only that learner's rows (A1 stage 2). Rank is computed when a board is read.
+- A graceful shutdown waits for accepted updates. The hourly repair now covers exam boards too.
+- Institute scheduled-assessment start uses the same lock as quiz and mock start.
+
+| Measure (same load database) | Result |
+|---|---|
+| One learner's update, 8 boards | 87 ms (a full rebuild of all boards took about 10 s) |
+| 100 simultaneous submits, p95 | 583 ms |
+| All 800 learner rows written after that burst | within 5 s, including the burst |
+| 10 parallel starts, mock test and scheduled assessment | 1 attempt each |
+| Shutdown with 30 updates just accepted | 30 of 30 written |
+| `GET /leaderboard` p95 at 10 clients | 63 ms |
+| Hourly repair, all boards | 12.7 s |
+| Database errors | 0 |
+
+Limits:
+- The hourly repair still reads every attempt, once per exam and period, so it grows with history and with the number of exams (A6: index, or a smarter repair).
+- Submit updates for a board wait while the repair rewrites that board.
+- A crash (not a graceful stop) can lose an update until the next repair. The repair covers current periods only.
 - The daily-quiz "already completed" and `maxAttempts` checks still run outside the lock.
 
 ## How it was measured

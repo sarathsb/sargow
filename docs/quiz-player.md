@@ -14,8 +14,8 @@ Existing quiz module extended (not replaced):
 
 - `start` always returns `{ attempt, questions, resumed, serverNow }`
 - Expired in-progress attempts auto-submit on start
-- Parallel starts (double tap, retry) share one attempt: quiz and mock start take an advisory lock; the later request gets `resumed: true`
-- Leaderboards update shortly after submit, not within the request; concurrent submits share a recompute and failures are logged
+- Parallel starts (double tap, retry) share one attempt: quiz, mock and scheduled-assessment start take an advisory lock; the later request gets `resumed: true`
+- A submit updates only that learner's leaderboard rows, shortly after the response; rank is computed on read. The hourly job rebuilds overall and recently attempted exam boards
 - `submit` is idempotent for already-submitted attempts
 - `submit` accepts `markedForReview`
 - Server duration expiry → `AUTO_SUBMITTED`
