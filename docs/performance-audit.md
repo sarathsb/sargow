@@ -52,6 +52,13 @@ Limits:
 - A crash (not a graceful stop) can lose an update until the next repair. The repair covers current periods only.
 - The daily-quiz "already completed" and `maxAttempts` checks still run outside the lock.
 
+## Batch 2 results (2026-12-05)
+
+- M1: global error handlers and Firebase Crashlytics (`firebase_crashlytics` added). No user ids; request data and parsed input are removed. Release APK builds (118.0 MB as reported by Flutter). **Not yet seen on a device or in the Crashlytics console.**
+- O2: `nestjs-pino` wired in API and worker. A guard 401 now returns a real request id that matches its log line. No external error tracking, metrics or alerts yet.
+- M7: the 7 empty catch blocks now report. Unchecked casts are unchanged.
+- CI APKs have no `google-services.json`, so they report no crashes.
+
 ## How it was measured
 
 - API: built `dist` on this Windows laptop, port 3100, queues off, throttling off. Load generator on the same machine.

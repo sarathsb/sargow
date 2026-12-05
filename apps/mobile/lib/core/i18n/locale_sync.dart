@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/diagnostics/crash_reporter.dart';
 import '../network/api_client.dart';
 import 'app_strings.dart';
 
@@ -13,6 +14,8 @@ final syncLocaleProvider = Provider<Future<void> Function()>((ref) {
       if (preferred is bool) {
         await ref.read(localeControllerProvider.notifier).setMalayalam(preferred);
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportError(e, st, reason: 'sync language preference');
+    }
   };
 });

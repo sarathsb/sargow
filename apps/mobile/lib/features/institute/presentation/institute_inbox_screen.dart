@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/diagnostics/crash_reporter.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
@@ -114,7 +115,9 @@ class _InstituteInboxScreenState extends ConsumerState<InstituteInboxScreen> {
     try {
       await ref.read(notificationsRepositoryProvider).markRead(id);
       await _load();
-    } catch (_) {}
+    } catch (e, st) {
+      reportError(e, st, reason: 'mark notification read');
+    }
   }
 
   @override

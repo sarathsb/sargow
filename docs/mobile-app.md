@@ -160,3 +160,10 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 ## Online classes
 
 Not launched yet: the Classes tab and the teacher studio show "Coming soon". Build or run with `--dart-define=LIVE_CLASSES=true` to work on the live screens. The server has its own switch (`LIVE_CLASSES_ENABLED`, see `docs/live-classes.md`). Demo mode still shows sample classes.
+
+## Crash reporting
+
+- `core/diagnostics/crash_reporter.dart` catches framework and uncaught async errors; `reportError` records errors the app recovers from. A failed widget shows a short bilingual message in release builds.
+- Reports go to Firebase Crashlytics only when `android/app/google-services.json` is present, on Android and iOS, and not in debug builds. CI builds have no such file, so they report nothing.
+- Children use the app (DPDP): never set a Crashlytics user id or custom keys with personal data. Request bodies, query strings and parsed input are removed before sending. Other error messages are sent as thrown, so do not put personal data in exception text.
+- Before a public release: declare crash data in Play's Data safety form and the privacy policy.

@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../../core/diagnostics/crash_reporter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/session/session_provider.dart';
 import 'notifications_repository.dart';
@@ -71,7 +72,9 @@ class NotificationSocket extends StateNotifier<int> {
     _retry = Timer(Duration(seconds: seconds), () async {
       try {
         await beforeRetry();
-      } catch (_) {}
+      } catch (e, st) {
+        reportError(e, st, reason: 'refresh before reconnect');
+      }
       if (mounted) await _connect();
     });
   }

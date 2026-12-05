@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 
 /**
@@ -14,8 +15,9 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const logger = new Logger('Worker');
   const app = await NestFactory.createApplicationContext(AppModule, {
-    logger: ['error', 'warn', 'log'],
+    bufferLogs: true,
   });
+  app.useLogger(app.get(PinoLogger));
   app.enableShutdownHooks();
   logger.log(
     `Worker running (queues=${process.env.QUEUE_ENABLED ?? 'auto'}, redis=${Boolean(process.env.REDIS_URL)})`,

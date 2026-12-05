@@ -12,10 +12,9 @@ export class ResponseInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<{
       requestId?: string;
-      headers: Record<string, string | undefined>;
     }>();
-    const requestId =
-      req.headers['x-request-id'] ?? req.requestId ?? randomUUID();
+    // Set by the logging middleware, which has already checked the caller's id.
+    const requestId = req.requestId ?? randomUUID();
     req.requestId = requestId;
 
     const res = context

@@ -75,8 +75,9 @@ flutter {
     source = "../.."
 }
 
-// Push needs android/app/google-services.json (user-supplied, gitignored).
+// Push and crash reports need android/app/google-services.json (user-supplied, gitignored).
 // Without it the app still builds; Firebase just stays uninitialised.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

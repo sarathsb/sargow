@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/diagnostics/crash_reporter.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
@@ -129,7 +130,9 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             if (remaining > 0) pending += remaining.round();
           }
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportError(e, st, reason: 'institute fees');
+      }
 
       double? pct;
       int? present;
@@ -143,13 +146,17 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             present = (summary['presentCount'] as num?)?.toInt();
           }
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportError(e, st, reason: 'institute attendance');
+      }
 
       List<Map<String, dynamic>> exams = const [];
       try {
         final rows = await repo.scheduledAssessments(orgId);
         exams = rows.take(5).toList();
-      } catch (_) {}
+      } catch (e, st) {
+        reportError(e, st, reason: 'institute exams');
+      }
 
       if (!mounted) return;
       setState(() {

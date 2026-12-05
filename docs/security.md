@@ -22,3 +22,7 @@ super admin touches `SUPER_ADMIN`. The seed gives existing roles only permission
 The app shows `MaintenanceGate` (`features/maintenance`).
 
 **Deploy.** Run `prisma migrate deploy` then the seed (new permissions `role.manage`, `session.manage`, `settings.manage`).
+
+## Request logs
+
+The API and worker log JSON through `nestjs-pino` (`common/logging/logger-options.ts`). Every request gets an id, returned in `x-request-id` and the response body, including errors raised by guards. A caller's id is kept only if it is 8 to 64 letters, digits, `-` or `_`. Request logs hold method, path and status: no headers, bodies, query strings or addresses. Unhandled errors are logged with their message and stack, which can contain values from the failing operation. Health checks are not logged. `LOG_LEVEL` sets the level (default `info`).

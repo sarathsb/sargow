@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import '../../../core/diagnostics/crash_reporter.dart';
 import '../../account_deletion/presentation/delete_account_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -87,7 +88,9 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
     try {
       await ref.read(apiClientProvider).delete('/users/me/bookmarks/$id');
       await _load();
-    } catch (_) {}
+    } catch (e, st) {
+      reportError(e, st, reason: 'remove bookmark');
+    }
   }
 
   @override
