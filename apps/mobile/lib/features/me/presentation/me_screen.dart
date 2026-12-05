@@ -279,6 +279,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/tools'),
                 ),
                 _Link(
+                  CupertinoIcons.game_controller,
+                  s.t('Games', 'കളികൾ'),
+                  () => context.push('/arcade'),
+                ),
+                _Link(
                   CupertinoIcons.square_list,
                   s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
                   () => context.push('/mock'),

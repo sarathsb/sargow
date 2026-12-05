@@ -40,6 +40,7 @@ import '../../features/live/presentation/teacher_profile_screen.dart';
 import '../../features/live/presentation/teacher_studio_screen.dart';
 import '../../features/me/presentation/me_screen.dart';
 import '../../features/dictionary/dictionary_screen.dart';
+import '../../features/arcade/arcade_screens.dart';
 import '../../features/tools/offline_tools.dart';
 import '../../features/tools/online_tools.dart';
 import '../../features/exam_prep/presentation/exam_prep_lists.dart';
@@ -316,6 +317,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/target',
         builder: (context, state) => const TargetScreen(),
+      ),
+      GoRoute(
+        path: '/arcade',
+        builder: (context, state) => const ArcadeScreen(),
+      ),
+      GoRoute(
+        path: '/arcade/path',
+        builder: (context, state) => const PathScreen(),
+      ),
+      GoRoute(
+        path: '/arcade/knot',
+        builder: (context, state) => const KnotScreen(),
+      ),
+      GoRoute(
+        path: '/arcade/race',
+        builder: (context, state) => const RaceScreen(),
       ),
       GoRoute(path: '/tools', builder: (context, state) => const ToolsScreen()),
       GoRoute(
