@@ -172,3 +172,84 @@ const raceLength = 15;
 
 /// The other boat takes one stroke in this many seconds.
 const rivalSeconds = 5;
+
+// Word Pairs and Spell It.
+
+typedef Word = ({String en, String ml});
+
+const words = <Word>[
+  (en: 'WATER', ml: 'വെള്ളം'),
+  (en: 'TREE', ml: 'മരം'),
+  (en: 'FLOWER', ml: 'പൂവ്'),
+  (en: 'BOOK', ml: 'പുസ്തകം'),
+  (en: 'HOUSE', ml: 'വീട്'),
+  (en: 'RIVER', ml: 'പുഴ'),
+  (en: 'RAIN', ml: 'മഴ'),
+  (en: 'SUN', ml: 'സൂര്യൻ'),
+  (en: 'MOON', ml: 'ചന്ദ്രൻ'),
+  (en: 'STAR', ml: 'നക്ഷത്രം'),
+  (en: 'BIRD', ml: 'പക്ഷി'),
+  (en: 'FISH', ml: 'മീൻ'),
+  (en: 'ELEPHANT', ml: 'ആന'),
+  (en: 'SCHOOL', ml: 'വിദ്യാലയം'),
+  (en: 'FRIEND', ml: 'സുഹൃത്ത്'),
+  (en: 'MOTHER', ml: 'അമ്മ'),
+  (en: 'FATHER', ml: 'അച്ഛൻ'),
+  (en: 'MILK', ml: 'പാൽ'),
+  (en: 'FIRE', ml: 'തീ'),
+  (en: 'MOUNTAIN', ml: 'മല'),
+  (en: 'SEA', ml: 'കടൽ'),
+  (en: 'SKY', ml: 'ആകാശം'),
+  (en: 'ROAD', ml: 'വഴി'),
+  (en: 'BOAT', ml: 'വള്ളം'),
+];
+
+/// One card: [pair] is the word's place in [words].
+typedef PairCard = ({int pair, String text});
+
+const pairCount = 6;
+
+List<int> _pickWords(Random random, int count) =>
+    (List.generate(words.length, (i) => i)..shuffle(random)).sublist(0, count);
+
+List<PairCard> pairDeck(Random random) => [
+  for (final i in _pickWords(random, pairCount)) ...[
+    (pair: i, text: words[i].en),
+    (pair: i, text: words[i].ml),
+  ],
+]..shuffle(random);
+
+const spellCount = 8;
+
+/// Places in [words] to spell in one game.
+List<int> spellRound(Random random) => _pickWords(random, spellCount);
+
+List<String> scramble(String word, Random random) {
+  final letters = word.split('');
+  do {
+    letters.shuffle(random);
+  } while (letters.join() == word);
+  return letters;
+}
+
+// Balloon Pop.
+
+typedef Balloon = ({String text, int value});
+
+const balloonRounds = 6;
+
+/// Four to six balloons; sums instead of plain numbers from the fourth round.
+List<Balloon> balloonRound(int round, Random random) {
+  final balloons = <int, Balloon>{};
+  while (balloons.length < 4 + round ~/ 2) {
+    if (round < 3) {
+      final n = random.nextInt(99) + 1;
+      balloons[n] = (text: '$n', value: n);
+    } else {
+      final a = random.nextInt(20) + 1;
+      final b = random.nextInt(20) + 1;
+      balloons[a + b] = (text: '$a + $b', value: a + b);
+    }
+  }
+  return balloons.values.toList();
+}

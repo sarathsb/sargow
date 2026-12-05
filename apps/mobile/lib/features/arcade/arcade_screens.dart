@@ -96,6 +96,42 @@ class ArcadeScreen extends ConsumerWidget {
             ),
             '/arcade/race',
           ),
+          game(
+            const ColoredBox(
+              color: Color(0xFFD9C7F5),
+              child: Center(child: Icon(Icons.style, size: 56)),
+            ),
+            s.t('Word Pairs', 'വാക്ക് ജോടികൾ'),
+            s.t(
+              'Match English words with Malayalam.',
+              'ഇംഗ്ലീഷും മലയാളവും ചേർക്കൂ.',
+            ),
+            '/arcade/pairs',
+          ),
+          game(
+            const ColoredBox(
+              color: Color(0xFFBDEBFF),
+              child: Center(child: Icon(Icons.abc, size: 56)),
+            ),
+            s.t('Spell It', 'സ്പെല്ലിംഗ്'),
+            s.t(
+              'Build the English word from its letters.',
+              'അക്ഷരങ്ങൾ അടുക്കി ഇംഗ്ലീഷ് വാക്കുണ്ടാക്കൂ.',
+            ),
+            '/arcade/spell',
+          ),
+          game(
+            const ColoredBox(
+              color: Color(0xFFFFD3CC),
+              child: Center(child: Icon(Icons.bubble_chart, size: 56)),
+            ),
+            s.t('Balloon Pop', 'ബലൂൺ പൊട്ടിക്കൽ'),
+            s.t(
+              'Pop numbers from small to large.',
+              'ചെറുതിൽ നിന്ന് വലുതിലേക്ക് പൊട്ടിക്കൂ.',
+            ),
+            '/arcade/balloons',
+          ),
           Text(
             s.t(
               'Games are limited to 15 minutes a day.',
