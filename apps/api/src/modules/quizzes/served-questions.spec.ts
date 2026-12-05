@@ -41,7 +41,13 @@ function setup(
     examId: null,
   };
   const tx = {
-    attempt: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    // The advisory lock taken when an attempt is created.
+    $executeRaw: jest.fn(),
+    attempt: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+    },
     attemptAnswer: {
       deleteMany: jest.fn(),
       createMany: jest.fn(),
@@ -85,6 +91,7 @@ function setup(
       }
     }),
   };
+  tx.attempt.create = prisma.attempt.create;
   const boards = { recomputeForUser: jest.fn().mockResolvedValue(undefined) };
   const service =
     kind === 'quiz'

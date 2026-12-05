@@ -44,6 +44,7 @@ import {
   provenanceOf,
   toPlayable,
 } from './served-questions';
+import { createAttemptOnce } from './create-attempt-once';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
 const SUBMIT_TX = { maxWait: 5_000, timeout: 20_000 };
@@ -270,8 +271,16 @@ export class QuizzesService {
 
     const served = servableRows(rows);
 
-    const attempt = await this.prisma.attempt.create({
-      data: {
+    const { attempt, created } = await createAttemptOnce(
+      this.prisma,
+      `attempt:${userId}:${quizId}`,
+      {
+        userId,
+        quizId,
+        status: AttemptStatus.IN_PROGRESS,
+        scheduledAssessmentId: null,
+      },
+      {
         userId,
         quizId,
         type: AttemptType.QUIZ,
@@ -280,14 +289,15 @@ export class QuizzesService {
         metadata: { questionIds: served.map((q) => q.questionId) },
         durationSec: quiz.durationSec ?? undefined,
       },
-    });
+    );
 
     return {
       attempt,
-      questions: toPlayable(served),
+      questions: toPlayable(servedSet(rows, attempt.metadata)),
       instantFeedback: allowsInstantFeedback(quiz, attempt),
       savedAnswers: [],
-      resumed: false,
+      // False when a parallel start created it a moment earlier.
+      resumed: !created,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
       serverNow: new Date().toISOString(),
     };

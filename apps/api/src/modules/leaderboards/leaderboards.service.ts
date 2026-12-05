@@ -24,11 +24,16 @@ export function publicName(user?: {
   );
 }
 
+/** A full board is thousands of rows; the 5 s default is too tight. */
+const RECOMPUTE_TX = { maxWait: 10_000, timeout: 60_000 };
+
 export type LeaderboardPeriod = 'daily' | 'weekly' | 'monthly' | 'all_time';
 
 @Injectable()
 export class LeaderboardsService {
   private readonly logger = new Logger(LeaderboardsService.name);
+  private readonly running = new Map<string, Promise<void>>();
+  private readonly queued = new Map<string, Promise<void>>();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -132,12 +137,46 @@ export class LeaderboardsService {
       'all_time',
     ];
     for (const period of periods) {
-      await this.recomputePeriod(period, this.periodKey(period), examId);
-      if (examId) {
-        await this.recomputePeriod(period, this.periodKey(period), null);
+      for (const scope of examId ? [examId, null] : [null]) {
+        const periodKey = this.periodKey(period);
+        try {
+          await this.recomputeCoalesced(period, periodKey, scope);
+        } catch (err) {
+          this.logger.error(
+            `Leaderboard recompute failed (${period} ${periodKey}, exam ${scope ?? 'all'}, after attempt by ${userId}): ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
       }
     }
-    void userId;
+  }
+
+  /**
+   * One run per board at a time in this process, plus at most one waiting run
+   * that every later request shares (it reads their attempts too).
+   */
+  private recomputeCoalesced(
+    period: LeaderboardPeriod,
+    periodKey: string,
+    examId: string | null,
+  ): Promise<void> {
+    const key = `${period}:${periodKey}:${examId ?? 'all'}`;
+    const waiting = this.queued.get(key);
+    if (waiting) return waiting;
+
+    const run = (): Promise<void> => {
+      this.queued.delete(key);
+      const current = this.recomputePeriod(period, periodKey, examId)
+        .then(() => undefined)
+        .finally(() => this.running.delete(key));
+      this.running.set(key, current);
+      return current;
+    };
+
+    const active = this.running.get(key);
+    if (!active) return run();
+    const next = active.then(run, run);
+    this.queued.set(key, next);
+    return next;
   }
 
   async recomputePeriod(
@@ -166,34 +205,35 @@ export class LeaderboardsService {
         : {}),
     };
 
-    const grouped = await this.prisma.attempt.groupBy({
-      by: ['userId'],
-      where,
-      _sum: { score: true },
-      _count: { _all: true },
-    });
+    // Locked across processes, and read inside the lock so a later run never
+    // writes older totals over newer ones.
+    const count = await this.prisma.$transaction(async (tx) => {
+      const lockKey = `leaderboard:${period}:${periodKey}:${examId ?? 'all'}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
-    const ranked = grouped
-      .map((g) => ({
-        userId: g.userId,
-        score: new Prisma.Decimal(g._sum.score ?? 0),
-        attempts: g._count._all,
-      }))
-      .sort((a, b) => {
-        const cmp = Number(b.score) - Number(a.score);
-        if (cmp !== 0) return cmp;
-        return a.userId.localeCompare(b.userId);
+      const grouped = await tx.attempt.groupBy({
+        by: ['userId'],
+        where,
+        _sum: { score: true },
+        _count: { _all: true },
       });
 
-    await this.prisma.$transaction(async (tx) => {
+      const ranked = grouped
+        .map((g) => ({
+          userId: g.userId,
+          score: new Prisma.Decimal(g._sum.score ?? 0),
+          attempts: g._count._all,
+        }))
+        .sort((a, b) => {
+          const cmp = Number(b.score) - Number(a.score);
+          if (cmp !== 0) return cmp;
+          return a.userId.localeCompare(b.userId);
+        });
+
       await tx.leaderboardEntry.deleteMany({
-        where: {
-          period,
-          periodKey,
-          examId,
-        },
+        where: { period, periodKey, examId },
       });
-      if (!ranked.length) return;
+      if (!ranked.length) return 0;
       await tx.leaderboardEntry.createMany({
         data: ranked.map((r, idx) => ({
           period,
@@ -206,9 +246,10 @@ export class LeaderboardsService {
           computedAt: new Date(),
         })),
       });
-    });
+      return ranked.length;
+    }, RECOMPUTE_TX);
 
-    return { period, periodKey, examId, count: ranked.length };
+    return { period, periodKey, examId, count };
   }
 
   async scheduledRecompute() {

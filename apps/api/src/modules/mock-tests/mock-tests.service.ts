@@ -1,3 +1,4 @@
+import { createAttemptOnce } from '../quizzes/create-attempt-once';
 import {
   BadRequestException,
   ConflictException,
@@ -181,8 +182,11 @@ export class MockTestsService {
 
     const served = servableRows(rows);
 
-    const attempt = await this.prisma.attempt.create({
-      data: {
+    const { attempt, created } = await createAttemptOnce(
+      this.prisma,
+      `attempt:${userId}:${mockTestId}`,
+      { userId, mockTestId, status: AttemptStatus.IN_PROGRESS },
+      {
         userId,
         mockTestId,
         type: AttemptType.MOCK_TEST,
@@ -191,13 +195,14 @@ export class MockTestsService {
         metadata: { questionIds: served.map((q) => q.questionId) },
         durationSec: mock.durationSec,
       },
-    });
+    );
 
     return {
       attempt,
-      questions: toPlayable(served),
+      questions: toPlayable(servedSet(rows, attempt.metadata)),
       savedAnswers: [],
-      resumed: false,
+      // False when a parallel start created it a moment earlier.
+      resumed: !created,
       endsAt: attemptEndsAt(attempt.startedAt, attempt.durationSec),
       serverNow: new Date().toISOString(),
     };
