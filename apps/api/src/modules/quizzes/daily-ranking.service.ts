@@ -51,7 +51,9 @@ export class DailyRankingService {
         startedAt: true,
         submittedAt: true,
         user: {
-          select: { preference: { select: { leaderboardNickname: true } } },
+          select: {
+            preference: { select: { leaderboardNickname: true, avatar: true } },
+          },
         },
       },
     });
@@ -70,6 +72,7 @@ export class DailyRankingService {
       .map((a, i) => ({
         rank: i + 1,
         name: a.user.preference?.leaderboardNickname ?? 'Learner',
+        avatar: a.user.preference?.avatar ?? null,
         score: Number(a.score),
         timeTakenSec: a.timeTakenSec,
         me: a.userId === userId,

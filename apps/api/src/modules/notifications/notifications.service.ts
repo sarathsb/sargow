@@ -21,6 +21,7 @@ import {
   RegisterDeviceTokenDto,
 } from './dto/notifications.dto';
 import { FcmClient } from './fcm.client';
+import { pushAllowed } from './push-preferences';
 import { NotificationSettingsService } from './notification-settings.service';
 import { RealtimeService } from './realtime.service';
 
@@ -51,6 +52,8 @@ export type NotifyUsersParams = {
 /** What a push needs after the in-app rows exist. */
 export type NotificationRows = {
   userIds: string[];
+  /** Drives the learner's per-kind push preference; unset is never muted. */
+  kind?: NotificationKind;
   title: LocalizedText;
   body: LocalizedText;
   data?: Record<string, string>;
@@ -332,6 +335,7 @@ export class NotificationsService {
     const userIds = [...new Set(params.userIds.filter(Boolean))];
     const rows: NotificationRows = {
       userIds,
+      kind: params.kind,
       title: params.title,
       body: params.body,
       data: params.data,
@@ -362,8 +366,10 @@ export class NotificationsService {
     const settings = await this.settings?.get();
     if (settings?.instantEnabled) this.realtime?.notify(rows.userIds);
     if (settings && !settings.pushEnabled) return EMPTY_PUSH;
+    const allowed = await this.pushRecipients(rows);
+    if (!allowed.length) return EMPTY_PUSH;
     const tokens = await this.prisma.deviceToken.findMany({
-      where: { userId: { in: rows.userIds }, isActive: true },
+      where: { userId: { in: allowed }, isActive: true },
       select: { token: true, userId: true },
     });
     const title = toLocalized(rows.title);
@@ -413,6 +419,30 @@ export class NotificationsService {
       });
     }
     return push;
+  }
+
+  /** Drops learners who muted this kind or are in their own quiet hours (FR-NTF-01). */
+  private async pushRecipients(rows: NotificationRows): Promise<string[]> {
+    const prefs = await this.prisma.userPreference.findMany({
+      where: {
+        userId: { in: rows.userIds },
+        OR: [
+          { mutedPushKinds: { isEmpty: false } },
+          { quietFromHour: { not: null } },
+        ],
+      },
+      select: {
+        userId: true,
+        mutedPushKinds: true,
+        quietFromHour: true,
+        quietUntilHour: true,
+      },
+    });
+    const byUser = new Map(prefs.map((p) => [p.userId, p]));
+    const now = new Date();
+    return rows.userIds.filter((id) =>
+      pushAllowed(byUser.get(id), rows.kind, now),
+    );
   }
 
   /** Users who prefer Malayalam (UserPreference.preferMalayalam). */

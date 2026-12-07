@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -45,9 +46,23 @@ import {
   toPlayable,
 } from './served-questions';
 import { createAttemptOnce } from './create-attempt-once';
+import {
+  MAX_OFFLINE_PACKS,
+  OFFLINE_PACK_DAYS,
+  offlineRefusal,
+  offlineTiming,
+} from './offline-pack';
+import {
+  checkTyped,
+  correctAnswerOf,
+  displayAnswer,
+  typedAnswerOf,
+  typedOf,
+} from './typed-answers';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
 const SUBMIT_TX = { maxWait: 5_000, timeout: 20_000 };
+const OFFLINE_TX = { maxWait: 10_000, timeout: 10_000 };
 
 @Injectable()
 export class QuizzesService {
@@ -461,6 +476,8 @@ export class QuizzesService {
       select: {
         question: {
           select: {
+            type: true,
+            answerSpec: true,
             explanation: true,
             options: { select: { key: true, isCorrect: true } },
           },
@@ -472,12 +489,27 @@ export class QuizzesService {
       throw new NotFoundException('Question not in this quiz');
     }
 
-    const keys = [...new Set(selectedKeys)];
-    const options = link.question.options;
-    if (!keys.length || keys.some((k) => !options.some((o) => o.key === k))) {
-      throw new BadRequestException('Choose from the listed options');
+    const typed = typedOf(link.question);
+    let keys: string[];
+    let correctKeys: string[];
+    let isCorrect: boolean;
+    let correctAnswer: string | undefined;
+    if (typed) {
+      const text = typedAnswerOf(selectedKeys);
+      if (!text) throw new BadRequestException('Type an answer first');
+      keys = [text];
+      correctKeys = [];
+      isCorrect = typed.spec != null && checkTyped(typed.spec, text);
+      correctAnswer = typed.spec ? displayAnswer(typed.spec) : undefined;
+    } else {
+      keys = [...new Set(selectedKeys)];
+      const options = link.question.options;
+      if (!keys.length || keys.some((k) => !options.some((o) => o.key === k))) {
+        throw new BadRequestException('Choose from the listed options');
+      }
+      correctKeys = options.filter((o) => o.isCorrect).map((o) => o.key);
+      isCorrect = sameKeys(keys, correctKeys);
     }
-    const correctKeys = options.filter((o) => o.isCorrect).map((o) => o.key);
 
     // Atomic lock: only a row that is not yet checked can be written.
     await this.prisma.attemptAnswer.createMany({
@@ -488,7 +520,7 @@ export class QuizzesService {
       where: { attemptId, questionId, isCorrect: null },
       data: {
         selectedKeys: keys,
-        isCorrect: sameKeys(keys, correctKeys),
+        isCorrect,
         answeredAt: new Date(),
       },
     });
@@ -500,6 +532,7 @@ export class QuizzesService {
       correct: row?.isCorrect === true,
       selectedKeys: row?.selectedKeys ?? keys,
       correctKeys,
+      ...(correctAnswer !== undefined ? { correctAnswer } : {}),
       explanation: link.question.explanation,
     };
   }
@@ -524,6 +557,8 @@ export class QuizzesService {
             questionId: true,
             question: {
               select: {
+                type: true,
+                answerSpec: true,
                 explanation: true,
                 options: { select: { key: true, isCorrect: true } },
               },
@@ -541,6 +576,7 @@ export class QuizzesService {
         correctKeys: question.options
           .filter((o) => o.isCorrect)
           .map((o) => o.key),
+        ...correctAnswerOf(question),
         explanation: question.explanation,
       };
     });
@@ -591,7 +627,13 @@ export class QuizzesService {
     userId: string,
     attemptId: string,
     answers: SubmitAnswer[],
-    opts?: { forceAuto?: boolean; expectedQuizId?: string },
+    opts?: {
+      forceAuto?: boolean;
+      expectedQuizId?: string;
+      /** Offline play: when it was finished and how long it took. */
+      finishedAt?: Date;
+      timeTakenSec?: number;
+    },
   ) {
     const attempt = await this.prisma.attempt.findFirst({
       where: { id: attemptId, userId },
@@ -679,15 +721,20 @@ export class QuizzesService {
             .filter((o) => o.isCorrect)
             .map((o) => o.key),
           validOptionKeys: qq.question.options.map((o) => o.key),
+          typed: typedOf(qq.question),
         };
       }),
     });
 
-    const submittedAt = new Date();
-    const timeTakenSec = Math.max(
-      0,
-      Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000),
-    );
+    const submittedAt = opts?.finishedAt ?? new Date();
+    const timeTakenSec =
+      opts?.timeTakenSec ??
+      Math.max(
+        0,
+        Math.floor(
+          (submittedAt.getTime() - attempt.startedAt.getTime()) / 1000,
+        ),
+      );
 
     const locked = await this.prisma.$transaction(async (tx) => {
       const claim = await tx.attempt.updateMany({
@@ -767,6 +814,168 @@ export class QuizzesService {
     return this.buildResultPayload(attempt.id);
   }
 
+  /**
+   * Questions to answer offline (no key). Stored as a pack so the answers can
+   * come back once and be scored against exactly these questions.
+   */
+  async offlinePack(userId: string, quizId: string) {
+    const quiz = await this.findPublished(quizId);
+    if (!quiz) throw new NotFoundException('Quiz not found');
+    const refusal = offlineRefusal(quiz);
+    if (refusal) throw new ForbiddenException(refusal);
+    if (quiz.isPremium) {
+      const premium = await this.entitlements.hasPremiumAccess(userId);
+      if (!premium) {
+        throw new ForbiddenException('Premium subscription required');
+      }
+    }
+    await this.assertAttemptsLeft(userId, quizId, quiz.maxAttempts);
+
+    const rows = await this.loadQuestionRows(quizId);
+    const served = servableRows(rows);
+    const now = new Date();
+    const pack = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`offline-packs:${userId}`}))`;
+      await tx.offlinePack.deleteMany({
+        where: { userId, attemptId: null, expiresAt: { lte: now } },
+      });
+      const live = await tx.offlinePack.count({
+        where: { userId, attemptId: null },
+      });
+      if (live >= MAX_OFFLINE_PACKS) {
+        throw new ConflictException(
+          `You can keep ${MAX_OFFLINE_PACKS} quizzes offline. Play or remove one first.`,
+        );
+      }
+      return tx.offlinePack.create({
+        data: {
+          userId,
+          quizId,
+          questionIds: served.map((q) => q.questionId),
+          expiresAt: new Date(now.getTime() + OFFLINE_PACK_DAYS * 86_400_000),
+        },
+      });
+    });
+    return {
+      packId: pack.id,
+      expiresAt: pack.expiresAt.toISOString(),
+      quiz: {
+        id: quiz.id,
+        title: quiz.title,
+        description: quiz.description,
+        durationSec: quiz.durationSec,
+        totalMarks: maxScoreFor(rows, served, quiz.totalMarks),
+        negativeMark: quiz.negativeMark,
+        isPremium: quiz.isPremium,
+        examId: quiz.examId,
+        topicId: quiz.topicId,
+        questionCount: served.length,
+      },
+      questions: toPlayable(served),
+    };
+  }
+
+  /**
+   * Scores answers played offline. Safe to retry: the first call makes the
+   * attempt and later calls return its result.
+   */
+  async submitOffline(
+    userId: string,
+    packId: string,
+    dto: {
+      answers: SubmitAnswer[];
+      startedAt?: string;
+      finishedAt?: string;
+      timeTakenSec?: number;
+    },
+  ) {
+    const pack = await this.prisma.offlinePack.findFirst({
+      where: { id: packId, userId },
+    });
+    if (!pack) throw new NotFoundException('Offline quiz not found');
+    const now = new Date();
+    const timing = offlineTiming(pack.createdAt, now, dto);
+
+    let attemptId = pack.attemptId;
+    if (!attemptId) {
+      if (pack.expiresAt <= now) {
+        throw new GoneException(
+          'This offline quiz has expired. Download it again.',
+        );
+      }
+      const quiz = await this.prisma.quiz.findFirst({
+        where: {
+          id: pack.quizId,
+          deletedAt: null,
+          status: ContentStatus.PUBLISHED,
+        },
+      });
+      if (!quiz) throw new NotFoundException('Quiz not found');
+      if (quiz.isPremium) {
+        const premium = await this.entitlements.hasPremiumAccess(userId);
+        if (!premium) {
+          throw new ForbiddenException('Premium subscription required');
+        }
+      }
+      await this.assertAttemptsLeft(userId, quiz.id, quiz.maxAttempts);
+      const rows = await this.loadQuestionRows(quiz.id);
+      const metadata = {
+        questionIds: pack.questionIds,
+        offline: true,
+        offlinePackId: pack.id,
+      };
+      const served = servedSet(rows, metadata);
+      attemptId = await this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`offline:${pack.id}`}))`;
+        const fresh = await tx.offlinePack.findUnique({
+          where: { id: pack.id },
+          select: { attemptId: true },
+        });
+        if (fresh?.attemptId) return fresh.attemptId;
+        const attempt = await tx.attempt.create({
+          data: {
+            userId,
+            quizId: quiz.id,
+            type: AttemptType.QUIZ,
+            status: AttemptStatus.IN_PROGRESS,
+            startedAt: timing.startedAt,
+            maxScore: maxScoreFor(rows, served, quiz.totalMarks),
+            metadata,
+          },
+        });
+        await tx.offlinePack.update({
+          where: { id: pack.id },
+          data: { attemptId: attempt.id },
+        });
+        return attempt.id;
+      }, OFFLINE_TX);
+    }
+    return this.submitAttempt(userId, attemptId, dto.answers, {
+      expectedQuizId: pack.quizId,
+      finishedAt: timing.finishedAt,
+      timeTakenSec: timing.timeTakenSec,
+    });
+  }
+
+  private async assertAttemptsLeft(
+    userId: string,
+    quizId: string,
+    maxAttempts: number | null,
+  ) {
+    if (maxAttempts == null || maxAttempts <= 0) return;
+    const completed = await this.prisma.attempt.count({
+      where: {
+        userId,
+        quizId,
+        scheduledAssessmentId: null,
+        status: { in: [AttemptStatus.SUBMITTED, AttemptStatus.AUTO_SUBMITTED] },
+      },
+    });
+    if (completed >= maxAttempts) {
+      throw new ForbiddenException('Attempt limit reached');
+    }
+  }
+
   async getAttemptReview(userId: string, quizId: string, attemptId: string) {
     const attempt = await this.prisma.attempt.findFirst({
       where: {
@@ -838,6 +1047,7 @@ export class QuizzesService {
         })),
         selectedKeys: answer?.selectedKeys ?? [],
         correctKeys,
+        ...correctAnswerOf(qq.question),
         isCorrect: answer?.isCorrect ?? null,
         marksAwarded: answer?.marksAwarded ?? 0,
         markedForReview: answer?.markedForReview ?? false,

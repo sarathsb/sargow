@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { NotificationKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { checkNickname } from '../partner/nickname';
 
@@ -27,6 +27,10 @@ export type UpdatePreferencesDto = {
   birthYear?: number;
   district?: string | null;
   leaderboardNickname?: string | null;
+  avatar?: string | null;
+  mutedPushKinds?: NotificationKind[];
+  quietFromHour?: number | null;
+  quietUntilHour?: number | null;
 };
 
 export type CreateBookmarkDto = {
@@ -150,6 +154,16 @@ export class UsersService {
           : {}),
         ...(dto.district !== undefined ? { district: dto.district } : {}),
         ...(nickname !== undefined ? { leaderboardNickname: nickname } : {}),
+        ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
+        ...(dto.mutedPushKinds !== undefined
+          ? { mutedPushKinds: [...new Set(dto.mutedPushKinds)] }
+          : {}),
+        ...(dto.quietFromHour !== undefined
+          ? { quietFromHour: dto.quietFromHour }
+          : {}),
+        ...(dto.quietUntilHour !== undefined
+          ? { quietUntilHour: dto.quietUntilHour }
+          : {}),
         ...(dto.instituteBatchHint !== undefined
           ? { instituteBatchHint: dto.instituteBatchHint }
           : {}),

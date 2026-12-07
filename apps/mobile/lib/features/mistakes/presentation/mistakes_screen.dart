@@ -9,6 +9,7 @@ import '../../../core/ui/motion.dart';
 import '../../../core/ui/notebook.dart';
 import '../../../core/ui/toast.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../quizzes/presentation/widgets/typed_answer_field.dart';
 import '../data/mistakes_api.dart';
 
 /// Practise wrong answers one card at a time. [dailyOnly] limits the run to
@@ -28,6 +29,7 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
   int _index = 0;
   int _right = 0;
   String? _picked;
+  String _typed = '';
   MistakeResult? _result;
   bool _busy = false;
 
@@ -47,6 +49,7 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
         _index = 0;
         _right = 0;
         _picked = null;
+        _typed = '';
         _result = null;
       });
     } catch (_) {
@@ -187,6 +190,35 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
         const SizedBox(height: 8),
         Text(card.stem, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
+        if (card.isTyped) ...[
+          TypedAnswerField(
+            numeric: card.type == 'NUMERIC',
+            initial: _typed,
+            strings: s,
+            correct: result?.correct,
+            enabled: result == null && !_busy,
+            onChanged: (v) => setState(() => _typed = v),
+          ),
+          if (result == null) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy || _typed.trim().isEmpty
+                  ? null
+                  : () => _answer(_typed.trim()),
+              child: Text(s.t('Check', 'പരിശോധിക്കുക')),
+            ),
+          ],
+          if (result != null && !result.correct && result.correctAnswer != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.t(
+                'Answer: ${result.correctAnswer}',
+                'ഉത്തരം: ${result.correctAnswer}',
+              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ],
         for (final (key, text) in card.options)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -217,6 +249,7 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
             onPressed: () => setState(() {
               _index++;
               _picked = null;
+              _typed = '';
               _result = null;
             }),
             child: Text(s.t('Next', 'അടുത്തത്')),

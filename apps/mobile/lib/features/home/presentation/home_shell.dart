@@ -9,6 +9,7 @@ import '../../family/application/roles_provider.dart';
 import '../../family/presentation/birth_year_sheet.dart';
 import '../../family/presentation/role_widgets.dart';
 import '../../institute/data/institute_repository.dart';
+import '../../offline/offline_auto_sync.dart';
 
 /// Branch order in the router's shell. Institute stays last and only shows
 /// for users linked to an organization (SRS §4.1).
@@ -18,7 +19,9 @@ final hasInstituteProvider = FutureProvider<bool>((ref) async {
   final session = ref.watch(sessionProvider);
   if (session.isDemo) return true;
   if (session.status != AppSessionStatus.authenticated) return false;
-  final orgs = await ref.watch(instituteRepositoryProvider).listMyOrganizations();
+  final orgs = await ref
+      .watch(instituteRepositoryProvider)
+      .listMyOrganizations();
   return orgs.isNotEmpty;
 });
 
@@ -85,34 +88,37 @@ class HomeShell extends ConsumerWidget {
       ),
     ];
 
-    final selected =
-        items.indexWhere((e) => e.$1 == navigationShell.currentIndex);
+    final selected = items.indexWhere(
+      (e) => e.$1 == navigationShell.currentIndex,
+    );
 
     // The switcher bar takes over the status-bar inset when it is shown.
     final multiRole = ref.watch(availableRolesProvider).length > 1;
 
-    return BirthYearGate(
-      child: Scaffold(
-        body: Column(
-          children: [
-            const RoleSwitcherBar(),
-            Expanded(
-              child: multiRole
-                  ? MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
-                      child: navigationShell,
-                    )
-                  : navigationShell,
+    return OfflineAutoSync(
+      child: BirthYearGate(
+        child: Scaffold(
+          body: Column(
+            children: [
+              const RoleSwitcherBar(),
+              Expanded(
+                child: multiRole
+                    ? MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: navigationShell,
+                      )
+                    : navigationShell,
+              ),
+            ],
+          ),
+          bottomNavigationBar: VmNavBar(
+            items: [for (final item in items) item.$2],
+            selected: selected < 0 ? 0 : selected,
+            onSelected: (i) => navigationShell.goBranch(
+              items[i].$1,
+              initialLocation: items[i].$1 == navigationShell.currentIndex,
             ),
-          ],
-        ),
-        bottomNavigationBar: VmNavBar(
-          items: [for (final item in items) item.$2],
-          selected: selected < 0 ? 0 : selected,
-          onSelected: (i) => navigationShell.goBranch(
-            items[i].$1,
-            initialLocation: items[i].$1 == navigationShell.currentIndex,
           ),
         ),
       ),

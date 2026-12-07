@@ -79,10 +79,10 @@ Future<void> openMaterial(
   final overlay = Overlay.of(context, rootOverlay: true);
   if (ref.read(sessionProvider).isDemo) {
     VmToast.showOn(
-        overlay,
-        s.t('Sign in to open files', 'ഫയലുകൾ തുറക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
-        type: VmToastType.info,
-      );
+      overlay,
+      s.t('Sign in to open files', 'ഫയലുകൾ തുറക്കാൻ സൈൻ ഇൻ ചെയ്യുക'),
+      type: VmToastType.info,
+    );
     return;
   }
   final MaterialAccess access;
@@ -93,29 +93,33 @@ Future<void> openMaterial(
     return;
   } catch (_) {
     VmToast.showOn(
-        overlay,
-        s.t(
-            'Could not open this material. Check your connection.',
-            'ഇത് തുറക്കാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.',
-          ),
-        type: VmToastType.error,
-      );
+      overlay,
+      s.t(
+        'Could not open this material. Check your connection.',
+        'ഇത് തുറക്കാനായില്ല. കണക്ഷൻ പരിശോധിക്കുക.',
+      ),
+      type: VmToastType.error,
+    );
     return;
   }
   if (!context.mounted) return;
-  unawaited(ref.read(lastItemProvider.notifier).remember(
-        LastItem(
-          kind: LastKind.material,
-          id: id,
-          title: title,
-          subject: switch (access) {
-            FileAccess(kind: final kind) => kind,
-            EmbedAccess() => MaterialKind.interactive,
-            MapAccess() => MaterialKind.conceptMap,
-            TextAccess() => MaterialKind.note,
-          }.apiName,
+  unawaited(
+    ref
+        .read(lastItemProvider.notifier)
+        .remember(
+          LastItem(
+            kind: LastKind.material,
+            id: id,
+            title: title,
+            subject: switch (access) {
+              FileAccess(kind: final kind) => kind,
+              EmbedAccess() => MaterialKind.interactive,
+              MapAccess() => MaterialKind.conceptMap,
+              TextAccess() => MaterialKind.note,
+            }.apiName,
+          ),
         ),
-      ));
+  );
 
   // Web has no in-app web view; open the activity in a new browser tab.
   if (kIsWeb && access is EmbedAccess) {
@@ -137,7 +141,11 @@ Future<void> openMaterial(
     ),
     FileAccess(mimeType: final mime) when mime.startsWith('image/') =>
       ImageViewerScreen(access: access, title: title),
-    FileAccess() => PdfViewerScreen(access: access, title: title),
+    FileAccess() => PdfViewerScreen(
+      access: access,
+      title: title,
+      materialId: id,
+    ),
     EmbedAccess(url: final url) => InteractiveScreen(url: url, title: title),
     MapAccess(map: final map) => ConceptMapScreen(map: map, title: title),
     TextAccess() => null,

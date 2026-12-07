@@ -201,6 +201,19 @@ const STAFF_PERMS: TenantPermission[] = [
   'timetable.manage',
 ];
 
+/**
+ * Permissions a mobile-app session may use: those of the roles that use the
+ * app (teacher, student, parent). Everything else is institute administration,
+ * which is web-only (FR-AUTH-08).
+ */
+export const MOBILE_TENANT_PERMISSIONS: ReadonlySet<TenantPermission> = new Set(
+  [...TEACHER_PERMS, ...STUDENT_PERMS, ...PARENT_PERMS],
+);
+
+export function isWebOnlyPermission(permission: TenantPermission): boolean {
+  return !MOBILE_TENANT_PERMISSIONS.has(permission);
+}
+
 export function defaultPermissionsForRole(
   role: OrganizationMemberRole,
 ): TenantPermission[] {

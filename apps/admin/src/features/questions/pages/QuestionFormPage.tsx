@@ -18,18 +18,28 @@ import { TaxonomyPicker } from '../../content-admin/TaxonomyPicker';
 import { createQuestion, getQuestion, type QuestionPayload, updateQuestion } from '../api';
 import { DuplicatesPanel } from '../components/DuplicatesPanel';
 
+const OPTION_TYPES = ['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE'] as const;
+const TYPES = [...OPTION_TYPES, 'NUMERIC', 'FILL_BLANK', 'SHORT_ANSWER', 'LONG_ANSWER'] as const;
+const isTyped = (t: string) => t === 'NUMERIC' || t === 'FILL_BLANK';
+const isWritten = (t: string) => t === 'SHORT_ANSWER' || t === 'LONG_ANSWER';
+/** No options: the learner types or writes the answer. */
+const noOptions = (t: string) => isTyped(t) || isWritten(t);
+/** Accepted answers: one per line. */
+const acceptedOf = (text: string) => text.split('\n').map((a) => a.trim()).filter(Boolean);
 const loc = z.object({ en: z.string().max(5000), ml: z.string().max(5000), hi: z.string().max(5000) });
 const schema = z
   .object({
-    type: z.enum(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE']),
+    type: z.enum(TYPES),
     difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
     locale: z.enum(['en', 'ml', 'hi']),
     stem: loc.refine((v) => v.en.trim().length > 0, { message: 'Write the question in English', path: ['en'] }),
     explanation: loc,
-    options: z
-      .array(z.object({ text: loc, isCorrect: z.boolean() }))
-      .min(2, 'Add at least two options')
-      .max(6, 'At most six options'),
+    options: z.array(z.object({ text: loc, isCorrect: z.boolean() })).max(6, 'At most six options'),
+    answer: z.string().max(2000),
+    model: loc,
+    points: z.array(z.object({ text: loc })).max(10, 'At most 10 marking points'),
+    tolerance: z.string(),
+    unit: z.string().max(20),
     tax: z.object({ examId: z.string(), subjectId: z.string(), topicId: z.string() }),
     year: z.string().regex(/^(\d{4})?$/, 'Four-digit year'),
     source: z.string().max(200),
@@ -44,6 +54,34 @@ const schema = z
   })
   .superRefine((v, ctx) => {
     if (!v.tax.examId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose a class or exam' });
+    if (v.type === 'NUMERIC') {
+      if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(v.answer.trim().replace(/,/g, ''))) {
+        ctx.addIssue({ code: 'custom', path: ['answer'], message: 'Enter the answer as a number, e.g. 42 or 3.5' });
+      }
+      if (v.tolerance.trim() && !(Number(v.tolerance) >= 0)) {
+        ctx.addIssue({ code: 'custom', path: ['tolerance'], message: 'Zero or a positive number' });
+      }
+      return;
+    }
+    if (isWritten(v.type)) {
+      if (!v.model.en.trim()) ctx.addIssue({ code: 'custom', path: ['model', 'en'], message: 'Write the model answer in English' });
+      if (!v.points.length) ctx.addIssue({ code: 'custom', path: ['points'], message: 'Add at least one marking point' });
+      v.points.forEach((p, i) => {
+        if (!p.text.en.trim()) ctx.addIssue({ code: 'custom', path: ['points', i, 'text', 'en'], message: 'English text needed' });
+        (['en', 'ml', 'hi'] as const).forEach((l) => {
+          if (p.text[l].length > 300) ctx.addIssue({ code: 'custom', path: ['points', i, 'text', l], message: 'At most 300 characters' });
+        });
+      });
+      return;
+    }
+    if (v.type === 'FILL_BLANK') {
+      const accepted = acceptedOf(v.answer);
+      if (!accepted.length) ctx.addIssue({ code: 'custom', path: ['answer'], message: 'Add at least one accepted answer' });
+      else if (accepted.length > 10) ctx.addIssue({ code: 'custom', path: ['answer'], message: 'At most 10 accepted answers' });
+      else if (accepted.some((a) => a.length > 200)) ctx.addIssue({ code: 'custom', path: ['answer'], message: 'Each answer is at most 200 characters' });
+      return;
+    }
+    if (v.options.length < 2) ctx.addIssue({ code: 'custom', path: ['options'], message: 'Add at least two options' });
     v.options.forEach((o, i) => {
       if (!o.text.en.trim()) ctx.addIssue({ code: 'custom', path: ['options', i, 'text', 'en'], message: 'English text needed' });
       (['ml', 'hi'] as const).forEach((l) => {
@@ -73,23 +111,36 @@ export function QuestionFormPage() {
     defaultValues: {
       type: 'MCQ', difficulty: 'MEDIUM', locale: 'en', stem: full(null), explanation: full(null),
       options: Array.from({ length: 4 }, () => ({ text: full(null), isCorrect: false })),
+      answer: '', tolerance: '', unit: '', model: full(null), points: [],
       tax: { examId: '', subjectId: '', topicId: '' }, year: '', source: '', tags: '', isPremium: false,
       paperCode: '', paperQuestionNo: '', examDate: '', keyStatus: '', paperUrl: '', keyUrl: '',
     },
   });
   const options = useFieldArray({ control: form.control, name: 'options' });
+  const points = useFieldArray({ control: form.control, name: 'points' });
   const { errors } = form.formState;
 
   useEffect(() => {
     const d = q.data;
     if (!d) return;
     form.reset({
-      type: (['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE'].includes(d.type) ? d.type : 'MCQ') as Values['type'],
+      type: ((TYPES as readonly string[]).includes(d.type) ? d.type : 'MCQ') as Values['type'],
       difficulty: d.difficulty as Values['difficulty'],
       locale: (d.locale as Values['locale']) ?? 'en',
       stem: full(d.stem),
       explanation: full(d.explanation),
       options: d.options.map((o) => ({ text: full(o.text), isCorrect: o.isCorrect })),
+      answer: d.answerSpec
+        ? 'accepted' in d.answerSpec
+          ? d.answerSpec.accepted.join('\n')
+          : 'value' in d.answerSpec
+            ? String(d.answerSpec.value)
+            : ''
+        : '',
+      tolerance: d.answerSpec && 'value' in d.answerSpec && d.answerSpec.tolerance ? String(d.answerSpec.tolerance) : '',
+      unit: d.answerSpec && 'value' in d.answerSpec ? (d.answerSpec.unit ?? '') : '',
+      model: full(d.answerSpec && 'model' in d.answerSpec ? d.answerSpec.model : null),
+      points: d.answerSpec && 'points' in d.answerSpec ? d.answerSpec.points.map((p) => ({ text: full(p) })) : [],
       tax: { examId: d.examId, subjectId: d.subjectId ?? '', topicId: d.topicId ?? '' },
       year: d.year ? String(d.year) : '',
       source: d.source ?? '',
@@ -129,7 +180,22 @@ export function QuestionFormPage() {
       paperUrl: v.paperUrl.trim() || null,
       keyUrl: v.keyUrl.trim() || null,
       isPremium: v.isPremium,
-      options: v.options.map((o, i) => ({ key: KEYS[i], text: clean(o.text), isCorrect: o.isCorrect, sortOrder: i + 1 })),
+      ...(v.type === 'NUMERIC'
+        ? {
+            options: [],
+            answerSpec: {
+              value: Number(v.answer.trim().replace(/,/g, '')),
+              tolerance: v.tolerance.trim() ? Number(v.tolerance) : 0,
+              ...(v.unit.trim() ? { unit: v.unit.trim() } : {}),
+            },
+          }
+        : v.type === 'FILL_BLANK'
+          ? { options: [], answerSpec: { accepted: acceptedOf(v.answer) } }
+          : isWritten(v.type)
+            ? { options: [], answerSpec: { model: clean(v.model), points: v.points.map((p) => clean(p.text)) } }
+          : {
+              options: v.options.map((o, i) => ({ key: KEYS[i], text: clean(o.text), isCorrect: o.isCorrect, sortOrder: i + 1 })),
+            }),
       tags: v.tags.split(',').map((t) => t.trim()).filter(Boolean),
     };
     try {
@@ -144,6 +210,11 @@ export function QuestionFormPage() {
 
   const setType = (t: Values['type']) => {
     form.setValue('type', t, { shouldDirty: true });
+    if (!noOptions(t) && options.fields.length < 2) {
+      options.replace(Array.from({ length: 4 }, () => ({ text: full(null), isCorrect: false })));
+    }
+    if (noOptions(t)) options.replace([]);
+    if (isWritten(t) && !points.fields.length) points.replace([{ text: full(null) }]);
     if (t === 'TRUE_FALSE') {
       options.replace([
         { text: { en: 'True', ml: 'ശരി', hi: 'सही' }, isCorrect: false },
@@ -178,6 +249,39 @@ export function QuestionFormPage() {
                     <Textarea id={`stem-${l}`} rows={3} aria-invalid={Boolean(errors.stem?.[l])} {...form.register(`stem.${l}`)} />
                     {errors.stem?.[l] ? <p className="text-xs text-destructive">{errors.stem[l]?.message}</p> : null}
                   </div>
+                  {isWritten(w.type) ? (
+                    <div className="grid gap-3">
+                      <div className="grid gap-1.5">
+                        <Label htmlFor={`model-${l}`}>Model answer (shown after the learner writes)</Label>
+                        <Textarea id={`model-${l}`} rows={w.type === 'LONG_ANSWER' ? 6 : 3} aria-invalid={Boolean(errors.model?.[l])} {...form.register(`model.${l}`)} />
+                        {errors.model?.[l] ? <p className="text-xs text-destructive">{errors.model[l]?.message}</p> : null}
+                      </div>
+                      <div className="grid gap-2">
+                        <Label>Marking points (the learner ticks the ones they covered)</Label>
+                        {points.fields.map((f, i) => (
+                          <div key={f.id} className="flex items-start gap-2">
+                            <span className="mt-2 w-5 text-sm font-bold tabular-nums text-muted-foreground">{i + 1}</span>
+                            <div className="flex-1">
+                              <Input aria-label={`Marking point ${i + 1} (${l})`} {...form.register(`points.${i}.text.${l}`)} />
+                              {errors.points?.[i]?.text?.[l] ? <p className="mt-1 text-xs text-destructive">{errors.points[i]?.text?.[l]?.message}</p> : null}
+                            </div>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Remove marking point ${i + 1}`} disabled={points.fields.length <= 1} onClick={() => points.remove(i)}>
+                              <Trash2Icon />
+                            </Button>
+                          </div>
+                        ))}
+                        {errors.points?.root?.message || errors.points?.message ? (
+                          <p className="text-xs text-destructive">{errors.points?.root?.message ?? errors.points?.message}</p>
+                        ) : null}
+                        {points.fields.length < 10 ? (
+                          <Button variant="outline" size="sm" className="justify-self-start" onClick={() => points.append({ text: full(null) })}>
+                            <PlusIcon /> Add marking point
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                  {noOptions(w.type) ? null : (
                   <div className="grid gap-2">
                     <Label>Options (tick the correct {w.type === 'MULTIPLE_CORRECT' ? 'ones' : 'one'})</Label>
                     {options.fields.map((f, i) => (
@@ -220,6 +324,7 @@ export function QuestionFormPage() {
                       </Button>
                     ) : null}
                   </div>
+                  )}
                   <div className="grid gap-1.5">
                     <Label htmlFor={`expl-${l}`}>Explanation (shown after answering)</Label>
                     <Textarea id={`expl-${l}`} rows={3} {...form.register(`explanation.${l}`)} />
@@ -227,6 +332,32 @@ export function QuestionFormPage() {
                 </div>
               )}
             </LocalizedTabs>
+            {w.type === 'NUMERIC' ? (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="q-answer">Correct number</Label>
+                  <Input id="q-answer" inputMode="decimal" placeholder="e.g. 42" aria-invalid={Boolean(errors.answer)} {...form.register('answer')} />
+                  {errors.answer ? <p className="text-xs text-destructive">{errors.answer.message}</p> : null}
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="q-tolerance">Allowed difference (±)</Label>
+                  <Input id="q-tolerance" inputMode="decimal" placeholder="0 = exact" {...form.register('tolerance')} />
+                  {errors.tolerance ? <p className="text-xs text-destructive">{errors.tolerance.message}</p> : null}
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="q-unit">Unit (shown in review)</Label>
+                  <Input id="q-unit" placeholder="e.g. cm" {...form.register('unit')} />
+                </div>
+              </div>
+            ) : null}
+            {w.type === 'FILL_BLANK' ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor="q-answer">Accepted answers, one per line (any language)</Label>
+                <Textarea id="q-answer" rows={3} placeholder={'Thiruvananthapuram\nTrivandrum'} aria-invalid={Boolean(errors.answer)} {...form.register('answer')} />
+                <p className="text-xs text-muted-foreground">Case, extra spaces and surrounding punctuation are ignored. The first line is shown as the answer in review.</p>
+                {errors.answer ? <p className="text-xs text-destructive">{errors.answer.message}</p> : null}
+              </div>
+            ) : null}
           </Card>
 
           <div className="grid content-start gap-4">
@@ -241,6 +372,10 @@ export function QuestionFormPage() {
                       <SelectItem value="MCQ">Single answer</SelectItem>
                       <SelectItem value="MULTIPLE_CORRECT">Multiple answers</SelectItem>
                       <SelectItem value="TRUE_FALSE">True / false</SelectItem>
+                      <SelectItem value="NUMERIC">Number answer</SelectItem>
+                      <SelectItem value="FILL_BLANK">Fill in the blank</SelectItem>
+                      <SelectItem value="SHORT_ANSWER">Short written answer</SelectItem>
+                      <SelectItem value="LONG_ANSWER">Long written answer</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

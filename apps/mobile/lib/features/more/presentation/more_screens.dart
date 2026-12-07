@@ -680,6 +680,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             VmChip(_message!, accent: true),
             const SizedBox(height: 10),
           ],
+          ListTile(
+            leading: const Icon(CupertinoIcons.bell),
+            title: Text(s.t('Notification settings', 'അറിയിപ്പ് ക്രമീകരണങ്ങൾ')),
+            subtitle: Text(
+              s.t('Choose categories and quiet hours', 'വിഭാഗങ്ങളും നിശബ്ദ സമയവും'),
+            ),
+            trailing: const Icon(CupertinoIcons.chevron_forward),
+            onTap: () => context.push('/settings/notifications'),
+            tileColor: VmColors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: VmColors.line),
+            ),
+          ),
+          const SizedBox(height: 10),
           SwitchListTile(
             value: reminders,
             onChanged: (v) => _save(streakReminders: v),

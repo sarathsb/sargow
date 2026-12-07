@@ -19,6 +19,11 @@ export type QuestionOption = {
   sortOrder?: number;
 };
 
+export type AnswerSpec =
+  | { value: number; tolerance?: number; unit?: string }
+  | { accepted: string[] }
+  | { model: LocalizedText; points: LocalizedText[] };
+
 export type Question = {
   id: string;
   /** List only. */
@@ -45,6 +50,8 @@ export type Question = {
   createdAt: string;
   updatedAt: string;
   options: QuestionOption[];
+  /** Key for NUMERIC / FILL_BLANK questions (admin only; never sent to learners). */
+  answerSpec?: AnswerSpec | null;
   tags?: Array<{ tag: { id: string; slug: string; name: LocalizedText } }>;
   exam?: { id: string; slug: string; code: string; name: LocalizedText };
   subject?: { id: string; slug: string; name: LocalizedText } | null;

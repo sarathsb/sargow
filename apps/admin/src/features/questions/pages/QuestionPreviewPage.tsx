@@ -83,7 +83,7 @@ export function QuestionPreviewPage() {
               </p>
             ) : null}
           </div>
-          <AnswerList options={q.options} />
+          <AnswerList options={q.options} answerSpec={q.answerSpec} />
           {q.explanation?.en ? (
             <div className="rounded-md bg-muted p-3 text-sm">
               <h3 className="font-bold">Explanation</h3>

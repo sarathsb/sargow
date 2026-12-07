@@ -68,6 +68,12 @@ Module `apps/api/src/modules/engage`. Panel pages: Engagement → Campaigns, Seg
 - **Ads** (`AdPlacement`, `admin/ad-placements`, permission `ads.manage`): learner `GET ads/config` returns nothing for premium learners; under-18s or learners with no birth year get `childDirected`, non-personalised, G-rated config (DPDP). Placements start switched off.
 - **Banners** `admin/banners` (full CRUD; the old `GET banners` is the learner list). **Affiliates** `admin/affiliates` (+ `partner`), clicks per India day: `GET admin/affiliates/:id/clicks?from&to` (each public click also writes an `AffiliateClick` row).
 
+## Learner push preferences (FR-NTF-01)
+
+- `PATCH /users/me/preferences` takes `mutedPushKinds` (any of GENERAL, ANNOUNCEMENT, EXAM_REMINDER, FEE_REMINDER, RESULT, ATTENDANCE, LIVE_CLASS; SYSTEM can't be muted) and `quietFromHour` / `quietUntilHour` (IST 0-23, may wrap midnight; both null turns them off).
+- `pushForRows` drops recipients who muted the row's `kind` or are inside their own quiet hours (`notifications/push-preferences.ts`). The inbox row is still written. Rows without a kind are never muted. The platform-wide 22:00-07:00 quiet hours still apply on top.
+- App: Settings, **Notification settings** (`features/notification_prefs`).
+
 ## Push settings and live socket (2026-12-03)
 
 - Panel: Engagement, **Push settings** (`GET/PUT /admin/notification-settings`, `campaign.manage`). Stored in the `feature_flags` row `notifications.settings`; cached 30 s.

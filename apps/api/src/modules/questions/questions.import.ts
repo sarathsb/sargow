@@ -8,6 +8,18 @@ import {
   type LocalizedText,
   type QuestionOptionInput,
 } from './questions.validation';
+import {
+  answerSpecErrors,
+  isTypedType,
+  parseAnswerSpec,
+  type AnswerSpec,
+} from '../quizzes/typed-answers';
+import {
+  isWrittenType,
+  parseWrittenSpec,
+  writtenSpecErrors,
+  type WrittenSpec,
+} from '../written/written-spec';
 
 /** One CSV data row: lower-cased header -> cell text. */
 export type ImportRow = Record<string, string>;
@@ -27,6 +39,8 @@ export type ValidRow = {
   stem: LocalizedText;
   explanation?: LocalizedText;
   options: QuestionOptionInput[];
+  /** NUMERIC / FILL_BLANK key, or the model answer and points of a written question. */
+  answerSpec?: AnswerSpec | WrittenSpec;
   subjectId?: string;
   topicId?: string;
   year?: number;
@@ -51,6 +65,10 @@ const IMPORT_TYPES: QuestionType[] = [
   QuestionType.MCQ,
   QuestionType.MULTIPLE_CORRECT,
   QuestionType.TRUE_FALSE,
+  QuestionType.NUMERIC,
+  QuestionType.FILL_BLANK,
+  QuestionType.SHORT_ANSWER,
+  QuestionType.LONG_ANSWER,
 ];
 
 export const IMPORT_COLUMNS: readonly string[] = [
@@ -63,6 +81,11 @@ export const IMPORT_COLUMNS: readonly string[] = [
     `option_${l.toLowerCase()}_hi`,
   ]),
   'correct',
+  'answer',
+  'answer_ml',
+  'points',
+  'tolerance',
+  'unit',
   'type',
   'difficulty',
   'subject',
@@ -101,6 +124,85 @@ function attempt(errors: string[], fn: () => void) {
   }
 }
 
+/**
+ * NUMERIC: `answer` is the number, `tolerance` and `unit` are optional.
+ * FILL_BLANK: `answer` lists the accepted answers separated by `|`.
+ * Option and correct columns must stay empty.
+ */
+function typedAnswerCells(
+  type: QuestionType,
+  cell: (col: string) => string,
+  errors: string[],
+): AnswerSpec | undefined {
+  const optionFilled = LETTERS.some((l) =>
+    ['en', 'ml', 'hi'].some((lang) => cell(`option_${l.toLowerCase()}_${lang}`)),
+  );
+  if (optionFilled || cell('correct'))
+    errors.push(
+      `${type} questions have no options: leave option_* and correct empty and use answer.`,
+    );
+  if (!cell('answer')) {
+    errors.push(
+      type === QuestionType.NUMERIC
+        ? 'answer is empty: give the number, e.g. 42 or 3.5.'
+        : 'answer is empty: give the accepted answers separated by |, e.g. Delhi|New Delhi.',
+    );
+    return undefined;
+  }
+  const raw =
+    type === QuestionType.NUMERIC
+      ? {
+          value: cell('answer').replace(/,/g, ''),
+          tolerance: cell('tolerance') || 0,
+          unit: cell('unit'),
+        }
+      : { accepted: cell('answer').split('|') };
+  const problems = answerSpecErrors(type, raw);
+  if (problems.length) {
+    errors.push(...problems);
+    return undefined;
+  }
+  return parseAnswerSpec(type, raw) ?? undefined;
+}
+
+/**
+ * SHORT_ANSWER / LONG_ANSWER: `answer` (+ `answer_ml`) is the model answer,
+ * `points` lists the marking points separated by `|`. No options.
+ */
+function writtenAnswerCells(
+  type: QuestionType,
+  cell: (col: string) => string,
+  errors: string[],
+): WrittenSpec | undefined {
+  const optionFilled = LETTERS.some((l) =>
+    ['en', 'ml', 'hi'].some((lang) => cell(`option_${l.toLowerCase()}_${lang}`)),
+  );
+  if (optionFilled || cell('correct'))
+    errors.push(
+      `${type} questions have no options: leave option_* and correct empty and use answer and points.`,
+    );
+  if (!cell('answer') || !cell('points')) {
+    errors.push(
+      'Written questions need answer (the model answer) and points (marking points separated by |).',
+    );
+    return undefined;
+  }
+  const raw = {
+    model: { en: cell('answer'), ml: cell('answer_ml') },
+    points: cell('points')
+      .split('|')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((en) => ({ en })),
+  };
+  const problems = writtenSpecErrors(raw);
+  if (problems.length) {
+    errors.push(...problems);
+    return undefined;
+  }
+  return parseWrittenSpec(raw) ?? undefined;
+}
+
 function validateRow(
   raw: ImportRow,
   row: number,
@@ -133,7 +235,7 @@ function validateRow(
     type = normalizeType(cell('type').toUpperCase() || undefined);
     if (!IMPORT_TYPES.includes(type)) {
       throw new Error(
-        `type "${cell('type')}" can't be imported; use MCQ, MULTIPLE_CORRECT or TRUE_FALSE`,
+        `type "${cell('type')}" can't be imported; use MCQ, MULTIPLE_CORRECT, TRUE_FALSE, NUMERIC, FILL_BLANK, SHORT_ANSWER or LONG_ANSWER`,
       );
     }
   });
@@ -148,63 +250,71 @@ function validateRow(
     errors.push('stem_en is empty: every question needs English text.');
   const stem = text(cell('stem_en'), cell('stem_ml'), cell('stem_hi'));
 
-  // Options: letters in order, no gaps.
   const options: QuestionOptionInput[] = [];
-  let gapAt: string | null = null;
-  for (const letter of LETTERS) {
-    const l = letter.toLowerCase();
-    const en = cell(`option_${l}_en`);
-    const ml = cell(`option_${l}_ml`);
-    const hi = cell(`option_${l}_hi`);
-    if (!en) {
-      if (ml || hi)
+  let answerSpec: AnswerSpec | WrittenSpec | undefined;
+  if (isTypedType(type)) {
+    answerSpec = typedAnswerCells(type, cell, errors);
+  } else if (isWrittenType(type)) {
+    answerSpec = writtenAnswerCells(type, cell, errors);
+  } else {
+    // Options: letters in order, no gaps.
+    let gapAt: string | null = null;
+    for (const letter of LETTERS) {
+      const l = letter.toLowerCase();
+      const en = cell(`option_${l}_en`);
+      const ml = cell(`option_${l}_ml`);
+      const hi = cell(`option_${l}_hi`);
+      if (!en) {
+        if (ml || hi)
+          errors.push(
+            `option_${l}_${ml ? 'ml' : 'hi'} is filled but option_${l}_en is empty.`,
+          );
+        gapAt ??= `option_${l}_en`;
+        continue;
+      }
+      if (gapAt) {
         errors.push(
-          `option_${l}_${ml ? 'ml' : 'hi'} is filled but option_${l}_en is empty.`,
+          `${gapAt} is empty but a later option is filled. Fill options in order A, B, C…`,
         );
-      gapAt ??= `option_${l}_en`;
-      continue;
+        gapAt = null;
+      }
+      options.push({
+        key: letter,
+        text: text(en, ml, hi),
+        isCorrect: false,
+        sortOrder: options.length + 1,
+      });
     }
-    if (gapAt) {
+    if (options.length < 2)
       errors.push(
-        `${gapAt} is empty but a later option is filled. Fill options in order A, B, C…`,
+        'At least two options are needed (option_a_en and option_b_en).',
       );
-      gapAt = null;
-    }
-    options.push({
-      key: letter,
-      text: text(en, ml, hi),
-      isCorrect: false,
-      sortOrder: options.length + 1,
-    });
-  }
-  if (options.length < 2)
-    errors.push(
-      'At least two options are needed (option_a_en and option_b_en).',
-    );
 
-  const range = options.length ? `A–${options[options.length - 1].key}` : 'A–B';
-  const picks = cell('correct')
-    .split(/[;,]/)
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean);
-  if (!picks.length)
-    errors.push('correct is empty: give the right option letter, e.g. B.');
-  for (const pick of picks) {
-    const option = options.find((o) => o.key === pick);
-    if (option) option.isCorrect = true;
-    else errors.push(`correct: "${pick}" is not one of the options ${range}.`);
-  }
-  if (type !== QuestionType.MULTIPLE_CORRECT && picks.length > 1) {
-    errors.push(
-      'Only one correct answer is allowed. For several, set type to MULTIPLE_CORRECT.',
-    );
-  } else if (
-    type === QuestionType.MCQ &&
-    options.length >= 2 &&
-    picks.length === 1 &&
-    errors.length === 0
-  ) {
-    attempt(errors, () => validateMcqOptions(options));
+    const range = options.length ? `A–${options[options.length - 1].key}` : 'A–B';
+    const picks = cell('correct')
+      .split(/[;,]/)
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    if (!picks.length)
+      errors.push('correct is empty: give the right option letter, e.g. B.');
+    for (const pick of picks) {
+      const option = options.find((o) => o.key === pick);
+      if (option) option.isCorrect = true;
+      else errors.push(`correct: "${pick}" is not one of the options ${range}.`);
+    }
+    if (type !== QuestionType.MULTIPLE_CORRECT && picks.length > 1) {
+      errors.push(
+        'Only one correct answer is allowed. For several, set type to MULTIPLE_CORRECT.',
+      );
+    } else if (
+      type === QuestionType.MCQ &&
+      options.length >= 2 &&
+      picks.length === 1 &&
+      errors.length === 0
+    ) {
+      attempt(errors, () => validateMcqOptions(options));
+    }
+
   }
 
   let explanation: LocalizedText | undefined;
@@ -313,6 +423,7 @@ function validateRow(
       stem,
       explanation,
       options,
+      ...(answerSpec ? { answerSpec } : {}),
       subjectId,
       topicId,
       year,

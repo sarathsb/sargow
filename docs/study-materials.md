@@ -41,6 +41,16 @@ Both routes need sign-in, and both check every time that the material is publish
 
 With `STORAGE_DRIVER=local` (dev), `url` is `/study-materials/:id/file`, relative to the API base, and the app sends its Bearer token (`requiresAuth: true`). The route supports HTTP Range requests, so videos can seek. With `STORAGE_DRIVER=s3`, `url` is a signed URL valid for 15 minutes and the app must **not** send the token.
 
+### Premium PDF watermark (FR-CNT-02)
+
+A premium material whose file is a PDF is never handed out as a storage link. `access` returns `url: /study-materials/:id/file` with `requiresAuth: true` on every driver, and that route stamps the file for the caller (`study-materials/pdf-watermark.ts`, `pdf-lib`): a faint diagonal line across each page and a small one at the foot, reading `Sargow - <first 8 characters of the user id> - <date>`. No name, email or phone. The stamped copy is sent whole with `Cache-Control: private, no-store` (no Range support), so the app downloads it again each time.
+
+It fails closed: if the PDF is over 40 MB, encrypted or unreadable, or storage can't be read, the route answers 503 and logs the object key; it never falls back to the unstamped file. Free PDFs and other premium kinds (images, video) are unchanged. Cost: each open loads the PDF into memory on the API; watch memory if premium PDFs get large.
+
+### Offline PDFs
+
+The app can keep a PDF from `access` on the phone (Downloads, max 20). A premium PDF is saved as the stamped copy and deleted from the phone after 30 days; nothing new is needed on the API. See `docs/mobile-app.md` → Offline downloads.
+
 ## Config
 
 - `INTERACTIVE_ALLOWED_HOSTS`: comma-separated hosts for interactive activities. Default `www.geogebra.org,phet.colorado.edu`. Checked when saving and again when serving, so removing a host hides its activities right away.

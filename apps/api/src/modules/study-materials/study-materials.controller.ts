@@ -64,7 +64,8 @@ export class StudyMaterialsController {
 
   /**
    * Streams the file on the local storage driver (sendFile handles Range for
-   * video seeking); redirects to a signed URL on S3. Re-checks premium.
+   * video seeking); redirects to a signed URL on S3. Premium PDFs are stamped
+   * with the learner's watermark and sent whole. Re-checks premium.
    */
   @ApiBearerAuth()
   @Get(':id/file')
@@ -76,6 +77,15 @@ export class StudyMaterialsController {
     const resolved = await this.access.resolveFile(id, user.id);
     if (resolved.type === 'remote') {
       return res.redirect(302, resolved.url);
+    }
+    if (resolved.type === 'buffer') {
+      res.type(resolved.mimeType);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="${safeFileName(resolved.fileName)}"`,
+      );
+      return res.send(resolved.bytes);
     }
     res.type(resolved.mimeType);
     res.setHeader(

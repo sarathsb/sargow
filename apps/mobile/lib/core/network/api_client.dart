@@ -19,7 +19,9 @@ final dioProvider = Provider<Dio>((ref) {
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 20),
-      headers: {'Content-Type': 'application/json'},
+      // X-Client tells the API this session is the mobile app, which may not
+      // use web-only institute-admin actions (FR-AUTH-08).
+      headers: {'Content-Type': 'application/json', 'X-Client': 'mobile'},
     ),
   );
 
@@ -166,8 +168,16 @@ class ApiClient {
     return _json(res);
   }
 
-  Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
-    final res = await _dio.patch(path, data: data);
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? headers,
+  }) async {
+    final res = await _dio.patch(
+      path,
+      data: data,
+      options: headers == null ? null : Options(headers: headers),
+    );
     return _json(res);
   }
 

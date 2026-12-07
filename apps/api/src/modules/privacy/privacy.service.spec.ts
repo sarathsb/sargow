@@ -56,6 +56,9 @@ function setup(linked = true) {
     userStreak: model(1),
     mistakeCard: model(1),
     revisionReview: model(1),
+    userBadge: model(1),
+    writtenAnswer: model(1),
+    offlinePack: model(1),
     studyPlan: model(counts.studyPlan),
     report: model(2),
     $transaction: jest
@@ -183,6 +186,9 @@ describe('PrivacyService', () => {
       prisma.userStreak,
       prisma.mistakeCard,
       prisma.revisionReview,
+      prisma.userBadge,
+      prisma.writtenAnswer,
+      prisma.offlinePack,
       prisma.studyPlan,
     ]) {
       expect(m.deleteMany).toHaveBeenCalledWith({ where: { userId: CHILD } });

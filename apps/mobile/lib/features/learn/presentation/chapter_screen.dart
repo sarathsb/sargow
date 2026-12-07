@@ -16,6 +16,7 @@ import '../../study_material/presentation/viewers/material_opener.dart';
 import '../../today/application/study_time_tracker.dart';
 import '../../today/data/today_api.dart';
 import '../data/learn_repository.dart';
+import '../../written/data/written_api.dart';
 import '../../quizzes/presentation/widgets/question_provenance.dart';
 
 class ChapterScreen extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
   List<Map<String, dynamic>> _materials = const [];
   List<Map<String, dynamic>> _quizzes = const [];
   List<Map<String, dynamic>> _pyqs = const [];
+  List<WrittenItem> _written = const [];
   bool _loading = true;
   String? _error;
   int _tab = 0;
@@ -83,16 +85,22 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
           }
         }
       }
+      final written = ref.read(writtenApiProvider);
       final results = await Future.wait([
         repo.chapterMaterials(widget.topicId),
         repo.chapterQuizzes(widget.topicId),
         repo.chapterPyqs(widget.topicId),
       ]);
+      // Written practice is extra: a failure here leaves the tab empty.
+      final writtenItems = await written
+          .list(widget.topicId)
+          .catchError((Object _) => const <WrittenItem>[]);
       if (!mounted) return;
       setState(() {
         _materials = results[0];
         _quizzes = results[1];
         _pyqs = results[2];
+        _written = writtenItems;
         _loading = false;
       });
       if (found) {
@@ -141,6 +149,7 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
       s.t('Resources', 'പഠനസാമഗ്രികൾ'),
       s.t('PYQ', 'മുൻ ചോദ്യങ്ങൾ'),
       s.t('Quiz', 'ക്വിസ്'),
+      s.t('Write', 'എഴുതാം'),
     ];
 
     return Scaffold(
@@ -235,7 +244,8 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
                     ),
                     2 => _materialList(s, groups.resources, isDemo),
                     3 => _pyq(s),
-                    _ => _quizList(s, isDemo),
+                    4 => _quizList(s, isDemo),
+                    _ => _writtenList(s, isDemo),
                   },
                 ],
               ),
@@ -433,6 +443,61 @@ class _ChapterScreenState extends ConsumerState<ChapterScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: _PyqCard(question: q, strings: s),
+        ),
+    ]);
+  }
+
+  List<Widget> _writtenList(AppStrings s, bool isDemo) {
+    if (_written.isEmpty) {
+      return [
+        VmComingSoon(
+          icon: CupertinoIcons.pencil_ellipsis_rectangle,
+          title: s.t('No written questions yet', 'എഴുതാനുള്ള ചോദ്യങ്ങൾ ഇല്ല'),
+          message: s.t(
+            isDemo
+                ? 'Sign in to practise writing answers.'
+                : 'Short and long answer questions for this chapter will appear here.',
+            isDemo
+                ? 'ഉത്തരമെഴുതി പരിശീലിക്കാൻ സൈൻ ഇൻ ചെയ്യുക.'
+                : 'ഈ അധ്യായത്തിലെ ഹ്രസ്വ, ദീർഘ ഉത്തര ചോദ്യങ്ങൾ ഇവിടെ കാണാം.',
+          ),
+        ),
+      ];
+    }
+    return vmStagger([
+      for (final q in _written)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: VmActionTile(
+            icon: q.locked
+                ? CupertinoIcons.lock
+                : q.checked
+                ? CupertinoIcons.checkmark_seal
+                : CupertinoIcons.pencil,
+            title: vmLocalized(q.stem, ml: s.ml),
+            subtitle: [
+              q.isLong
+                  ? s.t('Long answer', 'ദീർഘ ഉത്തരം')
+                  : s.t('Short answer', 'ഹ്രസ്വ ഉത്തരം'),
+              if (q.year != null) '${q.year}',
+              if (q.locked)
+                s.t('Premium', 'പ്രീമിയം')
+              else if (q.checked)
+                s.t(
+                  '${q.pointsHit} of ${q.pointCount} points',
+                  '${q.pointCount}-ൽ ${q.pointsHit} പോയിന്റ്',
+                ),
+            ].join(' · '),
+            onTap: () async {
+              await context.push(q.locked ? '/premium' : '/written/${q.id}');
+              if (!mounted) return;
+              final fresh = await ref
+                  .read(writtenApiProvider)
+                  .list(widget.topicId)
+                  .catchError((Object _) => _written);
+              if (mounted) setState(() => _written = fresh);
+            },
+          ),
         ),
     ]);
   }

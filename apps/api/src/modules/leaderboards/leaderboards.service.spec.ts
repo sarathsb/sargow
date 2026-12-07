@@ -83,4 +83,21 @@ describe('leaderboard names (FR-LDR-03)', () => {
     });
     expect(rows.map((r) => r.user.displayName)).toEqual(expected);
   });
+
+  it('marks only the viewer row, on both lists', async () => {
+    const viewerId = people[1].id;
+    const main = await service().listWithUsers({
+      period: 'all_time',
+      viewerId,
+    });
+    expect(main.filter((r) => r.me).map((r) => r.userId)).toEqual([viewerId]);
+    const district = await service().listDistrict({
+      period: 'all_time',
+      district: 'Kollam',
+      viewerId,
+    });
+    expect(district.filter((r) => r.me).map((r) => r.userId)).toEqual([
+      viewerId,
+    ]);
+  });
 });

@@ -66,7 +66,9 @@ class SavedNotes {
 
   static Future<void> _write(List<SavedNote> notes) async {
     final p = await SharedPreferences.getInstance();
-    await p.setStringList(_key, [for (final n in notes) jsonEncode(n.toJson())]);
+    await p.setStringList(_key, [
+      for (final n in notes) jsonEncode(n.toJson()),
+    ]);
   }
 
   static Future<void> save(SavedNote note) async {

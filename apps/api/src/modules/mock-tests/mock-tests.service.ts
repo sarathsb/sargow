@@ -47,6 +47,7 @@ import {
   toPlayable,
 } from '../quizzes/served-questions';
 import { subjectBreakdown } from './breakdown';
+import { correctAnswerOf, typedOf } from '../quizzes/typed-answers';
 import { standingOf } from './standing';
 
 /** Scoring writes many rows; the 5 s default is too tight for long papers. */
@@ -388,6 +389,7 @@ export class MockTestsService {
             .filter((o) => o.isCorrect)
             .map((o) => o.key),
           validOptionKeys: mq.question.options.map((o) => o.key),
+          typed: typedOf(mq.question),
         };
       }),
     });
@@ -545,6 +547,7 @@ export class MockTestsService {
         })),
         selectedKeys: answer?.selectedKeys ?? [],
         correctKeys,
+        ...correctAnswerOf(mq.question),
         isCorrect: answer?.isCorrect ?? null,
         marksAwarded: answer?.marksAwarded ?? 0,
         markedForReview: answer?.markedForReview ?? false,

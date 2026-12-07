@@ -51,6 +51,7 @@ export class CheckPastDto {
   @IsArray()
   @ArrayMaxSize(10)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 }
 

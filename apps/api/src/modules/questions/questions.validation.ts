@@ -1,6 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
 import { QuestionDifficulty, QuestionType } from '@prisma/client';
 import { CONTENT_LOCALES } from '../../common/localized';
+import {
+  answerSpecErrors,
+  isTypedType,
+  parseAnswerSpec,
+} from '../quizzes/typed-answers';
+import {
+  isWrittenType,
+  parseWrittenSpec,
+  writtenSpecErrors,
+} from '../written/written-spec';
 
 export type LocalizedText = Record<string, string>;
 
@@ -64,12 +74,49 @@ export function validateMcqOptions(options: QuestionOptionInput[]) {
   }
 }
 
+/**
+ * Checks the answer shape for a question type: options for option types, a
+ * valid answerSpec and no options for typed ones (NUMERIC, FILL_BLANK).
+ */
+export function validateAnswerShape(
+  type: QuestionType,
+  options: QuestionOptionInput[],
+  answerSpec: unknown,
+) {
+  if (isTypedType(type) || isWrittenType(type)) {
+    if (options.length) {
+      throw new BadRequestException(
+        'Typed-answer and written questions have no options; set answerSpec instead',
+      );
+    }
+    const errors = isWrittenType(type)
+      ? writtenSpecErrors(answerSpec)
+      : answerSpecErrors(type, answerSpec);
+    if (errors.length) throw new BadRequestException(errors[0]);
+    return;
+  }
+  if (type === QuestionType.MCQ) {
+    validateMcqOptions(options);
+    return;
+  }
+  if (options.length < 2) {
+    throw new BadRequestException('Add at least 2 options');
+  }
+}
+
+/** The answerSpec to store for a type (after validateAnswerShape), or null. */
+export function storedAnswerSpec(type: QuestionType, raw: unknown) {
+  if (isWrittenType(type)) return parseWrittenSpec(raw);
+  return parseAnswerSpec(type, raw);
+}
+
 export function assertPublishable(input: {
   type: QuestionType;
   stem: unknown;
   explanation?: unknown;
   examId?: string | null;
   options: QuestionOptionInput[];
+  answerSpec?: unknown;
 }) {
   if (!input.examId) {
     throw new BadRequestException('Published questions require an exam');
@@ -86,6 +133,11 @@ export function assertPublishable(input: {
 
   if (input.type === QuestionType.MCQ) {
     validateMcqOptions(input.options);
+    return;
+  }
+
+  if (isTypedType(input.type) || isWrittenType(input.type)) {
+    validateAnswerShape(input.type, input.options, input.answerSpec);
     return;
   }
 

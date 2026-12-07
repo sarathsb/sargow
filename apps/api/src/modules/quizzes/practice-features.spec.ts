@@ -67,6 +67,7 @@ describe('automatic Daily 10', () => {
       status: 'PUBLISHED',
       deletedAt: null,
       isPremium: false,
+      type: { notIn: ['SHORT_ANSWER', 'LONG_ANSWER'] },
     });
   });
 

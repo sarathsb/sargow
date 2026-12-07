@@ -26,7 +26,13 @@ import { EmailCodesService } from './email-codes.service';
 import { type GoogleKey, verifyGoogleIdToken } from './google-id-token';
 import { MailService } from '../engage/mail.service';
 
-export type ClientInfo = { userAgent?: string; ip?: string };
+export type ClientType = 'mobile' | 'web';
+export type ClientInfo = {
+  userAgent?: string;
+  ip?: string;
+  /** From the `X-Client` header at sign-in; kept on the session (FR-AUTH-08). */
+  clientType?: ClientType;
+};
 
 const LOCK_EVERY = 5;
 const FIRST_LOCK_MS = 15 * 60_000;
@@ -280,6 +286,8 @@ export class AuthService {
         userAgent: (session.deviceInfo as { userAgent?: string } | null)
           ?.userAgent,
         ip: session.ipAddress ?? undefined,
+        clientType: (session.deviceInfo as { client?: ClientType } | null)
+          ?.client,
       },
       false,
     );
@@ -429,7 +437,16 @@ export class AuthService {
 
     await this.prisma.userSession.create({
       data: {
-        ...(fingerprint ? { deviceInfo: { userAgent, fingerprint } } : {}),
+        ...(fingerprint || client?.clientType === 'mobile'
+          ? {
+              deviceInfo: {
+                ...(fingerprint ? { userAgent, fingerprint } : {}),
+                ...(client?.clientType === 'mobile'
+                  ? { client: 'mobile' }
+                  : {}),
+              },
+            }
+          : {}),
         ipAddress: client?.ip,
         id: sessionId,
         userId,

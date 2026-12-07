@@ -3,6 +3,12 @@ import { QuestionStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { studyDay } from '../progress/learner-tracking';
 import { nextCardState, sameKeys } from './mistakes';
+import {
+  checkTyped,
+  correctAnswerOf,
+  typedAnswerOf,
+  typedOf,
+} from './typed-answers';
 
 const PAGE = 100;
 /** Learners only ever see published, live questions. */
@@ -29,6 +35,7 @@ export class MistakesService {
           question: {
             select: {
               stem: true,
+              type: true,
               options: {
                 select: { key: true, text: true },
                 orderBy: { sortOrder: 'asc' },
@@ -48,6 +55,7 @@ export class MistakesService {
         due: c.dueOn.getTime() <= today.getTime(),
         dueOn: c.dueOn.toISOString().slice(0, 10),
         stem: c.question.stem,
+        type: c.question.type,
         topic: c.question.topic?.name ?? null,
         options: c.question.options,
       })),
@@ -65,6 +73,8 @@ export class MistakesService {
       include: {
         question: {
           select: {
+            type: true,
+            answerSpec: true,
             explanation: true,
             options: { select: { key: true, isCorrect: true } },
           },
@@ -76,7 +86,11 @@ export class MistakesService {
     const correctKeys = card.question.options
       .filter((o) => o.isCorrect)
       .map((o) => o.key);
-    const correct = sameKeys(selectedKeys, correctKeys);
+    const typed = typedOf(card.question);
+    const correct = typed
+      ? typed.spec != null &&
+        checkTyped(typed.spec, typedAnswerOf(selectedKeys))
+      : sameKeys(selectedKeys, correctKeys);
     const next = nextCardState(card, correct, studyDay(now));
     await this.prisma.mistakeCard.update({
       where: { userId_questionId: { userId, questionId } },
@@ -89,6 +103,7 @@ export class MistakesService {
     return {
       correct,
       correctKeys,
+      ...correctAnswerOf(card.question),
       explanation: card.question.explanation,
       resolved: next.resolved,
       nextDueOn: next.resolved ? null : next.dueOn.toISOString().slice(0, 10),

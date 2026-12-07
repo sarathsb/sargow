@@ -37,6 +37,7 @@ describe('daily challenge ranking', () => {
     expect(result.top[0]).toEqual({
       rank: 1,
       name: 'Learner',
+      avatar: null,
       score: 8,
       timeTakenSec: 100,
       me: false,

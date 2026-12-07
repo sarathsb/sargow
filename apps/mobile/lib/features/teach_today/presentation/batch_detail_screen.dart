@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
@@ -145,17 +146,9 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
     } catch (e) {
       if (teachFailureFrom(e) == TeachFailure.quietHours) {
         if (mounted) setState(() => _quiet = true);
-        VmToast.showOn(
-        overlay,
-        s.teachQuietHours,
-        type: VmToastType.error,
-      );
+        VmToast.showOn(overlay, s.teachQuietHours, type: VmToastType.error);
       } else {
-        VmToast.showOn(
-        overlay,
-        s.teachNudgeFailed,
-        type: VmToastType.error,
-      );
+        VmToast.showOn(overlay, s.teachNudgeFailed, type: VmToastType.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -227,11 +220,20 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
                   ),
                 ),
               ),
+            if (selected != null && selected.startsWith('HOMEWORK:'))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('mark-homework'),
+                  onPressed: () => context.push(
+                    '/teach-today/${widget.orgId}/homework/${selected.split(':')[1]}',
+                  ),
+                  icon: const Icon(Icons.rate_review_outlined),
+                  label: Text(s.t('Mark answers', 'ഉത്തരങ്ങൾക്ക് മാർക്കിടൂ')),
+                ),
+              ),
             if (selected == null)
-              Text(
-                s.teachNoTasks,
-                style: TextStyle(color: VmColors.muted),
-              )
+              Text(s.teachNoTasks, style: TextStyle(color: VmColors.muted))
             else
               ..._students(s, rosterData, selected),
           ],
@@ -308,9 +310,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
 
   List<Widget> _students(AppStrings s, BatchRoster roster, String taskId) {
     if (roster.students.isEmpty) {
-      return [
-        Text(s.teachNoStudents, style: TextStyle(color: VmColors.muted)),
-      ];
+      return [Text(s.teachNoStudents, style: TextStyle(color: VmColors.muted))];
     }
     final byGroup = {for (final g in _groupOrder) g: <RosterStudent>[]};
     for (final st in roster.students) {

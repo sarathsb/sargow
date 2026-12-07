@@ -8,6 +8,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/vm_widgets.dart';
 import 'widgets/quiz_widgets.dart';
+import '../../../core/session/session_provider.dart';
+import '../../../core/ui/toast.dart';
+import '../../offline/downloads_screen.dart';
 import '../../../core/ui/loading.dart';
 
 class QuizIntroScreen extends ConsumerStatefulWidget {
@@ -44,6 +47,27 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
         notifier.loadIntro(widget.quizId);
       }
     });
+  }
+
+  bool _savingOffline = false;
+
+  Future<void> _saveOffline() async {
+    setState(() => _savingOffline = true);
+    String message;
+    var ok = true;
+    try {
+      message = await downloadQuizForOffline(ref, widget.quizId);
+    } catch (e) {
+      ok = false;
+      message = e.toString();
+    }
+    if (!mounted) return;
+    setState(() => _savingOffline = false);
+    VmToast.show(
+      context,
+      message,
+      type: ok ? VmToastType.success : VmToastType.error,
+    );
   }
 
   Future<void> _start() async {
@@ -171,6 +195,19 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                     style: TextStyle(color: VmColors.muted, height: 1.5),
                   ),
                 ),
+                if (!widget.isMock &&
+                    !quiz.isDaily &&
+                    !ref.watch(sessionProvider).isDemo) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    key: const ValueKey('quiz-save-offline'),
+                    onPressed: _savingOffline ? null : _saveOffline,
+                    icon: const Icon(Icons.download_for_offline_outlined),
+                    label: Text(
+                      s.t('Save for offline', 'ഓഫ്‌ലൈനായി സേവ് ചെയ്യുക'),
+                    ),
+                  ),
+                ],
                 if (state.errorMessage != null) ...[
                   const SizedBox(height: 16),
                   Text(

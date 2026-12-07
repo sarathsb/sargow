@@ -842,8 +842,110 @@ async function main() {
     });
   }
 
+  // Written homework (FR-ASM-06): a short answer question with a model
+  // answer and marking points, set for the morning batch, with the demo
+  // student's answer handed in and waiting for the teacher to mark.
+  let writtenQuestion = await prisma.question.findFirst({
+    where: { topicId: topic.id, type: 'SHORT_ANSWER', deletedAt: null },
+  });
+  if (!writtenQuestion) {
+    writtenQuestion = await prisma.question.create({
+      data: {
+        examId: exam.id,
+        subjectId: subject.id,
+        topicId: topic.id,
+        type: 'SHORT_ANSWER',
+        difficulty: 'MEDIUM',
+        status: 'PUBLISHED',
+        locale: 'en',
+        stem: {
+          en: 'Why is the Right to Constitutional Remedies called the heart and soul of the Constitution?',
+          ml: 'ഭരണഘടനാപരമായ പരിഹാരങ്ങൾക്കുള്ള അവകാശത്തെ ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും എന്ന് വിളിക്കുന്നത് എന്തുകൊണ്ട്?',
+        },
+        explanation: {
+          en: 'Dr B. R. Ambedkar used these words in the Constituent Assembly.',
+        },
+        answerSpec: {
+          model: {
+            en: 'Article 32 lets a person go straight to the Supreme Court when a fundamental right is violated. The Court can issue writs such as habeas corpus and mandamus. Without this remedy the other rights could not be enforced, which is why Dr Ambedkar called it the heart and soul of the Constitution.',
+            ml: 'മൗലികാവകാശം ലംഘിക്കപ്പെട്ടാൽ നേരിട്ട് സുപ്രീം കോടതിയെ സമീപിക്കാൻ ആർട്ടിക്കിൾ 32 അനുവദിക്കുന്നു. ഹേബിയസ് കോർപ്പസ്, മാൻഡമസ് തുടങ്ങിയ റിട്ടുകൾ കോടതിക്ക് പുറപ്പെടുവിക്കാം. ഈ പരിഹാരമില്ലെങ്കിൽ മറ്റ് അവകാശങ്ങൾ നടപ്പാക്കാനാവില്ല; അതുകൊണ്ടാണ് ഡോ. അംബേദ്കർ ഇതിനെ ഭരണഘടനയുടെ ഹൃദയവും ആത്മാവും എന്ന് വിളിച്ചത്.',
+          },
+          points: [
+            { en: 'Names Article 32', ml: 'ആർട്ടിക്കിൾ 32 പരാമർശിക്കുന്നു' },
+            {
+              en: 'Direct approach to the Supreme Court',
+              ml: 'സുപ്രീം കോടതിയെ നേരിട്ട് സമീപിക്കാം',
+            },
+            {
+              en: 'Mentions writs (habeas corpus, mandamus, …)',
+              ml: 'റിട്ടുകൾ പരാമർശിക്കുന്നു',
+            },
+            {
+              en: 'Other rights cannot be enforced without it',
+              ml: 'ഇതില്ലാതെ മറ്റ് അവകാശങ്ങൾ നടപ്പാക്കാനാവില്ല',
+            },
+            { en: 'Credits Dr B. R. Ambedkar', ml: 'ഡോ. ബി. ആർ. അംബേദ്കർ' },
+          ],
+        },
+        createdById: teacherUser.id,
+        publishedAt: new Date(),
+      },
+    });
+  }
+
+  let writtenHomework = await prisma.assignment.findFirst({
+    where: {
+      organizationId: demoOrg.id,
+      title: 'Fundamental Rights: written answer',
+      deletedAt: null,
+    },
+  });
+  if (!writtenHomework) {
+    writtenHomework = await prisma.assignment.create({
+      data: {
+        organizationId: demoOrg.id,
+        batchId: batch.id,
+        questionId: writtenQuestion.id,
+        title: 'Fundamental Rights: written answer',
+        description: 'Short written answer, marked against the model answer',
+        instructions: 'Write your answer to the question.',
+        dueAt: new Date('2027-01-31T18:30:00.000Z'),
+        maxMarks: 10,
+        staffProfileId: staff.id,
+        createdByUserId: teacherUser.id,
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+      },
+    });
+  }
+
+  // Created once; a re-seed never overwrites marks the teacher has given.
+  await prisma.assignmentSubmission.upsert({
+    where: {
+      assignmentId_studentProfileId: {
+        assignmentId: writtenHomework.id,
+        studentProfileId: student.id,
+      },
+    },
+    update: {},
+    create: {
+      organizationId: demoOrg.id,
+      assignmentId: writtenHomework.id,
+      studentProfileId: student.id,
+      status: 'SUBMITTED',
+      textAnswer:
+        'Article 32 lets us go directly to the Supreme Court if our fundamental rights are taken away. Without it the other rights would only be on paper.',
+      submittedAt: new Date(),
+    },
+  });
+
+  // Never a written question: those are not quizzable.
   const publishedQuestion = await prisma.question.findFirst({
-    where: { status: 'PUBLISHED', deletedAt: null },
+    where: {
+      status: 'PUBLISHED',
+      deletedAt: null,
+      type: { notIn: ['SHORT_ANSWER', 'LONG_ANSWER'] },
+    },
     orderBy: { createdAt: 'asc' },
   });
 

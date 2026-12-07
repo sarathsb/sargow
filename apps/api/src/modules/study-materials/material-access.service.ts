@@ -2,8 +2,11 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { readFile } from 'fs/promises';
 import { ConfigService } from '@nestjs/config';
 import { ContentStatus, MaterialKind } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -15,6 +18,13 @@ import {
   isAllowedInteractiveUrl,
   parseAllowedHosts,
 } from './material-validation';
+import {
+  MAX_WATERMARK_BYTES,
+  watermarkLabel,
+  watermarkPdf,
+} from './pdf-watermark';
+
+const PDF_MIME = 'application/pdf';
 
 const SIGNED_URL_SECONDS = 900;
 
@@ -39,7 +49,14 @@ export type ResolvedFile =
       mimeType: string;
       fileName: string | null;
     }
-  | { type: 'remote'; url: string };
+  | { type: 'remote'; url: string }
+  | {
+      /** A premium PDF stamped for this learner; never cache it. */
+      type: 'buffer';
+      bytes: Buffer;
+      mimeType: string;
+      fileName: string | null;
+    };
 
 /**
  * Learner access to study material files. Every call re-checks that the
@@ -47,6 +64,8 @@ export type ResolvedFile =
  */
 @Injectable()
 export class MaterialAccessService {
+  private readonly logger = new Logger(MaterialAccessService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
@@ -93,7 +112,8 @@ export class MaterialAccessService {
 
     const media = latest?.media;
     if (!media) throw new NotFoundException('File not found');
-    if (this.isLocal()) {
+    // Premium PDFs are stamped per learner, so they only come through the API.
+    if (this.isLocal() || needsWatermark(item.isPremium, media.mimeType)) {
       return {
         kind: item.kind,
         delivery: 'file',
@@ -120,6 +140,14 @@ export class MaterialAccessService {
     const item = await this.load(materialId, userId);
     const media = item.versions[0]?.media;
     if (!media) throw new NotFoundException('File not found');
+    if (needsWatermark(item.isPremium, media.mimeType)) {
+      return {
+        type: 'buffer',
+        bytes: await this.stamped(media.key, Number(media.sizeBytes), userId),
+        mimeType: PDF_MIME,
+        fileName: media.originalName ?? null,
+      };
+    }
     if (this.isLocal()) {
       return {
         type: 'local',
@@ -132,6 +160,32 @@ export class MaterialAccessService {
       type: 'remote',
       url: await this.storage.getSignedUrl(media.key, SIGNED_URL_SECONDS),
     };
+  }
+
+  /** Fails closed: a premium PDF that cannot be stamped is not served. */
+  private async stamped(key: string, sizeBytes: number, userId: string) {
+    if (sizeBytes > MAX_WATERMARK_BYTES) {
+      this.logger.warn(`Premium PDF too large to watermark: ${key}`);
+      throw new ServiceUnavailableException('This file cannot be opened now');
+    }
+    try {
+      const original = await this.readObject(key);
+      const out = await watermarkPdf(original, watermarkLabel(userId));
+      return Buffer.from(out);
+    } catch (err) {
+      this.logger.error(
+        `Premium PDF watermark failed for ${key}: ${(err as Error).message}`,
+      );
+      throw new ServiceUnavailableException('This file cannot be opened now');
+    }
+  }
+
+  private async readObject(key: string): Promise<Uint8Array> {
+    if (this.isLocal()) return readFile(this.local.absolutePath(key));
+    const url = await this.storage.getSignedUrl(key, 60);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`storage answered ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   private isLocal() {
@@ -162,4 +216,9 @@ export class MaterialAccessService {
     }
     return item;
   }
+}
+
+/** FR-CNT-02: premium PDFs carry the learner's watermark. */
+export function needsWatermark(isPremium: boolean, mimeType: string): boolean {
+  return isPremium && mimeType === PDF_MIME;
 }

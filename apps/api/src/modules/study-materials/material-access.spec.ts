@@ -260,6 +260,30 @@ describe('StudyMaterialsController file route', () => {
     );
   });
 
+  it('sends stamped premium PDFs whole and uncached', async () => {
+    const bytes = Buffer.from('%PDF-stamped');
+    const access = {
+      resolveFile: jest.fn().mockResolvedValue({
+        type: 'buffer',
+        bytes,
+        mimeType: 'application/pdf',
+        fileName: 'x.pdf',
+      }),
+    };
+    const controller = new StudyMaterialsController(
+      {} as never,
+      access as never,
+    );
+    const r = { ...res(), send: jest.fn() };
+    await controller.file('m1', { id: 'u1' }, r as never);
+    expect(r.send).toHaveBeenCalledWith(bytes);
+    expect(r.setHeader).toHaveBeenCalledWith(
+      'Cache-Control',
+      'private, no-store',
+    );
+    expect(r.sendFile).not.toHaveBeenCalled();
+  });
+
   it('redirects to remote files', async () => {
     const access = {
       resolveFile: jest

@@ -255,7 +255,8 @@ void orgNavigationTests() {
       task('a', 'HOMEWORK', 'TODO',
           title: 'HW', route: '/institute', orgId: 'org-2'),
     );
-    expect(events, ['org:org-2', 'push:/institute']);
+    // Homework opens its own page in that institute.
+    expect(events, ['org:org-2', 'push:/institute/homework/org-2/a']);
   });
 
   testWidgets('no org change without orgId or for non-institute routes', (

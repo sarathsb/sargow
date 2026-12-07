@@ -107,6 +107,15 @@ enum QuestionType {
   TRUE_FALSE
   MATCH
   ASSERTION_REASON
+  /// Typed number, marked within a tolerance (answerSpec.kind = numeric).
+  NUMERIC
+  /// Typed word or phrase, marked against accepted answers (answerSpec.kind = text).
+  FILL_BLANK
+  /// Written answer, a few lines. Self-checked against a model answer and
+  /// marking points (answerSpec.kind = written). Never in quizzes.
+  SHORT_ANSWER
+  /// Written answer, a paragraph or more. Same as SHORT_ANSWER.
+  LONG_ANSWER
 }
 
 enum AttemptType {
@@ -421,6 +430,7 @@ model User {
   studyPromise                StudyPromise?
   diaryEntries                DiaryEntry[]
   xp                          UserXp?
+  badges                      UserBadge[]
   memberships                 OrganizationMembership[]
   staffProfiles               StaffProfile[]
   studentProfiles             StudentProfile[]
@@ -460,14 +470,16 @@ model User {
   courseEnrollments     CourseEnrollment[]
   paymentRefundsCreated PaymentRefund[]    @relation("PaymentRefundCreatedBy")
 
-  parentalConsentBy  User?           @relation("ParentalConsentBy", fields: [parentalConsentByUserId], references: [id], onDelete: SetNull)
-  parentalConsentFor User[]          @relation("ParentalConsentBy")
-  familyAsParent     FamilyLink[]    @relation("FamilyParent")
-  familyAsStudent    FamilyLink[]    @relation("FamilyStudent")
-  familyInvites      FamilyInvite[]  @relation("FamilyInviteStudent")
-  familyInvitesUsed  FamilyInvite[]  @relation("FamilyInviteUsedBy")
+  parentalConsentBy  User?            @relation("ParentalConsentBy", fields: [parentalConsentByUserId], references: [id], onDelete: SetNull)
+  parentalConsentFor User[]           @relation("ParentalConsentBy")
+  familyAsParent     FamilyLink[]     @relation("FamilyParent")
+  familyAsStudent    FamilyLink[]     @relation("FamilyStudent")
+  familyInvites      FamilyInvite[]   @relation("FamilyInviteStudent")
+  familyInvitesUsed  FamilyInvite[]   @relation("FamilyInviteUsedBy")
   dailyStudyLogs     DailyStudyLog[]
   mistakeCards       MistakeCard[]
+  writtenAnswers     WrittenAnswer[]
+  offlinePacks       OfflinePack[]
   revisionReviews    RevisionReview[]
 
   noticeFollows ExamNoticeFollow[]
@@ -521,24 +533,31 @@ model DailyMetric {
 }
 
 model UserPreference {
-  userId              String   @id @map("user_id") @db.Uuid
-  preferredExamIds    String[] @default([]) @map("preferred_exam_ids")
-  preparationLevel    String?  @map("preparation_level")
-  dailyStudyTargetMin Int?     @map("daily_study_target_min")
-  studyGoals          Json?    @map("study_goals")
-  onboardingCompleted Boolean  @default(false) @map("onboarding_completed")
-  preferMalayalam     Boolean  @default(false) @map("prefer_malayalam")
-  streakReminders     Boolean  @default(true) @map("streak_reminders")
-  parentShareEnabled  Boolean  @default(false) @map("parent_share_enabled")
-  instituteBatchHint  String?  @map("institute_batch_hint")
+  userId              String             @id @map("user_id") @db.Uuid
+  preferredExamIds    String[]           @default([]) @map("preferred_exam_ids")
+  preparationLevel    String?            @map("preparation_level")
+  dailyStudyTargetMin Int?               @map("daily_study_target_min")
+  studyGoals          Json?              @map("study_goals")
+  onboardingCompleted Boolean            @default(false) @map("onboarding_completed")
+  preferMalayalam     Boolean            @default(false) @map("prefer_malayalam")
+  streakReminders     Boolean            @default(true) @map("streak_reminders")
+  parentShareEnabled  Boolean            @default(false) @map("parent_share_enabled")
+  instituteBatchHint  String?            @map("institute_batch_hint")
   /// Learner's birth year, used for DPDP child protections (ads, leaderboards). Unknown is treated as under 18.
-  birthYear           Int?     @map("birth_year")
+  birthYear           Int?               @map("birth_year")
   /// Set only by a learner who joins the district leaderboard.
   district            String?
   /// Leaderboard name for under-18s, who are never shown by display name (FR-LDR-03).
-  leaderboardNickname String?  @map("leaderboard_nickname")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  leaderboardNickname String?            @map("leaderboard_nickname")
+  /// Preset avatar id from users/avatars.ts; no photo uploads (FR-LDR-03, FR-PRF-01).
+  avatar              String?
+  /// Notification kinds the learner does not want as phone pushes; the inbox still gets them (FR-NTF-01).
+  mutedPushKinds      NotificationKind[] @default([]) @map("muted_push_kinds")
+  /// Personal quiet hours, whole IST hours 0-23; no push from `quietFromHour` until `quietUntilHour`.
+  quietFromHour       Int?               @map("quiet_from_hour")
+  quietUntilHour      Int?               @map("quiet_until_hour")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -793,7 +812,7 @@ model Exam {
   leaderboards   LeaderboardEntry[]
   banners        Banner[]
 
-  notices        ExamNotice[]
+  notices ExamNotice[]
 
   @@index([status])
   @@index([categoryId])
@@ -852,37 +871,40 @@ model Topic {
 // ─── Question bank ───────────────────────────────────────────────────────────
 
 model Question {
-  id           String             @id @default(uuid()) @db.Uuid
-  examId       String             @map("exam_id") @db.Uuid
-  subjectId    String?            @map("subject_id") @db.Uuid
-  topicId      String?            @map("topic_id") @db.Uuid
-  type         QuestionType       @default(MCQ)
-  difficulty   QuestionDifficulty @default(MEDIUM)
-  status       QuestionStatus     @default(DRAFT)
-  locale       String             @default("en")
-  stem         Json
-  explanation  Json?
-  year         Int?
-  source       String?
+  id              String             @id @default(uuid()) @db.Uuid
+  examId          String             @map("exam_id") @db.Uuid
+  subjectId       String?            @map("subject_id") @db.Uuid
+  topicId         String?            @map("topic_id") @db.Uuid
+  type            QuestionType       @default(MCQ)
+  difficulty      QuestionDifficulty @default(MEDIUM)
+  status          QuestionStatus     @default(DRAFT)
+  locale          String             @default("en")
+  stem            Json
+  explanation     Json?
+  year            Int?
+  source          String?
   /// Where a past-paper question came from.
-  paperCode       String?   @map("paper_code")
-  paperQuestionNo Int?      @map("paper_question_no")
-  examDate        DateTime? @map("exam_date") @db.Date
+  paperCode       String?            @map("paper_code")
+  paperQuestionNo Int?               @map("paper_question_no")
+  examDate        DateTime?          @map("exam_date") @db.Date
   /// PROVISIONAL or FINAL.
-  keyStatus       String?   @map("key_status")
-  paperUrl        String?   @map("paper_url")
-  keyUrl          String?   @map("key_url")
+  keyStatus       String?            @map("key_status")
+  paperUrl        String?            @map("paper_url")
+  keyUrl          String?            @map("key_url")
   /// sha256 of the normalised English stem; finds exact duplicates.
-  textHash     String?            @map("text_hash")
-  isPremium    Boolean            @default(false) @map("is_premium")
-  metadata     Json?
-  createdById  String?            @map("created_by_id") @db.Uuid
-  reviewedById String?            @map("reviewed_by_id") @db.Uuid
-  publishedAt  DateTime?          @map("published_at")
-  createdAt    DateTime           @default(now()) @map("created_at")
-  updatedAt    DateTime           @updatedAt @map("updated_at")
-  deletedAt    DateTime?          @map("deleted_at")
-  deletedBy    String?            @map("deleted_by") @db.Uuid
+  textHash        String?            @map("text_hash")
+  isPremium       Boolean            @default(false) @map("is_premium")
+  /// Answer key of typed questions (NUMERIC, FILL_BLANK); see quizzes/typed-answers.ts.
+  /// Server-only: never select it into a learner response before the answer is final.
+  answerSpec      Json?              @map("answer_spec")
+  metadata        Json?
+  createdById     String?            @map("created_by_id") @db.Uuid
+  reviewedById    String?            @map("reviewed_by_id") @db.Uuid
+  publishedAt     DateTime?          @map("published_at")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  deletedAt       DateTime?          @map("deleted_at")
+  deletedBy       String?            @map("deleted_by") @db.Uuid
 
   exam       Exam     @relation(fields: [examId], references: [id])
   subject    Subject? @relation(fields: [subjectId], references: [id])
@@ -897,6 +919,8 @@ model Question {
   attemptAnswers    AttemptAnswer[]
   reports           Report[]
   mistakeCards      MistakeCard[]
+  writtenAnswers    WrittenAnswer[]
+  assignments       Assignment[]
 
   @@index([examId, status])
   @@index([subjectId])
@@ -983,6 +1007,7 @@ model Quiz {
   questions            QuizQuestion[]
   sections             AssessmentSection[]
   attempts             Attempt[]
+  offlinePacks         OfflinePack[]
   scheduledAssessments ScheduledAssessment[]
 
   @@index([status, isDaily, dailyDate])
@@ -1085,6 +1110,7 @@ model Attempt {
   mockTest            MockTest?            @relation(fields: [mockTestId], references: [id])
   scheduledAssessment ScheduledAssessment? @relation(fields: [scheduledAssessmentId], references: [id], onDelete: SetNull)
   answers             AttemptAnswer[]
+  offlinePack         OfflinePack?
 
   @@index([userId, createdAt])
   @@index([quizId])
@@ -1221,6 +1247,18 @@ model UserXp {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_xp")
+}
+
+/// Badges earned (FR-LDR-04). The catalogue and rules live in progress/badges.ts.
+model UserBadge {
+  userId   String   @map("user_id") @db.Uuid
+  code     String
+  earnedAt DateTime @default(now()) @map("earned_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, code])
+  @@map("user_badges")
 }
 
 model LeaderboardEntry {
@@ -2387,6 +2425,8 @@ model Assignment {
   allowLateSubmissions Boolean          @default(true) @map("allow_late_submissions")
   status               AssignmentStatus @default(DRAFT)
   mediaAssetId         String?          @map("media_asset_id") @db.Uuid
+  /// Optional written question (SHORT_ANSWER / LONG_ANSWER) the teacher marks against its points.
+  questionId           String?          @map("question_id") @db.Uuid
   staffProfileId       String?          @map("staff_profile_id") @db.Uuid
   createdByUserId      String           @map("created_by_user_id") @db.Uuid
   publishedAt          DateTime?        @map("published_at")
@@ -2400,6 +2440,7 @@ model Assignment {
   staffProfile StaffProfile?          @relation(fields: [staffProfileId], references: [id], onDelete: SetNull)
   createdBy    User                   @relation("AssignmentCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
   submissions  AssignmentSubmission[]
+  question     Question?              @relation(fields: [questionId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, status])
   @@index([organizationId, batchId])
@@ -2418,6 +2459,8 @@ model AssignmentSubmission {
   submittedAt      DateTime?        @map("submitted_at")
   marksAwarded     Int?             @map("marks_awarded")
   remarks          String?
+  /// Marking points of the assignment's written question the teacher ticked.
+  pointsHit        Int[]            @default([]) @map("points_hit")
   gradedByUserId   String?          @map("graded_by_user_id") @db.Uuid
   gradedAt         DateTime?        @map("graded_at")
   returnedAt       DateTime?        @map("returned_at")
@@ -3295,4 +3338,50 @@ model RevisionReview {
   @@index([userId, dueOn])
   @@index([dueOn])
   @@map("revision_reviews")
+}
+
+/// A learner's latest written answer to a SHORT_ANSWER / LONG_ANSWER question,
+/// and the marking points they ticked when comparing with the model answer.
+/// Self-marked, so it never feeds scores, ranks or leaderboards.
+model WrittenAnswer {
+  userId      String    @map("user_id") @db.Uuid
+  questionId  String    @map("question_id") @db.Uuid
+  text        String
+  /// Indexes into answerSpec.points the learner says they covered.
+  pointsHit   Int[]     @map("points_hit")
+  /// Number of marking points when checked, so a later edit can't skew old scores.
+  pointsTotal Int?      @map("points_total")
+  checkedAt   DateTime? @map("checked_at")
+  tries       Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, questionId])
+  @@index([questionId])
+  @@map("written_answers")
+}
+
+/// A chapter quiz downloaded to play without a network (BR-19). Holds the
+/// questions served to this learner; answers come back once, through
+/// POST /quizzes/offline/:packId/submit, and are scored on the server.
+model OfflinePack {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  quizId      String   @map("quiz_id") @db.Uuid
+  questionIds String[] @map("question_ids")
+  createdAt   DateTime @default(now()) @map("created_at")
+  expiresAt   DateTime @map("expires_at")
+  /// Set by the first sync; a retry returns this attempt's result.
+  attemptId   String?  @unique @map("attempt_id") @db.Uuid
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz    Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  attempt Attempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@index([userId, quizId])
+  @@index([expiresAt])
+  @@map("offline_packs")
 }

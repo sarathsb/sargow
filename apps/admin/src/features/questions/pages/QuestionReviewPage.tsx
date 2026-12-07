@@ -44,7 +44,7 @@ export function QuestionReviewPage() {
             <Badge variant="outline">{q.difficulty}</Badge>
           </div>
           <h2 className="text-lg font-bold">{labelOf(q.stem)}</h2>
-          <AnswerList options={q.options} />
+          <AnswerList options={q.options} answerSpec={q.answerSpec} />
           {q.explanation?.en ? (
             <div className="rounded-md bg-muted p-3 text-sm">
               <h3 className="font-bold">Explanation</h3>

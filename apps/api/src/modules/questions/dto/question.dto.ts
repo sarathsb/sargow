@@ -21,6 +21,18 @@ import {
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
 
+const QUESTION_TYPES = [
+  'MCQ',
+  'MULTIPLE_CORRECT',
+  'TRUE_FALSE',
+  'MATCH',
+  'ASSERTION_REASON',
+  'NUMERIC',
+  'FILL_BLANK',
+  'SHORT_ANSWER',
+  'LONG_ANSWER',
+];
+
 export class LocalizedTextDto {
   @IsString()
   @MaxLength(5000)
@@ -99,7 +111,7 @@ export class CreateQuestionDto extends ProvenanceDto {
   topicId?: string;
 
   @IsOptional()
-  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  @IsIn(QUESTION_TYPES)
   type?: string;
 
   @IsOptional()
@@ -132,11 +144,16 @@ export class CreateQuestionDto extends ProvenanceDto {
   @IsBoolean()
   isPremium?: boolean;
 
+  /** Two or more for option types; empty for typed and written types. */
   @IsArray()
-  @ArrayMinSize(2)
   @ValidateNested({ each: true })
   @Type(() => QuestionOptionDto)
   options!: QuestionOptionDto[];
+
+  /** Key for NUMERIC / FILL_BLANK, model answer for written types; never in quizzes. */
+  @IsOptional()
+  @IsObject()
+  answerSpec?: Record<string, unknown>;
 
   @IsOptional()
   @IsArray()
@@ -158,7 +175,7 @@ export class UpdateQuestionDto extends ProvenanceDto {
   topicId?: string | null;
 
   @IsOptional()
-  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  @IsIn(QUESTION_TYPES)
   type?: string;
 
   @IsOptional()
@@ -199,6 +216,10 @@ export class UpdateQuestionDto extends ProvenanceDto {
   options?: QuestionOptionDto[];
 
   @IsOptional()
+  @IsObject()
+  answerSpec?: Record<string, unknown>;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   tags?: string[];
@@ -226,7 +247,7 @@ export class QuestionQueryDto extends PaginationQueryDto {
   status?: string;
 
   @IsOptional()
-  @IsIn(['MCQ', 'MULTIPLE_CORRECT', 'TRUE_FALSE', 'MATCH', 'ASSERTION_REASON'])
+  @IsIn(QUESTION_TYPES)
   type?: string;
 
   @IsOptional()

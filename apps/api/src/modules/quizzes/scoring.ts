@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { checkTyped, typedAnswerOf, type AnswerSpec } from './typed-answers';
 
 export type ScoredAnswerInput = {
   questionId: string;
@@ -7,6 +8,11 @@ export type ScoredAnswerInput = {
   marks: number;
   correctKeys: string[];
   validOptionKeys: string[];
+  /**
+   * Set for typed questions: `selectedKeys[0]` is the typed text, marked by
+   * this spec. Null (a broken key) marks the answer wrong.
+   */
+  typed?: { spec: AnswerSpec | null };
 };
 
 export type ScoredAnswerRow = {
@@ -27,7 +33,7 @@ export type ScoreResult = {
   rows: ScoredAnswerRow[];
 };
 
-/** Authoritative MCQ scoring used by quiz + mock engines. */
+/** Authoritative scoring (options and typed answers) used by quiz + mock engines. */
 export function scoreAttemptAnswers(params: {
   answers: ScoredAnswerInput[];
   negativeMark: number | Prisma.Decimal | null | undefined;
@@ -40,11 +46,15 @@ export function scoreAttemptAnswers(params: {
   const rows: ScoredAnswerRow[] = [];
 
   for (const a of params.answers) {
-    const valid = new Set(a.validOptionKeys);
-    const selectedKeys = [
-      ...new Set(a.selectedKeys.filter((k) => valid.has(k))),
-    ];
     const markedForReview = Boolean(a.markedForReview);
+    let selectedKeys: string[];
+    if (a.typed) {
+      const text = typedAnswerOf(a.selectedKeys);
+      selectedKeys = text ? [text] : [];
+    } else {
+      const valid = new Set(a.validOptionKeys);
+      selectedKeys = [...new Set(a.selectedKeys.filter((k) => valid.has(k)))];
+    }
 
     if (!selectedKeys.length) {
       skippedCount += 1;
@@ -61,9 +71,10 @@ export function scoreAttemptAnswers(params: {
 
     const correctSorted = [...a.correctKeys].sort();
     const selectedSorted = [...selectedKeys].sort();
-    const isCorrect =
-      correctSorted.length === selectedSorted.length &&
-      correctSorted.every((k, i) => k === selectedSorted[i]);
+    const isCorrect = a.typed
+      ? a.typed.spec != null && checkTyped(a.typed.spec, selectedKeys[0])
+      : correctSorted.length === selectedSorted.length &&
+        correctSorted.every((k, i) => k === selectedSorted[i]);
 
     let marksAwarded = new Prisma.Decimal(0);
     if (isCorrect) {

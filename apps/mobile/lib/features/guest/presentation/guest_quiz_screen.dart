@@ -6,6 +6,8 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../quizzes/data/quiz_models.dart' show isTypedQuestionType;
+import '../../quizzes/presentation/widgets/typed_answer_field.dart';
 import '../data/guest_api.dart';
 
 class GuestQuizScreen extends ConsumerStatefulWidget {
@@ -139,6 +141,10 @@ class _GuestQuizScreenState extends ConsumerState<GuestQuizScreen> {
     final chosen = _answers[id] ?? const <String>{};
     final correct = ((result?['correctKeys'] as List?) ?? const []).map((k) => '$k').toSet();
     final explanation = vmLocalized(result?['explanation'], ml: s.ml);
+    final typed = isTypedQuestionType(q['type']?.toString());
+    final rightAnswer = typed
+        ? (result?['correctAnswer']?.toString() ?? '')
+        : correct.join(', ');
     return VmCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,6 +154,25 @@ class _GuestQuizScreenState extends ConsumerState<GuestQuizScreen> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
+          if (typed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: TypedAnswerField(
+                key: ValueKey(id),
+                numeric: q['type'] == 'NUMERIC',
+                initial: chosen.firstOrNull ?? '',
+                strings: s,
+                correct: result == null ? null : result['isCorrect'] == true,
+                enabled: result == null,
+                onChanged: (v) => setState(() {
+                  if (v.trim().isEmpty) {
+                    _answers.remove(id);
+                  } else {
+                    _answers[id] = {v.trim()};
+                  }
+                }),
+              ),
+            ),
           for (final o in ((q['options'] as List?) ?? const []).whereType<Map>())
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -179,8 +204,8 @@ class _GuestQuizScreenState extends ConsumerState<GuestQuizScreen> {
               result['isCorrect'] == true
                   ? s.t('Correct', 'ശരി')
                   : s.t(
-                      'Correct answer: ${correct.join(', ')}',
-                      'ശരിയുത്തരം: ${correct.join(', ')}',
+                      'Correct answer: $rightAnswer',
+                      'ശരിയുത്തരം: $rightAnswer',
                     ),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),

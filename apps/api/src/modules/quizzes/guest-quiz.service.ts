@@ -2,6 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ContentStatus, QuestionStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { indiaToday } from './quizzes.service';
+import {
+  checkTyped,
+  correctAnswerOf,
+  typedAnswerOf,
+  typedOf,
+} from './typed-answers';
 
 export type GuestAnswer = { questionId: string; selectedKeys: string[] };
 
@@ -55,6 +61,7 @@ export class GuestQuizService {
       questions: quiz.questions.map(({ question }) => ({
         id: question.id,
         stem: question.stem,
+        type: question.type,
         options: question.options.map((o) => ({ key: o.key, text: o.text })),
       })),
     };
@@ -65,10 +72,21 @@ export class GuestQuizService {
     if (quiz.id !== quizId) throw new NotFoundException('Quiz not found');
     const chosen = new Map(answers.map((a) => [a.questionId, a.selectedKeys]));
     const results = quiz.questions.map(({ question }) => {
+      const selected = chosen.get(question.id) ?? [];
+      const typed = typedOf(question);
+      if (typed) {
+        const text = typedAnswerOf(selected);
+        return {
+          questionId: question.id,
+          correctKeys: [] as string[],
+          ...correctAnswerOf(question),
+          isCorrect: typed.spec != null && checkTyped(typed.spec, text),
+          explanation: question.explanation,
+        };
+      }
       const correctKeys = question.options
         .filter((o) => o.isCorrect)
         .map((o) => o.key);
-      const selected = chosen.get(question.id) ?? [];
       return {
         questionId: question.id,
         correctKeys,

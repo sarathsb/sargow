@@ -29,6 +29,7 @@ import {
   QUICK_QUIZ_MIN_QUESTIONS,
   QUICK_QUIZ_RECENT_DAYS,
 } from './quick-quiz';
+import { QUIZZABLE } from '../written/written-spec';
 
 export const QUICK_QUIZ_CLOCK = 'QUICK_QUIZ_CLOCK';
 const DAY_MS = 86_400_000;
@@ -95,6 +96,7 @@ export class QuickQuizService {
         topicId: topic.id,
         status: QuestionStatus.PUBLISHED,
         deletedAt: null,
+        ...QUIZZABLE,
       },
       select: { id: true },
     });

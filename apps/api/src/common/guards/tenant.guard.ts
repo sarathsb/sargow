@@ -10,7 +10,10 @@ import {
   ORG_PERMISSIONS_KEY,
   REQUIRE_TENANT_KEY,
 } from '../decorators/auth.decorators';
-import type { TenantPermission } from '../../modules/organizations/org-permissions';
+import {
+  isWebOnlyPermission,
+  type TenantPermission,
+} from '../../modules/organizations/org-permissions';
 import { TenantService } from '../../modules/organizations/tenant.service';
 
 export const ORGANIZATION_HEADER = 'x-organization-id';
@@ -19,7 +22,11 @@ type AuthUser = {
   id: string;
   roles?: string[];
   permissions?: string[];
+  client?: 'mobile' | 'web';
 };
+
+export const WEB_ONLY_MESSAGE =
+  'Institute administration is only available on the Sargow web portal';
 
 @Injectable()
 export class TenantGuard implements CanActivate {
@@ -55,17 +62,26 @@ export class TenantGuard implements CanActivate {
       throw new ForbiddenException('X-Organization-Id header is required');
     }
 
-    const tenant = await this.tenants.resolveTenantContext({
-      userId: user.id,
-      organizationId,
-      platformRoles: user.roles,
-    });
-
     const requiredOrgPerms =
       this.reflector.getAllAndOverride<string[]>(ORG_PERMISSIONS_KEY, [
         context.getHandler(),
         context.getClass(),
       ]) ?? [];
+
+    // FR-AUTH-08: a mobile-app session never gets institute-admin actions,
+    // whatever the member's role.
+    if (
+      user.client === 'mobile' &&
+      (requiredOrgPerms as TenantPermission[]).some(isWebOnlyPermission)
+    ) {
+      throw new ForbiddenException(WEB_ONLY_MESSAGE);
+    }
+
+    const tenant = await this.tenants.resolveTenantContext({
+      userId: user.id,
+      organizationId,
+      platformRoles: user.roles,
+    });
 
     if (requiredOrgPerms.length) {
       this.tenants.assertPermission(

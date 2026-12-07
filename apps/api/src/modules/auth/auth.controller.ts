@@ -14,7 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { AuthService } from './auth.service';
+import { AuthService, type ClientInfo } from './auth.service';
 import {
   ForgotPasswordDto,
   ReauthDto,
@@ -27,9 +27,10 @@ import {
   VerifyOtpDto,
 } from './dto/auth.dto';
 
-const clientOf = (req: Request) => ({
+const clientOf = (req: Request): ClientInfo => ({
   userAgent: req.get('user-agent'),
   ip: req.ip,
+  clientType: req.get('x-client') === 'mobile' ? 'mobile' : 'web',
 });
 
 @ApiTags('auth')

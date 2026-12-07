@@ -44,7 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         revokedAt: null,
         expiresAt: { gt: new Date() },
       },
-      select: { id: true },
+      select: { id: true, deviceInfo: true },
     });
     if (!session) {
       throw new UnauthorizedException('Session revoked or expired');
@@ -106,6 +106,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       roles,
       permissions,
       sessionId: payload.sid,
+      client:
+        (session.deviceInfo as { client?: string } | null)?.client === 'mobile'
+          ? ('mobile' as const)
+          : ('web' as const),
     };
   }
 }

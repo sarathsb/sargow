@@ -69,27 +69,36 @@ class QuizResultScreen extends ConsumerWidget {
           children: [
             VmReveal(
               child: ShareResult(
-                child: _ScoreHero(
-                  title:
-                      result.quizTitle ?? state.quiz?.title ?? 'Quiz complete',
-                  note: auto
-                      ? s.t(
-                          'Submitted when time ran out.',
-                          'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
-                        )
-                      : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
-                  value:
-                      '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
-                  fraction:
-                      (attempt.score ?? 0) /
-                      ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!),
+                // Mock rank and percentile go into the shared picture too.
+                child: Column(
+                  children: [
+                    _ScoreHero(
+                      title:
+                          result.quizTitle ??
+                          state.quiz?.title ??
+                          'Quiz complete',
+                      note: auto
+                          ? s.t(
+                              'Submitted when time ran out.',
+                              'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
+                            )
+                          : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
+                      value:
+                          '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
+                      fraction:
+                          (attempt.score ?? 0) /
+                          ((attempt.maxScore ?? 0) == 0
+                              ? 1
+                              : attempt.maxScore!),
+                    ),
+                    if (result.standing != null) ...[
+                      const SizedBox(height: 10),
+                      StandingCard(standing: result.standing!),
+                    ],
+                  ],
                 ),
               ),
             ),
-            if (result.standing != null) ...[
-              const SizedBox(height: 10),
-              StandingCard(standing: result.standing!),
-            ],
             const SizedBox(height: 12),
             VmReveal(
               index: 2,

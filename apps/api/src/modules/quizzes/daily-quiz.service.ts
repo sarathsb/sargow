@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { ContentStatus, Prisma, QuestionStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
 import { indiaToday } from './quizzes.service';
+import { QUIZZABLE } from '../written/written-spec';
 
 const SIZE = 10;
 const REPEAT_DAYS = 14;
@@ -62,6 +63,7 @@ export class DailyQuizService {
           status: QuestionStatus.PUBLISHED,
           deletedAt: null,
           isPremium: false,
+          ...QUIZZABLE,
         },
         select: { id: true },
       });

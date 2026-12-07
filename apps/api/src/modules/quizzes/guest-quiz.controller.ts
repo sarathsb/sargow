@@ -14,6 +14,7 @@ import {
   IsArray,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Public } from '../../common/decorators/auth.decorators';
@@ -26,6 +27,7 @@ class GuestAnswerDto {
   @IsArray()
   @ArrayMaxSize(8)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 }
 

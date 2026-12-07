@@ -64,7 +64,7 @@ New quiz, mock and scheduled attempts include only published questions, and reco
 ## Notes
 
 - No Prisma schema migration was required; existing `Question` / `QuestionOption` / `Tag` models were reused.
-- Publishing validates MCQ structure server-side.
+- Publishing validates MCQ structure server-side, and a valid `answerSpec` with no options for NUMERIC / FILL_BLANK (`validateAnswerShape`).
 - Important transitions write `AuditLog` entries.
 - Re-run `npx prisma db seed` to attach new question permissions to roles.
 
@@ -76,8 +76,11 @@ Admin → Question bank → **Import CSV** (`/content/questions/import`). Pick t
 |---|---|---|
 | `stem_en` / `stem_ml` | `stem_en` | |
 | `option_a_en` … `option_h_en` (+ `_ml`) | A and B | Fill in order, no gaps |
-| `correct` | yes | Letter, e.g. `B`; `A;C` for `MULTIPLE_CORRECT` |
-| `type` | no | `MCQ` (default), `MULTIPLE_CORRECT`, `TRUE_FALSE` |
+| `correct` | option types | Letter, e.g. `B`; `A;C` for `MULTIPLE_CORRECT` |
+| `type` | no | `MCQ` (default), `MULTIPLE_CORRECT`, `TRUE_FALSE`, `NUMERIC`, `FILL_BLANK` |
+| `answer` | typed types | `NUMERIC`: the number (`60`, `1,250`, `-3.5`). `FILL_BLANK`: accepted answers separated by `\|` (`Arabian\|അറബിക്കടൽ`) |
+| `tolerance`, `unit` | no | `NUMERIC` only: allowed difference either way (default 0) and a unit shown in review |
+| `answer_ml`, `points` | written types | `SHORT_ANSWER` / `LONG_ANSWER`: `answer` (+ `answer_ml`) is the model answer, `points` the marking points separated by `\|`. Malayalam points can be added in the editor |
 | `difficulty` | no | `EASY`, `MEDIUM` (default), `HARD` |
 | `subject`, `topic` | no | Names under the chosen exam; case and spaces don't matter |
 | `explanation_en` / `explanation_ml` | no | Needed before publishing (see below) |
@@ -87,6 +90,26 @@ Admin → Question bank → **Import CSV** (`/content/questions/import`). Pick t
 - Text with `�` means Excel saved in the wrong encoding: use **Save as CSV UTF-8**.
 - The same question twice in one file is flagged. Questions already in the bank are not checked.
 - API: `POST /admin/questions/import` (`question.create`) with `{ examId, dryRun (default true), rows }`. It returns `{ total, valid, created, errors: [{ row, errors[] }] }`. A refused import returns 200 with `created: 0`, because the error filter only passes `message` through. Code: `questions.import.ts` (row checks), `QuestionsService.importQuestions`.
+
+## Typed-answer questions (NUMERIC, FILL_BLANK)
+
+The learner types the answer instead of picking an option. These questions have **no options**; the key is `Question.answerSpec` (JSON, server-only, never in any learner response):
+
+- `NUMERIC`: `{ "value": 60, "tolerance": 0, "unit": "km/h" }`. Right when the typed number is within `value ± tolerance`. Commas and a leading `.` are accepted; words or units typed by the learner are not.
+- `FILL_BLANK`: `{ "accepted": ["Arabian", "അറബിക്കടൽ"] }` (1–10 answers, each up to 200 characters). Matching ignores case, extra spaces and surrounding punctuation or quotes. Write every spelling you will accept.
+
+The typed text travels in `selectedKeys` as its only element (capped at 200 characters), so save, check, lock and resume work as for option questions. Review and instant check return `correctAnswer` (the number with unit and ±, or the first accepted answer) next to the usual `correctKeys` (empty for typed questions). Scored in `scoring.ts`, helpers in `quizzes/typed-answers.ts`. A key that doesn't parse marks nothing right.
+
+Supported in the quiz player, mock tests, the mistake book and guest play. Past-paper practice (`/questions/pyq/practice`) still lists option questions only. Admin: the question form has **Number answer** and **Fill in the blank** types. Short and long written answers come with descriptive answers (F4).
+
+## Written questions (SHORT_ANSWER, LONG_ANSWER)
+
+Practised with **self-check** (FR-ASM-06): the learner writes an answer, then sees the model answer and the marking points and ticks the ones they covered. `answerSpec` holds `{ model: { en, ml? }, points: [{ en, ml? }, …] }` (1–10 points, each up to 300 characters; the model answer up to 5000). Published written questions need a valid spec and no options.
+
+- **Never in quizzes or tests**, so self-marks can't reach scores, ranks or leaderboards. Every quiz pool and picker filters with `QUIZZABLE` (`modules/written/written-spec.ts`): Daily 10, the assessment builder and generator, institute quick quizzes and scheduled assessments.
+- Learner API (`modules/written`, needs parental consent for minors): `GET /written?topicId=` (chapter list with own progress, never the key), `GET /written/:id` (the key only once the learner has written something), `POST /written/:id/answer { text }` (up to 1000 characters for short, 5000 for long; a new try clears the old ticks), `POST /written/:id/check { pointsHit: [indexes] }`. Premium questions need premium.
+- Stored in `WrittenAnswer` (one row per learner and question: latest text, ticked points, tries). Deleted with the learner's data; the parent export carries the self-marks but not the text, which stays the child's own like the diary.
+- Admin: the question form has **Short written answer** and **Long written answer** types, with a model answer and marking points per language. Teacher marking for institute batches: see "Written homework" in `docs/learning-management.md`.
 
 ## Publishing rule
 

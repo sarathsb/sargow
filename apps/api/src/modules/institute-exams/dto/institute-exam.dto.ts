@@ -135,6 +135,7 @@ export class AssessmentAnswerDto {
 
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 
   @IsOptional()

@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsDateString,
@@ -180,6 +181,11 @@ export class CreateAssignmentDto {
   @IsOptional()
   @IsUUID()
   mediaAssetId?: string;
+
+  /** A published SHORT_ANSWER / LONG_ANSWER question to answer and mark. */
+  @IsOptional()
+  @IsUUID()
+  questionId?: string;
 }
 
 export class UpdateAssignmentDto {
@@ -213,6 +219,11 @@ export class UpdateAssignmentDto {
   @IsUUID()
   mediaAssetId?: string | null;
 
+  /** null removes the question. */
+  @IsOptional()
+  @IsUUID()
+  questionId?: string | null;
+
   @IsOptional()
   @IsIn(['DRAFT', 'PUBLISHED', 'CLOSED'])
   status?: string;
@@ -230,10 +241,21 @@ export class SubmitAssignmentDto {
 }
 
 export class GradeSubmissionDto {
+  /** Worked out from pointsHit when left out. */
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(1000)
-  marksAwarded!: number;
+  marksAwarded?: number;
+
+  /** Ticked marking points of the written question (indexes). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(9, { each: true })
+  pointsHit?: number[];
 
   @IsOptional()
   @IsString()
@@ -255,4 +277,17 @@ export class LmsQueryDto {
   @IsOptional()
   @IsUUID()
   batchId?: string;
+}
+
+export class WrittenQuestionQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  topicId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }

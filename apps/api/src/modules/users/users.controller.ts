@@ -22,7 +22,10 @@ import {
   Min,
   IsIn,
 } from 'class-validator';
+import { NotificationKind } from '@prisma/client';
 import { KERALA_DISTRICTS } from '../leaderboards/districts';
+import { MUTABLE_PUSH_KINDS } from '../notifications/push-preferences';
+import { AVATAR_IDS } from './avatars';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
 import { UsersService } from './users.service';
 
@@ -45,6 +48,30 @@ class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(KERALA_DISTRICTS)
   district?: string | null;
+
+  /** Preset avatar id (see avatars.ts); null clears it. */
+  @IsOptional()
+  @IsIn(AVATAR_IDS)
+  avatar?: string | null;
+
+  /** Notification kinds not wanted as phone pushes (FR-NTF-01). */
+  @IsOptional()
+  @IsArray()
+  @IsIn(MUTABLE_PUSH_KINDS, { each: true })
+  mutedPushKinds?: NotificationKind[];
+
+  /** Personal quiet hours, IST; both null turns them off. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  quietFromHour?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  quietUntilHour?: number | null;
 
   /** Shown on leaderboards for under-18s; empty clears it. */
   @IsOptional()

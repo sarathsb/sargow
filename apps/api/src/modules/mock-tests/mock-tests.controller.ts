@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
@@ -34,6 +35,7 @@ class AnswerDto {
 
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 
   @IsOptional()

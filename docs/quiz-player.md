@@ -34,7 +34,16 @@ Existing quiz module extended (not replaced):
 
 - Mid-attempt answers are kept in Flutter memory (not autosaved to API yet)
 - Refresh-token retry is not implemented; expired sessions prompt re-login
-- Only MCQ interaction is implemented in the player UI
+- Option questions (MCQ, multiple correct, true/false) and typed answers (NUMERIC, FILL_BLANK: a text field, saved 0.7 s after typing stops; see `docs/question-bank.md`). Short and long written answers are not supported yet
+
+## Offline quizzes (BR-19)
+
+- `POST /quizzes/:id/offline` makes an `OfflinePack` (`offline_packs`): the served question ids for this learner, valid 30 days. It returns `{ packId, expiresAt, quiz, questions }`, with questions in the same playable shape as `start` (no keys). Refused (403): institute papers, the daily quiz, quizzes with a closing time, quizzes not open yet. Premium (403) and `maxAttempts` are also checked here and again at sync. At most 30 unused packs per learner (409); expired unused packs are deleted first.
+- `POST /quizzes/offline/:packId/submit` with `{ answers, startedAt?, finishedAt?, timeTakenSec? }` creates the attempt (metadata `offline: true`, `offlinePackId`) and scores it through the normal `submitAttempt`, so scoring, XP and leaderboards are the same as online. It is idempotent: a retry of a synced pack returns the same result (pack `attemptId`, advisory lock `offline:<packId>`). Someone else's pack is 404; an expired, never-synced pack is 410.
+- The phone's times are not trusted: start and finish are clamped between the pack's creation and now, and time taken can't exceed that span (`offline-pack.ts`).
+- Deleting a learner's data removes their packs (`privacy/learner-data.ts`).
+
+Rules and tests: `quizzes/offline-pack.ts`, `offline-pack.spec.ts`. App side: `docs/mobile-app.md` → Offline downloads.
 
 ## Daily 10, guest play, standing and district board
 - **Daily 10:** hourly job (India time) creates one quiz per published exam that has at least 10 published free questions, unless a daily quiz already exists. Questions used in the last 14 days are avoided. Turn off with `DAILY_QUIZ_CRON_ENABLED` (see `.env.example`).

@@ -19,6 +19,7 @@ import type {
   SaveAssessmentDto,
   SaveItemsDto,
 } from './dto';
+import { isWrittenType, QUIZZABLE } from '../written/written-spec';
 
 const PREFIX = { quizzes: 'QUIZ', mocks: 'MOCK_TEST' } as const;
 const ENTITY = { quizzes: 'Quiz', mocks: 'MockTest' } as const;
@@ -244,7 +245,7 @@ export class AssessmentsService {
     if (!ids.length) throw new BadRequestException('Add at least one question');
     const found = await this.prisma.question.findMany({
       where: { id: { in: ids }, deletedAt: null },
-      select: { id: true, status: true, examId: true },
+      select: { id: true, status: true, examId: true, type: true },
     });
     const byId = new Map(found.map((q) => [q.id, q]));
     const problems = ids.flatMap((qid) => {
@@ -252,6 +253,8 @@ export class AssessmentsService {
       if (!q) return [`${qid} not found`];
       if (q.status !== QuestionStatus.PUBLISHED)
         return [`${qid} is not published`];
+      if (isWrittenType(q.type))
+        return [`${qid} is a written question; those are practised, not tested`];
       if (row.examId && q.examId !== row.examId)
         return [`${qid} belongs to another exam`];
       return [];
@@ -325,6 +328,7 @@ export class AssessmentsService {
     const where: Prisma.QuestionWhereInput = {
       deletedAt: null,
       status: QuestionStatus.PUBLISHED,
+      ...QUIZZABLE,
       ...(row.examId ? { examId: row.examId } : {}),
       ...(q.subjectId ? { subjectId: q.subjectId } : {}),
       ...(q.topicId ? { topicId: q.topicId } : {}),
@@ -376,6 +380,7 @@ export class AssessmentsService {
         where: {
           deletedAt: null,
           status: QuestionStatus.PUBLISHED,
+          ...QUIZZABLE,
           ...(row.examId ? { examId: row.examId } : {}),
           ...(rule.subjectId ? { subjectId: rule.subjectId } : {}),
           ...(rule.topicId ? { topicId: rule.topicId } : {}),

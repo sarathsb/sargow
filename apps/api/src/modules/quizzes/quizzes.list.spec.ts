@@ -105,7 +105,9 @@ describe('LeaderboardsService.listWithUsers', () => {
     expect(userFindMany.mock.calls[0][0].select).toEqual({
       id: true,
       displayName: true,
-      preference: { select: { birthYear: true, leaderboardNickname: true } },
+      preference: {
+        select: { birthYear: true, leaderboardNickname: true, avatar: true },
+      },
     });
   });
 });

@@ -6,7 +6,9 @@ import { ADULT_AGE, isMinor } from '../family/minor-rules';
 const NAME_SELECT = {
   id: true,
   displayName: true,
-  preference: { select: { birthYear: true, leaderboardNickname: true } },
+  preference: {
+    select: { birthYear: true, leaderboardNickname: true, avatar: true },
+  },
 } satisfies Prisma.UserSelect;
 
 /** FR-LDR-03: a child (or unknown age) is never shown by their real name. */
@@ -22,6 +24,13 @@ export function publicName(user?: {
     (child ? user?.preference?.leaderboardNickname : user?.displayName) ??
     'Learner'
   );
+}
+
+/** Preset avatar id, or null; safe for children (no photos). */
+export function publicAvatar(user?: {
+  preference?: { avatar?: string | null } | null;
+}): string | null {
+  return user?.preference?.avatar ?? null;
 }
 
 /** A full board is thousands of rows; the 5 s default is too tight. */
@@ -81,10 +90,12 @@ export class LeaderboardsService implements OnModuleDestroy {
     return rows.map((row, index) => ({ ...row, rank: index + 1 }));
   }
 
+  /** `viewerId` marks the caller's own row with `me: true`, for "share my rank". */
   async listWithUsers(params: {
     period: LeaderboardPeriod;
     periodKey?: string;
     examId?: string;
+    viewerId?: string;
   }) {
     const rows = await this.list(params);
     // Public listing: leave out limited users (minor without parental consent;
@@ -106,7 +117,12 @@ export class LeaderboardsService implements OnModuleDestroy {
       .filter((r) => byId.has(r.userId))
       .map((r) => ({
         ...r,
-        user: { id: r.userId, displayName: publicName(byId.get(r.userId)) },
+        me: r.userId === params.viewerId,
+        user: {
+          id: r.userId,
+          displayName: publicName(byId.get(r.userId)),
+          avatar: publicAvatar(byId.get(r.userId)),
+        },
       }));
   }
 
@@ -116,6 +132,7 @@ export class LeaderboardsService implements OnModuleDestroy {
     periodKey?: string;
     examId?: string;
     district: string;
+    viewerId?: string;
   }) {
     const adultYear = new Date().getFullYear() - ADULT_AGE;
     const members = await this.prisma.user.findMany({
@@ -131,11 +148,17 @@ export class LeaderboardsService implements OnModuleDestroy {
       select: NAME_SELECT,
     });
     const byId = new Map(members.map((m) => [m.id, m]));
-    const rows = await this.list({ ...params, userIds: [...byId.keys()] });
+    const { viewerId, ...query } = params;
+    const rows = await this.list({ ...query, userIds: [...byId.keys()] });
     return rows.map((row, index) => ({
       ...row,
       rank: index + 1,
-      user: { id: row.userId, displayName: publicName(byId.get(row.userId)) },
+      me: row.userId === viewerId,
+      user: {
+        id: row.userId,
+        displayName: publicName(byId.get(row.userId)),
+        avatar: publicAvatar(byId.get(row.userId)),
+      },
     }));
   }
 

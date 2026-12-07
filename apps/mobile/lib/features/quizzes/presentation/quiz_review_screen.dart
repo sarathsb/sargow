@@ -177,6 +177,7 @@ class _ReviewCard extends StatelessWidget {
           Text(item.stem, style: Theme.of(context).textTheme.titleMedium),
           QuestionProvenance(data: item.provenance),
           const SizedBox(height: 10),
+          if (item.isTyped) _TypedReview(item: item),
           ...item.options.map((option) {
             final selected = item.selectedKeys.contains(option.key);
             final correct = item.correctKeys.contains(option.key);
@@ -229,6 +230,51 @@ class _ReviewCard extends StatelessWidget {
           if (canReport) ReportQuestionButton(questionId: item.questionId),
         ],
       ),
+    );
+  }
+}
+
+/// A typed answer next to the right one.
+class _TypedReview extends ConsumerWidget {
+  const _TypedReview({required this.item});
+  final QuizReviewItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    final typed = item.selectedKeys.firstOrNull;
+    final right = item.isCorrect == true;
+    Widget line(String label, String value, Color? tint) => Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: tint?.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: VmColors.line),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '$label: ', style: TextStyle(color: VmColors.muted)),
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        );
+    return Column(
+      children: [
+        line(
+          s.t('Your answer', 'നിങ്ങളുടെ ഉത്തരം'),
+          typed ?? s.t('Not answered', 'ഉത്തരം നൽകിയില്ല'),
+          typed == null ? null : (right ? VmColors.success : VmColors.danger),
+        ),
+        if (!right && item.correctAnswer != null)
+          line(s.t('Correct answer', 'ശരിയുത്തരം'), item.correctAnswer!, VmColors.success),
+      ],
     );
   }
 }

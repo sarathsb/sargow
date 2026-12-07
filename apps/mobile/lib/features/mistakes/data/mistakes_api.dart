@@ -12,8 +12,13 @@ class MistakeCard {
     required this.options,
     required this.due,
     this.topic,
+    this.type = 'MCQ',
   });
 
+  final String type;
+
+  /// NUMERIC / FILL_BLANK: typed, no options.
+  bool get isTyped => isTypedQuestionType(type);
   final String questionId;
   final String stem;
   final List<(String key, String text)> options;
@@ -31,6 +36,7 @@ class MistakeCard {
         ),
     ],
     due: json['due'] == true,
+    type: json['type']?.toString() ?? 'MCQ',
     topic: json['topic'] == null
         ? null
         : LocalizedText.fromJson(json['topic']).en,
@@ -70,8 +76,11 @@ class MistakeResult {
     required this.correctKeys,
     required this.resolved,
     this.explanation,
+    this.correctAnswer,
   });
 
+  /// For typed questions: the right answer as the server shows it.
+  final String? correctAnswer;
   final bool correct;
   final List<String> correctKeys;
   final bool resolved;
@@ -106,6 +115,7 @@ class _LiveMistakesApi implements MistakesApi {
       correct: data['correct'] == true,
       correctKeys: [for (final k in data['correctKeys'] as List) k.toString()],
       resolved: data['resolved'] == true,
+      correctAnswer: data['correctAnswer']?.toString(),
       explanation: data['explanation'] == null
           ? null
           : LocalizedText.fromJson(data['explanation']).en,

@@ -1,4 +1,4 @@
-import { api } from '../../lib/api';
+import { api } from "../../lib/api";
 
 export type LearningMaterial = {
   id: string;
@@ -12,6 +12,20 @@ export type LearningMaterial = {
   targets: Array<{ scope: string; batchId?: string | null }>;
 };
 
+type Localized = { en: string; ml?: string };
+
+/** The written question of an assignment; staff always get the key. */
+export type AssignmentQuestion = {
+  id: string;
+  type: "SHORT_ANSWER" | "LONG_ANSWER";
+  stem: Localized;
+  maxLength: number;
+  pointCount: number;
+  modelAnswer?: Localized;
+  points?: Localized[];
+  topic?: { id: string; name: string } | null;
+};
+
 export type Assignment = {
   id: string;
   title: string;
@@ -23,11 +37,13 @@ export type Assignment = {
   batchId: string;
   batch?: { id: string; name: string; code: string };
   _count?: { submissions: number };
+  question?: AssignmentQuestion | { id: string; type: string } | null;
   submissions?: Array<{
     id: string;
     status: string;
     marksAwarded?: number | null;
     remarks?: string | null;
+    pointsHit?: number[];
     textAnswer?: string | null;
     studentProfile: {
       id: string;
@@ -62,7 +78,7 @@ export function createLearningMaterial(
 ) {
   return api<LearningMaterial>(
     `/organizations/${orgId}/learning-materials`,
-    { method: 'POST', body: JSON.stringify(payload) },
+    { method: "POST", body: JSON.stringify(payload) },
     org(orgId),
   );
 }
@@ -70,7 +86,7 @@ export function createLearningMaterial(
 export function publishLearningMaterial(orgId: string, materialId: string) {
   return api<LearningMaterial>(
     `/organizations/${orgId}/learning-materials/${materialId}`,
-    { method: 'PATCH', body: JSON.stringify({ status: 'PUBLISHED' }) },
+    { method: "PATCH", body: JSON.stringify({ status: "PUBLISHED" }) },
     org(orgId),
   );
 }
@@ -100,11 +116,12 @@ export function createAssignment(
     instructions?: string;
     dueAt: string;
     maxMarks?: number;
+    questionId?: string;
   },
 ) {
   return api<Assignment>(
     `/organizations/${orgId}/assignments`,
-    { method: 'POST', body: JSON.stringify(payload) },
+    { method: "POST", body: JSON.stringify(payload) },
     org(orgId),
   );
 }
@@ -112,7 +129,7 @@ export function createAssignment(
 export function publishAssignment(orgId: string, assignmentId: string) {
   return api<Assignment>(
     `/organizations/${orgId}/assignments/${assignmentId}`,
-    { method: 'PATCH', body: JSON.stringify({ status: 'PUBLISHED' }) },
+    { method: "PATCH", body: JSON.stringify({ status: "PUBLISHED" }) },
     org(orgId),
   );
 }
@@ -121,11 +138,48 @@ export function gradeSubmission(
   orgId: string,
   assignmentId: string,
   submissionId: string,
-  payload: { marksAwarded: number; remarks?: string; status?: string },
+  payload: {
+    marksAwarded?: number;
+    pointsHit?: number[];
+    remarks?: string;
+    status?: string;
+  },
 ) {
   return api(
     `/organizations/${orgId}/assignments/${assignmentId}/submissions/${submissionId}/grade`,
-    { method: 'PATCH', body: JSON.stringify(payload) },
+    { method: "PATCH", body: JSON.stringify(payload) },
     org(orgId),
+  );
+}
+
+/** Published short/long answer questions to set as homework (max 50). */
+export function listWrittenQuestions(orgId: string, search: string) {
+  const q = new URLSearchParams();
+  if (search.trim()) q.set("search", search.trim());
+  return api<AssignmentQuestion[]>(
+    `/organizations/${orgId}/assignments/written-questions?${q}`,
+    {},
+    org(orgId),
+  );
+}
+
+/** Marks from ticked points, the same rounding the API uses. */
+export function marksFromPoints(
+  ticked: number,
+  total: number,
+  maxMarks: number,
+) {
+  return total ? Math.round((maxMarks * ticked) / total) : 0;
+}
+
+export function hasKey(
+  q: Assignment["question"],
+): q is AssignmentQuestion & { points: Localized[]; modelAnswer: Localized } {
+  return Boolean(
+    q &&
+    "points" in q &&
+    q.points?.length &&
+    "modelAnswer" in q &&
+    q.modelAnswer,
   );
 }

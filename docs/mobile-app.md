@@ -26,7 +26,7 @@ To make a class appear: add it in the panel, add its subjects and chapters, and 
 
 ## Chapter tabs and material viewers
 
-Tabs: **Notes · Videos · Resources · PYQ · Quiz**. Materials are grouped by `kind` (`groupChapterMaterials` in `features/study_material/presentation/viewers/material_opener.dart`; older rows without `kind` fall back to `materialType`):
+Tabs: **Notes · Videos · Resources · PYQ · Quiz · Write**. Write lists the chapter's short and long answer questions (`GET /written?topicId=`); each opens `/written/:id` (`features/written`): write the answer, compare with the model answer, tick the marking points covered, save, or write again. The marks are self-marks and never reach ranks or leaderboards. Demo mode has no written practice. Materials are grouped by `kind` (`groupChapterMaterials` in `features/study_material/presentation/viewers/material_opener.dart`; older rows without `kind` fall back to `materialType`):
 
 | Tab | Kinds | Opens in |
 |---|---|---|
@@ -66,6 +66,17 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
 
 - **Streak:** one study day counts once. Days roll over at midnight IST. An attempt with every question skipped doesn't count. A stored streak shows as 0 once a full day has been missed (`displayStreak`).
 - **Topic progress:** answered questions only, per the question's topic. Focus areas list topics under 70% on Home and under 60% on Progress.
+
+## Avatars and badges
+
+- **Avatars:** 12 preset animals (`core/ui/avatars.dart`, ids match `apps/api/src/modules/users/avatars.ts`), saved as `UserPreference.avatar`. No photo uploads, so minors stay nickname + avatar only (FR-LDR-03). Picked by tapping the circle on Me or "My avatar" on the leaderboard; leaderboards and the daily-challenge ranking return `avatar` next to the name.
+- **Badges (FR-LDR-04):** catalogue in `apps/api/src/modules/progress/badges.ts` (quizzes, mocks, longest streak, level, mastered chapters at mastery 80+). `GET /progress/badges` awards anything newly earned and lists all with progress; earned badges are kept. Screen: Me, **My badges** (`/badges`). Badges are awarded when that screen loads, not at submit time. Included in the parent's export and erase.
+
+## Share cards
+
+- Every share picture comes from `ShareResult` (`quizzes/presentation/widgets/share_result.dart`): only what it wraps is drawn, so pass nothing that names the learner.
+- Quiz and mock results: the score card, plus rank and percentile for mocks, are in the picture.
+- Leaderboard: when the learner's own row is in the list (`me: true`, set by `GET /leaderboard` for the caller), the header shows **Share my rank**. The card (`rank_share_card.dart`) has avatar, rank, district if filtered, period, points and the brand line; no name. Learners outside the top 100 see no button.
 
 ## Premium and payments
 
@@ -125,6 +136,21 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 - Institute exams start on the organisation route. `openExam` loads that response into `quizSessionProvider` and opens `/quiz/:id/play` (or `/result` if the time had already run out): the timer follows the response `endsAt`, there is no instant feedback, and submit sends the `attemptId`, without which the API cannot find an exam attempt.
 - Screens that build from raw server maps wrap that part in `VmGuard`.
 - Do not give a card a fixed height around text; scale it with `MediaQuery.textScalerOf`.
+
+## Institute homework
+
+Institute → **Homework** (`features/homework`) lists the student's homework with its state (to do, handed in, marked x/y). A homework with a written question shows only the question until the teacher marks it; then the marks, remarks, model answer and covered points appear. Teachers mark from **Mark answers** on a homework task in the batch page (`/teach-today/:orgId/homework/:id`). Calls send the org id in both the path and `X-Organization-Id`. Rules: `docs/learning-management.md`.
+
+## Offline downloads (BR-19)
+
+Me → **Downloads** (`/downloads`, `features/offline`) holds everything kept on the phone: offline answers, quizzes, PDFs and a link to saved notes.
+
+- **Quizzes.** The quiz intro has **Save for offline** (not for mocks, the daily quiz or demo mode). It calls `POST /quizzes/:id/offline` and keeps the questions, never the answer key. `/downloads/quiz/:packId` (`OfflineQuizScreen`) plays them with no network, no instant feedback and no time limit; answers and active time are saved as you go. **Finish** queues the answers and tries to send them at once. If that works, the normal result screen opens; if not, "Answers saved on this phone" shows and the score turns up in Downloads later.
+- **Sync.** `OfflineSync.syncAll()` sends each queued attempt to `POST /quizzes/offline/:packId/submit`. It runs when the home shell opens or resumes (`OfflineAutoSync`, signed in and not demo), on Downloads open, on pull-to-refresh and **Sync now**. No network or a 5xx/429 leaves the item queued; any other refusal (expired pack, no premium, no attempts left) keeps it with the server's reason until removed. Scored results stay in Downloads and open the review.
+- **PDFs.** The PDF viewer's app bar has a save button. Up to 20 PDFs are kept; a premium PDF is the watermarked copy and is removed after 30 days, so lapsed premium doesn't keep it forever. Saved PDFs open with `PdfViewerScreen.local`.
+- **Storage.** JSON files and PDFs under the app support folder `offline/` (`OfflineStore`): `packs.json`, `progress_<packId>.json`, `queue.json`, `scored.json`, `pdfs.json`, `pdfs/`. Writes are serialized. Expired packs are pruned. Sign-out clears it all.
+
+API rules: `docs/quiz-player.md` → Offline quizzes.
 
 ## Visual direction: exam notebook (2026-11-29)
 

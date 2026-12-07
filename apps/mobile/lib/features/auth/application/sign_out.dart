@@ -10,6 +10,7 @@ import '../../family/application/roles_provider.dart';
 import '../../more/data/recent_searches.dart';
 import '../../countdown/exam_countdown.dart';
 import '../../learn/data/learn_repository.dart';
+import '../../offline/offline_store.dart';
 import '../../offline/saved_notes.dart';
 import '../../study_material/data/note_marks.dart';
 
@@ -23,6 +24,8 @@ final forgetLearnerDataProvider = Provider<void Function()>((ref) {
     // Not awaited: signing out never waits on phone storage.
     unawaited(RecentSearches.clear());
     unawaited(SavedNotes.clear());
+    // Offline quizzes, unsent offline answers and saved PDFs.
+    unawaited(ref.read(offlineStoreProvider).clear());
     unawaited(NoteMarks.clear());
     unawaited(ref.read(lastItemProvider.notifier).clear());
     unawaited(ref.read(lastChapterProvider.notifier).clear());

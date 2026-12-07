@@ -44,11 +44,11 @@ npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
 npm run dev:website          # http://localhost:5174 (build:website, test:website: 56 tests)
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 92 suites / 618 tests; the queue Redis e2e suite needs Docker running
-npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 22 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 168 suites / 1176 tests; the queue Redis e2e suite needs Docker running
+npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 32 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change (not on the dev DB: see gotchas)
-cd apps/mobile && flutter analyze && flutter test   # currently 174 tests
+cd apps/mobile && flutter analyze && flutter test   # currently 482 tests
 cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-INST`.
@@ -86,7 +86,6 @@ Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-IN
 - If Gradle fails with `Unable to establish loopback connection`, set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>` (seen in Claude Code sessions).
 - Demo mode is hidden in release builds unless built with `--dart-define=ALLOW_DEMO=true`.
 - Admin: pages use TanStack Query and the shared DataTable/kit (see docs/admin-console.md).
-- `nestjs-pino` is installed but not wired.
 - Nest build output is `dist/src/main.js` / `dist/src/worker.js`.
 - After changing permissions or roles in seed: `cd apps/api && npx prisma migrate deploy && npx prisma db seed`.
 

@@ -14,13 +14,15 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
-  Max,
-  Min,
   IsString,
   IsUUID,
+  Max,
+  MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { TtlCache } from '../../common/cache/ttl-cache';
@@ -36,6 +38,7 @@ class AnswerDto {
 
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 
   @IsOptional()
@@ -54,6 +57,7 @@ class CheckAnswerDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 }
 
@@ -66,6 +70,29 @@ class SubmitQuizDto {
   @ValidateNested({ each: true })
   @Type(() => AnswerDto)
   answers!: AnswerDto[];
+}
+
+class OfflineSubmitDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => AnswerDto)
+  answers!: AnswerDto[];
+
+  /** When the learner started and finished on the phone (kept in range). */
+  @IsOptional()
+  @IsDateString()
+  startedAt?: string;
+
+  @IsOptional()
+  @IsDateString()
+  finishedAt?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2_592_000)
+  timeTakenSec?: number;
 }
 
 class SaveProgressDto {
@@ -194,6 +221,24 @@ export class QuizzesController {
       dto.questionId,
       dto.selectedKeys,
     );
+  }
+
+  /** Downloads the questions to answer offline (never the key). */
+  @ApiBearerAuth()
+  @Post(':id/offline')
+  offlinePack(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.quizzes.offlinePack(user.id, id);
+  }
+
+  /** Answers played offline, scored here. Safe to retry. */
+  @ApiBearerAuth()
+  @Post('offline/:packId/submit')
+  submitOffline(
+    @Param('packId', ParseUUIDPipe) packId: string,
+    @CurrentUser() user: { id: string },
+    @Body() dto: OfflineSubmitDto,
+  ) {
+    return this.quizzes.submitOffline(user.id, packId, dto);
   }
 
   @ApiBearerAuth()

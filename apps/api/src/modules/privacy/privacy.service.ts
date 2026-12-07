@@ -101,6 +101,8 @@ export class PrivacyService {
       studyPlan,
       questionReports,
       revisionReviews,
+      badges,
+      writtenAnswers,
     ] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: childId },
@@ -113,6 +115,7 @@ export class PrivacyService {
               preferMalayalam: true,
               district: true,
               leaderboardNickname: true,
+              avatar: true,
             },
           },
         },
@@ -191,6 +194,22 @@ export class PrivacyService {
         where,
         select: { cardId: true, stage: true, dueOn: true },
       }),
+      this.prisma.userBadge.findMany({
+        where,
+        select: { code: true, earnedAt: true },
+      }),
+      // Self-marks only: the answers themselves are the child's own writing.
+      this.prisma.writtenAnswer.findMany({
+        where,
+        select: {
+          questionId: true,
+          tries: true,
+          pointsHit: true,
+          pointsTotal: true,
+          checkedAt: true,
+          updatedAt: true,
+        },
+      }),
     ]);
     await this.audit.log({
       actorId: parentId,
@@ -211,9 +230,13 @@ export class PrivacyService {
       plannerItems: planner,
       mistakeCards: mistakes,
       revisionReviews,
+      badges,
+      writtenAnswers,
       studyPlan,
       questionReports,
       diary: 'Private to the child; never included.',
+      writtenAnswerText:
+        'Private to the child; only self-marks are included.',
     };
   }
 

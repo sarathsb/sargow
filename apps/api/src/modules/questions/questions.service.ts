@@ -12,6 +12,14 @@ import {
   QuestionStatus,
   QuestionType,
 } from '@prisma/client';
+import {
+  checkTyped,
+  correctAnswerOf,
+  typedAnswerOf,
+  typedOf,
+  isTypedType,
+} from '../quizzes/typed-answers';
+import { isWrittenType } from '../written/written-spec';
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
@@ -42,6 +50,8 @@ import {
   normalizeType,
   QuestionOptionInput,
   requireLocalizedText,
+  storedAnswerSpec,
+  validateAnswerShape,
   validateMcqOptions,
 } from './questions.validation';
 
@@ -285,6 +295,8 @@ export class QuestionsService {
       },
       select: {
         isPremium: true,
+        type: true,
+        answerSpec: true,
         explanation: true,
         options: { select: { key: true, isCorrect: true } },
       },
@@ -299,7 +311,11 @@ export class QuestionsService {
     const correctKeys = question.options
       .filter((o) => o.isCorrect)
       .map((o) => o.key);
-    const correct = sameKeys(selectedKeys, correctKeys);
+    const typed = typedOf(question);
+    const correct = typed
+      ? typed.spec != null &&
+        checkTyped(typed.spec, typedAnswerOf(selectedKeys))
+      : sameKeys(selectedKeys, correctKeys);
     // A wrong past question goes into the mistake book, like a wrong quiz one.
     if (!correct) {
       await recordMistakes(this.prisma, userId, [id], studyDay(new Date()));
@@ -307,6 +323,7 @@ export class QuestionsService {
     return {
       correct,
       correctKeys,
+      ...correctAnswerOf(question),
       explanation: question.explanation,
     };
   }
@@ -352,7 +369,8 @@ export class QuestionsService {
     const stem = requireLocalizedText(dto.stem, 'stem');
     const options = this.normalizeOptions(dto.options);
 
-    if (type === QuestionType.MCQ) validateMcqOptions(options);
+    validateAnswerShape(type, options, dto.answerSpec);
+    const answerSpec = storedAnswerSpec(type, dto.answerSpec);
     await this.assertTaxonomy(dto.examId, dto.subjectId, dto.topicId);
 
     const created = await this.prisma.$transaction(async (tx) => {
@@ -373,6 +391,7 @@ export class QuestionsService {
           source: dto.source,
           ...provenanceData(dto),
           isPremium: dto.isPremium ?? false,
+          ...(answerSpec ? { answerSpec } : {}),
           status: QuestionStatus.DRAFT,
           createdById: actorId,
           options: {
@@ -500,6 +519,7 @@ export class QuestionsService {
               paperUrl: row.paperUrl,
               keyUrl: row.keyUrl,
               isPremium: row.isPremium,
+              ...(row.answerSpec ? { answerSpec: row.answerSpec } : {}),
               status: QuestionStatus.DRAFT,
               createdById: actorId,
               options: {
@@ -681,16 +701,26 @@ export class QuestionsService {
     const stem = dto.stem
       ? requireLocalizedText(dto.stem, 'stem')
       : (existing.stem as Record<string, string>);
+    // Switching to a typed type drops the old options.
+    const replaceOptions =
+      dto.options !== undefined ||
+      ((isTypedType(type) || isWrittenType(type)) &&
+        existing.options.length > 0);
     const options = dto.options
       ? this.normalizeOptions(dto.options)
-      : existing.options.map((o) => ({
-          key: o.key,
-          text: o.text as Record<string, string>,
-          isCorrect: o.isCorrect,
-          sortOrder: o.sortOrder,
-        }));
+      : replaceOptions
+        ? []
+        : existing.options.map((o) => ({
+            key: o.key,
+            text: o.text as Record<string, string>,
+            isCorrect: o.isCorrect,
+            sortOrder: o.sortOrder,
+          }));
+    const rawSpec =
+      dto.answerSpec === undefined ? existing.answerSpec : dto.answerSpec;
 
-    if (type === QuestionType.MCQ) validateMcqOptions(options);
+    validateAnswerShape(type, options, rawSpec);
+    const answerSpec = storedAnswerSpec(type, rawSpec);
 
     const nextStatus =
       existing.status === QuestionStatus.APPROVED
@@ -698,7 +728,7 @@ export class QuestionsService {
         : existing.status;
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      if (dto.options) {
+      if (replaceOptions) {
         await tx.questionOption.deleteMany({ where: { questionId: id } });
       }
 
@@ -723,8 +753,9 @@ export class QuestionsService {
           source: dto.source === undefined ? undefined : dto.source,
           ...provenanceData(dto),
           isPremium: dto.isPremium ?? existing.isPremium,
+          answerSpec: answerSpec ?? Prisma.DbNull,
           status: nextStatus,
-          ...(dto.options
+          ...(options.length && replaceOptions
             ? {
                 options: {
                   create: options.map((o, i) => ({
@@ -825,6 +856,7 @@ export class QuestionsService {
       explanation: existing.explanation,
       examId: existing.examId,
       options,
+      answerSpec: existing.answerSpec,
     });
 
     const published = await this.prisma.question.update({
@@ -884,6 +916,7 @@ export class QuestionsService {
       stem: existing.stem,
       explanation: existing.explanation,
       examId: existing.examId,
+      answerSpec: existing.answerSpec,
       options: existing.options.map((o) => ({
         key: o.key,
         text: o.text as Record<string, string>,
@@ -948,7 +981,7 @@ export class QuestionsService {
         isCorrect: o.isCorrect,
         sortOrder: o.sortOrder,
       }));
-      if (existing.type === QuestionType.MCQ) validateMcqOptions(options);
+      validateAnswerShape(existing.type, options, existing.answerSpec);
       requireLocalizedText(existing.stem, 'stem');
     }
 

@@ -20,6 +20,9 @@ export function learnerDataDeletes(
     db.userStreak.deleteMany({ where }),
     db.mistakeCard.deleteMany({ where }),
     db.revisionReview.deleteMany({ where }),
+    db.userBadge.deleteMany({ where }),
+    db.writtenAnswer.deleteMany({ where }),
+    db.offlinePack.deleteMany({ where }),
     db.report.deleteMany({ where: { reporterId: userId } }),
   ];
 }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/devices/devices_screen.dart';
 import '../../features/mistakes/presentation/mistakes_screen.dart';
+import '../../features/offline/downloads_screen.dart';
+import '../../features/offline/offline_quiz_screen.dart';
 import '../../features/offline/saved_notes.dart';
 import '../../features/ai/presentation/ai_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -16,6 +18,9 @@ import '../../features/family/data/family_api.dart' show normalizeInviteCode;
 import '../../features/family/presentation/family_screen.dart';
 import '../../features/family/presentation/join_family_screen.dart';
 import '../../features/teach_today/presentation/batch_detail_screen.dart';
+import '../../features/homework/presentation/homework_list_screen.dart';
+import '../../features/homework/presentation/homework_marking_screen.dart';
+import '../../features/homework/presentation/homework_screen.dart';
 import '../../features/teach_today/presentation/teach_today_screen.dart';
 import '../../features/feed/presentation/feed_screen.dart';
 import '../../features/home/presentation/home_dashboard_screen.dart';
@@ -28,6 +33,9 @@ import '../../features/institute/presentation/institute_inbox_screen.dart';
 import '../../features/institute/presentation/institute_timetable_screen.dart';
 import '../../features/institute/presentation/parent_portal_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
+import '../../features/badges/presentation/badges_screen.dart';
+import '../../features/written/presentation/written_screen.dart';
+import '../../features/notification_prefs/presentation/notification_prefs_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
 import '../../features/habits/garden_screen.dart';
@@ -280,6 +288,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               batchId: state.pathParameters['batchId']!,
             ),
           ),
+          GoRoute(
+            path: ':orgId/homework/:id',
+            builder: (context, state) => HomeworkMarkingScreen(
+              orgId: state.pathParameters['orgId']!,
+              id: state.pathParameters['id']!,
+            ),
+          ),
         ],
       ),
       GoRoute(path: '/blogs', builder: (context, state) => const BlogsScreen()),
@@ -298,6 +313,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/saved-notes',
         builder: (context, state) => const SavedNotesScreen(),
+      ),
+      GoRoute(
+        path: '/downloads',
+        builder: (context, state) => const DownloadsScreen(),
+        routes: [
+          GoRoute(
+            path: 'quiz/:packId',
+            builder: (context, state) =>
+                OfflineQuizScreen(packId: state.pathParameters['packId']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/exam-prep',
@@ -448,6 +474,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const LeaderboardScreen(),
       ),
       GoRoute(
+        path: '/badges',
+        builder: (context, state) => const BadgesScreen(),
+      ),
+      GoRoute(
+        path: '/written/:id',
+        builder: (context, state) =>
+            WrittenScreen(questionId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
       ),
@@ -485,6 +520,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (context, state) => const NotificationPrefsScreen(),
       ),
       GoRoute(
         path: '/search',
@@ -663,6 +702,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'parent',
                     builder: (context, state) => const ParentPortalScreen(),
+                  ),
+                  GoRoute(
+                    path: 'homework',
+                    builder: (context, state) => const HomeworkListScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':orgId/:id',
+                        builder: (context, state) => HomeworkScreen(
+                          orgId: state.pathParameters['orgId']!,
+                          id: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

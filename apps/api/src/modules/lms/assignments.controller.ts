@@ -27,6 +27,7 @@ import {
   LmsQueryDto,
   SubmitAssignmentDto,
   UpdateAssignmentDto,
+  WrittenQuestionQueryDto,
 } from './dto/lms.dto';
 import { AssignmentsService } from './assignments.service';
 
@@ -50,6 +51,17 @@ export class AssignmentsController {
   ) {
     assertPathOrg(tenant, orgId);
     return this.assignments.list(tenant.organizationId, tenant, query);
+  }
+
+  @RequireOrgPermissions('assignment.create')
+  @Get('written-questions')
+  writtenQuestions(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @CurrentTenant() tenant: TenantContext,
+    @Query() query: WrittenQuestionQueryDto,
+  ) {
+    assertPathOrg(tenant, orgId);
+    return this.assignments.writtenQuestions(query);
   }
 
   @RequireOrgPermissions('assignment.read')

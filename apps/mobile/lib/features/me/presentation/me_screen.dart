@@ -12,6 +12,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import '../../../core/ui/avatars.dart';
+import '../../leaderboard/presentation/avatar_picker.dart';
 
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key});
@@ -87,6 +89,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final streak = (_progress['streak'] as Map?)?['currentStreak'] ?? 0;
     final xp = (_progress['xp'] as Map?)?['totalXp'] ?? 0;
     final accuracy = _progress['accuracy'] as num?;
+    final avatar = (_me['preference'] as Map?)?['avatar']?.toString();
 
     return Scaffold(
       body: SafeArea(
@@ -104,28 +107,47 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                 VmReveal(
                   child: Column(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          gradient: VmColors.goldGradient,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Container(
-                          width: 92,
-                          height: 92,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            gradient: VmColors.brandGradient,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            name.isEmpty
-                                ? ''
-                                : name.characters.first.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 36,
-                              fontWeight: FontWeight.w600,
+                      Semantics(
+                        button: !isDemo,
+                        label: s.t('Change avatar', 'അവതാർ മാറ്റുക'),
+                        child: GestureDetector(
+                          onTap: isDemo
+                              ? null
+                              : () async {
+                                  if (await showAvatarPicker(
+                                    context,
+                                    current: avatar,
+                                  )) {
+                                    _load();
+                                  }
+                                },
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              gradient: VmColors.goldGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Container(
+                              width: 92,
+                              height: 92,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                gradient: VmColors.brandGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                avatarEmoji(avatar) ??
+                                    (name.isEmpty
+                                        ? ''
+                                        : name.characters.first.toUpperCase()),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: avatarEmoji(avatar) != null
+                                      ? 48
+                                      : 36,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -259,14 +281,19 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/leaderboard'),
                 ),
                 _Link(
+                  CupertinoIcons.star_circle,
+                  s.t('My badges', 'എന്റെ ബാഡ്ജുകൾ'),
+                  () => context.push('/badges'),
+                ),
+                _Link(
                   CupertinoIcons.arrow_counterclockwise,
                   s.t('Mistake book', 'തെറ്റുകളുടെ പുസ്തകം'),
                   () => context.push('/mistakes'),
                 ),
                 _Link(
                   CupertinoIcons.arrow_down_circle,
-                  s.t('Saved notes', 'സേവ് ചെയ്ത നോട്ടുകൾ'),
-                  () => context.push('/saved-notes'),
+                  s.t('Downloads', 'ഡൗൺലോഡുകൾ'),
+                  () => context.push('/downloads'),
                 ),
                 _Link(
                   CupertinoIcons.rosette,

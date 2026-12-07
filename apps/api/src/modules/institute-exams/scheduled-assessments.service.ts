@@ -34,6 +34,7 @@ import {
   servedSet,
   toPlayable,
 } from '../quizzes/served-questions';
+import { QUIZZABLE } from '../written/written-spec';
 
 @Injectable()
 export class ScheduledAssessmentsService {
@@ -226,11 +227,12 @@ export class ScheduledAssessmentsService {
         id: { in: questionIds },
         status: QuestionStatus.PUBLISHED,
         deletedAt: null,
+        ...QUIZZABLE,
       },
     });
     if (questions.length !== questionIds.length) {
       throw new BadRequestException(
-        'All questions must exist and be PUBLISHED',
+        'All questions must exist, be PUBLISHED and not written questions',
       );
     }
 

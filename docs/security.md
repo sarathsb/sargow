@@ -21,6 +21,13 @@ super admin touches `SUPER_ADMIN`. The seed gives existing roles only permission
 `GET /public/maintenance` stay open. Instances pick up a change within 10 s. Institute admins with no platform staff role are locked out too.
 The app shows `MaintenanceGate` (`features/maintenance`).
 
+**Institute admin is web-only (FR-AUTH-08).** The app sends `X-Client: mobile`; sign-in stores `client: "mobile"` in the
+session's `deviceInfo` and the JWT strategy exposes it as `user.client`. `TenantGuard` answers 403 to a mobile session on any route
+whose `@RequireOrgPermissions` includes a permission outside the teacher, student and parent templates
+(`isWebOnlyPermission` in `organizations/org-permissions.ts`), before resolving the tenant. Sessions created before this change
+count as web until the person signs in again. The header can be left out by a non-app client; it keeps the app honest, it is not a
+security boundary.
+
 **Deploy.** Run `prisma migrate deploy` then the seed (new permissions `role.manage`, `session.manage`, `settings.manage`).
 
 ## Request logs

@@ -93,6 +93,13 @@ class QuizOption {
   }
 }
 
+/// NUMERIC and FILL_BLANK questions are answered by typing, not picking.
+bool isTypedQuestionType(String? type) =>
+    type == 'NUMERIC' || type == 'FILL_BLANK';
+
+/// Longest typed answer the server keeps.
+const maxTypedAnswerLength = 200;
+
 class QuizQuestion {
   QuizQuestion({
     required this.id,
@@ -107,6 +114,9 @@ class QuizQuestion {
   final String type;
   final int marks;
   final List<QuizOption> options;
+
+  /// The learner types the answer (NUMERIC, FILL_BLANK); no options.
+  bool get isTyped => isTypedQuestionType(type);
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
     return QuizQuestion(
@@ -187,7 +197,15 @@ class QuizReviewItem {
     this.isCorrect,
     this.markedForReview = false,
     this.provenance = const {},
+    this.type = 'MCQ',
+    this.correctAnswer,
   });
+
+  final String type;
+
+  /// For typed questions: the right answer as the server shows it.
+  final String? correctAnswer;
+  bool get isTyped => isTypedQuestionType(type);
 
   /// Source and answer-key fields as the server sent them.
   final Map<String, dynamic> provenance;
@@ -219,6 +237,8 @@ class QuizReviewItem {
       isCorrect: json['isCorrect'] as bool?,
       markedForReview: json['markedForReview'] == true,
       provenance: json,
+      type: json['type']?.toString() ?? 'MCQ',
+      correctAnswer: json['correctAnswer']?.toString(),
     );
   }
 }
@@ -290,8 +310,11 @@ class AnswerVerdict {
     required this.selectedKeys,
     required this.correctKeys,
     this.explanation,
+    this.correctAnswer,
   });
 
+  /// For typed questions: the right answer as the server shows it.
+  final String? correctAnswer;
   final String questionId;
   final bool correct;
   final List<String> selectedKeys;
@@ -311,6 +334,7 @@ class AnswerVerdict {
       selectedKeys: keys(json['selectedKeys']),
       correctKeys: keys(json['correctKeys']),
       explanation: (explanation?.isEmpty ?? true) ? null : explanation,
+      correctAnswer: json['correctAnswer']?.toString(),
     );
   }
 }

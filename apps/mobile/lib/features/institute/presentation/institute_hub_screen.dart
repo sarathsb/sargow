@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/diagnostics/crash_reporter.dart';
+import '../../../core/i18n/app_strings.dart';
 import '../../../core/mock/presentation_data.dart';
 import '../../../core/org/org_context.dart';
 import '../../../core/session/session_provider.dart';
@@ -125,7 +126,8 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
           final installments =
               (a['installments'] as List?)?.whereType<Map>() ?? const [];
           for (final i in installments) {
-            final remaining = (i['amountInPaise'] as num? ?? 0) -
+            final remaining =
+                (i['amountInPaise'] as num? ?? 0) -
                 (i['paidAmountInPaise'] as num? ?? 0);
             if (remaining > 0) pending += remaining.round();
           }
@@ -139,8 +141,10 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
       try {
         final me = await repo.myStudentProfile(orgId);
         if (me != null) {
-          final summary =
-              await repo.attendanceSummary(orgId, me['id'] as String);
+          final summary = await repo.attendanceSummary(
+            orgId,
+            me['id'] as String,
+          );
           if (summary != null) {
             pct = (summary['percentage'] as num?)?.toDouble();
             present = (summary['presentCount'] as num?)?.toInt();
@@ -180,11 +184,11 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
     }
   }
 
-  String _inrFromPaise(int paise) =>
-      '₹${(paise / 100).toStringAsFixed(0)}';
+  String _inrFromPaise(int paise) => '₹${(paise / 100).toStringAsFixed(0)}';
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(appStringsProvider);
     final orgId = ref.watch(activeOrganizationIdProvider);
     final fee = PresentationData.feeSummary;
     final attendance = PresentationData.attendance;
@@ -192,25 +196,23 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
     final pendingLabel = _presentation
         ? _inrFromPaise(fee['pendingInPaise'] as int)
         : _metricsLoading
-            ? '…'
-            : _pendingInPaise != null
-                ? _inrFromPaise(_pendingInPaise!)
-                : '—';
-    final feeDelta = _presentation
-        ? fee['planName'] as String?
-        : _feePlanName;
+        ? '…'
+        : _pendingInPaise != null
+        ? _inrFromPaise(_pendingInPaise!)
+        : '—';
+    final feeDelta = _presentation ? fee['planName'] as String? : _feePlanName;
     final attendanceLabel = _presentation
         ? '${attendance['percentage']}%'
         : _metricsLoading
-            ? '…'
-            : _attendancePct != null
-                ? '${_attendancePct!.toStringAsFixed(1)}%'
-                : '—';
+        ? '…'
+        : _attendancePct != null
+        ? '${_attendancePct!.toStringAsFixed(1)}%'
+        : '—';
     final attendanceDelta = _presentation
         ? '${attendance['present']} present'
         : _attendancePresent != null
-            ? '$_attendancePresent present'
-            : null;
+        ? '$_attendancePresent present'
+        : null;
 
     final examTiles = _presentation
         ? PresentationData.exams
@@ -219,7 +221,8 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             return {
               'title': e['title']?.toString() ?? 'Exam',
               'batch': batch?['name']?.toString() ?? 'Batch',
-              'startsAt': e['startsAt']?.toString() ?? e['status']?.toString() ?? '',
+              'startsAt':
+                  e['startsAt']?.toString() ?? e['status']?.toString() ?? '',
             };
           }).toList();
 
@@ -228,7 +231,10 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
       appBar: AppBar(
         title: const Text('Institute'),
         actions: [
-          IconButton(onPressed: _bootstrap, icon: const Icon(CupertinoIcons.arrow_clockwise)),
+          IconButton(
+            onPressed: _bootstrap,
+            icon: const Icon(CupertinoIcons.arrow_clockwise),
+          ),
         ],
       ),
       body: AsyncStateView(
@@ -325,6 +331,16 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
             ),
             const SizedBox(height: 10),
             VmActionTile(
+              icon: CupertinoIcons.pencil_outline,
+              title: s.t('Homework', 'ഹോംവർക്ക്'),
+              subtitle: s.t(
+                'Hand in answers, see your marks',
+                'ഉത്തരം സമർപ്പിക്കാം, മാർക്ക് കാണാം',
+              ),
+              onTap: () => context.push('/institute/homework'),
+            ),
+            const SizedBox(height: 10),
+            VmActionTile(
               icon: CupertinoIcons.book_circle,
               title: 'Institute exams',
               subtitle: 'Scheduled classroom assessments',
@@ -367,7 +383,9 @@ class _InstituteHubScreenState extends ConsumerState<InstituteHubScreen> {
                   decoration: BoxDecoration(
                     color: VmColors.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: VmColors.line.withValues(alpha: 0.6)),
+                    border: Border.all(
+                      color: VmColors.line.withValues(alpha: 0.6),
+                    ),
                     boxShadow: VmShadows.card,
                   ),
                   child: Row(

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { QueryList } from '@/components/common/QueryList';
 import { ErrorState, PageHeader } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,11 @@ import {
   createLearningMaterial,
   getAssignment,
   gradeSubmission,
+  hasKey,
   listAssignments,
   listLearningMaterials,
+  listWrittenQuestions,
+  marksFromPoints,
   publishAssignment,
   publishLearningMaterial,
   type Assignment,
@@ -37,15 +40,60 @@ function BatchSelect({ id, batches, value, onChange }: { id: string; batches: Ba
   );
 }
 
-/** Each submission keeps its own marks and remarks, so one can't be saved onto another. */
-function Grade({ assignmentId, submission, maxMarks }: { assignmentId: string; submission: Submission; maxMarks: number }) {
+/** Picks an optional published short/long answer question for new homework. */
+function WrittenQuestionPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { orgId } = useInstitute();
+  const [search, setSearch] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+  const found = useQuery({
+    queryKey: ['institute', orgId, 'written-questions', term],
+    queryFn: () => listWrittenQuestions(orgId, term),
+  });
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor="task-question">Written question (optional)</Label>
+      <Input aria-label="Search written questions" placeholder="Search questions" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <NativeSelect id="task-question" value={value} onChange={(e) => onChange(e.target.value)} disabled={found.isPending}>
+        <option value="">No question: students write freely</option>
+        {(found.data ?? []).map((q) => (
+          <option key={q.id} value={q.id}>
+            {q.type === 'LONG_ANSWER' ? 'Long' : 'Short'} · {q.stem.en.slice(0, 90)} ({q.pointCount} points)
+          </option>
+        ))}
+      </NativeSelect>
+      {found.isError ? <p className="text-xs text-destructive">Could not load questions.</p> : null}
+      <p className="text-xs text-muted-foreground">
+        Students see only the question. You mark by ticking the model answer&apos;s points; they see the key once marked.
+      </p>
+    </div>
+  );
+}
+
+/** Each submission keeps its own marks and remarks, so one can't be saved onto another. */
+function Grade({
+  assignmentId,
+  submission,
+  maxMarks,
+  question,
+}: {
+  assignmentId: string;
+  submission: Submission;
+  maxMarks: number;
+  question: Assignment['question'];
+}) {
+  const { orgId } = useInstitute();
+  const keyed = hasKey(question) ? question : null;
   const [marks, setMarks] = useState(String(submission.marksAwarded ?? ''));
+  const [ticked, setTicked] = useState<number[]>(submission.pointsHit ?? []);
   const [remarks, setRemarks] = useState(submission.remarks ?? '');
   const grade = useInstituteWrite(
     () =>
       gradeSubmission(orgId, assignmentId, submission.id, {
-        marksAwarded: Number(marks),
+        ...(keyed ? { pointsHit: [...ticked].sort((a, b) => a - b) } : { marksAwarded: Number(marks) }),
         remarks: remarks || undefined,
         status: 'GRADED',
       }),
@@ -60,23 +108,43 @@ function Grade({ assignmentId, submission, maxMarks }: { assignmentId: string; s
       </div>
       <p className="whitespace-pre-wrap text-muted-foreground">{submission.textAnswer ?? 'No text answer'}</p>
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           grade.mutate();
         }}
       >
-        <Input
-          type="number"
-          required
-          min={0}
-          max={maxMarks}
-          step="any"
-          className="w-24"
-          aria-label={`Marks for ${name}, out of ${maxMarks}`}
-          value={marks}
-          onChange={(e) => setMarks(e.target.value)}
-        />
+        {keyed ? (
+          <fieldset className="grid w-full gap-1">
+            <legend className="mb-1 text-xs font-medium text-muted-foreground">Points covered</legend>
+            {keyed.points.map((p, i) => (
+              <label key={i} className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={ticked.includes(i)}
+                  onChange={(e) => setTicked(e.target.checked ? [...ticked, i] : ticked.filter((x) => x !== i))}
+                />
+                <span>{p.en}</span>
+              </label>
+            ))}
+            <span className="font-medium tabular-nums" aria-live="polite">
+              Marks: {marksFromPoints(ticked.length, keyed.points.length, maxMarks)} / {maxMarks}
+            </span>
+          </fieldset>
+        ) : (
+          <Input
+            type="number"
+            required
+            min={0}
+            max={maxMarks}
+            step={1}
+            className="w-24"
+            aria-label={`Marks for ${name}, out of ${maxMarks}`}
+            value={marks}
+            onChange={(e) => setMarks(e.target.value)}
+          />
+        )}
         <Input className="max-w-72" aria-label={`Remarks for ${name}`} placeholder="Remarks" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
         <Button type="submit" variant="outline" disabled={grade.isPending}>
           Grade
@@ -95,12 +163,19 @@ function Submissions({ id }: { id: string }) {
   return (
     <Card className="p-4">
       <h2 className="text-lg font-bold">Submissions: {a.title}</h2>
+      {hasKey(a.question) ? (
+        <details className="mt-2 rounded-md border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">Question and model answer</summary>
+          <p className="mt-2">{a.question.stem.en}</p>
+          <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{a.question.modelAnswer.en}</p>
+        </details>
+      ) : null}
       {!a.submissions?.length ? (
         <p className="text-sm text-muted-foreground">No submissions yet.</p>
       ) : (
         <ul className="divide-y text-sm">
           {a.submissions.map((s) => (
-            <Grade key={s.id} assignmentId={a.id} submission={s} maxMarks={a.maxMarks} />
+            <Grade key={s.id} assignmentId={a.id} submission={s} maxMarks={a.maxMarks} question={a.question} />
           ))}
         </ul>
       )}
@@ -113,7 +188,7 @@ export function LmsPage() {
   const materials = useQuery({ queryKey: ['institute', orgId, 'materials'], queryFn: () => listLearningMaterials(orgId) });
   const assignments = useQuery({ queryKey: ['institute', orgId, 'assignments'], queryFn: () => listAssignments(orgId) });
   const [note, setNote] = useState({ title: '', body: '', batchId: '' });
-  const [task, setTask] = useState({ title: '', due: '', batchId: '', maxMarks: '20' });
+  const [task, setTask] = useState({ title: '', due: '', batchId: '', maxMarks: '20', questionId: '' });
   const [open, setOpen] = useState<string | null>(null);
   const noteBatch = note.batchId || batches[0]?.id || '';
   const taskBatch = task.batchId || batches[0]?.id || '';
@@ -139,12 +214,13 @@ export function LmsPage() {
         title: task.title,
         dueAt: new Date(task.due).toISOString(),
         maxMarks: Number(task.maxMarks),
-        instructions: 'Submit your answers as text.',
+        instructions: task.questionId ? 'Write your answer to the question.' : 'Submit your answers as text.',
+        questionId: task.questionId || undefined,
       });
       await publishAssignment(orgId, created.id);
     },
     'Assignment published',
-    () => setTask({ title: '', due: '', batchId: taskBatch, maxMarks: '20' }),
+    () => setTask({ title: '', due: '', batchId: taskBatch, maxMarks: '20', questionId: '' }),
   );
   const submit = (write: () => void) => (e: FormEvent) => {
     e.preventDefault();
@@ -221,6 +297,7 @@ export function LmsPage() {
                 <Input id="task-marks" type="number" min={1} required value={task.maxMarks} onChange={(e) => setTask({ ...task, maxMarks: e.target.value })} />
               </div>
             </div>
+            <WrittenQuestionPicker value={task.questionId} onChange={(questionId) => setTask({ ...task, questionId })} />
             <Button type="submit" className="justify-self-start" disabled={publishTask.isPending || !taskBatch}>
               Publish assignment
             </Button>

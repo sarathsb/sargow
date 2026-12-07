@@ -42,6 +42,19 @@ class VerdictPanel extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (!verdict.correct && verdict.correctAnswer != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  strings.t(
+                    'Answer: ${verdict.correctAnswer}',
+                    'ഉത്തരം: ${verdict.correctAnswer}',
+                  ),
+                  style: TextStyle(
+                    color: VmColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               if (verdict.explanation != null) ...[
                 const SizedBox(height: 6),
                 Text(

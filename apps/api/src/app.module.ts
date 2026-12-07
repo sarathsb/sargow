@@ -27,6 +27,7 @@ import { LeaderboardsModule } from './modules/leaderboards/leaderboards.module';
 import { MockTestsModule } from './modules/mock-tests/mock-tests.module';
 import { ProgressModule } from './modules/progress/progress.module';
 import { QuestionsModule } from './modules/questions/questions.module';
+import { WrittenModule } from './modules/written/written.module';
 import { QuizzesModule } from './modules/quizzes/quizzes.module';
 import { AcademicModule } from './modules/academic/academic.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
@@ -96,6 +97,7 @@ import { PrismaModule } from './prisma/prisma.module';
     HomeModule,
     ExamsModule,
     QuestionsModule,
+    WrittenModule,
     OrganizationsModule,
     AcademicModule,
     FamilyModule,

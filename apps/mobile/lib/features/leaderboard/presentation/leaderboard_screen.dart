@@ -9,7 +9,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import '../../../core/ui/avatars.dart';
+import 'avatar_picker.dart';
 import 'nickname_button.dart';
+import 'rank_share_card.dart';
 
 /// Must match the server's list (leaderboards/districts.ts).
 const keralaDistricts = [
@@ -24,17 +27,32 @@ Map<String, dynamic> leaderboardQuery(String period, String? district) => {
 };
 
 class LeaderboardRow {
-  const LeaderboardRow(this.rank, this.name, this.score);
+  const LeaderboardRow(
+    this.rank,
+    this.name,
+    this.score, {
+    this.avatar,
+    this.me = false,
+  });
   final int rank;
   final String name;
   final String score;
+
+  /// The signed-in learner's own row (`me: true` from the API).
+  final bool me;
+
+  /// Preset avatar id (see core/ui/avatars.dart), or null.
+  final String? avatar;
+
+  /// The avatar picture, or the name's initials when there is none.
+  String get tileLabel => avatarEmoji(avatar) ?? initials;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     return parts.take(2).map((p) => p.characters.first).join().toUpperCase();
   }
 
-  /// Parses `GET /leaderboard` rows: `{rank, score, user: {displayName}}`.
+  /// Parses `GET /leaderboard` rows: `{rank, score, user: {displayName, avatar}}`.
   factory LeaderboardRow.fromApi(Map<String, dynamic> json, String fallbackName) {
     final user = json['user'];
     final score = num.tryParse(json['score']?.toString() ?? '') ?? 0;
@@ -42,6 +60,8 @@ class LeaderboardRow {
       (json['rank'] as num?)?.toInt() ?? 0,
       (user is Map ? user['displayName']?.toString() : null) ?? fallbackName,
       score == score.roundToDouble() ? '${score.toInt()}' : score.toStringAsFixed(1),
+      avatar: user is Map ? user['avatar']?.toString() : null,
+      me: json['me'] == true,
     );
   }
 }
@@ -122,6 +142,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final s = ref.watch(appStringsProvider);
     final isDemo = ref.watch(sessionProvider).isDemo;
     final podium = _rows.take(3).toList();
+    final mine = _rows.where((r) => r.me).firstOrNull;
+    final periodLabels = [
+      s.t('This week', 'ഈ ആഴ്ച'),
+      s.t('This month', 'ഈ മാസം'),
+      s.t('All time', 'എല്ലാം'),
+    ];
     final rest = _rows.skip(3).toList();
 
     return Scaffold(
@@ -183,7 +209,31 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 if (!isDemo)
                   Align(
                     alignment: Alignment.centerRight,
-                    child: NicknameButton(color: VmColors.paper, onSaved: _load),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      children: [
+                        if (mine != null)
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              foregroundColor: VmColors.paper,
+                            ),
+                            icon: const Icon(CupertinoIcons.share, size: 18),
+                            label: Text(s.t('Share my rank', 'എന്റെ റാങ്ക് പങ്കുവെക്കൂ')),
+                            onPressed: () => showRankShareSheet(
+                              context,
+                              RankShareCard(
+                                rank: mine.rank,
+                                score: mine.score,
+                                periodLabel: periodLabels[_period],
+                                avatarLabel: avatarEmoji(mine.avatar),
+                                district: _district,
+                              ),
+                            ),
+                          ),
+                        AvatarButton(color: VmColors.paper, onSaved: _load),
+                        NicknameButton(color: VmColors.paper, onSaved: _load),
+                      ],
+                    ),
                   ),
                 if (podium.length == 3) ...[
                   const SizedBox(height: 14),
@@ -244,7 +294,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               ),
                             ),
                             VmIconTile(
-                              label: r.initials,
+                              label: r.tileLabel,
                               size: 38,
                               radius: 14,
                               color: VmColors.sand,
@@ -304,7 +354,7 @@ class _PodiumColumn extends StatelessWidget {
           const SizedBox(height: 2),
         ],
         VmIconTile(
-          label: row.initials,
+          label: row.tileLabel,
           size: first ? 62 : 52,
           radius: first ? 31 : 26,
           color: first ? VmColors.marigold : VmColors.tealTint,

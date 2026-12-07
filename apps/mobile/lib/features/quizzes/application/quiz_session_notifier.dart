@@ -56,8 +56,9 @@ class QuizSessionState {
   final bool isSubmitting;
   final bool isMockAssessment;
 
-  QuizQuestion? get currentQuestion =>
-      questions.isEmpty ? null : questions[currentIndex.clamp(0, questions.length - 1)];
+  QuizQuestion? get currentQuestion => questions.isEmpty
+      ? null
+      : questions[currentIndex.clamp(0, questions.length - 1)];
 
   int get answeredCount =>
       selectedKeys.values.where((keys) => keys.isNotEmpty).length;
@@ -334,6 +335,26 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     _keep(question.id);
   }
 
+  Timer? _typedSave;
+
+  /// A typed answer (NUMERIC, FILL_BLANK) travels as the only "key".
+  /// Saved after a short pause, so not on every keystroke.
+  void typeAnswer(String text) {
+    final question = state.currentQuestion;
+    if (question == null || state.isSubmitting || state.isChecking) return;
+    if (state.isLocked(question.id)) return;
+    final value = text.length > maxTypedAnswerLength
+        ? text.substring(0, maxTypedAnswerLength)
+        : text;
+    final next = Map<String, List<String>>.from(state.selectedKeys);
+    next[question.id] = value.trim().isEmpty ? const [] : [value];
+    state = state.copyWith(selectedKeys: next, clearError: true);
+    _typedSave?.cancel();
+    _typedSave = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) _keep(question.id);
+    });
+  }
+
   /// Asks the server whether the picked answer is right. Locks it.
   Future<void> check() async {
     final quiz = state.quiz;
@@ -345,6 +366,7 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     }
     if (state.isLocked(question.id) || !state.isAnswered(question.id)) return;
     final keys = state.selectedKeys[question.id]!;
+    _typedSave?.cancel();
     state = state.copyWith(isChecking: true, clearError: true);
 
     bool stale() =>
@@ -420,7 +442,9 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
   }
 
   void goToIndex(int index) {
-    if (index < 0 || index >= state.questions.length || state.isSubmitting) return;
+    if (index < 0 || index >= state.questions.length || state.isSubmitting) {
+      return;
+    }
     state = state.copyWith(currentIndex: index, clearError: true);
   }
 
@@ -431,6 +455,8 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
     final quiz = state.quiz;
     final attempt = state.attempt;
     if (quiz == null || attempt == null || state.isSubmitting) return false;
+    // Submit sends every answer, typed ones included.
+    _typedSave?.cancel();
 
     state = state.copyWith(
       isSubmitting: true,
@@ -480,7 +506,8 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       state = state.copyWith(
         isSubmitting: false,
         phase: QuizPlayerPhase.playing,
-        errorMessage: 'Could not read the result. Open the question grid to try again.',
+        errorMessage:
+            'Could not read the result. Open the question grid to try again.',
       );
       return false;
     }
@@ -502,6 +529,17 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
       phase: QuizPlayerPhase.intro,
       quiz: quiz,
       isMockAssessment: state.isMockAssessment,
+    );
+  }
+
+  /// A quiz played offline was scored on sync: show it on the result screen.
+  void showSyncedResult(QuizSummary quiz, QuizResult result) {
+    _timer?.cancel();
+    _daily = false;
+    state = QuizSessionState(
+      phase: QuizPlayerPhase.result,
+      quiz: quiz,
+      result: result,
     );
   }
 
@@ -576,26 +614,31 @@ class QuizSessionNotifier extends StateNotifier<QuizSessionState> {
   @override
   void dispose() {
     _stopTimer();
+    _typedSave?.cancel();
     super.dispose();
   }
 }
 
 final quizSessionProvider =
     StateNotifierProvider<QuizSessionNotifier, QuizSessionState>(
-  (ref) => QuizSessionNotifier(
-    ref.watch(quizRepositoryProvider),
-    onStarted: (quiz) {
-      if (ref.read(sessionProvider).isDemo) return;
-      unawaited(ref.read(lastItemProvider.notifier).remember(
-            LastItem(
-              kind: LastKind.quiz,
-              id: quiz.id,
-              title: quiz.title,
-              subject: '',
-            ),
-          ));
-    },
-    onFinished: (quizId) =>
-        unawaited(ref.read(lastItemProvider.notifier).quizFinished(quizId)),
-  ),
-);
+      (ref) => QuizSessionNotifier(
+        ref.watch(quizRepositoryProvider),
+        onStarted: (quiz) {
+          if (ref.read(sessionProvider).isDemo) return;
+          unawaited(
+            ref
+                .read(lastItemProvider.notifier)
+                .remember(
+                  LastItem(
+                    kind: LastKind.quiz,
+                    id: quiz.id,
+                    title: quiz.title,
+                    subject: '',
+                  ),
+                ),
+          );
+        },
+        onFinished: (quizId) =>
+            unawaited(ref.read(lastItemProvider.notifier).quizFinished(quizId)),
+      ),
+    );

@@ -175,3 +175,79 @@ describe('validateImportRows', () => {
     );
   });
 });
+
+describe('validateImportRows: typed answers', () => {
+  it('imports a NUMERIC row from answer, tolerance and unit', () => {
+    const result = one({
+      stem_en: 'Speed in km/h for 180 km in 3 hours?',
+      type: 'numeric',
+      answer: '60',
+      tolerance: '0.5',
+      unit: 'km/h',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.type).toBe('NUMERIC');
+    expect(result.value.options).toEqual([]);
+    expect(result.value.answerSpec).toEqual({
+      kind: 'numeric',
+      value: 60,
+      tolerance: 0.5,
+      unit: 'km/h',
+    });
+  });
+
+  it('splits FILL_BLANK answers on |', () => {
+    const result = one({
+      stem_en: 'The Periyar flows into the ____ Sea.',
+      type: 'FILL_BLANK',
+      answer: 'Arabian | അറബിക്കടൽ',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.answerSpec).toEqual({
+      kind: 'text',
+      accepted: ['Arabian', 'അറബിക്കടൽ'],
+    });
+  });
+
+  it('refuses options, a missing answer or a non-number', () => {
+    expect(
+      errorsOf(one({ ...base(), type: 'NUMERIC', answer: '4' })).join(' '),
+    ).toContain('have no options');
+    expect(
+      errorsOf(one({ stem_en: 'Q?', type: 'FILL_BLANK' })).join(' '),
+    ).toContain('answer is empty');
+    expect(
+      errorsOf(one({ stem_en: 'Q?', type: 'NUMERIC', answer: 'sixty' })),
+    ).toHaveLength(1);
+  });
+});
+
+describe('validateImportRows: written answers', () => {
+  it('imports a model answer and marking points', () => {
+    const result = one({
+      stem_en: 'Explain photosynthesis.',
+      type: 'LONG_ANSWER',
+      answer: 'Plants make food from light.',
+      answer_ml: 'സസ്യങ്ങൾ പ്രകാശത്തിൽ നിന്ന് ആഹാരം ഉണ്ടാക്കുന്നു.',
+      points: 'Uses sunlight | Needs chlorophyll',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.options).toEqual([]);
+    expect(result.value.answerSpec).toMatchObject({
+      kind: 'written',
+      model: { en: 'Plants make food from light.' },
+      points: [{ en: 'Uses sunlight' }, { en: 'Needs chlorophyll' }],
+    });
+  });
+
+  it('needs both the model answer and points', () => {
+    expect(
+      errorsOf(one({ stem_en: 'Q?', type: 'SHORT_ANSWER', answer: 'A' })).join(
+        ' ',
+      ),
+    ).toContain('points');
+  });
+});

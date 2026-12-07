@@ -11,6 +11,7 @@ import 'widgets/answer_option.dart';
 import 'widgets/marking_overlay.dart';
 import 'widgets/quiz_progress_bar.dart';
 import 'widgets/quiz_widgets.dart';
+import 'widgets/typed_answer_field.dart';
 import 'widgets/verdict_panel.dart';
 import '../../../core/ui/loading.dart';
 
@@ -175,6 +176,20 @@ class QuizPlayerScreen extends ConsumerWidget {
                             ),
                           ],
                           const SizedBox(height: 18),
+                          if (question.isTyped)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: TypedAnswerField(
+                                numeric: question.type == 'NUMERIC',
+                                initial:
+                                    state.selectedKeys[question.id]?.firstOrNull ??
+                                        '',
+                                strings: strings,
+                                correct: verdict?.correct,
+                                enabled: verdict == null && !state.isSubmitting,
+                                onChanged: notifier.typeAnswer,
+                              ),
+                            ),
                           for (final (i, option) in question.options.indexed)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),

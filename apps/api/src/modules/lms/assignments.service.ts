@@ -8,6 +8,7 @@ import {
   AssignmentStatus,
   OrganizationMemberRole,
   Prisma,
+  QuestionStatus,
   SubmissionStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -16,12 +17,23 @@ import { AuditService } from '../audit/audit.service';
 import type { TenantContext } from '../organizations/tenant.service';
 import { isOrgWide } from '../organizations/tenant-scope';
 import {
+  ASSIGNMENT_QUESTION_SELECT,
+  assertAnswerLength,
+  assertAttachable,
+  attachableQuestionWhere,
+  isMarked,
+  markFromPoints,
+  questionView,
+} from './assignment-written';
+import {
   CreateAssignmentDto,
   GradeSubmissionDto,
   LmsQueryDto,
   SubmitAssignmentDto,
   UpdateAssignmentDto,
+  WrittenQuestionQueryDto,
 } from './dto/lms.dto';
+import { WRITTEN_TYPES } from '../written/written-spec';
 
 @Injectable()
 export class AssignmentsService {
@@ -40,6 +52,34 @@ export class AssignmentsService {
     return staffRoles.includes(role);
   }
 
+  /** Batches a teacher or branch staff member may see; empty for org-wide. */
+  private staffScopeWhere(tenant: TenantContext): Prisma.AssignmentWhereInput {
+    if (isOrgWide(tenant)) return {};
+    if (tenant.scope.kind === 'BATCH') {
+      return { batchId: { in: tenant.scope.batchIds } };
+    }
+    if (tenant.scope.kind === 'BRANCH') {
+      return { batch: { branchId: { in: tenant.scope.branchIds } } };
+    }
+    return {};
+  }
+
+  private async ownStudentId(organizationId: string, userId: string) {
+    const student = await this.prisma.studentProfile.findFirst({
+      where: { organizationId, userId },
+      select: { id: true },
+    });
+    return student?.id ?? null;
+  }
+
+  private async attachableQuestion(questionId: string) {
+    const question = await this.prisma.question.findFirst({
+      where: attachableQuestionWhere(questionId),
+      select: { type: true, answerSpec: true },
+    });
+    assertAttachable(question);
+  }
+
   async list(
     organizationId: string,
     tenant: TenantContext,
@@ -52,7 +92,11 @@ export class AssignmentsService {
       ...(query.status ? { status: query.status as AssignmentStatus } : {}),
     };
 
-    if (!this.isStaffLike(tenant.role)) {
+    const staff = this.isStaffLike(tenant.role);
+    let studentId: string | null = null;
+    if (staff) {
+      Object.assign(where, this.staffScopeWhere(tenant));
+    } else {
       where.status = {
         in: [AssignmentStatus.PUBLISHED, AssignmentStatus.CLOSED],
       };
@@ -65,6 +109,7 @@ export class AssignmentsService {
           },
         },
       });
+      studentId = student?.id ?? null;
       const batchIds = student?.enrollments.map((e) => e.batchId) ?? [];
       where.batchId = query.batchId
         ? batchIds.includes(query.batchId)
@@ -80,10 +125,54 @@ export class AssignmentsService {
         mediaAsset: {
           select: { id: true, url: true, originalName: true, mimeType: true },
         },
+        question: { select: { id: true, type: true } },
         _count: { select: { submissions: true } },
+        ...(studentId
+          ? {
+              submissions: {
+                where: { studentProfileId: studentId },
+                select: {
+                  id: true,
+                  status: true,
+                  marksAwarded: true,
+                  submittedAt: true,
+                },
+              },
+            }
+          : {}),
       },
       orderBy: { dueAt: 'asc' },
     });
+  }
+
+  /** Published written questions a teacher can set as homework (max 50). */
+  async writtenQuestions(query: WrittenQuestionQueryDto) {
+    const search = query.search?.trim();
+    const rows = await this.prisma.question.findMany({
+      where: {
+        deletedAt: null,
+        status: QuestionStatus.PUBLISHED,
+        type: { in: [...WRITTEN_TYPES] },
+        ...(query.topicId ? { topicId: query.topicId } : {}),
+        ...(search
+          ? {
+              OR: (['en', 'ml'] as const).map((l) => ({
+                stem: { path: [l], string_contains: search },
+              })),
+            }
+          : {}),
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 50,
+      select: {
+        ...ASSIGNMENT_QUESTION_SELECT,
+        topic: { select: { id: true, name: true } },
+      },
+    });
+    return rows.map(({ topic, ...q }) => ({
+      ...questionView(q, true),
+      topic,
+    }));
   }
 
   async get(
@@ -91,12 +180,19 @@ export class AssignmentsService {
     assignmentId: string,
     tenant: TenantContext,
   ) {
+    const staff = this.isStaffLike(tenant.role);
     const assignment = await this.prisma.assignment.findFirst({
-      where: { id: assignmentId, organizationId, deletedAt: null },
+      where: {
+        id: assignmentId,
+        organizationId,
+        deletedAt: null,
+        ...(staff ? this.staffScopeWhere(tenant) : {}),
+      },
       include: {
         batch: true,
         mediaAsset: true,
-        submissions: this.isStaffLike(tenant.role)
+        question: { select: ASSIGNMENT_QUESTION_SELECT },
+        submissions: staff
           ? {
               include: {
                 studentProfile: {
@@ -128,8 +224,24 @@ export class AssignmentsService {
       ) {
         throw new ForbiddenException('Assignment not available');
       }
+      const studentId = await this.ownStudentId(organizationId, tenant.userId);
+      const mine = studentId
+        ? await this.prisma.assignmentSubmission.findUnique({
+            where: {
+              assignmentId_studentProfileId: {
+                assignmentId,
+                studentProfileId: studentId,
+              },
+            },
+          })
+        : null;
+      return {
+        ...assignment,
+        question: questionView(assignment.question, isMarked(mine?.status)),
+        mySubmission: mine,
+      };
     }
-    return assignment;
+    return { ...assignment, question: questionView(assignment.question, true) };
   }
 
   async create(
@@ -149,6 +261,7 @@ export class AssignmentsService {
       if (!media)
         throw new BadRequestException('Media asset not in organization');
     }
+    if (dto.questionId) await this.attachableQuestion(dto.questionId);
 
     const staff = await this.prisma.staffProfile.findFirst({
       where: { organizationId, userId: actorId },
@@ -164,6 +277,7 @@ export class AssignmentsService {
         dueAt: new Date(dto.dueAt),
         maxMarks: dto.maxMarks ?? 100,
         mediaAssetId: dto.mediaAssetId,
+        questionId: dto.questionId,
         staffProfileId: staff?.id,
         createdByUserId: actorId,
         status: AssignmentStatus.DRAFT,
@@ -191,6 +305,20 @@ export class AssignmentsService {
       where: { id: assignmentId, organizationId, deletedAt: null },
     });
     if (!existing) throw new NotFoundException('Assignment not found');
+    if (dto.questionId && dto.questionId !== existing.questionId) {
+      await this.attachableQuestion(dto.questionId);
+    }
+    if (
+      dto.questionId !== undefined &&
+      dto.questionId !== existing.questionId &&
+      (await this.prisma.assignmentSubmission.count({
+        where: { assignmentId, submittedAt: { not: null } },
+      }))
+    ) {
+      throw new BadRequestException(
+        'Students have already answered; the question cannot change',
+      );
+    }
 
     const nextStatus = dto.status as AssignmentStatus | undefined;
     const updated = await this.prisma.assignment.update({
@@ -203,6 +331,7 @@ export class AssignmentsService {
         maxMarks: dto.maxMarks,
         mediaAssetId:
           dto.mediaAssetId === undefined ? undefined : dto.mediaAssetId,
+        questionId: dto.questionId === undefined ? undefined : dto.questionId,
         status: nextStatus,
         publishedAt:
           nextStatus === AssignmentStatus.PUBLISHED
@@ -231,6 +360,7 @@ export class AssignmentsService {
   ) {
     const assignment = await this.prisma.assignment.findFirst({
       where: { id: assignmentId, organizationId, deletedAt: null },
+      include: { question: { select: { type: true } } },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
     if (assignment.status !== AssignmentStatus.PUBLISHED) {
@@ -253,6 +383,10 @@ export class AssignmentsService {
     if (!dto.textAnswer && !dto.mediaAssetId) {
       throw new BadRequestException('textAnswer or mediaAssetId is required');
     }
+    assertAnswerLength(assignment.question, dto.textAnswer);
+    const textAnswer = assignment.question
+      ? dto.textAnswer?.trim()
+      : dto.textAnswer;
 
     if (dto.mediaAssetId) {
       const media = await this.prisma.mediaAsset.findFirst({
@@ -296,11 +430,12 @@ export class AssignmentsService {
       const saved = await tx.assignmentSubmission.upsert({
         where: submissionKey,
         update: {
-          textAnswer: dto.textAnswer,
+          textAnswer,
           mediaAssetId: dto.mediaAssetId,
           submittedAt: now,
           status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
           marksAwarded: null,
+          pointsHit: [],
           remarks: null,
           gradedByUserId: null,
           gradedAt: null,
@@ -310,7 +445,7 @@ export class AssignmentsService {
           organizationId,
           assignmentId,
           studentProfileId: student.id,
-          textAnswer: dto.textAnswer,
+          textAnswer,
           mediaAssetId: dto.mediaAssetId,
           submittedAt: now,
           status: late ? SubmissionStatus.LATE : SubmissionStatus.SUBMITTED,
@@ -350,7 +485,11 @@ export class AssignmentsService {
   ) {
     const submission = await this.prisma.assignmentSubmission.findFirst({
       where: { id: submissionId, assignmentId, organizationId },
-      include: { assignment: true },
+      include: {
+        assignment: {
+          include: { question: { select: ASSIGNMENT_QUESTION_SELECT } },
+        },
+      },
     });
     if (!submission) throw new NotFoundException('Submission not found');
     if (tenant && !isOrgWide(tenant)) {
@@ -371,15 +510,22 @@ export class AssignmentsService {
         }
       }
     }
-    if (dto.marksAwarded > submission.assignment.maxMarks) {
-      throw new BadRequestException('marksAwarded exceeds maxMarks');
+    if (!submission.submittedAt) {
+      throw new BadRequestException('Nothing submitted yet');
     }
+    const marked = markFromPoints({
+      question: submission.assignment.question,
+      pointsHit: dto.pointsHit,
+      marksAwarded: dto.marksAwarded,
+      maxMarks: submission.assignment.maxMarks,
+    });
 
     const status = dto.status ?? SubmissionStatus.GRADED;
     const updated = await this.prisma.assignmentSubmission.update({
       where: { id: submissionId },
       data: {
-        marksAwarded: dto.marksAwarded,
+        marksAwarded: marked.marksAwarded,
+        ...(marked.pointsHit ? { pointsHit: marked.pointsHit } : {}),
         remarks: dto.remarks,
         status,
         gradedByUserId: actorId,

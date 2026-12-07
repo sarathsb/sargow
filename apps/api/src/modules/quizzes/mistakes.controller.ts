@@ -7,7 +7,13 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsString } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { CurrentUser } from '../../common/decorators/auth.decorators';
 import { MistakesService } from './mistakes.service';
 
@@ -16,6 +22,7 @@ class MistakeAnswerDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selectedKeys!: string[];
 }
 

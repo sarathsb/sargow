@@ -1,5 +1,6 @@
 import { api } from '../../lib/api';
 import type {
+  AnswerSpec,
   PageMeta,
   Question,
   TaxonomyItem,
@@ -44,6 +45,8 @@ export type QuestionPayload = {
     isCorrect: boolean;
     sortOrder?: number;
   }>;
+  /** NUMERIC / FILL_BLANK only; options must then be empty. */
+  answerSpec?: AnswerSpec;
   tags?: string[];
 };
 

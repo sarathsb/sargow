@@ -8,6 +8,7 @@ function build() {
       findMany: jest.fn().mockResolvedValue([{ token: 't1' }]),
       updateMany: jest.fn(),
     },
+    userPreference: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const fcm: any = {
     sendToTokens: jest.fn().mockResolvedValue({
@@ -82,9 +83,11 @@ describe('NotificationsService bilingual rows (recipient language)', () => {
       { token: 'tok-ml', userId: 'u-ml' },
     ]);
     prisma.userPreference = {
+      // First call: push preferences (none); second: Malayalam readers.
       findMany: jest
         .fn()
-        .mockResolvedValue([{ userId: 'u-ml', preferMalayalam: true }]),
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ userId: 'u-ml', preferMalayalam: true }]),
     };
     return { service, prisma, fcm };
   }
@@ -127,5 +130,60 @@ describe('NotificationsService bilingual rows (recipient language)', () => {
       }),
     );
     expect(push.successCount).toBe(2);
+  });
+});
+
+describe('NotificationsService learner push preferences (FR-NTF-01)', () => {
+  const pref = (userId: string, extra: object) => ({
+    userId,
+    mutedPushKinds: [],
+    quietFromHour: null,
+    quietUntilHour: null,
+    ...extra,
+  });
+
+  it('skips the push for a learner who muted the kind, inbox untouched', async () => {
+    const { service, prisma } = build();
+    prisma.userPreference.findMany.mockResolvedValue([
+      pref('u1', { mutedPushKinds: [NotificationKind.EXAM_REMINDER] }),
+    ]);
+    await service.pushForRows({
+      userIds: ['u1', 'u2'],
+      kind: NotificationKind.EXAM_REMINDER,
+      title: { en: 'T' },
+      body: { en: 'B' },
+    });
+    expect(prisma.deviceToken.findMany.mock.calls[0][0].where.userId).toEqual({
+      in: ['u2'],
+    });
+  });
+
+  it('never mutes SYSTEM pushes', async () => {
+    const { service, prisma } = build();
+    prisma.userPreference.findMany.mockResolvedValue([
+      pref('u1', { mutedPushKinds: [NotificationKind.SYSTEM] }),
+    ]);
+    await service.pushForRows({
+      userIds: ['u1'],
+      kind: NotificationKind.SYSTEM,
+      title: { en: 'T' },
+      body: { en: 'B' },
+    });
+    expect(prisma.deviceToken.findMany).toHaveBeenCalled();
+  });
+
+  it('sends nothing when every recipient is muted', async () => {
+    const { service, prisma, fcm } = build();
+    prisma.userPreference.findMany.mockResolvedValue([
+      pref('u1', { mutedPushKinds: [NotificationKind.RESULT] }),
+    ]);
+    const push = await service.pushForRows({
+      userIds: ['u1'],
+      kind: NotificationKind.RESULT,
+      title: { en: 'T' },
+      body: { en: 'B' },
+    });
+    expect(fcm.sendToTokens).not.toHaveBeenCalled();
+    expect(push.successCount).toBe(0);
   });
 });

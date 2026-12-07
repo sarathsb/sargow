@@ -16,9 +16,20 @@ import 'task_widgets.dart';
 final _knownRoutes = [
   RegExp(r'^/quiz/[^/]+$'),
   RegExp(r'^/chapter/[^/]+/[^/]+$'),
-  RegExp(r'^/institute(/(exams|fees|attendance|inbox|timetable|parent))?$'),
+  RegExp(
+    r'^/institute(/(exams|fees|attendance|inbox|timetable|parent|homework))?$',
+  ),
+  RegExp(r'^/institute/homework/[^/]+/[^/]+$'),
   RegExp(r'^/planner$'),
 ];
+
+/// Homework opens straight on its own page (the server sends `/institute`).
+String? homeworkRoute(TodayTask task) {
+  final orgId = task.orgId;
+  if (task.kind != 'HOMEWORK' || orgId == null || orgId.isEmpty) return null;
+  if (task.id.isEmpty) return null;
+  return '/institute/homework/$orgId/${task.id}';
+}
 
 /// Server routes that exist in the app router are kept; anything else falls
 /// back to the Learn tab (with a debug warning) instead of a dead end.
@@ -58,10 +69,12 @@ class _TodayCardState extends ConsumerState<TodayCard>
   }
 
   Future<void> _open(TodayTask task) async {
-    final route = resolveTaskRoute(task.route);
     final orgId = task.orgId;
+    final route = resolveTaskRoute(homeworkRoute(task) ?? task.route);
     if (orgId != null && orgId.isNotEmpty && route.startsWith('/institute')) {
-      await ref.read(activeOrganizationIdProvider.notifier).setOrganizationId(orgId);
+      await ref
+          .read(activeOrganizationIdProvider.notifier)
+          .setOrganizationId(orgId);
       if (!mounted) return;
     }
     final custom = widget.onOpenRoute;
@@ -204,10 +217,7 @@ class _Body extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          progress,
-          style: TextStyle(fontSize: 13, color: VmColors.muted),
-        ),
+        Text(progress, style: TextStyle(fontSize: 13, color: VmColors.muted)),
         const SizedBox(height: 8),
         for (final task in shown)
           _TaskRow(task: task, s: s, onTap: () => onOpen(task)),
