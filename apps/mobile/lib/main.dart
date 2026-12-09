@@ -5,6 +5,7 @@ import 'core/config/app_router.dart';
 import 'core/diagnostics/crash_reporter.dart';
 import 'core/diagnostics/crashlytics_sink.dart';
 import 'core/push/push_router.dart';
+import 'core/session/app_restart.dart';
 import 'core/session/session_provider.dart';
 import 'features/auth/application/sign_out.dart';
 import 'features/care/eye_care.dart';
@@ -25,7 +26,7 @@ Future<void> main() async {
   final firebaseReady = await initFirebase();
   installCrashHandlers(firebaseReady ? await crashlyticsSink() : null);
   if (kReleaseMode) ErrorWidget.builder = brokenWidget;
-  runApp(const ProviderScope(child: SargowApp()));
+  runApp(const AppRestart(child: ProviderScope(child: SargowApp())));
 }
 
 class SargowApp extends ConsumerStatefulWidget {

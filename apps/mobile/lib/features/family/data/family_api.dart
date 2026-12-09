@@ -77,6 +77,7 @@ class MyRoles {
     this.student = true,
     this.needsBirthYear = false,
     this.limited = false,
+    this.managed = false,
     this.parentOf = const [],
     this.pendingConfirmations = const [],
     this.teacherIn = const [],
@@ -86,6 +87,7 @@ class MyRoles {
     student: json['student'] as bool? ?? false,
     needsBirthYear: json['needsBirthYear'] as bool? ?? false,
     limited: json['limited'] as bool? ?? false,
+    managed: json['managed'] as bool? ?? false,
     parentOf: [
       for (final p in (json['parentOf'] as List? ?? const []))
         ParentOf.fromJson(Map<String, dynamic>.from(p as Map)),
@@ -105,6 +107,9 @@ class MyRoles {
 
   /// Under-18 without parental consent: the app runs in limited mode.
   final bool limited;
+
+  /// A child profile run by a parent: no sign-out, a PIN leaves it.
+  final bool managed;
   final List<ParentOf> parentOf;
   final List<PendingConfirmation> pendingConfirmations;
   final List<TeacherIn> teacherIn;

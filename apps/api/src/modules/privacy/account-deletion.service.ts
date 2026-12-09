@@ -235,6 +235,11 @@ export class AccountDeletionService {
           },
         });
         if (!claimed.count) return false;
+        // Child profiles this person ran go with them; the next run erases them.
+        await tx.user.updateMany({
+          where: { managedByUserId: userId, anonymisedAt: null },
+          data: { isActive: false, deletionRequestedAt: new Date(0) },
+        });
         const where = { userId };
         const ops = [
           ...learnerDataDeletes(tx, userId),

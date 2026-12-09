@@ -665,6 +665,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
+    final managed = ref.watch(rolesProvider).valueOrNull?.managed ?? false;
     final s = ref.watch(appStringsProvider);
     if (_loading) {
       return const Scaffold(body: SafeArea(child: VmLoading()));
@@ -701,6 +702,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: const Text('Daily streak reminders'),
             subtitle: const Text('Push a gentle nudge each evening'),
             activeThumbColor: VmColors.brand,
+            tileColor: VmColors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: VmColors.line),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ListTile(
+            leading: const Icon(CupertinoIcons.arrow_down_circle),
+            title: Text(s.t('Data and downloads', 'ഡാറ്റയും ഡൗൺലോഡുകളും')),
+            subtitle: Text(
+              s.t('Data saver and saved files', 'ഡാറ്റ സേവറും സേവ് ചെയ്ത ഫയലുകളും'),
+            ),
+            trailing: const Icon(CupertinoIcons.chevron_forward),
+            onTap: () => context.push('/settings/data'),
             tileColor: VmColors.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -753,7 +769,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          ListTile(
+          if (!managed) ListTile(
             onTap: _pickBirthYear,
             title: Text(s.t('Year of birth', 'ജനിച്ച വർഷം')),
             subtitle: Text(
@@ -768,18 +784,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               side: BorderSide(color: VmColors.line),
             ),
           ),
-          const SizedBox(height: 10),
-          ListTile(
-            leading: const Icon(CupertinoIcons.device_phone_portrait),
-            title: Text(
-              ref.watch(appStringsProvider).t(
-                    'Signed-in devices',
-                    'സൈൻ ഇൻ ചെയ്ത ഉപകരണങ്ങൾ',
-                  ),
+          // A child profile has no account of its own to sign out of or delete.
+          if (!managed) ...[
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const Icon(CupertinoIcons.device_phone_portrait),
+              title: Text(
+                ref.watch(appStringsProvider).t(
+                      'Signed-in devices',
+                      'സൈൻ ഇൻ ചെയ്ത ഉപകരണങ്ങൾ',
+                    ),
+              ),
+              onTap: () => context.push('/devices'),
             ),
-            onTap: () => context.push('/devices'),
-          ),
-          const DeleteAccountTile(),
+            const DeleteAccountTile(),
+          ],
         ],
       ),
     );

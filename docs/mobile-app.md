@@ -71,6 +71,7 @@ Written by `recordAttemptTracking` in `apps/api/src/modules/progress/learner-tra
 
 - **Avatars:** 12 preset animals (`core/ui/avatars.dart`, ids match `apps/api/src/modules/users/avatars.ts`), saved as `UserPreference.avatar`. No photo uploads, so minors stay nickname + avatar only (FR-LDR-03). Picked by tapping the circle on Me or "My avatar" on the leaderboard; leaderboards and the daily-challenge ranking return `avatar` next to the name.
 - **Badges (FR-LDR-04):** catalogue in `apps/api/src/modules/progress/badges.ts` (quizzes, mocks, longest streak, level, mastered chapters at mastery 80+). `GET /progress/badges` awards anything newly earned and lists all with progress; earned badges are kept. Screen: Me, **My badges** (`/badges`). Badges are awarded when that screen loads, not at submit time. Included in the parent's export and erase.
+- **Weekly league and battles (F15, F16):** `features/contests`. Me, **Weekly league** (`/league`: tier, group standings with promote and demote zones, time left) and its **Battles** button (`/battles`: start a battle from an exam, share the 6-character code, join a friend's code, play through the normal quiz screens). Rules, XP and the hidden battle quiz: `docs/leagues-and-battles.md`.
 
 ## Share cards
 
@@ -141,6 +142,10 @@ Settings has "Year of birth" (`PATCH /users/me/preferences {birthYear}`). Tappin
 
 Institute → **Homework** (`features/homework`) lists the student's homework with its state (to do, handed in, marked x/y). A homework with a written question shows only the question until the teacher marks it; then the marks, remarks, model answer and covered points appear. Teachers mark from **Mark answers** on a homework task in the batch page (`/teach-today/:orgId/homework/:id`). Calls send the org id in both the path and `X-Organization-Id`. Rules: `docs/learning-management.md`.
 
+## Child profiles (FR-AUTH-06)
+
+Me → **Child profiles** (`/family/children`): add a child aged 2 to 10 (first name, birth year, the parent's consent tick), set the **parent PIN**, **Open** a profile or remove it. Opening syncs waiting offline answers, swaps the stored tokens, clears the phone-local data of the profile left behind and restarts the providers (`core/session/app_restart.dart`), so nothing from one profile shows in the next. In a profile (`roles.managed`) Me hides Family, Teach, Sign out and the account tools, Settings hides devices, account deletion and birth year, and **Back to parent** asks for the PIN. Rules and API: `docs/family-and-daily-loop.md` → Managed child profiles.
+
 ## Offline downloads (BR-19)
 
 Me → **Downloads** (`/downloads`, `features/offline`) holds everything kept on the phone: offline answers, quizzes, PDFs and a link to saved notes.
@@ -148,6 +153,7 @@ Me → **Downloads** (`/downloads`, `features/offline`) holds everything kept on
 - **Quizzes.** The quiz intro has **Save for offline** (not for mocks, the daily quiz or demo mode). It calls `POST /quizzes/:id/offline` and keeps the questions, never the answer key. `/downloads/quiz/:packId` (`OfflineQuizScreen`) plays them with no network, no instant feedback and no time limit; answers and active time are saved as you go. **Finish** queues the answers and tries to send them at once. If that works, the normal result screen opens; if not, "Answers saved on this phone" shows and the score turns up in Downloads later.
 - **Sync.** `OfflineSync.syncAll()` sends each queued attempt to `POST /quizzes/offline/:packId/submit`. It runs when the home shell opens or resumes (`OfflineAutoSync`, signed in and not demo), on Downloads open, on pull-to-refresh and **Sync now**. No network or a 5xx/429 leaves the item queued; any other refusal (expired pack, no premium, no attempts left) keeps it with the server's reason until removed. Scored results stay in Downloads and open the review.
 - **PDFs.** The PDF viewer's app bar has a save button. Up to 20 PDFs are kept; a premium PDF is the watermarked copy and is removed after 30 days, so lapsed premium doesn't keep it forever. Saved PDFs open with `PdfViewerScreen.local`.
+- **Settings.** Me → Settings → **Data and downloads** (`/settings/data`, `features/settings`): a **Data saver** switch (saved on the phone; videos wait for a tap instead of autoplaying) and the space used by saved quizzes and PDFs with a **Remove** button. Remove keeps answers waiting to be sent and scores. There is no video-quality choice because the API serves one file per video, and no download-location choice because files stay in the app's private storage. Wi-Fi detection would need `connectivity_plus`, which could not be added on this Windows setup without Developer Mode, so data saver does not tell Wi-Fi from mobile data.
 - **Storage.** JSON files and PDFs under the app support folder `offline/` (`OfflineStore`): `packs.json`, `progress_<packId>.json`, `queue.json`, `scored.json`, `pdfs.json`, `pdfs/`. Writes are serialized. Expired packs are pruned. Sign-out clears it all.
 
 API rules: `docs/quiz-player.md` → Offline quizzes.

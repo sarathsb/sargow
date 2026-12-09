@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TenantGuard } from '../../common/guards/tenant.guard';
+import { EngageModule } from '../engage/engage.module';
 import { FamilyModule } from '../family/family.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
@@ -16,7 +17,7 @@ import { TodayController } from './today.controller';
 import { TodayService } from './today.service';
 
 @Module({
-  imports: [FamilyModule, OrganizationsModule, NotificationsModule],
+  imports: [EngageModule, FamilyModule, OrganizationsModule, NotificationsModule],
   controllers: [
     RolesController,
     StudyTimeController,

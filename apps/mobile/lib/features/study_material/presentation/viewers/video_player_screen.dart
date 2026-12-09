@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/ui/async_state_view.dart';
+import '../../../settings/data_settings.dart';
 import '../../data/material_access.dart';
 import '../../data/material_access_repository.dart';
 
@@ -109,7 +110,7 @@ class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
       setState(() {
         _chewie = ChewieController(
           videoPlayerController: video,
-          autoPlay: true,
+          autoPlay: !ref.read(dataSettingsProvider).dataSaver,
           allowFullScreen: true,
           playbackSpeeds: const [0.75, 1, 1.25, 1.5, 2],
           deviceOrientationsAfterFullScreen: const [

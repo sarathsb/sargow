@@ -47,14 +47,14 @@ Ordered by value to learners first; CRM last per CLAUDE.md.
 | F8 | **Managed child profiles with PIN** (KG–LP, parent-run) | FR-AUTH-06 | M |
 | F9 | **Reject institute-admin logins from mobile** at the API | FR-AUTH-08 | S |
 | F10 | **Premium PDF watermark** (user id + time on downloaded PDFs) | FR-CNT-02 | S |
-| F11 | **Referral codes and rewards** (free premium days; coupons already exist) | A9 | M |
+| F11 | **Referral codes and rewards** (free premium days; coupons already exist). **Done 9 Dec 2026** (`docs/leagues-and-battles.md`) | A9 | M |
 | F12 | **Shareable result/rank cards** for mocks and leaderboard rank (Daily 10 share exists) | A11 | S |
-| F13 | **Certificates** with QR verification URL (contest winners, plan completed, course done) | A8, FR-CRS-05 | M |
+| F13 | **Certificates** with QR verification URL (contest winners, plan completed, course done). **Partly done 9 Dec 2026**: league champion and Diamond certificates with QR; plan and course certificates not wired | A8, FR-CRS-05 | M |
 | F14 | **Live quiz contests**: scheduled, everyone starts together, live rank | M8 | L |
-| F15 | **Weekly leagues** (bronze → diamond) built on existing XP | A19 | M |
-| F16 | **1v1 quiz battles** (async first: same 10 questions, compare scores) | M8 | M |
+| F15 | **Weekly leagues** (bronze → diamond) built on existing XP. **Done 9 Dec 2026** (`docs/leagues-and-battles.md`) | A19 | M |
+| F16 | **1v1 quiz battles** (async first: same 10 questions, compare scores). **Done 9 Dec 2026** (join by code; live real-time play is not built) | M8 | M |
 | F17 | **GK bank + fact of the day** (no GK model exists; reuse question bank tags) | M7, BR-08 | M |
-| F18 | **Parent weekly digest by email** (Sunday care report exists in-app only) | A15 | S |
+| F18 | **Parent weekly digest by email** (Sunday care report exists in-app only). **Done 9 Dec 2026** (email; needs SMTP) | A15 | S |
 | F19 | **Skill courses**: Course → Module → Lesson for spoken English / grammar (learner `Course` model is institute-only today) | FR-CRS-01..05 | XL |
 | F20 | **Doubt forum** with teacher-verified answers and moderation | A1, FR-COM | L |
 | F21 | **Career guidance** after 10th/12th (streams, courses, scholarships; tracker exists) | A6 | M (mostly content) |
@@ -62,7 +62,7 @@ Ordered by value to learners first; CRM last per CLAUDE.md.
 
 Suggested first batch before 1 Jan: F9, F2, F1, F5, F12, F10 (all small/medium, no external service), then F3 → F4.
 
-**Done 7 Dec 2026:** F9 (mobile sessions refused web-only admin actions), F2 (preset avatars), F1 (badges), F5 (notification categories and quiet hours). See `docs/security.md`, `docs/notifications.md`, `docs/mobile-app.md`. F12 (share cards for mock rank and leaderboard rank) done the same day. F10 (premium PDF watermark) done too. F3 partly done: NUMERIC and FILL_BLANK questions end to end (admin form, CSV import, quiz, mock, mistake book, guest play; see `docs/question-bank.md`). Short and long answers move to F4, since they need self-check or teacher marking. F4 self-check done: SHORT_ANSWER and LONG_ANSWER with model answer and marking points, a Write tab in each chapter, self-marks kept out of every quiz and ranking. F4 teacher marking done: institute homework can carry a written question, teachers mark by ticking points on mobile or the admin panel, students see marks and the key once marked (`docs/learning-management.md`). F6 done: chapter quizzes and PDFs can be saved for offline; offline answers queue on the phone and are scored on the server when back online (`docs/quiz-player.md`, `docs/mobile-app.md`).
+**Done 7 Dec 2026:** F9 (mobile sessions refused web-only admin actions), F2 (preset avatars), F1 (badges), F5 (notification categories and quiet hours). See `docs/security.md`, `docs/notifications.md`, `docs/mobile-app.md`. F12 (share cards for mock rank and leaderboard rank) done the same day. F10 (premium PDF watermark) done too. F3 partly done: NUMERIC and FILL_BLANK questions end to end (admin form, CSV import, quiz, mock, mistake book, guest play; see `docs/question-bank.md`). Short and long answers move to F4, since they need self-check or teacher marking. F4 self-check done: SHORT_ANSWER and LONG_ANSWER with model answer and marking points, a Write tab in each chapter, self-marks kept out of every quiz and ranking. F4 teacher marking done: institute homework can carry a written question, teachers mark by ticking points on mobile or the admin panel, students see marks and the key once marked (`docs/learning-management.md`). F6 done: chapter quizzes and PDFs can be saved for offline; offline answers queue on the phone and are scored on the server when back online (`docs/quiz-player.md`, `docs/mobile-app.md`). F8 done: parents add child profiles (ages 2 to 10) with no login and switch with a parent PIN (`docs/family-and-daily-loop.md`). F7 done in part: data saver (no video autoplay) and a downloads size with Remove; video quality needs several renditions per video on the API, and Wi-Fi-only rules need `connectivity_plus`.
 
 ## 4. Gaps found
 

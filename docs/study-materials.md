@@ -51,6 +51,8 @@ It fails closed: if the PDF is over 40 MB, encrypted or unreadable, or storage c
 
 The app can keep a PDF from `access` on the phone (Downloads, max 20). A premium PDF is saved as the stamped copy and deleted from the phone after 30 days; nothing new is needed on the API. See `docs/mobile-app.md` → Offline downloads.
 
+The learner web panel's **Save PDF offline** action keeps an account-scoped copy in the browser for up to 30 days. Stamped premium PDFs use the authenticated file response. Saving free PDFs delivered from S3 or Spaces requires the storage bucket to allow a cross-origin `GET` from the learner panel.
+
 ## Config
 
 - `INTERACTIVE_ALLOWED_HOSTS`: comma-separated hosts for interactive activities. Default `www.geogebra.org,phet.colorado.edu`. Checked when saving and again when serving, so removing a host hides its activities right away.

@@ -19,9 +19,13 @@ class PushPrefs {
     this.muted = const {},
     this.quietFromHour,
     this.quietUntilHour,
+    this.weeklyEmailOptOut = false,
   });
 
   final Set<String> muted;
+
+  /// A parent who turned the Sunday report email off.
+  final bool weeklyEmailOptOut;
   final int? quietFromHour;
   final int? quietUntilHour;
 
@@ -37,6 +41,7 @@ class PushPrefs {
     },
     quietFromHour: (json['quietFromHour'] as num?)?.toInt(),
     quietUntilHour: (json['quietUntilHour'] as num?)?.toInt(),
+    weeklyEmailOptOut: json['weeklyEmailOptOut'] == true,
   );
 }
 
@@ -46,6 +51,8 @@ abstract class PushPrefsApi {
 
   /// Both null turns quiet hours off.
   Future<void> saveQuietHours(int? from, int? until);
+
+  Future<void> saveWeeklyEmailOptOut(bool optOut);
 }
 
 class _LivePushPrefsApi implements PushPrefsApi {
@@ -69,6 +76,10 @@ class _LivePushPrefsApi implements PushPrefsApi {
     '/users/me/preferences',
     data: {'quietFromHour': from, 'quietUntilHour': until},
   );
+
+  @override
+  Future<void> saveWeeklyEmailOptOut(bool optOut) =>
+      _api.patch('/users/me/preferences', data: {'weeklyEmailOptOut': optOut});
 }
 
 final pushPrefsApiProvider = Provider<PushPrefsApi>(

@@ -24,6 +24,10 @@ import { GrowthModule } from './modules/growth/growth.module';
 import { HealthController } from './modules/health/health.controller';
 import { HomeModule } from './modules/home/home.module';
 import { LeaderboardsModule } from './modules/leaderboards/leaderboards.module';
+import { LeaguesModule } from './modules/leagues/leagues.module';
+import { BattlesModule } from './modules/battles/battles.module';
+import { ReferralsModule } from './modules/referrals/referrals.module';
+import { CertificatesModule } from './modules/certificates/certificates.module';
 import { MockTestsModule } from './modules/mock-tests/mock-tests.module';
 import { ProgressModule } from './modules/progress/progress.module';
 import { QuestionsModule } from './modules/questions/questions.module';
@@ -130,6 +134,10 @@ import { PrismaModule } from './prisma/prisma.module';
     ProgressModule,
     SubscriptionsModule,
     LeaderboardsModule,
+    LeaguesModule,
+    BattlesModule,
+    ReferralsModule,
+    CertificatesModule,
     FeatureFlagsModule,
     GrowthModule,
     FeedModule,

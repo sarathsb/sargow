@@ -146,6 +146,19 @@ Deferred during review, none blocking:
 - `GET /family/children/:id/privacy` (what is held: counts, consent date and version, diary only as a count), `GET .../export` (everything except the diary and the text of written answers, which only appear as self-marks; JSON, audited as `CHILD_DATA_EXPORTED`) and `DELETE .../data { confirm: "DELETE" }` (erases attempts, daily logs, topic progress, planner items, bookmarks, partner, promise, diary and streak; keeps the account, the family link and the consent record; audited as `CHILD_DATA_ERASED`). Every route needs an ACTIVE family link: anything else is 404.
 - App: `/parent/privacy/:childId`, from "Privacy and data" on the parent home. Erase asks the parent to type DELETE. Withdrawing consent is the existing family-link revoke; it is not on this screen yet.
 
+## Managed child profiles (FR-AUTH-06)
+
+A parent can run a profile for a child aged 2 to 10 (KG to LP) who has no account of their own. Code: `family/managed-children.ts` (rules), `managed-children.service.ts`; the routes sit in `FamilyController`.
+
+- A profile is a `users` row with `managedByUserId` set and no email, phone or password, so nobody can sign in as it. Creating one (`POST /family/managed-children { name, birthYear, consentVersion }`) records the parent's consent at that moment: an ACTIVE `FamilyLink` with source `MANAGED`, plus `parentalConsentAt`. Up to 5 per parent; the parent must be an adult; the birth year is write-once like any other.
+- The parent PIN (`PUT /family/pin`, `GET /family/pin`) is 4 to 6 digits, not all the same and not a straight run, stored as a bcrypt hash on the parent's user row. Changing it needs the current one. Five wrong PINs lock it for 15 minutes (counted atomically); a right PIN resets the count.
+- `POST /family/managed-children/:id/switch` (parent session) ends the parent's session and returns a new session for the child. It needs a PIN to be set, so there is always a way back. `POST /family/managed/leave { pin }` (child session) checks the parent's PIN, deletes the child's sessions and returns a new session for the parent. A child profile of anyone else, a removed one, or a non-profile all answer 404 or 403 the same way.
+- `GET /me/roles` has `managed: true` for a profile. A child profile cannot set a PIN (it is a minor), change its birth year or create profiles.
+- `DELETE /family/managed-children/:id` hides the profile, ends its sessions, revokes the link and sets an old `deletionRequestedAt`, so the nightly removal job erases and anonymises it. Removing a parent's own account does the same to every profile they run.
+- Sessions of child profiles are mobile sessions like any other; the app also hides sign-out, the account tools and the birth-year setting while a profile is open.
+
+App: Me → Child profiles (`/family/children`, `features/family/presentation/managed_children_screen.dart`). Open asks for a PIN first if none exists, syncs waiting offline answers, then swaps the stored tokens, forgets the phone-local data of the profile left behind (as sign-out does) and restarts the app's providers (`AppRestart`). In a profile, Me shows **Back to parent**, which asks for the PIN. A forgotten PIN is replaced by sending the account password instead of the current PIN (`PUT /family/pin { pin, password }`; the app's "Forgot the PIN?" link). Limits: forgetting local data drops unsent offline answers that could not be sent within 3 seconds; a parent who signed up with Google or a phone code has no password, so they cannot reset a forgotten PIN yet (needs an email or SMS code flow, which waits on SMTP and an SMS provider).
+
 ## Account deletion and leaderboard names
 
 **Deletion (FR-AUTH-09).** `POST /users/me/deletion { password | code }` (code from `POST /users/me/deletion/code`), cancel with

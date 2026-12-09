@@ -60,6 +60,11 @@ class UpdatePreferencesDto {
   @IsIn(MUTABLE_PUSH_KINDS, { each: true })
   mutedPushKinds?: NotificationKind[];
 
+  /** Stop the Sunday report email (the in-app card stays). */
+  @IsOptional()
+  @IsBoolean()
+  weeklyEmailOptOut?: boolean;
+
   /** Personal quiet hours, IST; both null turns them off. */
   @IsOptional()
   @IsInt()

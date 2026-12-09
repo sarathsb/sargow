@@ -26,6 +26,7 @@ export class RolesService {
           where: { id: userId },
           select: {
             parentalConsentAt: true,
+            managedByUserId: true,
             preference: { select: { birthYear: true } },
           },
         }),
@@ -99,6 +100,9 @@ export class RolesService {
         studentProfiles,
         attempts: attempt ? 1 : 0,
       }),
+      // A child profile run by a parent: the app hides sign-out and asks for
+      // the parent PIN to leave (FR-AUTH-06).
+      managed: user.managedByUserId != null,
       needsBirthYear: birthYear == null,
       limited: isLimited({
         birthYear,

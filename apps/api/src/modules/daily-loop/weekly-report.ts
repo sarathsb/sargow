@@ -60,3 +60,42 @@ export function buildWeeklyReport(
   );
   return { title: copy.title, body: lines.join(' · '), route: '/parent' };
 }
+
+const EMAIL_COPY = {
+  en: {
+    hello: 'Hello,',
+    outro:
+      'You get this on Sundays because you are linked to your child on Sargow. You can turn the email off in the app: Me, Notifications.',
+    tip: 'Small and steady beats long and rare. A few minutes a day is plenty.',
+  },
+  ml: {
+    hello: 'നമസ്കാരം,',
+    outro:
+      'Sargow-ൽ കുട്ടിയുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നതിനാലാണ് ഞായറാഴ്ചകളിൽ ഇത് ലഭിക്കുന്നത്. ആപ്പിൽ Me, Notifications-ൽ ഇമെയിൽ ഓഫ് ചെയ്യാം.',
+    tip: 'ദിവസവും കുറച്ച് മിനിറ്റ് മതി. സ്ഥിരതയാണ് പ്രധാനം.',
+  },
+};
+
+const escapeHtml = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The Sunday Care Report as an email: one line per child, nothing but what was logged. */
+export function buildWeeklyEmail(
+  children: ChildWeek[],
+  lang: 'en' | 'ml',
+): { subject: string; text: string; html: string } {
+  const copy = COPY[lang];
+  const mail = EMAIL_COPY[lang];
+  const lines = children.map((c) =>
+    copy.line({ ...c, name: c.name.trim() || copy.fallback }),
+  );
+  const text = [mail.hello, '', ...lines, '', mail.tip, '', mail.outro].join(
+    '\n',
+  );
+  const html =
+    `<p>${mail.hello}</p><ul>` +
+    lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('') +
+    `</ul><p>${escapeHtml(mail.tip)}</p>` +
+    `<p style="color:#666;font-size:12px">${escapeHtml(mail.outro)}</p>`;
+  return { subject: `Sargow: ${copy.title}`, text, html };
+}

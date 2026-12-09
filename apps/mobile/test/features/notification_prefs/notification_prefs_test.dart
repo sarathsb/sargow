@@ -10,6 +10,7 @@ class _FakePrefs implements PushPrefsApi {
   final PushPrefs initial;
   final mutedSaves = <Set<String>>[];
   final quietSaves = <(int?, int?)>[];
+  final emailSaves = <bool>[];
   Object? failure;
 
   @override
@@ -22,6 +23,12 @@ class _FakePrefs implements PushPrefsApi {
   }
 
   @override
+  Future<void> saveWeeklyEmailOptOut(bool optOut) async {
+    if (failure != null) throw failure!;
+    emailSaves.add(optOut);
+  }
+
+  @override
   Future<void> saveQuietHours(int? from, int? until) async {
     if (failure != null) throw failure!;
     quietSaves.add((from, until));
@@ -30,6 +37,10 @@ class _FakePrefs implements PushPrefsApi {
 
 Future<_FakePrefs> _open(WidgetTester tester, PushPrefs initial) async {
   final api = _FakePrefs(initial);
+  // Tall enough that every tile is built.
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -80,5 +91,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quiet-hours')));
     await tester.pumpAndSettle();
     expect(api.quietSaves.last, (null, null));
+  });
+
+  testWidgets('turns the Sunday report email off and back on', (tester) async {
+    final api = await _open(tester, const PushPrefs());
+    await tester.tap(find.byKey(const ValueKey('weekly-email')));
+    await tester.pumpAndSettle();
+    expect(api.emailSaves, [true]);
+    await tester.tap(find.byKey(const ValueKey('weekly-email')));
+    await tester.pumpAndSettle();
+    expect(api.emailSaves, [true, false]);
   });
 }

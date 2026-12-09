@@ -483,6 +483,7 @@ export class TodayService {
       where: {
         topicId: topic.id,
         organizationId: null,
+        quizType: { not: 'BATTLE' },
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
       },

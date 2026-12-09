@@ -70,3 +70,6 @@ apps/api/storage/
 
 # Claude Code local files (session worktrees, preview config)
 .claude/
+
+# local research notes and media
+research_notes/

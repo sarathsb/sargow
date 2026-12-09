@@ -119,6 +119,10 @@ class SessionNotifier extends StateNotifier<AppSession> {
     return (await _storage.read(key: kOnboardingDoneKey)) == '1';
   }
 
+  Future<void> clearOnboardingDoneLocally() async {
+    await _storage.delete(key: kOnboardingDoneKey);
+  }
+
   Future<void> markOnboardingDoneLocally() async {
     await _storage.write(key: kOnboardingDoneKey, value: '1');
   }

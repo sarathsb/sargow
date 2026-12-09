@@ -409,6 +409,11 @@ export class AuthService {
     });
   }
 
+  /** A session for a profile switch: the caller has already proven the right to it. */
+  issueProfileSession(userId: string, client?: ClientInfo) {
+    return this.issueTokens(userId, client, false);
+  }
+
   private async issueTokens(userId: string, client?: ClientInfo, alert = true) {
     const sessionId = randomUUID();
     const accessTtl = this.config.get<string>('JWT_ACCESS_TTL', '15m');

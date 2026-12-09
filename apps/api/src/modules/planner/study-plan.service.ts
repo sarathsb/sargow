@@ -658,6 +658,7 @@ export class StudyPlanService {
         topicId: { in: topics.map((t) => t.id) },
         // Free platform quizzes that are always open, so no learner meets a locked task.
         organizationId: null,
+        quizType: { not: 'BATTLE' },
         isPremium: false,
         opensAt: null,
         closesAt: null,

@@ -405,6 +405,24 @@ model User {
   /// Wrong passwords since the last success; every 5th one locks sign-in.
   failedLoginCount        Int       @default(0) @map("failed_login_count")
   lockedUntil             DateTime? @map("locked_until")
+  /// Parent who runs this child profile (FR-AUTH-06). Such a user has no email, phone or password and is only reachable through the parent's session.
+  managedByUserId         String?   @map("managed_by_user_id") @db.Uuid
+  /// Parent PIN (bcrypt) that leaves a managed child profile.
+  profilePinHash          String?   @map("profile_pin_hash")
+  profilePinFailed        Int       @default(0) @map("profile_pin_failed")
+  profilePinLockedUntil   DateTime? @map("profile_pin_locked_until")
+
+  league         UserLeague?
+  referralCode   ReferralCode?
+  certificates   Certificate[]
+  referralsMade  Referral[]    @relation("ReferralsMade")
+  referredBy     Referral?     @relation("ReferredBy")
+  leagueEntries  LeagueEntry[]
+  battlesStarted Battle[]      @relation("BattleChallenger")
+  battlesJoined  Battle[]      @relation("BattleOpponent")
+
+  managedBy       User?  @relation("ManagedProfiles", fields: [managedByUserId], references: [id], onDelete: SetNull)
+  managedProfiles User[] @relation("ManagedProfiles")
 
   roles                       UserRole[]
   sessions                    UserSession[]
@@ -487,6 +505,7 @@ model User {
   @@index([createdAt])
   @@index([isActive, isSuspended])
   @@index([locale])
+  @@index([managedByUserId])
   @@map("users")
 }
 
@@ -556,6 +575,8 @@ model UserPreference {
   /// Personal quiet hours, whole IST hours 0-23; no push from `quietFromHour` until `quietUntilHour`.
   quietFromHour       Int?               @map("quiet_from_hour")
   quietUntilHour      Int?               @map("quiet_until_hour")
+  /// A parent who does not want the Sunday report by email (it still arrives in the app).
+  weeklyEmailOptOut   Boolean            @default(false) @map("weekly_email_opt_out")
   createdAt           DateTime           @default(now()) @map("created_at")
   updatedAt           DateTime           @updatedAt @map("updated_at")
 
@@ -1008,6 +1029,7 @@ model Quiz {
   sections             AssessmentSection[]
   attempts             Attempt[]
   offlinePacks         OfflinePack[]
+  battle               Battle?
   scheduledAssessments ScheduledAssessment[]
 
   @@index([status, isDaily, dailyDate])
@@ -2288,6 +2310,7 @@ enum FamilyLinkStatus {
 enum FamilyLinkSource {
   INVITE
   CENTRE
+  MANAGED
 }
 
 model FamilyLink {
@@ -3384,4 +3407,125 @@ model OfflinePack {
   @@index([userId, quizId])
   @@index([expiresAt])
   @@map("offline_packs")
+}
+
+// ─── Weekly leagues and quiz battles ─────────────────────────────────────────
+
+enum LeagueTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+enum LeagueOutcome {
+  PROMOTED
+  STAYED
+  DEMOTED
+}
+
+/// The tier a learner starts the next league week in. Rules: leagues/leagues.ts.
+model UserLeague {
+  userId    String     @id @map("user_id") @db.Uuid
+  tier      LeagueTier @default(BRONZE)
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_leagues")
+}
+
+/// One learner in one week's league group (up to 30 per group). Created by the
+/// first XP of the week; `xp` is this week's XP only.
+model LeagueEntry {
+  id        String         @id @default(uuid()) @db.Uuid
+  weekStart DateTime       @map("week_start") @db.Date
+  tier      LeagueTier
+  groupNo   Int            @map("group_no")
+  userId    String         @map("user_id") @db.Uuid
+  xp        Int            @default(0)
+  outcome   LeagueOutcome?
+  settledAt DateTime?      @map("settled_at")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([weekStart, userId])
+  @@index([weekStart, tier, groupNo, xp])
+  @@index([settledAt, weekStart])
+  @@map("league_entries")
+}
+
+/// An asynchronous 1v1: the same 10 questions (a hidden BATTLE quiz) for both
+/// players, who join by code. Scores come from their ordinary attempts.
+model Battle {
+  id           String    @id @default(uuid()) @db.Uuid
+  code         String    @unique
+  quizId       String    @unique @map("quiz_id") @db.Uuid
+  challengerId String    @map("challenger_id") @db.Uuid
+  opponentId   String?   @map("opponent_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at")
+  /// Set once when both finished and the XP was paid.
+  xpAwardedAt  DateTime? @map("xp_awarded_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  quiz       Quiz  @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  challenger User  @relation("BattleChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponent   User? @relation("BattleOpponent", fields: [opponentId], references: [id], onDelete: SetNull)
+
+  @@index([challengerId, createdAt])
+  @@index([opponentId, createdAt])
+  @@map("battles")
+}
+
+// ─── Referrals ───────────────────────────────────────────────────────────────
+
+/// A learner's own shareable code, made the first time they ask for it.
+model ReferralCode {
+  userId    String   @id @map("user_id") @db.Uuid
+  code      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("referral_codes")
+}
+
+/// One friend brought in by one code. The reward (free premium days for both)
+/// is paid once, when the friend finishes their first quiz. Rules: referrals/referrals.ts.
+model Referral {
+  id         String    @id @default(uuid()) @db.Uuid
+  referrerId String    @map("referrer_id") @db.Uuid
+  refereeId  String    @unique @map("referee_id") @db.Uuid
+  code       String
+  createdAt  DateTime  @default(now()) @map("created_at")
+  rewardedAt DateTime? @map("rewarded_at")
+
+  referrer User @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("ReferredBy", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId, rewardedAt])
+  @@map("referrals")
+}
+
+// ─── Certificates ────────────────────────────────────────────────────────────
+
+/// A certificate with a public verify code (QR on the card). `refKey` makes one
+/// certificate per achievement: a league week, a tier, a course. Rules: certificates/certificates.ts.
+model Certificate {
+  id       String   @id @default(uuid()) @db.Uuid
+  code     String   @unique
+  userId   String   @map("user_id") @db.Uuid
+  kind     String
+  refKey   String   @map("ref_key")
+  title    Json
+  detail   Json?
+  issuedAt DateTime @default(now()) @map("issued_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, refKey])
+  @@index([userId, issuedAt])
+  @@map("certificates")
 }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/devices/devices_screen.dart';
 import '../../features/mistakes/presentation/mistakes_screen.dart';
+import '../../features/family/presentation/managed_children_screen.dart';
+import '../../features/settings/data_settings_screen.dart';
 import '../../features/offline/downloads_screen.dart';
 import '../../features/offline/offline_quiz_screen.dart';
 import '../../features/offline/saved_notes.dart';
@@ -37,6 +39,10 @@ import '../../features/badges/presentation/badges_screen.dart';
 import '../../features/written/presentation/written_screen.dart';
 import '../../features/notification_prefs/presentation/notification_prefs_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
+import '../../features/contests/presentation/league_screen.dart';
+import '../../features/referrals/presentation/referrals_screen.dart';
+import '../../features/certificates/presentation/certificates_screen.dart';
+import '../../features/contests/presentation/battles_screen.dart';
 import '../../features/learn/presentation/chapter_screen.dart';
 import '../../features/habits/garden_screen.dart';
 import '../../features/habits/study_room.dart';
@@ -262,6 +268,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const FamilyScreen(),
       ),
       GoRoute(
+        path: '/family/children',
+        builder: (context, state) => const ManagedChildrenScreen(),
+      ),
+      GoRoute(
         path: '/join/:code',
         builder: (context, state) =>
             JoinFamilyScreen(code: state.pathParameters['code']!),
@@ -474,6 +484,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const LeaderboardScreen(),
       ),
       GoRoute(
+        path: '/certificates',
+        builder: (context, state) => const CertificatesScreen(),
+      ),
+      GoRoute(
+        path: '/invite',
+        builder: (context, state) => const ReferralsScreen(),
+      ),
+      GoRoute(
+        path: '/league',
+        builder: (context, state) => const LeagueScreen(),
+      ),
+      GoRoute(
+        path: '/battles',
+        builder: (context, state) => const BattlesScreen(),
+      ),
+      GoRoute(
         path: '/badges',
         builder: (context, state) => const BadgesScreen(),
       ),
@@ -520,6 +546,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/data',
+        builder: (context, state) => const DataSettingsScreen(),
       ),
       GoRoute(
         path: '/settings/notifications',

@@ -522,6 +522,34 @@ class OfflineStore {
     }
   }
 
+  /// Bytes taken by saved quizzes, progress and PDFs. Answers waiting to be
+  /// sent and scores are not counted: they can't be removed from Settings.
+  Future<int> usedBytes() async {
+    try {
+      final dir = await _dir();
+      var total = 0;
+      await for (final e in dir.list(recursive: true)) {
+        if (e is! File) continue;
+        final name = e.uri.pathSegments.last;
+        if (name == 'queue.json' || name == 'scored.json') continue;
+        total += await e.length();
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Removes saved quizzes and PDFs. Unsent answers and scores stay.
+  Future<void> clearDownloads() async {
+    for (final p in await packs()) {
+      await removePack(p.packId);
+    }
+    for (final p in await pdfs()) {
+      await removePdf(p.materialId);
+    }
+  }
+
   /// Everything, for sign-out (phones are often shared).
   Future<void> clear() => _serial(() async {
     try {

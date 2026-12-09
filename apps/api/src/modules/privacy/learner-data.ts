@@ -21,6 +21,16 @@ export function learnerDataDeletes(
     db.mistakeCard.deleteMany({ where }),
     db.revisionReview.deleteMany({ where }),
     db.userBadge.deleteMany({ where }),
+    db.leagueEntry.deleteMany({ where }),
+    db.userLeague.deleteMany({ where }),
+    db.certificate.deleteMany({ where }),
+    db.referralCode.deleteMany({ where }),
+    db.referral.deleteMany({
+      where: { OR: [{ referrerId: userId }, { refereeId: userId }] },
+    }),
+    db.battle.deleteMany({
+      where: { OR: [{ challengerId: userId }, { opponentId: userId }] },
+    }),
     db.writtenAnswer.deleteMany({ where }),
     db.offlinePack.deleteMany({ where }),
     db.report.deleteMany({ where: { reporterId: userId } }),

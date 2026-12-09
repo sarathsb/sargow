@@ -81,8 +81,21 @@ class _NotificationPrefsScreenState
         muted: muted,
         quietFromHour: _prefs.quietFromHour,
         quietUntilHour: _prefs.quietUntilHour,
+        weeklyEmailOptOut: _prefs.weeklyEmailOptOut,
       ),
       () => ref.read(pushPrefsApiProvider).saveMuted(muted),
+    );
+  }
+
+  void _setWeeklyEmail(bool on) {
+    _apply(
+      PushPrefs(
+        muted: _prefs.muted,
+        quietFromHour: _prefs.quietFromHour,
+        quietUntilHour: _prefs.quietUntilHour,
+        weeklyEmailOptOut: !on,
+      ),
+      () => ref.read(pushPrefsApiProvider).saveWeeklyEmailOptOut(!on),
     );
   }
 
@@ -92,6 +105,7 @@ class _NotificationPrefsScreenState
         muted: _prefs.muted,
         quietFromHour: from,
         quietUntilHour: until,
+        weeklyEmailOptOut: _prefs.weeklyEmailOptOut,
       ),
       () => ref.read(pushPrefsApiProvider).saveQuietHours(from, until),
     );
@@ -178,7 +192,24 @@ class _NotificationPrefsScreenState
               ),
               const SizedBox(height: 8),
             ],
-            const SizedBox(height: 8),
+            SwitchListTile(
+              key: const ValueKey('weekly-email'),
+              value: !_prefs.weeklyEmailOptOut,
+              onChanged: _setWeeklyEmail,
+              title: Text(
+                s.t('Sunday report by email', 'ഞായറാഴ്ച റിപ്പോർട്ട് ഇമെയിലിൽ'),
+              ),
+              subtitle: Text(
+                s.t(
+                  'For parents: the week of the child you follow, sent to your verified email.',
+                  'രക്ഷിതാക്കൾക്ക്: കുട്ടിയുടെ ആഴ്ച, സ്ഥിരീകരിച്ച ഇമെയിലിൽ.',
+                ),
+              ),
+              activeThumbColor: VmColors.brand,
+              tileColor: VmColors.card,
+              shape: tileShape,
+            ),
+            const SizedBox(height: 16),
             SwitchListTile(
               key: const ValueKey('quiet-hours'),
               value: _prefs.quietOn,

@@ -10,6 +10,9 @@ import { recordMistakes, sameKeys } from './mistakes';
 import { allowsInstantFeedback, mergeLocked } from './answer-check';
 import { studyDay } from '../progress/learner-tracking';
 import { awardXp } from '../progress/levels';
+import { recordLeagueXp } from '../leagues/league-xp';
+import { settleReferralFor } from '../referrals/referrals.service';
+import { settleBattleForQuiz } from '../battles/battles.service';
 import {
   AttemptStatus,
   AttemptType,
@@ -138,7 +141,11 @@ export class QuizzesService {
           { isDaily: true, dailyDate: { lt: indiaToday() } },
         ],
         // A current affairs quiz written ahead stays hidden until its date.
-        NOT: { quizType: 'CURRENT_AFFAIRS', dailyDate: { gt: indiaToday() } },
+        // Battle quizzes belong to their two players and are never listed.
+        NOT: [
+          { quizType: 'CURRENT_AFFAIRS', dailyDate: { gt: indiaToday() } },
+          { quizType: 'BATTLE' },
+        ],
         status: ContentStatus.PUBLISHED,
         deletedAt: null,
         ...(filter.examId ? { examId: filter.examId } : {}),
@@ -171,6 +178,7 @@ export class QuizzesService {
    */
   async getById(id: string, userId?: string) {
     const quiz = await this.findPublished(id);
+    if (quiz && (await this.battleBlocked(quiz, userId))) return null;
     if (!quiz?.organizationId) return quiz;
     if (!userId) return null;
     const setForUser = await this.prisma.scheduledAssessment.findFirst({
@@ -188,6 +196,23 @@ export class QuizzesService {
     return setForUser ? quiz : null;
   }
 
+  /** A battle quiz is only for its two players; to anyone else it does not exist. */
+  private async battleBlocked(
+    quiz: { id: string; quizType: string },
+    userId?: string,
+  ) {
+    if (quiz.quizType !== 'BATTLE') return false;
+    if (!userId) return true;
+    const mine = await this.prisma.battle.findFirst({
+      where: {
+        quizId: quiz.id,
+        OR: [{ challengerId: userId }, { opponentId: userId }],
+      },
+      select: { id: true },
+    });
+    return !mine;
+  }
+
   private async findPublished(id: string) {
     const quiz = await this.prisma.quiz.findFirst({
       where: { id, deletedAt: null, status: ContentStatus.PUBLISHED },
@@ -202,7 +227,8 @@ export class QuizzesService {
 
   async start(userId: string, quizId: string) {
     const quiz = await this.findPublished(quizId);
-    if (!quiz) throw new NotFoundException('Quiz not found');
+    if (!quiz || (await this.battleBlocked(quiz, userId)))
+      throw new NotFoundException('Quiz not found');
     if (quiz.organizationId) return this.resumeExam(userId, quizId);
     if (quiz.isPremium) {
       const premium = await this.entitlements.hasPremiumAccess(userId);
@@ -782,9 +808,10 @@ export class QuizzesService {
         );
       }
 
-      // Award XP for completed attempts.
+      // Award XP for completed attempts. A battle pays XP once, when both
+      // players have finished (battles.service), so it cannot be farmed.
       const xpGain = Math.max(1, Math.round(Number(scored.score)));
-      await awardXp(tx, userId, xpGain);
+      if (quiz?.quizType !== 'BATTLE') await awardXp(tx, userId, xpGain);
 
       const topicByQuestion = new Map(
         quizQuestions.map((q) => [q.questionId, q.question.topicId]),
@@ -807,9 +834,19 @@ export class QuizzesService {
       return this.buildResultPayload(attempt.id);
     }
 
-    void this.leaderboards
-      .recomputeForUser(userId, quiz?.examId ?? null)
-      .catch(() => undefined);
+    if (quiz?.quizType === 'BATTLE') {
+      void settleBattleForQuiz(this.prisma, quizId).catch(() => undefined);
+    } else {
+      void this.leaderboards
+        .recomputeForUser(userId, quiz?.examId ?? null)
+        .catch(() => undefined);
+      void recordLeagueXp(
+        this.prisma,
+        userId,
+        Math.max(1, Math.round(Number(scored.score))),
+      ).catch(() => undefined);
+      void settleReferralFor(this.prisma, userId).catch(() => undefined);
+    }
 
     return this.buildResultPayload(attempt.id);
   }
@@ -821,6 +858,8 @@ export class QuizzesService {
   async offlinePack(userId: string, quizId: string) {
     const quiz = await this.findPublished(quizId);
     if (!quiz) throw new NotFoundException('Quiz not found');
+    if (quiz.quizType === 'BATTLE')
+      throw new ForbiddenException('Battles cannot be downloaded');
     const refusal = offlineRefusal(quiz);
     if (refusal) throw new ForbiddenException(refusal);
     if (quiz.isPremium) {

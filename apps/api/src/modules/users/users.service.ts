@@ -29,6 +29,7 @@ export type UpdatePreferencesDto = {
   leaderboardNickname?: string | null;
   avatar?: string | null;
   mutedPushKinds?: NotificationKind[];
+  weeklyEmailOptOut?: boolean;
   quietFromHour?: number | null;
   quietUntilHour?: number | null;
 };
@@ -157,6 +158,9 @@ export class UsersService {
         ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
         ...(dto.mutedPushKinds !== undefined
           ? { mutedPushKinds: [...new Set(dto.mutedPushKinds)] }
+          : {}),
+        ...(dto.weeklyEmailOptOut !== undefined
+          ? { weeklyEmailOptOut: dto.weeklyEmailOptOut }
           : {}),
         ...(dto.quietFromHour !== undefined
           ? { quietFromHour: dto.quietFromHour }

@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../family/application/roles_provider.dart';
+import '../../family/presentation/managed_children_screen.dart';
 import '../../auth/application/sign_out.dart';
 import '../../../core/demo/demo_repository.dart';
 import '../../../core/i18n/app_strings.dart';
@@ -83,6 +85,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     final isDemo = ref.watch(sessionProvider).isDemo;
+    final managed = ref.watch(rolesProvider).valueOrNull?.managed ?? false;
     final name = _me['displayName']?.toString() ?? s.t('Learner', 'പഠിതാവ്');
     final subs = (_me['subscriptions'] as List?) ?? const [];
     final plan = subs.isEmpty ? null : (subs.first as Map)['plan'] as Map?;
@@ -281,6 +284,21 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   () => context.push('/leaderboard'),
                 ),
                 _Link(
+                  CupertinoIcons.checkmark_seal,
+                  s.t('Certificates', 'സർട്ടിഫിക്കറ്റുകൾ'),
+                  () => context.push('/certificates'),
+                ),
+                _Link(
+                  CupertinoIcons.gift,
+                  s.t('Invite friends', 'കൂട്ടുകാരെ ക്ഷണിക്കൂ'),
+                  () => context.push('/invite'),
+                ),
+                _Link(
+                  CupertinoIcons.flame,
+                  s.t('Weekly league', 'ആഴ്ചയിലെ ലീഗ്'),
+                  () => context.push('/league'),
+                ),
+                _Link(
                   CupertinoIcons.star_circle,
                   s.t('My badges', 'എന്റെ ബാഡ്ജുകൾ'),
                   () => context.push('/badges'),
@@ -315,29 +333,45 @@ class _MeScreenState extends ConsumerState<MeScreen> {
                   s.t('Mock tests', 'മോക്ക് ടെസ്റ്റുകൾ'),
                   () => context.push('/mock'),
                 ),
-                _Link(
-                  CupertinoIcons.person_2_fill,
-                  s.familyTitle,
-                  () => context.push('/family'),
-                ),
-                _Link(
-                  CupertinoIcons.person_crop_rectangle,
-                  s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
-                  () => context.push('/teach'),
-                ),
+                if (!managed) ...[
+                  _Link(
+                    CupertinoIcons.person_2_fill,
+                    s.familyTitle,
+                    () => context.push('/family'),
+                  ),
+                  _Link(
+                    CupertinoIcons.smiley,
+                    s.t('Child profiles', 'കുട്ടികളുടെ പ്രൊഫൈൽ'),
+                    () => context.push('/family/children'),
+                  ),
+                  _Link(
+                    CupertinoIcons.person_crop_rectangle,
+                    s.t('Teach on Sargow', 'Sargow-ൽ പഠിപ്പിക്കുക'),
+                    () => context.push('/teach'),
+                  ),
+                ],
                 _Link(
                   CupertinoIcons.gear,
                   s.t('Settings', 'ക്രമീകരണങ്ങൾ'),
                   () => context.push('/settings'),
                 ),
-                _Link(
-                  CupertinoIcons.square_arrow_right,
-                  s.t('Sign out', 'സൈൻ ഔട്ട്'),
-                  () async {
-                    await ref.read(signOutProvider)();
-                    if (context.mounted) context.go('/login');
-                  },
-                ),
+                if (managed)
+                  // A child profile has no sign-out: only the parent PIN
+                  // gets back to the parent (FR-AUTH-06).
+                  _Link(
+                    CupertinoIcons.lock_fill,
+                    s.t('Back to parent', 'പാരന്റിലേക്ക് മടങ്ങുക'),
+                    () => leaveChildProfile(context, ref),
+                  )
+                else
+                  _Link(
+                    CupertinoIcons.square_arrow_right,
+                    s.t('Sign out', 'സൈൻ ഔട്ട്'),
+                    () async {
+                      await ref.read(signOutProvider)();
+                      if (context.mounted) context.go('/login');
+                    },
+                  ),
               ],
             ),
           ),

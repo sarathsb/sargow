@@ -45,6 +45,10 @@ Existing quiz module extended (not replaced):
 
 Rules and tests: `quizzes/offline-pack.ts`, `offline-pack.spec.ts`. App side: `docs/mobile-app.md` → Offline downloads.
 
+In the learner web panel, open an eligible quiz and choose **Save quiz offline**. **Downloads** keeps the served questions and answers in the current browser. Reopen the panel in the same signed-in browser session to continue, then use **Sync and view results** when connected. Web quizzes and mock tests accept typed answers. When a quiz supports instant feedback, **Check answer** locks that answer and reveals the server's verdict.
+
+The chapter's **Written practice** tab lets learners write an answer, compare it with the published model answer, and save a self-check against its marking points. The **Mistake book** in Practice shows due questions and a daily set of up to five. Learners can report a question during practice or review.
+
 ## Daily 10, guest play, standing and district board
 - **Daily 10:** hourly job (India time) creates one quiz per published exam that has at least 10 published free questions, unless a daily quiz already exists. Questions used in the last 14 days are avoided. Turn off with `DAILY_QUIZ_CRON_ENABLED` (see `.env.example`).
 - **Guest play:** `GET /public/daily` and `POST /public/daily/:id/check`, no sign-in, throttled, nothing stored. It serves the latest *past* daily quiz, so it cannot leak today's answers.

@@ -30,6 +30,14 @@ security boundary.
 
 **Deploy.** Run `prisma migrate deploy` then the seed (new permissions `role.manage`, `session.manage`, `settings.manage`).
 
+## Parent PIN and child profiles
+
+The parent PIN (`users.profile_pin_hash`, bcrypt) is the only way out of a managed child profile, so it is checked on the server: `POST /family/managed/leave` with the child's session. Wrong PINs are counted in the database (atomic increment); the fifth locks the PIN for 15 minutes for everyone, including the right PIN. The routes are also throttled per IP. Changing the PIN needs the current PIN or the account password. A child profile has no password, email or phone, so it cannot sign in; only the parent's session can open it (the parent's own session is ended at that point and a new one is issued on the way back). Details: `docs/family-and-daily-loop.md`.
+
 ## Request logs
 
 The API and worker log JSON through `nestjs-pino` (`common/logging/logger-options.ts`). Every request gets an id, returned in `x-request-id` and the response body, including errors raised by guards. A caller's id is kept only if it is 8 to 64 letters, digits, `-` or `_`. Request logs hold method, path and status: no headers, bodies, query strings or addresses. Unhandled errors are logged with their message and stack, which can contain values from the failing operation. Health checks are not logged. `LOG_LEVEL` sets the level (default `info`).
+
+## Leagues and battles
+
+A child appears only by nickname. Battle quizzes are readable and startable only by their two players (404 otherwise) and are not listed, searched or downloadable. League and battle rows are erased with a parent's erase and with account deletion. See `docs/leagues-and-battles.md`.

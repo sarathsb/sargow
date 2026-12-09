@@ -28,7 +28,10 @@ describe('QuizzesService.listPublished', () => {
         { isDaily: false },
         { isDaily: true, dailyDate: { lt: indiaToday() } },
       ],
-      NOT: { quizType: 'CURRENT_AFFAIRS', dailyDate: { gt: indiaToday() } },
+      NOT: [
+        { quizType: 'CURRENT_AFFAIRS', dailyDate: { gt: indiaToday() } },
+        { quizType: 'BATTLE' },
+      ],
       status: ContentStatus.PUBLISHED,
       deletedAt: null,
       topicId: 'topic-1',

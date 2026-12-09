@@ -20,6 +20,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.module';
 import { recordAttemptTracking, studyDay } from '../progress/learner-tracking';
 import { awardXp } from '../progress/levels';
+import { recordLeagueXp } from '../leagues/league-xp';
 import { recordMistakes } from '../quizzes/mistakes';
 import { LeaderboardsService } from '../leaderboards/leaderboards.service';
 import { EntitlementsService } from '../subscriptions/entitlements.service';
@@ -471,6 +472,11 @@ export class MockTestsService {
     void this.leaderboards
       .recomputeForUser(userId, mock?.examId ?? null)
       .catch(() => undefined);
+    void recordLeagueXp(
+      this.prisma,
+      userId,
+      Math.max(1, Math.round(Number(scored.score))),
+    ).catch(() => undefined);
 
     return this.buildResultPayload(attempt.id);
   }

@@ -14,12 +14,14 @@ import {
   NotificationSettingsService,
 } from '../notifications/notification-settings.service';
 import {
+  buildWeeklyEmail,
   buildWeeklyReport,
   summariseWeek,
   type ChildWeek,
 } from './weekly-report';
 import { istDay } from './today-tasks';
 import { TodayService } from './today.service';
+import { MailService } from '../engage/mail.service';
 
 const PAGE = 200;
 const CARD_ENTITY = 'ParentCard';
@@ -35,6 +37,7 @@ export class DailyLoopScheduler {
     private readonly notifications: NotificationsService,
     private readonly today: TodayService,
     @Optional() private readonly settings?: NotificationSettingsService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   @Cron('0 7-21 * * *', { timeZone: 'Asia/Kolkata' })
@@ -127,12 +130,50 @@ export class DailyLoopScheduler {
             `Weekly report push failed for ${parentId}: ${(err as Error).message}`,
           );
         }
+        await this.emailWeekly(parentId, weeks);
       }
       after = parentIds[parentIds.length - 1];
       if (page.length < PAGE) break;
     }
     this.logger.log(`Weekly reports processed=${processed} sent=${sent}`);
     return { processed, sent };
+  }
+
+  /**
+   * Same report by email, only to a parent with a verified address who has not
+   * opted out. It runs once per week because it follows the in-app card's
+   * once-a-week claim. A mail failure is logged, never raised.
+   */
+  private async emailWeekly(parentId: string, weeks: ChildWeek[]) {
+    if (!this.mail?.isConfigured()) return;
+    try {
+      const parent = await this.prisma.user.findUnique({
+        where: { id: parentId },
+        select: {
+          email: true,
+          emailVerified: true,
+          isActive: true,
+          locale: true,
+          preference: { select: { weeklyEmailOptOut: true } },
+        },
+      });
+      if (
+        !parent?.email ||
+        !parent.emailVerified ||
+        !parent.isActive ||
+        parent.preference?.weeklyEmailOptOut
+      )
+        return;
+      const mail = buildWeeklyEmail(
+        weeks,
+        parent.locale === 'ml' ? 'ml' : 'en',
+      );
+      await this.mail.send({ to: parent.email, ...mail });
+    } catch (err) {
+      this.logger.warn(
+        `Weekly report email failed for ${parentId}: ${(err as Error).message}`,
+      );
+    }
   }
 
   @Cron('10 0 * * *', { timeZone: 'Asia/Kolkata' })
