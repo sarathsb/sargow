@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/app_strings.dart';
+import '../celebration/result_celebration.dart';
 import 'arcade_art.dart';
 import 'arcade_logic.dart';
 import 'arcade_screens.dart' show PlayLimit;
@@ -27,7 +28,23 @@ class _Finished extends ConsumerWidget {
   final VoidCallback onAgain;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Confetti(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    return CelebrateOnce(
+      spec: CelebrationSpec(
+        outcome: Outcome.win,
+        subtitle: message,
+        primaryLabel: s.t('Play again', 'വീണ്ടും'),
+        secondaryLabel: s.t('Close', 'അടയ്ക്കുക'),
+      ),
+      onChoice: (c) {
+        if (c == CelebrationChoice.primary) onAgain();
+      },
+      child: _body(context, ref),
+    );
+  }
+
+  Widget _body(BuildContext context, WidgetRef ref) => Confetti(
     child: Column(
       children: [
         const Mascot(mood: Mood.happy),

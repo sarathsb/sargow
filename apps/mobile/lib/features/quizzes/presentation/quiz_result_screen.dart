@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/notebook.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../celebration/result_celebration.dart';
 import '../application/quiz_session_notifier.dart';
 import 'widgets/quiz_widgets.dart';
 import 'widgets/share_result.dart';
@@ -54,130 +55,146 @@ class QuizResultScreen extends ConsumerWidget {
     final s = ref.watch(appStringsProvider);
     final revise = attempt.wrongCount > 0 && state.instantFeedback;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(listPath);
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(s.t('Result', 'ഫലം')),
-          automaticallyImplyLeading: false,
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            VmReveal(
-              child: ShareResult(
-                // Mock rank and percentile go into the shared picture too.
-                child: Column(
-                  children: [
-                    _ScoreHero(
-                      title:
-                          result.quizTitle ??
-                          state.quiz?.title ??
-                          'Quiz complete',
-                      note: auto
-                          ? s.t(
-                              'Submitted when time ran out.',
-                              'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
-                            )
-                          : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
-                      value:
-                          '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
-                      fraction:
-                          (attempt.score ?? 0) /
-                          ((attempt.maxScore ?? 0) == 0
-                              ? 1
-                              : attempt.maxScore!),
-                    ),
-                    if (result.standing != null) ...[
-                      const SizedBox(height: 10),
-                      StandingCard(standing: result.standing!),
+    final fraction =
+        (attempt.score ?? 0) /
+        ((attempt.maxScore ?? 0) == 0 ? 1 : attempt.maxScore!);
+    final score = attempt.score?.toStringAsFixed(0) ?? '0';
+    final max = attempt.maxScore?.toStringAsFixed(0) ?? '—';
+
+    return CelebrateOnce(
+      spec: CelebrationSpec(
+        outcome: outcomeForFraction(fraction),
+        subtitle: result.quizTitle ?? state.quiz?.title,
+        scoreText: '$score / $max',
+        scoreFraction: fraction,
+        stars: starsForFraction(fraction),
+        primaryLabel: s.t('See my result', 'ഫലം കാണുക'),
+      ),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) context.go(listPath);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(s.t('Result', 'ഫലം')),
+            automaticallyImplyLeading: false,
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              VmReveal(
+                child: ShareResult(
+                  // Mock rank and percentile go into the shared picture too.
+                  child: Column(
+                    children: [
+                      _ScoreHero(
+                        title:
+                            result.quizTitle ??
+                            state.quiz?.title ??
+                            'Quiz complete',
+                        note: auto
+                            ? s.t(
+                                'Submitted when time ran out.',
+                                'സമയം തീർന്നപ്പോൾ സമർപ്പിച്ചു.',
+                              )
+                            : s.t('Marked by Sargow.', 'സർഗോ പരിശോധിച്ചു.'),
+                        value:
+                            '${attempt.score?.toStringAsFixed(0) ?? '0'} / ${attempt.maxScore?.toStringAsFixed(0) ?? '—'}',
+                        fraction:
+                            (attempt.score ?? 0) /
+                            ((attempt.maxScore ?? 0) == 0
+                                ? 1
+                                : attempt.maxScore!),
+                      ),
+                      if (result.standing != null) ...[
+                        const SizedBox(height: 10),
+                        StandingCard(standing: result.standing!),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            VmReveal(
-              index: 2,
-              child: _Split(
-                right: attempt.correctCount,
-                wrong: attempt.wrongCount,
-                skipped: attempt.skippedCount,
-                strings: s,
+              const SizedBox(height: 12),
+              VmReveal(
+                index: 2,
+                child: _Split(
+                  right: attempt.correctCount,
+                  wrong: attempt.wrongCount,
+                  skipped: attempt.skippedCount,
+                  strings: s,
+                ),
               ),
-            ),
-            if (result.subjects.length > 1) ...[
-              const SizedBox(height: 8),
-              VmCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      s.t('By subject', 'വിഷയം തിരിച്ച്'),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    for (final subject in result.subjects)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          subject['name'] == null
-                              ? s.t('Other', 'മറ്റുള്ളവ')
-                              : vmLocalized(subject['name'], ml: s.ml),
-                        ),
-                        subtitle: Text(
-                          s.t(
-                            '${subject['correct']} right · ${subject['wrong']} wrong · ${subject['skipped']} skipped',
-                            '${subject['correct']} ശരി · ${subject['wrong']} തെറ്റ് · ${subject['skipped']} വിട്ടു',
+              if (result.subjects.length > 1) ...[
+                const SizedBox(height: 8),
+                VmCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        s.t('By subject', 'വിഷയം തിരിച്ച്'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      for (final subject in result.subjects)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(
+                            subject['name'] == null
+                                ? s.t('Other', 'മറ്റുള്ളവ')
+                                : vmLocalized(subject['name'], ml: s.ml),
+                          ),
+                          subtitle: Text(
+                            s.t(
+                              '${subject['correct']} right · ${subject['wrong']} wrong · ${subject['skipped']} skipped',
+                              '${subject['correct']} ശരി · ${subject['wrong']} തെറ്റ് · ${subject['skipped']} വിട്ടു',
+                            ),
+                          ),
+                          trailing: Text(
+                            '${subject['score']} / ${subject['maxScore']}',
                           ),
                         ),
-                        trailing: Text(
-                          '${subject['score']} / ${subject['maxScore']}',
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-            if (attempt.timeTakenSec != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                s.t(
-                  'Time taken ${formatDuration(attempt.timeTakenSec)}',
-                  'എടുത്ത സമയം ${formatDuration(attempt.timeTakenSec)}',
+              ],
+              if (attempt.timeTakenSec != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  s.t(
+                    'Time taken ${formatDuration(attempt.timeTakenSec)}',
+                    'എടുത്ത സമയം ${formatDuration(attempt.timeTakenSec)}',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: VmColors.muted),
                 ),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: VmColors.muted),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () {
+                  ref.read(quizSessionProvider.notifier).openReview();
+                  context.go('$base/review');
+                },
+                child: Text(s.t('Review answers', 'ഉത്തരങ്ങൾ കാണുക')),
               ),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () {
-                ref.read(quizSessionProvider.notifier).openReview();
-                context.go('$base/review');
-              },
-              child: Text(s.t('Review answers', 'ഉത്തരങ്ങൾ കാണുക')),
-            ),
-            if (revise) ...[
+              if (revise) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () => context.push('/daily-five'),
+                  child: Text(s.t('Revise mistakes', 'തെറ്റുകൾ പഠിക്കുക')),
+                ),
+              ],
               const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () => context.push('/daily-five'),
-                child: Text(s.t('Revise mistakes', 'തെറ്റുകൾ പഠിക്കുക')),
+              TextButton(
+                onPressed: () {
+                  // Free learners may see a full-screen ad between quizzes (panel-controlled, capped).
+                  maybeShowInterstitial(ref, AdKeys.quizResultInterstitial);
+                  context.go(listPath);
+                },
+                child: Text(s.t('Done', 'കഴിഞ്ഞു')),
               ),
             ],
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () {
-                // Free learners may see a full-screen ad between quizzes (panel-controlled, capped).
-                maybeShowInterstitial(ref, AdKeys.quizResultInterstitial);
-                context.go(listPath);
-              },
-              child: Text(s.t('Done', 'കഴിഞ്ഞു')),
-            ),
-          ],
+          ),
         ),
       ),
     );

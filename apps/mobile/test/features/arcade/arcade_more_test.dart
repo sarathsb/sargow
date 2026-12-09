@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/features/celebration/result_celebration.dart';
 import 'package:sargow/features/arcade/arcade_logic.dart';
 import 'package:sargow/features/arcade/arcade_more_screens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +16,7 @@ Future<void> open(WidgetTester tester, Widget game) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [celebrationsEnabledProvider.overrideWith((ref) => false)],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),

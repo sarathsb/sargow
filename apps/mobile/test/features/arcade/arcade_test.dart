@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/features/celebration/result_celebration.dart';
 import 'package:sargow/features/arcade/arcade_logic.dart';
 import 'package:sargow/features/arcade/arcade_screens.dart';
 import 'package:sargow/features/partner/data/partner_api.dart';
@@ -77,6 +78,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          celebrationsEnabledProvider.overrideWith((ref) => false),
           partnerProvider.overrideWith((ref) async => const PartnerData()),
         ],
         // Looping art would keep pumpAndSettle waiting for ever.

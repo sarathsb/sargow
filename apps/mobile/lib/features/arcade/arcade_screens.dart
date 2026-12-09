@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_strings.dart';
+import '../celebration/result_celebration.dart';
 import '../partner/data/partner_api.dart';
 import '../tools/offline_tools.dart' show makeSum;
 import 'arcade_art.dart';
@@ -290,6 +291,20 @@ class _PathScreenState extends ConsumerState<PathScreen> {
         _arrived = steps.last.at == level.find('N');
         _missed = !_arrived;
       });
+      if (_arrived && ref.read(celebrationsEnabledProvider)) {
+        final t = ref.read(appStringsProvider);
+        showResultCelebration(
+          context,
+          CelebrationSpec(
+            outcome: Outcome.win,
+            title: t.t('You reached the nest!', 'കൂട്ടിലെത്തി!'),
+            primaryLabel: t.t('Next place', 'അടുത്ത സ്ഥലം'),
+            secondaryLabel: t.t('Stay here', 'ഇവിടെ നിൽക്കാം'),
+          ),
+        ).then((c) {
+          if (c == CelebrationChoice.primary && mounted) _nextLevel();
+        });
+      }
     });
   }
 
@@ -485,6 +500,22 @@ class _KnotScreenState extends ConsumerState<KnotScreen> {
   void _choose(int option) {
     setState(() => _chosen = option);
     SharedPreferences.getInstance().then((p) => p.setInt(_key, option));
+    if (ref.read(celebrationsEnabledProvider)) {
+      final win = option == _knot.answer;
+      showResultCelebration(
+        context,
+        CelebrationSpec(
+          outcome: win ? Outcome.win : Outcome.lose,
+          title: win
+              ? ref.read(appStringsProvider).t('Solved!', 'ശരിയാക്കി!')
+              : ref.read(appStringsProvider).t('Not today', 'ഇന്നല്ല'),
+          subtitle: ref
+              .read(appStringsProvider)
+              .t('Daily Brain Knot', 'ദിവസത്തെ ബ്രെയിൻ നോട്ട്'),
+          primaryLabel: ref.read(appStringsProvider).t('Continue', 'തുടരുക'),
+        ),
+      );
+    }
   }
 
   @override
@@ -591,7 +622,10 @@ class _RaceScreenState extends ConsumerState<RaceScreen> {
       setState(() {
         if (++_seconds % rivalSeconds == 0) _rival++;
       });
-      if (_over) timer.cancel();
+      if (_over) {
+        timer.cancel();
+        _celebrate();
+      }
     });
   }
 
@@ -603,7 +637,32 @@ class _RaceScreenState extends ConsumerState<RaceScreen> {
       _sum = makeSum(_random);
       _text.clear();
     });
-    if (_over) _timer?.cancel();
+    if (_over) {
+      _timer?.cancel();
+      _celebrate();
+    }
+  }
+
+  void _celebrate() {
+    if (!ref.read(celebrationsEnabledProvider)) return;
+    final s = ref.read(appStringsProvider);
+    final win = _mine >= raceLength;
+    showResultCelebration(
+      context,
+      CelebrationSpec(
+        outcome: win ? Outcome.win : Outcome.lose,
+        title: win
+            ? s.t('You won the race!', 'നിങ്ങൾ ജയിച്ചു!')
+            : s.t('So close!', 'തൊട്ടടുത്ത്!'),
+        subtitle: s.t('Vallam Race', 'വള്ളംകളി'),
+        scoreText: '$_mine / $raceLength',
+        scoreFraction: _mine / raceLength,
+        primaryLabel: s.t('Row again', 'വീണ്ടും തുഴയാം'),
+        secondaryLabel: s.t('Close', 'അടയ്ക്കുക'),
+      ),
+    ).then((c) {
+      if (c == CelebrationChoice.primary && mounted) _start();
+    });
   }
 
   @override

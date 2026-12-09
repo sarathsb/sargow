@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/features/celebration/result_celebration.dart';
 import 'package:sargow/features/quizzes/application/quiz_session_notifier.dart';
 import 'package:sargow/features/quizzes/data/quiz_models.dart';
 import 'package:sargow/features/quizzes/data/quiz_repository.dart';
@@ -61,7 +62,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: [quizSessionProvider.overrideWith((ref) => notifier)],
+      overrides: [
+        celebrationsEnabledProvider.overrideWith((ref) => false),
+        quizSessionProvider.overrideWith((ref) => notifier),
+      ],
       child: MaterialApp(home: screen),
     ),
   );

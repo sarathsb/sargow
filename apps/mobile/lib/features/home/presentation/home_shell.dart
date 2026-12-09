@@ -10,6 +10,7 @@ import '../../family/presentation/birth_year_sheet.dart';
 import '../../family/presentation/role_widgets.dart';
 import '../../institute/data/institute_repository.dart';
 import '../../offline/offline_auto_sync.dart';
+import '../../partner/presentation/floating_partner.dart';
 
 /// Branch order in the router's shell. Institute stays last and only shows
 /// for users linked to an organization (SRS §4.1).
@@ -98,18 +99,25 @@ class HomeShell extends ConsumerWidget {
     return OfflineAutoSync(
       child: BirthYearGate(
         child: Scaffold(
-          body: Column(
+          body: Stack(
             children: [
-              const RoleSwitcherBar(),
-              Expanded(
-                child: multiRole
-                    ? MediaQuery.removePadding(
-                        context: context,
-                        removeTop: true,
-                        child: navigationShell,
-                      )
-                    : navigationShell,
+              Column(
+                children: [
+                  const RoleSwitcherBar(),
+                  Expanded(
+                    child: multiRole
+                        ? MediaQuery.removePadding(
+                            context: context,
+                            removeTop: true,
+                            child: navigationShell,
+                          )
+                        : navigationShell,
+                  ),
+                ],
               ),
+              // Floats above the tabs (never above the quiz player: that route
+              // sits outside the shell).
+              const Positioned.fill(child: SafeArea(child: FloatingPartner())),
             ],
           ),
           bottomNavigationBar: VmNavBar(
