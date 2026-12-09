@@ -42,3 +42,10 @@ Mobile: `/league` (Me, Weekly league) and `/battles` (button on the league scree
 ## Parent weekly email (F18)
 
 The Sunday Care Report also goes by email to a parent with a verified address, right after the in-app card (so once per week). `weeklyEmailOptOut` on the parent's preferences stops it (Me, Notifications, Sunday report by email). It needs SMTP like every other email and is skipped when SMTP is not configured; a send failure is logged and never raised.
+
+## GK fact of the day (F17, `modules/gk`)
+
+- `gk_facts`: short fact with `{en, ml?}` text and an optional category. `GET /gk/today` (public) returns the one published fact for the IST day: facts sorted by id, picked by day number, so everyone sees the same one and it changes at IST midnight (adding or removing a published fact reshuffles the rotation). No published facts: `data: null`.
+- Staff: `/admin/gk-facts` (`content.read` list, `content.create` `POST import` of up to 200 facts as drafts or published, `content.update` edit or publish/unpublish, `content.delete` soft delete). There is no admin-panel page yet, and no facts are seeded: import real, checked facts.
+- Mobile: a "Fact of the day" card on the home screen, hidden when there is no fact or the call fails.
+- Not built: a separate GK question bank. Quiz questions already carry topics, so GK quizzes can reuse the question bank.

@@ -28,6 +28,7 @@ import { LeaguesModule } from './modules/leagues/leagues.module';
 import { BattlesModule } from './modules/battles/battles.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
+import { GkModule } from './modules/gk/gk.module';
 import { MockTestsModule } from './modules/mock-tests/mock-tests.module';
 import { ProgressModule } from './modules/progress/progress.module';
 import { QuestionsModule } from './modules/questions/questions.module';
@@ -138,6 +139,7 @@ import { PrismaModule } from './prisma/prisma.module';
     BattlesModule,
     ReferralsModule,
     CertificatesModule,
+    GkModule,
     FeatureFlagsModule,
     GrowthModule,
     FeedModule,

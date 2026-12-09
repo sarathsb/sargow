@@ -27,6 +27,7 @@ import '../../today/application/today_provider.dart';
 import '../../today/presentation/today_card.dart';
 import '../../habits/habit_tiles.dart';
 import '../../partner/presentation/partner_card.dart';
+import '../../gk/fact_of_the_day.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../notifications/data/realtime.dart';
 import '../../../core/ads/ads.dart';
@@ -178,6 +179,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     ),
                   ],
                 ),
+                const FactOfTheDayCard(),
                 CoachFocusSection(
                   fallback: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

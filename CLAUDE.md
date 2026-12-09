@@ -44,11 +44,11 @@ npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
 npm run dev:website          # http://localhost:5174 (build:website, test:website: 56 tests)
-npm run test:api             # jest unit specs (*.spec.ts in src/), currently 176 suites / 1252 tests; the queue Redis e2e suite needs Docker running
+npm run test:api             # jest unit specs (*.spec.ts in src/), currently 177 suites / 1259 tests; the queue Redis e2e suite needs Docker running
 npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 32 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)
 cd apps/api && npx prisma migrate dev --name <name>   # new migration after schema change (not on the dev DB: see gotchas)
-cd apps/mobile && flutter analyze && flutter test   # currently 512 tests
+cd apps/mobile && flutter analyze && flutter test   # currently 518 tests
 cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 Seeded admin: `admin@sargow.local` / `Admin@12345`, demo institute code `DEMO-INST`.

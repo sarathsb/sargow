@@ -53,7 +53,7 @@ Ordered by value to learners first; CRM last per CLAUDE.md.
 | F14 | **Live quiz contests**: scheduled, everyone starts together, live rank | M8 | L |
 | F15 | **Weekly leagues** (bronze → diamond) built on existing XP. **Done 9 Dec 2026** (`docs/leagues-and-battles.md`) | A19 | M |
 | F16 | **1v1 quiz battles** (async first: same 10 questions, compare scores). **Done 9 Dec 2026** (join by code; live real-time play is not built) | M8 | M |
-| F17 | **GK bank + fact of the day** (no GK model exists; reuse question bank tags) | M7, BR-08 | M |
+| F17 | **GK bank + fact of the day** (no GK model exists; reuse question bank tags). **Partly done 9 Dec 2026**: fact of the day with staff import API; no admin page, no seeded facts | M7, BR-08 | M |
 | F18 | **Parent weekly digest by email** (Sunday care report exists in-app only). **Done 9 Dec 2026** (email; needs SMTP) | A15 | S |
 | F19 | **Skill courses**: Course → Module → Lesson for spoken English / grammar (learner `Course` model is institute-only today) | FR-CRS-01..05 | XL |
 | F20 | **Doubt forum** with teacher-verified answers and moderation | A1, FR-COM | L |
