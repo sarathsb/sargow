@@ -209,7 +209,9 @@ class FakeLearn extends LearnRepository {
       : const [];
 
   @override
-  Future<Map<String, int>> levelCounts() async => const {'KG': 1};
+  Future<List<Map<String, dynamic>>> levels() async => const [
+    {'level': 'KG', 'count': 1},
+  ];
 }
 
 /// A content tree whose track has no subjects.

@@ -488,9 +488,9 @@ class _LevelGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
     // Only levels with something published, then the Live tile.
-    final counts = ref.watch(levelCountsProvider).valueOrNull ?? const {};
+    final groups = ref.watch(levelsProvider).valueOrNull ?? const [];
     final tiles = <Widget>[
-      for (final level in levelsWithContent(counts)) _levelTile(context, level),
+      for (final level in levelsFromApi(groups)) _levelTile(context, level),
       _liveTile(context, s),
     ];
     final rows = (tiles.length / 5).ceil();
@@ -531,7 +531,7 @@ class _LevelGrid extends ConsumerWidget {
       color: level.color,
       foreground: level.foreground,
       icon: level.icon,
-      label: level.icon == null ? level.code : null,
+      label: level.icon == null ? level.badge : null,
       caption: level.caption,
     ),
   );

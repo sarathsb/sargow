@@ -6,22 +6,25 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { EducationLevel } from '@prisma/client';
-import { IsEnum, IsOptional } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 import { Public } from '../../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { ExamsService } from './exams.service';
+import { GroupsService } from './groups.service';
 
 export class ExamListQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsEnum(EducationLevel)
-  level?: EducationLevel;
+  @IsString()
+  level?: string;
 }
 
 @ApiTags('exams')
 @Controller('exams')
 export class ExamsController {
-  constructor(private readonly exams: ExamsService) {}
+  constructor(
+    private readonly exams: ExamsService,
+    private readonly groups: GroupsService,
+  ) {}
 
   @Public()
   @Get()
@@ -34,6 +37,13 @@ export class ExamsController {
   @Get('levels')
   levels() {
     return this.exams.levels();
+  }
+
+  /** Every group learners may see, with or without content (for pickers). */
+  @Public()
+  @Get('groups')
+  async allGroups() {
+    return { items: await this.groups.list(true) };
   }
 
   @Public()

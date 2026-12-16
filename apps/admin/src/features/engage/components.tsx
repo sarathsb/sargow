@@ -7,7 +7,8 @@ import { Skeleton } from '@/components/ui/misc';
 import { cn, localized } from '@/lib/utils';
 import { taxonomy } from '../content/api';
 import type { Localized } from '../content-admin/api';
-import { LEVELS, type SegmentRules, useSegmentPreview } from './api';
+import { useGroups } from '../content-admin/groups';
+import { type SegmentRules, useSegmentPreview } from './api';
 
 export type Text3 = { en: string; ml: string; hi: string };
 export const text3 = (v?: Localized | null): Text3 => ({ en: v?.en ?? '', ml: v?.ml ?? '', hi: v?.hi ?? '' });
@@ -69,17 +70,18 @@ const days = (s: string) => (s ? Math.min(365, Math.max(1, Number(s.replace(/\D/
 /** Audience rule builder; every rule set must match. */
 export function RulesEditor({ rules, onChange }: { rules: SegmentRules; onChange: (r: SegmentRules) => void }) {
   const exams = useQuery({ queryKey: ['admin', 'taxonomy', 'exams'], queryFn: taxonomy.exams, staleTime: 300_000 });
+  const groups = useGroups();
   const set = (patch: Partial<SegmentRules>) => onChange(Object.fromEntries(Object.entries({ ...rules, ...patch }).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))) as SegmentRules);
   const toggle = (list: string[] | undefined, v: string) => (list?.includes(v) ? list.filter((x) => x !== v) : [...(list ?? []), v]);
   return (
     <div className="grid gap-3">
       <div className="grid gap-1.5">
-        <Label>Class level</Label>
+        <Label>Group</Label>
         <div className="flex flex-wrap gap-1.5">
-          {LEVELS.map((l) => (
+          {(groups.data ?? []).map(({ code: l, name }) => (
             <button key={l} type="button" aria-pressed={rules.levels?.includes(l) ?? false} onClick={() => set({ levels: toggle(rules.levels, l) })}
               className={cn('rounded-md border px-2 py-1 text-xs font-semibold', rules.levels?.includes(l) ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted')}>
-              {l}
+              {name.en}
             </button>
           ))}
         </div>

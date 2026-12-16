@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ExamsModule } from '../exams/exams.module';
 import { AdminQuestionsController } from './admin-questions.controller';
 import { AdminTaxonomyController } from './admin-taxonomy.controller';
 import { PyqController } from './pyq.controller';
@@ -8,7 +9,7 @@ import { QuestionReportsService } from './question-reports.service';
 import { QuestionsService } from './questions.service';
 
 @Module({
-  imports: [SubscriptionsModule],
+  imports: [ExamsModule, SubscriptionsModule],
   controllers: [
     AdminQuestionsController,
     AdminTaxonomyController,

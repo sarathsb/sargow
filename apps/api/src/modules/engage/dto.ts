@@ -1,4 +1,3 @@
-import { EducationLevel } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -38,8 +37,8 @@ export class SegmentRulesDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsEnum(EducationLevel, { each: true })
-  levels?: EducationLevel[];
+  @IsString({ each: true })
+  levels?: string[];
 
   @IsOptional()
   @IsArray()

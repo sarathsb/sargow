@@ -147,8 +147,8 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - **Flat coupons.** The API reads a flat value under 1000 as rupees and anything larger as paise, so the admin only accepts ₹1–₹999.
 - **End-to-end tests** run one at a time (`workers: 1`) because they share one seeded database.
 
-## App classes (Classes & exams page)
-**Classes & exams** (`/content/classes`) is where every class, exam, subject and chapter the app shows is created; the app has no built-in list. The first column groups classes by level (Kindergarten, Lower Primary, ..., Competitive exams, Skills) with an **Add** button per level; each row has a **Live / Draft** button (Live shows it in the app at once, Draft hides it), an edit pencil and order arrows. Adding a class publishes it right away unless you untick "Show it in the app right away". Subjects and chapters work the same way in the other two columns. The app reads `GET /exams/levels` and `GET /exams?level=`, so a level with nothing live is not shown to learners. See `docs/mobile-app.md`.
+## App classes (Classes, Exams and Groups tabs)
+**Classes** (`/content/classes`) and **Exams** (`/content/exams`) are where every class, exam, subject and chapter the app shows is created. The first column lists them by group, with an **Add** button per group; each row has a **Live / Draft** button, an edit pencil and order arrows. Adding one publishes it right away unless you untick "Show it in the app right away". **Groups** (`/content/groups`) adds, renames, reorders and hides the groups and picks which tab each is on; only an empty group you added can be deleted. A hidden group and its classes are not listed to learners. The app reads `GET /exams/levels` and `GET /exams?level=`, so a group with nothing live is not shown. App builds older than this change show only the ten built-in groups; `apps/learner` still has its own fixed list. See `docs/mobile-app.md`.
 
 Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as the daily quiz on that day only, and past daily quizzes then appear in the normal quiz list.
 
@@ -157,6 +157,6 @@ Campaigns (list + editor with live audience count, send now or schedule, deliver
 
 ## Classes, materials and banners (2026-12-03)
 
-- One nav item, **Classes & materials**, with tabs for `/content/classes` and `/content/materials`. **Material** on a chapter row opens a new study material with class, subject and chapter picked.
+- One nav item, **Classes & materials**, with tabs Classes, Exams, Study materials and Groups. **Material** on a chapter row opens a new study material with class, subject and chapter picked.
 - The sidebar is navy in the light theme (`.app-sidebar` in `styles/globals.css`).
 - Banner images can be uploaded in the banner dialog. In production this needs `PUBLIC_API_URL` on the API for a permanent image link (see study-materials.md); the local storage driver does not serve uploaded images.

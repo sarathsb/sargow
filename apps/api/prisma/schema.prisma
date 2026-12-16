@@ -49,17 +49,27 @@ enum QuestionDifficulty {
   HARD
 }
 
-enum EducationLevel {
-  KG
-  LP
-  UP
-  HS
-  HSS
-  VHSE
-  UG
-  PG
-  COMPETITIVE
-  SKILL
+enum GroupTab {
+  CLASSES
+  EXAMS
+}
+
+/// The groups classes and exams are listed under (Kindergarten, High School, ...). Managed in the admin panel.
+model EducationGroup {
+  code      String   @id
+  name      Json
+  caption   String   @default("")
+  color     String   @default("blue")
+  tab       GroupTab @default(CLASSES)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  exams Exam[]
+
+  @@map("education_groups")
 }
 
 enum FeedKind {
@@ -804,7 +814,7 @@ model ExamCategory {
 model Exam {
   id          String          @id @default(uuid()) @db.Uuid
   categoryId  String?         @map("category_id") @db.Uuid
-  level       EducationLevel?
+  level       String?
   slug        String          @unique
   code        String          @unique
   name        Json
@@ -821,6 +831,7 @@ model Exam {
   deletedBy   String?         @map("deleted_by") @db.Uuid
 
   category       ExamCategory?      @relation(fields: [categoryId], references: [id])
+  group          EducationGroup?    @relation(fields: [level], references: [code], onDelete: Restrict)
   courses        Course[]
   catalogCourses CatalogCourse[]
   subjects       Subject[]
@@ -2880,7 +2891,7 @@ model TeacherProfile {
   qualifications    Json             @default("[]")
   experienceYears   Int              @default(0) @map("experience_years")
   subjects          String[]         @default([])
-  levels            EducationLevel[] @default([])
+  levels            String[]         @default([])
   languages         String[]         @default([])
   status            TeacherStatus    @default(PENDING)
   statusReason      String?          @map("status_reason")

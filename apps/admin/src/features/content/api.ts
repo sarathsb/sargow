@@ -2,19 +2,6 @@ import { api, getActiveOrganizationId } from '../../lib/api';
 
 export type Localized = Record<string, string> | string;
 
-export const EDUCATION_LEVELS = [
-  ['KG', 'Kindergarten'],
-  ['LP', 'Lower Primary'],
-  ['UP', 'Upper Primary'],
-  ['HS', 'High School'],
-  ['HSS', 'Higher Secondary'],
-  ['VHSE', 'Vocational HS'],
-  ['UG', 'Undergraduate'],
-  ['PG', 'Postgraduate'],
-  ['COMPETITIVE', 'Competitive exams'],
-  ['SKILL', 'Skills & languages'],
-] as const;
-
 export type TaxonomyExam = {
   id: string;
   slug: string;

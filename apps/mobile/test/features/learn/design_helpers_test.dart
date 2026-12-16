@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sargow/core/catalog/education_catalog.dart';
+import 'package:sargow/core/theme/app_theme.dart';
 import 'package:sargow/core/ui/vm_widgets.dart';
 import 'package:sargow/features/leaderboard/presentation/leaderboard_screen.dart';
 
@@ -18,16 +19,37 @@ void main() {
       expect(codes.toSet().length, codes.length);
     });
 
-    test('shows only levels that have something published, in the usual order', () {
-      expect(levelsWithContent(const {}), isEmpty);
-      expect(
-        levelsWithContent(const {'COMPETITIVE': 6, 'HS': 3, 'UG': 0}).map((l) => l.code),
-        ['HS', 'COMPETITIVE'],
-      );
+    test('shows only groups with something published, in the server order', () {
+      expect(levelsFromApi(const []), isEmpty);
+      final levels = levelsFromApi(const [
+        {'level': 'COMPETITIVE', 'count': 6},
+        {'level': 'HS', 'count': 3},
+        {'level': 'UG', 'count': 0},
+      ]);
+      expect(levels.map((l) => l.code), ['COMPETITIVE', 'HS']);
+      expect(levels.last.en, 'High School');
     });
 
-    test('ignores a level the app does not know', () {
-      expect(levelsWithContent(const {'MYSTERY': 4}), isEmpty);
+    test('shows a group added in the admin panel with its own name', () {
+      final level = levelsFromApi(const [
+        {'level': 'ZZ_TEST_CLUBS', 'count': 1, 'name': {'en': 'Clubs'}, 'caption': '', 'color': 'navy'},
+      ]).single;
+      expect(level.en, 'Clubs');
+      expect(level.ml, 'Clubs');
+      expect(level.caption, 'Clubs');
+      expect(level.badge, 'ZTC');
+      expect(level.color, VmColors.navy);
+    });
+
+    test('uses the default tint for an unknown colour', () {
+      final level = levelsFromApi(const [
+        {'level': 'CLUBS', 'count': 1, 'name': {'en': 'Clubs'}, 'color': 'neon'},
+      ]).single;
+      expect(level.color, VmColors.blueTint);
+    });
+
+    test('ignores an unknown group that has no name', () {
+      expect(levelsFromApi(const [{'level': 'MYSTERY', 'count': 4}]), isEmpty);
     });
   });
 

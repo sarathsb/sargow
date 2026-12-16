@@ -8,13 +8,14 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/menus';
-import { Card, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, Skeleton } from '@/components/ui/misc';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/overlays';
 import { api } from '@/lib/api';
 import { usePermission } from '@/lib/session';
 import { cn, localized } from '@/lib/utils';
 import { taxonomy } from '../../content/api';
 import { ContentSectionTabs } from '../ContentSectionTabs';
+import { examsForTab, useGroups, type Group, type Tab } from '../groups';
 
 type Kind = 'exams' | 'subjects' | 'topics';
 type Node = {
@@ -24,20 +25,6 @@ type Node = {
   level?: string | null;
   _count?: { questions?: number; subjects?: number; topics?: number };
 };
-
-/** The education levels, in the order the app shows them, in plain words. */
-const LEVELS: Array<{ code: string; label: string; hint: string }> = [
-  { code: 'KG', label: 'Kindergarten', hint: 'LKG, UKG' },
-  { code: 'LP', label: 'Lower Primary', hint: 'Classes 1 to 4' },
-  { code: 'UP', label: 'Upper Primary', hint: 'Classes 5 to 7' },
-  { code: 'HS', label: 'High School', hint: 'Classes 8 to 10' },
-  { code: 'HSS', label: 'Higher Secondary', hint: 'Plus One and Plus Two' },
-  { code: 'VHSE', label: 'Vocational Higher Secondary', hint: 'VHSE' },
-  { code: 'UG', label: 'Undergraduate', hint: 'Degree courses' },
-  { code: 'PG', label: 'Postgraduate', hint: 'Master courses' },
-  { code: 'COMPETITIVE', label: 'Competitive exams', hint: 'PSC, SSC, banking and others' },
-  { code: 'SKILL', label: 'Skills and languages', hint: 'English, German and others' },
-];
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -53,12 +40,15 @@ function AddDialog({
   parentId,
   node,
   defaultLevel,
+  groups = [],
   onClose,
 }: {
   kind: Kind;
   parentId?: string;
   node?: Node;
   defaultLevel?: string;
+  /** Groups a new class or exam may go under. */
+  groups?: Group[];
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -66,7 +56,7 @@ function AddDialog({
   const [name, setName] = useState({ en: init.en ?? '', ml: init.ml ?? '' });
   const [status, setStatus] = useState(node?.status ?? 'PUBLISHED');
   const [publishNow, setPublishNow] = useState(true);
-  const [level, setLevel] = useState(defaultLevel ?? 'HS');
+  const [level, setLevel] = useState(defaultLevel ?? groups[0]?.code ?? '');
   const [slug, setSlug] = useState('');
   const save = useMutation({
     mutationFn: async () => {
@@ -113,9 +103,10 @@ function AddDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {LEVELS.map((l) => (
-                    <SelectItem key={l.code} value={l.code}>
-                      {l.label} ({l.hint})
+                  {groups.map((g) => (
+                    <SelectItem key={g.code} value={g.code}>
+                      {g.name.en}
+                      {g.caption ? ` (${g.caption})` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -215,7 +206,7 @@ function Column({
   parentId,
   disabled,
   disabledText,
-  grouped,
+  groups,
   materialPath,
 }: {
   title: string;
@@ -229,8 +220,8 @@ function Column({
   parentId?: string;
   disabled?: boolean;
   disabledText?: string;
-  /** Classes are shown under their level (Kindergarten, High School, ...). */
-  grouped?: boolean;
+  /** Classes and exams are shown under their group (Kindergarten, High School, ...). */
+  groups?: Group[];
   /** Where "Add material" on a row goes. */
   materialPath?: (id: string) => string;
 }) {
@@ -323,12 +314,12 @@ function Column({
         <Skeleton className="h-8" />
       </div>
     );
-  } else if (grouped) {
+  } else if (groups) {
     const list = items ?? [];
-    const known = new Set(LEVELS.map((l) => l.code));
+    const known = new Set(groups.map((g) => g.code));
     const sections = [
-      ...LEVELS.map((l) => ({ code: l.code, label: l.label, hint: l.hint })),
-      ...(list.some((n) => !n.level || !known.has(n.level)) ? [{ code: '', label: 'No level set', hint: 'Set a level so the app can list them' }] : []),
+      ...groups.map((g) => ({ code: g.code, label: g.name.en, hint: g.caption, hidden: !g.isActive })),
+      ...(list.some((n) => !n.level || !known.has(n.level)) ? [{ code: '', label: 'No group set', hint: '', hidden: false }] : []),
     ];
     body = (
       <div>
@@ -338,7 +329,8 @@ function Column({
             <section key={sec.code || 'none'} className="border-b last:border-b-0">
               <div className="flex items-center justify-between bg-muted/40 px-3 py-1.5">
                 <p className="text-xs font-semibold">
-                  {sec.label} <span className="font-normal text-muted-foreground">· {sec.hint} · {group.length}</span>
+                  {sec.label} <span className="font-normal text-muted-foreground">{[sec.hint, group.length].filter((x) => x !== '').map((x) => ` · ${x}`)}</span>
+                  {sec.hidden ? <Badge variant="outline">Hidden</Badge> : null}
                 </p>
                 {canCreate && sec.code ? (
                   <Button variant="ghost" size="sm" onClick={() => setAdding({ level: sec.code })}>
@@ -363,7 +355,7 @@ function Column({
       <div className="border-b px-3 py-2">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">{title}</h2>
-          {canCreate && !disabled && !grouped ? (
+          {canCreate && !disabled && !groups ? (
             <Button variant="ghost" size="sm" onClick={() => setAdding({})}>
               <PlusIcon /> Add
             </Button>
@@ -372,16 +364,18 @@ function Column({
         <p className="text-xs text-muted-foreground">{help}</p>
       </div>
       <div className="flex-1 overflow-y-auto">{body}</div>
-      {adding ? <AddDialog kind={kind} parentId={parentId} defaultLevel={adding.level} onClose={() => setAdding(null)} /> : null}
+      {adding ? <AddDialog kind={kind} parentId={parentId} defaultLevel={adding.level} groups={groups} onClose={() => setAdding(null)} /> : null}
       {editing ? <AddDialog kind={kind} node={editing} onClose={() => setEditing(null)} /> : null}
     </Card>
   );
 }
 
 /** What learners browse in the app: level, class or exam, subject, chapter. All of it is set here. */
-export function TaxonomyPage() {
+export function TaxonomyPage({ tab }: { tab: Tab }) {
   const [examId, setExamId] = useState<string>();
   const [subjectId, setSubjectId] = useState<string>();
+  const groups = useGroups();
+  const word = tab === 'CLASSES' ? 'Classes' : 'Exams';
   const exams = useQuery({ queryKey: ['admin', 'taxonomy', 'exams'], queryFn: taxonomy.exams });
   const subjects = useQuery({ queryKey: ['admin', 'taxonomy', 'subjects', examId], queryFn: () => taxonomy.subjects(examId!), enabled: Boolean(examId) });
   const topics = useQuery({ queryKey: ['admin', 'taxonomy', 'topics', subjectId], queryFn: () => taxonomy.topics(subjectId!), enabled: Boolean(subjectId) });
@@ -390,31 +384,33 @@ export function TaxonomyPage() {
     <PermissionGate permission="question.read" page>
       <ContentSectionTabs />
       <PageHeader
-        title="Classes & exams"
+        title={word}
         description="Everything learners can open in the app is set up here. Nothing is built into the app: add a class and it appears in the app once it is live."
       />
       <Card className="mb-4 px-4 py-3 text-sm">
         <p className="font-semibold">How it works</p>
         <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-muted-foreground">
-          <li>Pick the level and add a class or exam (for example Class 5 under Upper Primary).</li>
+          <li>
+            Press <strong>Add</strong> beside a group to add {tab === 'CLASSES' ? 'a class (for example Class 5 under Upper Primary)' : 'an exam (for example LDC under Competitive exams)'}. Groups are managed on the Groups tab.
+          </li>
           <li>Open it and add its subjects, then open a subject and add its chapters.</li>
           <li>
             Press <strong>Material</strong> on a chapter to upload its notes, PDF or video. Everything uploaded is under the Study materials tab.
           </li>
           <li>
-            Use the <strong>Live / Draft</strong> button on any row to show or hide it in the app. Levels with nothing live are not shown to learners.
+            Use the <strong>Live / Draft</strong> button on any row to show or hide it in the app. Groups with nothing live are not shown to learners.
           </li>
         </ol>
       </Card>
       <div className="grid gap-4 lg:grid-cols-3">
         <Column
-          title="1. Classes & exams"
-          help="Grouped by level, in the order learners see them."
+          title={`1. ${word}`}
+          help="Listed by group, in the order learners see them."
           kind="exams"
-          grouped
-          items={exams.data as Node[] | undefined}
-          isPending={exams.isPending}
-          error={exams.error}
+          groups={(groups.data ?? []).filter((g) => g.tab === tab)}
+          items={exams.data && groups.data ? examsForTab(exams.data as Node[], groups.data, tab) : undefined}
+          isPending={exams.isPending || groups.isPending}
+          error={exams.error ?? groups.error}
           selected={examId}
           onSelect={(id) => {
             setExamId(id);

@@ -18,7 +18,6 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
-  EducationLevel,
   LiveBookingStatus,
   LiveSessionKind,
   RefundStatus,
@@ -76,8 +75,8 @@ export class UpsertTeacherProfileDto {
 
   @IsArray()
   @ArrayMaxSize(10)
-  @IsEnum(EducationLevel, { each: true })
-  levels!: EducationLevel[];
+  @IsString({ each: true })
+  levels!: string[];
 
   @IsArray()
   @ArrayMaxSize(6)
@@ -253,8 +252,8 @@ export class TeacherSearchDto extends PaginationQueryDto {
   language?: string;
 
   @IsOptional()
-  @IsEnum(EducationLevel)
-  level?: EducationLevel;
+  @IsString()
+  level?: string;
 
   @IsOptional()
   @Type(() => Number)

@@ -114,7 +114,7 @@ test.describe('P2 content and question bank', () => {
     await page.getByRole('option', { name: 'PDF' }).click();
     await expect(page).toHaveURL(/type=PDF/);
 
-    await page.goto('/content/classes');
+    await page.goto('/content/exams');
     const first = page.locator('ul').first().locator('li').first();
     await first.locator('button').first().click();
     const subjects = page.locator('ul').nth(1).locator('li');

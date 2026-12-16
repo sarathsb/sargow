@@ -1,22 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import { ContentStatus, EducationLevel } from '@prisma/client';
+import { ContentStatus } from '@prisma/client';
 import {
   pageMeta,
   paginate,
   PaginationQueryDto,
 } from '../../common/dto/pagination.dto';
+import { inShownGroup } from './visible-exams';
 import { PrismaService } from '../../prisma/prisma.module';
 
 @Injectable()
 export class ExamsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: PaginationQueryDto & { level?: EducationLevel }) {
+  async list(query: PaginationQueryDto & { level?: string }) {
     const { skip, take, page, limit } = paginate(query.page, query.limit);
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
       ...(query.level ? { level: query.level } : {}),
+      AND: inShownGroup(),
       ...(query.search
         ? {
             OR: [
@@ -57,7 +59,12 @@ export class ExamsService {
 
   async getBySlug(slug: string) {
     return this.prisma.exam.findFirst({
-      where: { slug, deletedAt: null, status: ContentStatus.PUBLISHED },
+      where: {
+        slug,
+        deletedAt: null,
+        status: ContentStatus.PUBLISHED,
+        AND: inShownGroup(),
+      },
       include: {
         subjects: {
           where: { deletedAt: null, status: ContentStatus.PUBLISHED },
@@ -74,9 +81,9 @@ export class ExamsService {
   }
 
   /**
-   * The education levels that have at least one published class or exam, with
+   * The groups that have at least one published class or exam, with
    * how many, so the app shows only levels that have something to open. What
-   * exists is decided in the admin panel (Content > Classes & exams), nothing
+   * exists is decided in the admin panel (Content > Classes & materials), nothing
    * is listed in the app itself.
    */
   async levels() {
@@ -89,8 +96,22 @@ export class ExamsService {
       },
       _count: { _all: true },
     });
+    const counts = new Map(rows.map((r) => [r.level, r._count._all]));
+    const groups = await this.prisma.educationGroup.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
     return {
-      items: rows.map((r) => ({ level: r.level, count: r._count._all })),
+      items: groups
+        .filter((g) => counts.has(g.code))
+        .map((g) => ({
+          level: g.code,
+          count: counts.get(g.code)!,
+          name: g.name,
+          caption: g.caption,
+          color: g.color,
+          sortOrder: g.sortOrder,
+        })),
     };
   }
 }

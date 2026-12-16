@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sargow/core/catalog/education_catalog.dart';
 import 'package:sargow/features/learn/data/learn_repository.dart';
 import 'package:sargow/features/learn/presentation/learn_screens.dart';
 
@@ -16,9 +17,13 @@ class FakeLevels extends LearnRepository {
   final levelCalls = <String>[];
 
   @override
-  Future<Map<String, int>> levelCounts() async {
+  Future<List<Map<String, dynamic>>> levels() async {
     if (fail) throw StateError('down');
-    return counts;
+    // The API sends groups in their own order.
+    return [
+      for (final l in educationLevels)
+        if (counts[l.code] != null) {'level': l.code, 'count': counts[l.code]},
+    ];
   }
 
   @override

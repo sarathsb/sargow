@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ExamsModule } from '../exams/exams.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { AdminLiveController } from './admin-live.controller';
 import {
@@ -11,7 +12,7 @@ import { TeachersService } from './teachers.service';
 
 /** Online classes and the teacher marketplace (FR-LIV, FR-TCH). */
 @Module({
-  imports: [PaymentsModule],
+  imports: [ExamsModule, PaymentsModule],
   controllers: [
     LiveClassesController,
     TeacherStudioController,

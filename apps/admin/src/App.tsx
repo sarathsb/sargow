@@ -21,6 +21,7 @@ import { BlogEditorPage, BlogListPage } from './features/content-admin/pages/Blo
 import { FeedEditorPage, FeedListPage } from './features/content-admin/pages/FeedPages';
 import { MaterialEditorPage, MaterialListPage } from './features/content-admin/pages/MaterialPages';
 import { MediaLibraryPage } from './features/content-admin/pages/MediaLibraryPage';
+import { GroupsPage } from './features/content-admin/pages/GroupsPage';
 import { TaxonomyPage } from './features/content-admin/pages/TaxonomyPage';
 import { QuestionFormPage } from './features/questions/pages/QuestionFormPage';
 import { QuestionListPage } from './features/questions/pages/QuestionListPage';
@@ -94,7 +95,9 @@ export default function App() {
         <Route path="courses/new" element={<CourseEditorPage />} />
         <Route path="courses/:id" element={<CourseEditorPage />} />
         <Route path="leaderboard" element={<LeaderboardsPage />} />
-        <Route path="content/classes" element={<TaxonomyPage />} />
+        <Route path="content/classes" element={<TaxonomyPage key="CLASSES" tab="CLASSES" />} />
+        <Route path="content/exams" element={<TaxonomyPage key="EXAMS" tab="EXAMS" />} />
+        <Route path="content/groups" element={<GroupsPage />} />
         <Route path="content/materials" element={<MaterialListPage />} />
         <Route path="content/materials/new" element={<MaterialEditorPage />} />
         <Route path="content/materials/:id" element={<MaterialEditorPage />} />
@@ -133,7 +136,6 @@ export default function App() {
           <Route path="parents" element={<ParentsPage />} />
         </Route>
         <Route path="marketing" element={<Navigate to="/engage/campaigns" replace />} />
-        <Route path="content/exams" element={<Navigate to="/content/classes" replace />} />
         <Route path="monetization" element={<Navigate to="/engage/banners" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

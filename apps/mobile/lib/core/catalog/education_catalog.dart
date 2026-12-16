@@ -2,12 +2,12 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// How an education level looks (name, caption, colour, icon). The levels are
-/// the fixed `EducationLevel` values the API knows; this is only presentation.
+/// How a group (education level) looks: name, caption, colour, icon.
 ///
-/// Which classes and exams exist under a level is NOT listed here: the app asks
-/// the API (`GET /exams/levels`, `GET /exams?level=`), and everything there is
-/// created and shown or hidden in the admin panel (Content > Classes & exams).
+/// Groups are managed in the admin panel (Content > Groups) and come from the
+/// API; the ten built-in ones below keep their own styling and are the fallback.
+/// Which classes and exams exist under a group is NOT listed here: the app asks
+/// the API (`GET /exams/levels`, `GET /exams?level=`).
 class EducationLevel {
   const EducationLevel({
     required this.code,
@@ -29,6 +29,11 @@ class EducationLevel {
   /// Text colour on [color]; follows light and dark unless the tile fixes it.
   Color get foreground => _foreground ?? VmColors.ink;
   final IconData? icon;
+
+  /// Short text for the icon tile when there is no icon.
+  String get badge => code.length <= 4
+      ? code
+      : code.split('_').where((p) => p.isNotEmpty).take(3).map((p) => p[0]).join();
 }
 
 /// Every level, in the order learners see them.
@@ -118,9 +123,49 @@ EducationLevel? educationLevelByCode(String code) {
   return null;
 }
 
-/// The levels that have at least one published class or exam, in the usual
-/// order. [counts] is level code to number of published exams, from the API.
-List<EducationLevel> levelsWithContent(Map<String, int> counts) => [
-  for (final level in educationLevels)
-    if ((counts[level.code] ?? 0) > 0) level,
-];
+/// The colour key each built-in group starts with on the server. While the key
+/// is unchanged the built-in styling above is used.
+const _seedColors = {
+  'KG': 'orange', 'LP': 'teal', 'UP': 'blue', 'HS': 'orange', 'HSS': 'teal',
+  'VHSE': 'blue', 'UG': 'blue', 'PG': 'orange', 'COMPETITIVE': 'navy', 'SKILL': 'teal',
+};
+
+(Color, Color?) _palette(String key) => switch (key) {
+  'teal' => (VmColors.tealTint, VmColors.tealText),
+  'orange' => (VmColors.marigold, VmColors.navy),
+  'navy' => (VmColors.navy, VmColors.marigold),
+  'purple' => (VmColors.accentSoft, null),
+  _ => (VmColors.blueTint, null),
+};
+
+/// Groups from the API (`/exams/levels` or `/exams/groups`), in its order.
+/// Items with a count of zero are left out. A group this build does not know
+/// is styled from its colour key; one without a name falls back to built in.
+List<EducationLevel> levelsFromApi(List<Map<String, dynamic>> items) {
+  final out = <EducationLevel>[];
+  for (final raw in items) {
+    final code = (raw['level'] ?? raw['code'])?.toString();
+    if (code == null || (raw['count'] as num?) == 0) continue;
+    final builtIn = educationLevelByCode(code);
+    final name = raw['name'] is Map ? raw['name'] as Map : const {};
+    final en = name['en']?.toString() ?? builtIn?.en;
+    if (en == null) continue;
+    final ml = name['ml']?.toString() ?? builtIn?.ml ?? en;
+    final apiCaption = raw['caption']?.toString() ?? '';
+    final key = raw['color']?.toString();
+    final keepStyle = builtIn != null && (key == null || key == _seedColors[code]);
+    final (color, foreground) = keepStyle
+        ? (builtIn.color, builtIn._foreground)
+        : _palette(key ?? 'blue');
+    out.add(EducationLevel(
+      code: code,
+      en: en,
+      ml: ml,
+      caption: apiCaption.isNotEmpty ? apiCaption : builtIn?.caption ?? en,
+      color: color,
+      foreground: foreground,
+      icon: builtIn?.icon,
+    ));
+  }
+  return out;
+}

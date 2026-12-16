@@ -1,3 +1,4 @@
+import { inShownGroup } from '../exams/visible-exams';
 import { Injectable } from '@nestjs/common';
 import { ContentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.module';
@@ -117,6 +118,7 @@ export class SearchService {
           ...slugOrLocalizedJsonFilter('name', q),
           { code: { contains: q, mode: 'insensitive' } },
         ],
+        AND: inShownGroup(),
       },
       take,
       orderBy: [{ sortOrder: 'asc' }, { publishedAt: 'desc' }],

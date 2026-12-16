@@ -12,6 +12,7 @@ import {
 } from '@prisma/client';
 import { pageMeta, paginate } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.module';
+import { GroupsService } from '../exams/groups.service';
 import {
   AddTimeOffDto,
   AdminReviewQueryDto,
@@ -41,7 +42,10 @@ function firstName(name?: string | null) {
 
 @Injectable()
 export class TeachersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly groups: GroupsService,
+  ) {}
 
   // ─── Student-facing ───────────────────────────────────────────────────────
 
@@ -288,6 +292,7 @@ export class TeachersService {
   }
 
   async upsertMine(userId: string, dto: UpsertTeacherProfileDto) {
+    await this.groups.assertCodes([...new Set(dto.levels)]);
     const existing = await this.prisma.teacherProfile.findUnique({
       where: { userId },
     });

@@ -3,27 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/catalog/education_catalog.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/async_state_view.dart';
 import '../../../core/session/session_provider.dart';
 import '../../../core/ui/vm_widgets.dart';
+import '../../learn/data/learn_repository.dart';
 import '../data/live_api.dart';
 import 'live_widgets.dart';
 
 const _weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const _levels = [
-  'KG',
-  'LP',
-  'UP',
-  'HS',
-  'HSS',
-  'VHSE',
-  'UG',
-  'PG',
-  'COMPETITIVE',
-  'SKILL',
-];
 const _languages = [
   'Malayalam',
   'English',
@@ -304,6 +294,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   late final TextEditingController _quals;
   late final TextEditingController _years;
   late Set<String> _levelSet;
+
+  /// Codes and names of the groups a teacher can pick: the server's list, or
+  /// the built-in one while it loads. A group already chosen always shows.
+  List<(String, String)> _levelChoices(AppStrings s) {
+    final loaded = levelsFromApi(ref.watch(groupsProvider).valueOrNull ?? const []);
+    final groups = loaded.isEmpty ? educationLevels : loaded;
+    final known = {for (final g in groups) g.code};
+    return [
+      for (final g in groups) (g.code, s.t(g.en, g.ml)),
+      for (final code in _levelSet)
+        if (!known.contains(code)) (code, code),
+    ];
+  }
   late Set<String> _langSet;
   bool _busy = false;
   String? _error;
@@ -493,9 +496,9 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final l in _levels)
+              for (final (l, label) in _levelChoices(s))
                 FilterChip(
-                  label: Text(l),
+                  label: Text(label),
                   selected: _levelSet.contains(l),
                   onSelected: (on) => setState(
                     () => on ? _levelSet.add(l) : _levelSet.remove(l),

@@ -19,6 +19,7 @@ import {
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { PrismaService } from '../../prisma/prisma.module';
 import { AuditService } from '../audit/audit.service';
+import { GroupsService } from '../exams/groups.service';
 import {
   CreateExamDto,
   CreateSubjectDto,
@@ -48,6 +49,7 @@ export class AdminTaxonomyController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly groups: GroupsService,
   ) {}
 
   @RequirePermissions('question.read')
@@ -108,6 +110,7 @@ export class AdminTaxonomyController {
   @RequirePermissions('question.create')
   @Post('exams')
   async createExam(@Body() dto: CreateExamDto, @CurrentUser() user: AuthUser) {
+    if (dto.level) await this.groups.assertCodes([dto.level]);
     const exam = await this.prisma.exam.create({
       data: {
         slug: dto.slug.trim(),

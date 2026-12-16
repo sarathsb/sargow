@@ -77,7 +77,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'content',
     label: 'Content',
     items: [
-      { to: '/content/classes', also: ['/content/materials'], label: 'Classes & materials', icon: LayersIcon, permission: 'question.read', keywords: ['taxonomy', 'subjects', 'chapters', 'study materials', 'notes', 'pdf'] },
+      { to: '/content/classes', also: ['/content/exams', '/content/materials', '/content/groups'], label: 'Classes & materials', icon: LayersIcon, permission: 'question.read', keywords: ['taxonomy', 'exams', 'groups', 'subjects', 'chapters', 'study materials', 'notes', 'pdf'] },
       { to: '/content/questions', label: 'Question bank', icon: FileQuestionIcon, permission: 'question.read', keywords: ['mcq'] },
       { to: '/content/feed', label: 'News, CA & GK', icon: NewspaperIcon, permission: 'content.read' },
       { to: '/content/blogs', label: 'Blogs & articles', icon: PenLineIcon, permission: 'content.read' },

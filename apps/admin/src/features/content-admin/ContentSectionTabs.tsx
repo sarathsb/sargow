@@ -2,11 +2,13 @@ import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
 const TABS = [
-  { to: '/content/classes', label: '1. Classes & chapters' },
-  { to: '/content/materials', label: '2. Study materials' },
+  { to: '/content/classes', label: 'Classes' },
+  { to: '/content/exams', label: 'Exams' },
+  { to: '/content/materials', label: 'Study materials' },
+  { to: '/content/groups', label: 'Groups' },
 ];
 
-/** Classes and their materials are one place: set up the chapters, then upload to them. */
+/** Set up classes and exams with their chapters, then upload materials to them. */
 export function ContentSectionTabs() {
   return (
     <nav aria-label="Classes and materials" className="mb-4 flex gap-1 border-b">

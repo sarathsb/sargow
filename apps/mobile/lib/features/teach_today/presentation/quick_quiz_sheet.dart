@@ -685,8 +685,8 @@ class _ContentTreePickerState extends ConsumerState<_ContentTreePicker> {
     } else {
       body = ListView(
         children: [
-          for (final level in levelsWithContent(
-            ref.watch(levelCountsProvider).valueOrNull ?? const {},
+          for (final level in levelsFromApi(
+            ref.watch(levelsProvider).valueOrNull ?? const [],
           ))
             ListTile(
               key: Key('level-${level.code}'),

@@ -15,7 +15,6 @@ export const CHANNELS = [
 ] as const;
 export type Channel = (typeof CHANNELS)[number]['value'];
 
-export const LEVELS = ['KG', 'LP', 'UP', 'HS', 'HSS', 'VHSE', 'UG', 'PG', 'COMPETITIVE', 'SKILL'] as const;
 
 export type SegmentRules = {
   levels?: string[];

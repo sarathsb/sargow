@@ -13,14 +13,14 @@ Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderbo
 
 ## How a class connects to content
 
-**Nothing is built into the app.** The classes, exams, subjects and chapters learners see are all created in the admin panel under **Content > Classes & exams**, and the app asks the API:
+**Nothing is built into the app.** The groups, classes, exams, subjects and chapters learners see are all managed in the admin panel under **Content > Classes & materials**, and the app asks the API:
 
 - `GET /exams/levels`: the education levels that have at least one published class or exam, with counts. Home and Learn show only these levels; with none, Learn says "Classes are coming soon".
 - `GET /exams?level=<LEVEL>`: the published classes or exams under a level, in the order set in the panel (the arrows). Every level works the same way (KG, LP, UP, HS, HSS, VHSE, UG, PG, COMPETITIVE, SKILL).
 - `GET /exams/<slug>`: one class with its subjects and chapters.
 - Chapter content: `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=`.
 
-Only the **level names, captions and colours** live in the app (`lib/core/catalog/education_catalog.dart`); the levels themselves are the fixed `EducationLevel` values of the API. A class is one exam in both languages: it has an English name and an optional Malayalam name, and the app shows the learner's language (there are no separate English-medium and Malayalam-medium exams).
+Group names, captions and colour keys come from the API (`levelsFromApi` in `lib/core/catalog/education_catalog.dart`); the ten built-in groups keep their own styling and serve as the fallback for pickers and demo mode. A class is one exam in both languages: it has an English name and an optional Malayalam name, and the app shows the learner's language (there are no separate English-medium and Malayalam-medium exams).
 
 To make a class appear: add it in the panel, add its subjects and chapters, and keep its **Live** button on. **Draft** hides it from the app at once. A new class needs no app update.
 

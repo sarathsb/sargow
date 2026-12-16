@@ -1,4 +1,4 @@
-import type { EducationLevel, Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import {
   CONTENT_LOCALES,
   type ContentLocale,
@@ -7,7 +7,7 @@ import {
 
 /** Audience rules. Every rule that is set must match (AND). */
 export type SegmentRules = {
-  levels?: EducationLevel[];
+  levels?: string[];
   examIds?: string[];
   plan?: 'FREE' | 'PREMIUM';
   language?: ContentLocale;

@@ -1,3 +1,4 @@
+import '../../../core/catalog/education_catalog.dart';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,18 +26,29 @@ class LearnRepository {
         .toList();
   }
 
-  /// Education level code to how many published classes or exams it has.
-  Future<Map<String, int>> levelCounts() async {
+  /// Groups that have something published, with names, colours and counts.
+  Future<List<Map<String, dynamic>>> levels() async {
     if (_isDemo) {
-      return {'COMPETITIVE': LearningDemoData.competitiveExams.length};
+      return [
+        {'level': 'COMPETITIVE', 'count': LearningDemoData.competitiveExams.length},
+      ];
     }
-    final res = await _api().get('/exams/levels');
+    return _items(await _api().get('/exams/levels'));
+  }
+
+  /// Every group a teacher can pick, with or without content.
+  Future<List<Map<String, dynamic>>> groups() async {
+    if (_isDemo) {
+      return [for (final l in educationLevels) {'code': l.code}];
+    }
+    return _items(await _api().get('/exams/groups'));
+  }
+
+  List<Map<String, dynamic>> _items(Map<String, dynamic> res) {
     final data = res['data'] as Map?;
-    return {
-      for (final raw in (data?['items'] as List?) ?? const [])
-        if (raw is Map && raw['level'] != null)
-          raw['level'].toString(): (raw['count'] as num?)?.toInt() ?? 0,
-    };
+    return ((data?['items'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
   }
 
   /// Track with subjects and chapters, or null when nothing is published yet.
@@ -154,9 +166,15 @@ final lastChapterProvider =
   return LastChapterNotifier();
 });
 
-/// Which levels have something published (drives Home and Learn).
-final levelCountsProvider = FutureProvider.autoDispose<Map<String, int>>(
-  (ref) => ref.watch(learnRepositoryProvider).levelCounts(),
+/// Groups with something published (drives Home and Learn). Raw API items, so
+/// colours are resolved at build time and follow light and dark.
+final levelsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(learnRepositoryProvider).levels(),
+);
+
+/// Every group, for pickers.
+final groupsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) => ref.watch(learnRepositoryProvider).groups(),
 );
 
 enum LastKind { chapter, material, quiz }

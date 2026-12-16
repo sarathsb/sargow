@@ -18,16 +18,16 @@ class LearnScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    final counts = ref.watch(levelCountsProvider);
-    final levels = levelsWithContent(counts.valueOrNull ?? const {});
+    final groups = ref.watch(levelsProvider);
+    final levels = levelsFromApi(groups.valueOrNull ?? const []);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('Learn', 'പഠനം'))),
       body: AsyncStateView(
-        loading: counts.isLoading && !counts.hasValue,
-        error: counts.hasError && !counts.hasValue
+        loading: groups.isLoading && !groups.hasValue,
+        error: groups.hasError && !groups.hasValue
             ? s.t('Could not load classes.', 'ക്ലാസുകൾ ലോഡ് ചെയ്യാനായില്ല.')
             : null,
-        onRetry: () => ref.invalidate(levelCountsProvider),
+        onRetry: () => ref.invalidate(levelsProvider),
         isEmpty: levels.isEmpty,
         emptyTitle: s.t('Classes are coming soon', 'ക്ലാസുകൾ ഉടൻ വരുന്നു'),
         emptyMessage: s.t(
@@ -48,7 +48,7 @@ class LearnScreen extends ConsumerWidget {
                 children: [
                   VmIconTile(
                     icon: level.icon,
-                    label: level.icon == null ? level.code : null,
+                    label: level.icon == null ? level.badge : null,
                     color: level.color,
                     foreground: level.foreground,
                   ),
@@ -101,8 +101,6 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
   bool _loading = true;
   String? _error;
 
-  EducationLevel? get _level => educationLevelByCode(widget.code);
-
   @override
   void initState() {
     super.initState();
@@ -137,20 +135,19 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
-    final level = _level;
-    if (level == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text(s.t('Not found', 'കണ്ടെത്തിയില്ല'))),
-      );
-    }
+    final level = levelsFromApi(
+          ref.watch(levelsProvider).valueOrNull ?? const [],
+        ).where((l) => l.code == widget.code).firstOrNull ??
+        educationLevelByCode(widget.code);
     final rows = [
       for (final e in _exams)
         (e['slug'].toString(), vmLocalized(e['name'], ml: s.ml)),
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.t(level.en, level.ml))),
+      appBar: AppBar(
+        title: Text(level == null ? '' : s.t(level.en, level.ml)),
+      ),
       body: AsyncStateView(
         loading: _loading,
         error: _error,

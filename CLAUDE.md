@@ -16,7 +16,7 @@ with white text, sky cyan #16BDE0 highlight with navy text, purple #6A2FB3, grou
 radius 12 inputs / 16 cards). Layouts still come from `docs/design/project/` (`App-*.dc.html` = mobile screens,
 `Admin-*`/`CRM-*` = web, `WF-*` = wireframes); its old navy/marigold tokens are superseded.
 Content tree is shared: `ExamCategory`=Board → `Exam`=Track (class/semester/exam/course) → `Subject` → `Topic`=Chapter,
-with `EducationLevel` (KG/LP/UP/HS/HSS/VHSE/UG/PG/COMPETITIVE/SKILL) above it. Don't build a parallel taxonomy. Users under 18 are children under DPDP: parental consent, nickname-only leaderboards, no ad tracking.
+with groups (`education_groups`: KG to PG, COMPETITIVE, SKILL and any added in the admin panel; `Exam.level` is the group code) above it. Don't build a parallel taxonomy. Users under 18 are children under DPDP: parental consent, nickname-only leaderboards, no ad tracking.
 
 ## Layout
 ```

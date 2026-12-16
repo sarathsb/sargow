@@ -1,8 +1,9 @@
 import { IsLocalizedText } from '../../../common/localized';
-import { ContentStatus, EducationLevel } from '@prisma/client';
+import { ContentStatus } from '@prisma/client';
 import {
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
@@ -27,8 +28,9 @@ export class CreateExamDto {
   name!: Record<string, string>;
 
   @IsOptional()
-  @IsEnum(EducationLevel)
-  level?: EducationLevel;
+  @IsString()
+  @IsNotEmpty()
+  level?: string;
 
   @IsOptional()
   @IsObject()
@@ -46,8 +48,9 @@ export class UpdateExamDto {
   name?: Record<string, string>;
 
   @IsOptional()
-  @IsEnum(EducationLevel)
-  level?: EducationLevel;
+  @IsString()
+  @IsNotEmpty()
+  level?: string;
 
   @IsOptional()
   @IsObject()
