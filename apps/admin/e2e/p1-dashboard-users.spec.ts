@@ -28,9 +28,8 @@ test.describe('P1 dashboard and users', () => {
     const rows = page.locator('tbody tr');
     await expect(rows.first()).toBeVisible();
 
-    await page.getByRole('combobox', { name: 'Type' }).click();
-    await page.getByRole('option', { name: 'Learners' }).click();
-    await expect(page).toHaveURL(/kind=learner/);
+    // Staff and admins are listed under Staff & roles, not here.
+    await expect(rows.filter({ hasText: 'admin@sargow.local' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Joined' }).click();
     await expect(page).toHaveURL(/sort=createdAt%3Aasc/);
 

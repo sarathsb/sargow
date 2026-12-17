@@ -74,6 +74,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - A user's status is one of `active`, `suspended`, `banned` or `inactive`. A ban sets `bannedAt` as well as suspending the account.
 - Suspending or banning someone signs them out of every session. You can't suspend or ban yourself, and nobody can suspend or ban a `SUPER_ADMIN` here.
 - Every action, note and export goes into the audit log.
+- The Users & learners page always asks for `kind=learner`: accounts with a platform staff or admin role are listed under Staff & roles only.
 - CSV export (`GET admin/users/export`) needs both `user.read` and `user.export`. It streams the file and uses the same filters as the list.
 - Password reset is "Forgot password" on the sign-in page; it needs SMTP configured to deliver mail. Roles, sessions and settings: see [security.md](security.md).
 

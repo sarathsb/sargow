@@ -103,20 +103,6 @@ export function UsersPage() {
           ),
       },
       {
-        id: 'roles',
-        accessorFn: (r) => r.roles.map((x) => x.code).join(' '),
-        header: 'Role',
-        meta: { label: 'Role' },
-        cell: ({ row }) => {
-          const staff = row.original.roles.filter((r) => r.code !== 'USER' && r.code !== 'PREMIUM_USER');
-          return staff.length ? (
-            <span className="text-xs font-semibold">{staff.map((r) => r.name).join(', ')}</span>
-          ) : (
-            <span className="text-xs text-muted-foreground">Learner</span>
-          );
-        },
-      },
-      {
         id: 'locale',
         accessorFn: (r) => LANGS[r.locale] ?? r.locale,
         header: 'Language',
@@ -224,16 +210,6 @@ export function UsersPage() {
               value={f.locale}
               onChange={(v) => list.setFilter('locale', v)}
               options={Object.entries(LANGS).map(([value, label]) => ({ value, label }))}
-            />
-            <FilterSelect
-              label="Type"
-              width="w-32"
-              value={f.kind}
-              onChange={(v) => list.setFilter('kind', v)}
-              options={[
-                { value: 'learner', label: 'Learners' },
-                { value: 'staff', label: 'Staff' },
-              ]}
             />
             <Input
               type="date"

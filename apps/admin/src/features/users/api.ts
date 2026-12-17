@@ -55,8 +55,9 @@ export const userKeys = {
   tab: (id: string, tab: string, q?: unknown) => ['admin', 'users', id, tab, q] as const,
 };
 
-export function userListQuery(params: ListParams) {
-  return toApiQuery(params);
+/** This page is for learners; staff and admins are listed under Staff & roles. */
+export function userListQuery(params: ListParams): ReturnType<typeof toApiQuery> {
+  return { ...toApiQuery(params), kind: 'learner' };
 }
 
 export function useUsers(params: ListParams) {
