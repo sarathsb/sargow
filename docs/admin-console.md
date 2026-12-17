@@ -148,7 +148,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
 - **End-to-end tests** run one at a time (`workers: 1`) because they share one seeded database.
 
 ## App classes (Classes, Exams and Groups tabs)
-**Classes** (`/content/classes`) and **Exams** (`/content/exams`) are where every class, exam, subject and chapter the app shows is created. The first column lists them by group, with an **Add** button per group; each row has a **Live / Draft** button, an edit pencil and order arrows. Adding one publishes it right away unless you untick "Show it in the app right away". **Groups** (`/content/groups`) adds, renames, reorders and hides the groups and picks which tab each is on; only an empty group you added can be deleted. A hidden group and its classes are not listed to learners. The app reads `GET /exams/levels` and `GET /exams?level=`, so a group with nothing live is not shown. App builds older than this change show only the ten built-in groups; `apps/learner` still has its own fixed list. See `docs/mobile-app.md`.
+**Classes** (`/content/classes`) and **Exams** (`/content/exams`) are where every class, exam, subject and chapter the app shows is created. Each is one screen: pick a group from the buttons on top, then work left to right through three lists (class, subject, chapter), each scrolling on its own. Typing a name in a list's box and pressing Enter adds it and publishes it right away. Each row has a **Live / Draft** button and a **⋯** menu (rename, names in Malayalam, move up or down). Clicking a chapter opens its files with their status and publish buttons, plus **Upload a file** with class, subject and chapter already picked. **Find a class or chapter** (`GET /admin/taxonomy/find?q=`) jumps to any of them on either tab. The selection is kept in the address. **Groups** (`/content/groups`) adds, renames, reorders and hides the groups and picks which tab each is on; only an empty group you added can be deleted. A hidden group and its classes are not listed to learners. The app reads `GET /exams/levels` and `GET /exams?level=`, so a group with nothing live is not shown. App builds older than this change show only the ten built-in groups; `apps/learner` still has its own fixed list. See `docs/mobile-app.md`.
 
 Daily quizzes need a quiz date (`dailyDate`, India date); the app shows one as the daily quiz on that day only, and past daily quizzes then appear in the normal quiz list.
 
@@ -157,6 +157,6 @@ Campaigns (list + editor with live audience count, send now or schedule, deliver
 
 ## Classes, materials and banners (2026-12-03)
 
-- One nav item, **Classes & materials**, with tabs Classes, Exams, Study materials and Groups. **Material** on a chapter row opens a new study material with class, subject and chapter picked.
+- One nav item, **Classes & materials**, with tabs Classes, Exams, Study materials and Groups. A new study material's slug is filled from its English title.
 - The sidebar is navy in the light theme (`.app-sidebar` in `styles/globals.css`).
 - Banner images can be uploaded in the banner dialog. In production this needs `PUBLIC_API_URL` on the API for a permanent image link (see study-materials.md); the local storage driver does not serve uploaded images.

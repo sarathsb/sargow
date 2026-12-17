@@ -23,6 +23,7 @@ import { ContentStatusBadge, VersionHistory, WorkflowActions } from '../componen
 import { ContentListPage, FilterSelect } from '../ContentListPage';
 import { ContentSectionTabs } from '../ContentSectionTabs';
 import { TaxonomyPicker } from '../TaxonomyPicker';
+import { slugFor } from '../tree';
 
 type Media = { id: string; mimeType: string; url: string | null; originalName: string | null };
 type Material = ContentItem & {
@@ -124,6 +125,15 @@ export function MaterialEditorPage() {
     },
   });
   const { errors } = form.formState;
+
+  // A new file gets its slug from the title, until someone types their own.
+  const [tail] = useState(() => Date.now().toString(36).slice(-4));
+  const englishTitle = form.watch('title.en');
+  const ownSlug = Boolean(form.formState.dirtyFields.slug);
+  useEffect(() => {
+    if (id || ownSlug) return;
+    form.setValue('slug', englishTitle.trim() ? `${slugFor(englishTitle, 0, 110)}-${tail}` : '');
+  }, [id, ownSlug, englishTitle, tail, form]);
 
   useEffect(() => {
     const m = item.data;
@@ -315,7 +325,7 @@ export function MaterialEditorPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="mslug">Slug</Label>
-                <Input id="mslug" {...form.register('slug')} />
+                <Input id="mslug" placeholder="Filled from the title" {...form.register('slug')} />
                 {errors.slug ? <p className="text-xs text-destructive">{errors.slug.message}</p> : null}
               </div>
               <Controller

@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ContentStatus, Prisma } from '@prisma/client';
-import { IsUUID } from 'class-validator';
+import { IsString, IsUUID, MaxLength } from 'class-validator';
 import {
   CurrentUser,
   RequirePermissions,
@@ -28,6 +28,12 @@ import {
   UpdateSubjectDto,
   UpdateTopicDto,
 } from './dto/taxonomy.dto';
+
+class FindQueryDto {
+  @IsString()
+  @MaxLength(80)
+  q!: string;
+}
 
 class SubjectQueryDto {
   @IsUUID()
@@ -102,9 +108,73 @@ export class AdminTaxonomyController {
         subjectId: true,
         status: true,
         sortOrder: true,
-        _count: { select: { questions: true } },
+        _count: {
+          select: {
+            questions: true,
+            studyMaterials: { where: { deletedAt: null } },
+          },
+        },
       },
     });
+  }
+
+  /** Classes, subjects and chapters by name, each with the ids to open it. */
+  @RequirePermissions('question.read')
+  @Get('find')
+  async find(@Query() query: FindQueryDto) {
+    const q = query.q.trim();
+    if (q.length < 2) return [];
+    const like = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+    const ids = async (table: 'exams' | 'subjects' | 'topics') =>
+      (
+        await this.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM ${Prisma.raw(`"${table}"`)}
+          WHERE deleted_at IS NULL AND name::text ILIKE ${like}
+          ORDER BY sort_order LIMIT 8`
+      ).map((r) => r.id);
+    const [examIds, subjectIds, topicIds] = await Promise.all([
+      ids('exams'),
+      ids('subjects'),
+      ids('topics'),
+    ]);
+    const exam = { select: { id: true, name: true, level: true } };
+    const [exams, subjects, topics] = await Promise.all([
+      this.prisma.exam.findMany({
+        where: { id: { in: examIds } },
+        ...exam,
+      }),
+      this.prisma.subject.findMany({
+        where: { id: { in: subjectIds }, exam: { deletedAt: null } },
+        select: { id: true, name: true, exam },
+      }),
+      this.prisma.topic.findMany({
+        where: {
+          id: { in: topicIds },
+          subject: { deletedAt: null, exam: { deletedAt: null } },
+        },
+        select: {
+          id: true,
+          name: true,
+          subject: { select: { id: true, name: true, exam } },
+        },
+      }),
+    ]);
+    return [
+      ...exams.map((e) => ({ examId: e.id, level: e.level, path: [e.name] })),
+      ...subjects.map((s) => ({
+        examId: s.exam.id,
+        subjectId: s.id,
+        level: s.exam.level,
+        path: [s.exam.name, s.name],
+      })),
+      ...topics.map((t) => ({
+        examId: t.subject.exam.id,
+        subjectId: t.subject.id,
+        topicId: t.id,
+        level: t.subject.exam.level,
+        path: [t.subject.exam.name, t.subject.name, t.name],
+      })),
+    ];
   }
 
   @RequirePermissions('question.create')

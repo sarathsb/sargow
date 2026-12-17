@@ -115,17 +115,21 @@ test.describe('P2 content and question bank', () => {
     await expect(page).toHaveURL(/type=PDF/);
 
     await page.goto('/content/exams');
-    const first = page.locator('ul').first().locator('li').first();
+    const first = page.getByRole('region', { name: 'Exams' }).locator('li').first();
     await first.locator('button').first().click();
-    const subjects = page.locator('ul').nth(1).locator('li');
+    const subjects = page.getByRole('region', { name: 'Subjects' }).locator('li');
+    await expect(subjects.first()).toBeVisible();
     if ((await subjects.count()) > 1) {
       const name = (await subjects.nth(1).locator('button').first().locator('span').first().textContent())!;
-      await subjects.nth(1).getByRole('button', { name: /up$/ }).click();
+      await subjects.nth(1).getByRole('button', { name: /^More for / }).click();
+      await page.getByRole('menuitem', { name: 'Move up' }).click();
       await expect(subjects.nth(0)).toContainText(name);
-      await subjects.nth(0).getByRole('button', { name: /down$/ }).click();
+      await subjects.nth(0).getByRole('button', { name: /^More for / }).click();
+      await page.getByRole('menuitem', { name: 'Move down' }).click();
       await expect(subjects.nth(1)).toContainText(name);
     }
-    await first.getByRole('button', { name: /^Edit / }).click();
+    await first.getByRole('button', { name: /^More for / }).click();
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
     await expect(page.getByRole('dialog')).toContainText('Edit class or exam');
     await page.keyboard.press('Escape');
   });

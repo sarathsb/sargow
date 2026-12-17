@@ -28,6 +28,11 @@ export class ContentListQueryDto extends PaginationQueryDto {
   @IsUUID()
   examId?: string;
 
+  /** Materials of one chapter. */
+  @IsOptional()
+  @IsUUID()
+  topicId?: string;
+
   /** Material kind (NOTE, PDF, …) or feed kind (NEWS, CURRENT_AFFAIRS, GK). */
   @IsOptional()
   @IsString()

@@ -171,6 +171,7 @@ export class ContentAdminService {
     if (q.status) where.status = q.status;
     if (q.locale && def.hasLocale) where.locale = q.locale;
     if (q.examId && def.hasExam) where.examId = q.examId;
+    if (q.topicId && kind === 'materials') where.topicId = q.topicId;
     if (q.type && def.typeField) where[def.typeField] = q.type;
     if (q.scheduled) where.scheduledAt = { not: null };
     const search = q.search?.trim();
