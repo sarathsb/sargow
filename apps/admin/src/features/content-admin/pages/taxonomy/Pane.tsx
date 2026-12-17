@@ -22,9 +22,11 @@ async function create(kind: Kind, parent: string, name: string) {
     try {
       let made: { id: string };
       if (kind === 'exams') {
-        const slug = slugFor(`${parent}-${name}`, attempt);
+        // A name with no English letters still needs something after the group.
+      const base = `${parent}-${slugFor(name, 0)}`;
+      const slug = slugFor(base, attempt);
         // The code is shorter than the slug, so it is numbered on its own.
-        const code = slugFor(`${parent}-${name}`, attempt, 20).toUpperCase();
+        const code = slugFor(base, attempt, 20).toUpperCase();
         made = await taxonomy.createExam({ slug, code, level: parent, name: names });
       } else if (kind === 'subjects') {
         made = await taxonomy.createSubject({ examId: parent, slug: slugFor(name, attempt), name: names });
@@ -39,7 +41,7 @@ async function create(kind: Kind, parent: string, name: string) {
   }
 }
 
-function QuickAdd({ kind, parent, placeholder, onAdded }: { kind: Kind; parent: string; placeholder: string; onAdded: (id: string) => void }) {
+function QuickAdd({ kind, parent, taken, placeholder, onAdded }: { kind: Kind; parent: string; taken: string[]; placeholder: string; onAdded: (id: string) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const add = useMutation({
@@ -57,7 +59,11 @@ function QuickAdd({ kind, parent, placeholder, onAdded }: { kind: Kind; parent: 
       className="flex gap-1.5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim() && !add.isPending) add.mutate(name.trim());
+        const next = name.trim();
+        if (!next || add.isPending) return;
+        const same = (v: string) => v.trim().toLocaleLowerCase() === next.toLocaleLowerCase();
+        if (taken.some(same)) toast.error(`${next} is already in this list`);
+        else add.mutate(next);
       }}
     >
       <Input aria-label={placeholder} placeholder={placeholder} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
@@ -139,7 +145,7 @@ export function Pane({
           <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground">{step}</span>
           <span className="truncate">{title}</span>
         </h2>
-        {parent && canCreate && canAdd ? <QuickAdd key={parent} kind={kind} parent={parent} placeholder={addPlaceholder} onAdded={onAdded} /> : null}
+        {parent && canCreate && canAdd ? <QuickAdd key={parent} kind={kind} parent={parent} taken={(items ?? []).map((n) => localized(n.name))} placeholder={addPlaceholder} onAdded={onAdded} /> : null}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {!parent ? (

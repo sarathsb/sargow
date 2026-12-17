@@ -133,6 +133,18 @@ export function ContentListPage<T extends ContentItem>({
         cell: ({ row }) => <ContentStatusBadge status={row.original.status} scheduledAt={row.original.scheduledAt} />,
       },
       {
+        id: 'actions',
+        header: '',
+        enableHiding: false,
+        meta: { label: 'Actions' },
+        // Beside the status and wrapped, so the buttons show without scrolling sideways.
+        cell: ({ row }) => (
+          <div className="w-52 [&>div]:flex-wrap">
+            <WorkflowActions kind={kind} item={row.original} />
+          </div>
+        ),
+      },
+      {
         id: 'updatedAt',
         accessorFn: (r) => r.updatedAt,
         header: 'Updated',
@@ -144,14 +156,9 @@ export function ContentListPage<T extends ContentItem>({
         accessorFn: (r) => r.publishedAt ?? '',
         header: 'Published',
         meta: { label: 'Published', sortField: 'publishedAt' },
-        cell: ({ row }) => (row.original.publishedAt ? formatDateTime(row.original.publishedAt) : <span className="text-muted-foreground">—</span>),
-      },
-      {
-        id: 'actions',
-        header: '',
-        enableHiding: false,
-        meta: { label: 'Actions' },
-        cell: ({ row }) => <WorkflowActions kind={kind} item={row.original} />,
+        // The date is kept after unpublishing; only show it while it is live.
+        cell: ({ row }) =>
+          row.original.status === 'PUBLISHED' && row.original.publishedAt ? formatDateTime(row.original.publishedAt) : <span className="text-muted-foreground">—</span>,
       },
     ],
     [kind, editPath, extraColumns],

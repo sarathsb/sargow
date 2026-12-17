@@ -15,7 +15,16 @@ describe('slugFor', () => {
   });
 
   it('stays within the length the server takes as a code', () => {
-    expect(slugFor('a'.repeat(60), 3, 20)).toHaveLength(20);
-    expect(slugFor('a'.repeat(60), 3, 20).endsWith('-4')).toBe(true);
+    expect(slugFor('a'.repeat(60), 2, 20)).toHaveLength(20);
+    expect(slugFor('a'.repeat(60), 2, 20).endsWith('-3')).toBe(true);
+    expect(slugFor('a'.repeat(60), 6, 20)).toHaveLength(20);
+  });
+});
+
+describe('slugFor after several clashes', () => {
+  it('stops counting and goes random, so names with no English letters never run out', () => {
+    const tries = new Set(Array.from({ length: 40 }, () => slugFor('pg', 5)));
+    expect(tries.size).toBeGreaterThan(30);
+    expect(slugFor('pg', 5)).toMatch(/^pg-[a-z0-9]{4}$/);
   });
 });

@@ -26,6 +26,7 @@ export function Finder({ onPick }: { onPick: (hit: Hit) => void }) {
       <Input
         className="pl-8"
         aria-label="Find a class or chapter"
+        maxLength={80}
         placeholder="Find a class or chapter"
         value={text}
         onChange={(e) => setText(e.target.value)}
