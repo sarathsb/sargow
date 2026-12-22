@@ -69,6 +69,7 @@ const LIST_SELECT: Record<ContentKind, Record<string, unknown>> = {
     updatedAt: true,
     author: { select: { id: true, displayName: true } },
     category: { select: { id: true, name: true } },
+    _count: { select: { likes: true, comments: true } },
   },
   feed: {
     id: true,
@@ -87,6 +88,7 @@ const LIST_SELECT: Record<ContentKind, Record<string, unknown>> = {
     title: true,
     status: true,
     quizType: true,
+    sortOrder: true,
     isDaily: true,
     isPremium: true,
     durationSec: true,
@@ -159,10 +161,14 @@ export class ContentAdminService {
   async list(kind: ContentKind, q: ContentListQueryDto, caller: Caller) {
     const def = CONTENT[kind];
     const { skip, take, page, limit } = paginate(q.page, q.limit);
-    const sort = parseSort(q.sort, def.sortable, {
-      field: 'updatedAt',
-      dir: 'desc',
-    });
+    // Quizzes follow the order set in the panel unless a column is clicked.
+    const sort = parseSort(
+      q.sort,
+      def.sortable,
+      kind === 'quizzes'
+        ? { field: 'sortOrder', dir: 'asc' }
+        : { field: 'updatedAt', dir: 'desc' },
+    );
     this.assertRead(kind, caller);
     const where: Record<string, unknown> = {
       deletedAt: null,
@@ -191,6 +197,7 @@ export class ContentAdminService {
     const orderBy =
       sort.field === 'updatedAt' ||
       sort.field === 'createdAt' ||
+      sort.field === 'sortOrder' ||
       sort.field === 'slug'
         ? [{ [sort.field]: sort.dir }, { id: 'asc' }]
         : [{ [sort.field]: { sort: sort.dir, nulls: 'last' } }, { id: 'asc' }];
@@ -205,6 +212,102 @@ export class ContentAdminService {
         actions: availableActions(r.status, has, Boolean(r.scheduledAt)),
       })),
       meta: pageMeta(total, page, limit),
+    };
+  }
+
+  /**
+   * Saves a new order for quizzes. The same set of positions is handed out in
+   * the new sequence, so a filtered or paged list reorders without disturbing
+   * the quizzes that are not on screen.
+   */
+  async reorderQuizzes(ids: string[], caller: Caller) {
+    if (!can(caller, CONTENT.quizzes.perms.update))
+      throw new ForbiddenException(`You need ${CONTENT.quizzes.perms.update}`);
+    const unique = [...new Set(ids)];
+    const rows = await this.prisma.quiz.findMany({
+      where: { id: { in: unique }, deletedAt: null, organizationId: null },
+      select: { id: true, sortOrder: true },
+    });
+    if (rows.length !== unique.length)
+      throw new NotFoundException('Some quizzes were not found');
+    const slots = rows.map((r) => r.sortOrder).sort((a, b) => a - b);
+    await this.prisma.$transaction(
+      unique.map((id, i) =>
+        this.prisma.quiz.update({
+          where: { id },
+          data: { sortOrder: slots[i] },
+        }),
+      ),
+    );
+    await this.audit.log({
+      actorId: caller.id,
+      action: 'QUIZ_REORDERED',
+      entityType: 'Quiz',
+      entityId: unique[0],
+      after: { ids: unique },
+    });
+    return { ok: true };
+  }
+
+  /**
+   * Removes an archived item for good. Archive is the first step, so nothing
+   * live can vanish by a stray click; anything learners have used (attempts,
+   * enrolments) is kept and the delete is refused.
+   */
+  async deletePermanently(kind: ContentKind, id: string, caller: Caller) {
+    const def = CONTENT[kind];
+    const needed = def.perms.publish;
+    if (!can(caller, needed))
+      throw new ForbiddenException(`You need ${needed} to delete permanently`);
+    const before = await this.get(kind, id);
+    if (before.status !== ContentStatus.ARCHIVED)
+      throw new ConflictException('Archive it first, then delete it forever');
+    try {
+      await (
+        this.delegate(kind) as unknown as {
+          delete: (a: { where: { id: string } }) => Promise<unknown>;
+        }
+      ).delete({ where: { id } });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2003')
+        throw new ConflictException(
+          'Learners or other content still use this item, so it cannot be deleted. It stays archived.',
+        );
+      throw e;
+    }
+    await this.audit.log({
+      actorId: caller.id,
+      action: `${def.auditPrefix}_DELETED_PERMANENTLY`,
+      entityType: def.entityType,
+      entityId: id,
+      before,
+      ipAddress: caller.ip,
+    });
+    return { deleted: true };
+  }
+
+  /** Who liked a blog, newest first (the likes are otherwise only a number in the app). */
+  async blogLikes(id: string, caller: Caller) {
+    this.assertRead('blogs', caller);
+    const [total, rows] = await Promise.all([
+      this.prisma.blogLike.count({ where: { blogId: id } }),
+      this.prisma.blogLike.findMany({
+        where: { blogId: id },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        select: {
+          createdAt: true,
+          user: { select: { id: true, displayName: true, email: true } },
+        },
+      }),
+    ]);
+    return {
+      total,
+      items: rows.map((r) => ({
+        userId: r.user.id,
+        name: r.user.displayName ?? r.user.email ?? 'Learner',
+        likedAt: r.createdAt,
+      })),
     };
   }
 

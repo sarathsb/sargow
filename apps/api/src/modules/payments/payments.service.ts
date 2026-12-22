@@ -585,11 +585,18 @@ export class PaymentsService {
         return payment;
       }
 
-      // Claim success only from CREATED (or PENDING) — prevents double ledger apply.
+      // Claim once — prevents double ledger apply. FAILED is claimable because
+      // Razorpay lets the customer retry on the same order after a failed attempt.
       const claimed = await tx.payment.updateMany({
         where: {
           id: payment.id,
-          status: { in: [PaymentStatus.CREATED, PaymentStatus.PENDING] },
+          status: {
+            in: [
+              PaymentStatus.CREATED,
+              PaymentStatus.PENDING,
+              PaymentStatus.FAILED,
+            ],
+          },
         },
         data: {
           status: PaymentStatus.SUCCESS,

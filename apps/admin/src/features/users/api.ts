@@ -43,6 +43,12 @@ export type UserDetail = {
   xp: number;
   preparationLevel: string | null;
   onboardingCompleted: boolean;
+  birthYear: number | null;
+  dailyStudyTargetMin: number | null;
+  preferMalayalam: boolean;
+  district: string | null;
+  leaderboardNickname: string | null;
+  studentRecords: Array<{ institute: string; dateOfBirth: string | null; studentCode: string | null; admissionNumber: string | null; phone: string | null; address: string | null; status: string }>;
   exams: Array<{ id: string; name: string | null; category: string | null }>;
   roles: Array<{ code: string; name: string; assignedAt: string }>;
   activePlan: { id: string; code: string; name: string | null; endsAt: string; autoRenew: boolean } | null;

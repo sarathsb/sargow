@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -24,10 +25,13 @@ import { CONTENT_KINDS, type ContentKind } from './content-registry';
 import {
   ContentListQueryDto,
   MediaListQueryDto,
+  QuizOrderDto,
   TaxonomyOrderDto,
+  TranslateDto,
   TransitionDto,
 } from './dto';
 import { MediaLibraryService } from './media-library.service';
+import { TranslationService } from './translation.service';
 
 type User = { id: string; roles?: string[]; permissions?: string[] };
 
@@ -52,6 +56,7 @@ export class ContentAdminController {
   constructor(
     private readonly content: ContentAdminService,
     private readonly media: MediaLibraryService,
+    private readonly translation: TranslationService,
   ) {}
 
   @Get('content/:kind')
@@ -62,6 +67,32 @@ export class ContentAdminController {
     @Req() req: Request,
   ) {
     return this.content.list(kindOf(kind), q, caller(u, req));
+  }
+
+  /** English to Malayalam or Hindi for staff to review; free MyMemory service. */
+  @RequirePermissions('content.update')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post('translate')
+  async translate(@Body() dto: TranslateDto) {
+    return { text: await this.translation.translate(dto.text, dto.to) };
+  }
+
+  @Put('content/quizzes/order')
+  reorderQuizzes(
+    @Body() dto: QuizOrderDto,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
+    return this.content.reorderQuizzes(dto.ids, caller(u, req));
+  }
+
+  @Get('content/blogs/:id/likes')
+  blogLikes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
+    return this.content.blogLikes(id, caller(u, req));
   }
 
   @Get('content/:kind/:id')
@@ -86,6 +117,16 @@ export class ContentAdminController {
     @Req() req: Request,
   ) {
     return this.content.transition(kindOf(kind), id, dto, caller(u, req));
+  }
+
+  @Delete('content/:kind/:id/permanent')
+  deletePermanently(
+    @Param('kind') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() u: User,
+    @Req() req: Request,
+  ) {
+    return this.content.deletePermanently(kindOf(kind), id, caller(u, req));
   }
 
   @Get('content/:kind/:id/versions')

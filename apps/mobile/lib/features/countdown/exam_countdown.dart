@@ -21,35 +21,55 @@ class ExamGoal {
 
 const _nameKey = 'exam_goal_name';
 const _dateKey = 'exam_goal_date';
+const _listKey = 'exam_goals_v2';
 
-/// Kept on this phone only.
-class ExamGoalNotifier extends StateNotifier<ExamGoal?> {
-  ExamGoalNotifier() : super(null) {
+DateTime _dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Every exam the learner marked, kept on this phone only.
+class ExamGoalsNotifier extends StateNotifier<List<ExamGoal>> {
+  ExamGoalsNotifier() : super(const []) {
     _load();
   }
 
   Future<void> _load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final date = DateTime.tryParse(p.getString(_dateKey) ?? '');
-      if (mounted && date != null) {
-        state = ExamGoal(p.getString(_nameKey) ?? '', date);
+      final loaded = <ExamGoal>[];
+      for (final row in p.getStringList(_listKey) ?? const <String>[]) {
+        final i = row.indexOf('|');
+        final date = DateTime.tryParse(i < 0 ? '' : row.substring(0, i));
+        if (date != null) loaded.add(ExamGoal(row.substring(i + 1), date));
       }
+      // The single exam saved by older versions.
+      final old = DateTime.tryParse(p.getString(_dateKey) ?? '');
+      if (loaded.isEmpty && old != null) {
+        loaded.add(ExamGoal(p.getString(_nameKey) ?? '', old));
+      }
+      if (mounted) state = _sorted(loaded);
     } catch (_) {
       // No storage: no countdown.
     }
   }
 
-  Future<void> set(ExamGoal? goal) async {
-    state = goal;
-    await (goal == null ? clearExamGoal() : _save(goal));
-  }
+  List<ExamGoal> _sorted(List<ExamGoal> l) =>
+      [...l]..sort((a, b) => a.date.compareTo(b.date));
 
-  Future<void> _save(ExamGoal goal) async {
+  /// Adds an exam, or replaces [old] when editing.
+  Future<void> save(ExamGoal goal, {ExamGoal? old}) =>
+      _store([for (final g in state) if (!identical(g, old)) g, goal]);
+
+  Future<void> remove(ExamGoal goal) =>
+      _store([for (final g in state) if (!identical(g, goal)) g]);
+
+  Future<void> _store(List<ExamGoal> next) async {
+    state = _sorted(next);
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(_nameKey, goal.name);
-      await p.setString(_dateKey, goal.date.toIso8601String());
+      await p.setStringList(_listKey, [
+        for (final g in state) '${g.date.toIso8601String()}|${g.name}',
+      ]);
+      await p.remove(_nameKey);
+      await p.remove(_dateKey);
     } catch (_) {
       // Still shown for this run.
     }
@@ -61,32 +81,43 @@ Future<void> clearExamGoal() async {
     final p = await SharedPreferences.getInstance();
     await p.remove(_nameKey);
     await p.remove(_dateKey);
+    await p.remove(_listKey);
   } catch (_) {
     // Nothing stored to clear.
   }
 }
 
-final examGoalProvider = StateNotifierProvider<ExamGoalNotifier, ExamGoal?>(
-  (ref) => ExamGoalNotifier(),
+final examGoalsProvider =
+    StateNotifierProvider<ExamGoalsNotifier, List<ExamGoal>>(
+  (ref) => ExamGoalsNotifier(),
 );
+
+/// The next exam that has not passed, or null.
+final examGoalProvider = Provider<ExamGoal?>((ref) {
+  final today = _dayOnly(DateTime.now());
+  for (final g in ref.watch(examGoalsProvider)) {
+    if (!_dayOnly(g.date).isBefore(today)) return g;
+  }
+  return null;
+});
 
 class ExamCountdownCard extends ConsumerWidget {
   const ExamCountdownCard({super.key});
 
-  Future<void> _edit(
+  /// Date first (opens on the exam's own date, or today), then the name.
+  static Future<void> editExam(
     BuildContext context,
     WidgetRef ref,
     ExamGoal? goal,
   ) async {
     final s = ref.read(appStringsProvider);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = _dayOnly(DateTime.now());
     final date = await showDatePicker(
       context: context,
       helpText: s.t('Exam date', 'പരീക്ഷാ തീയതി'),
-      initialDate: goal != null && !goal.date.isBefore(today)
-          ? goal.date
-          : today.add(const Duration(days: 30)),
+      initialDate: goal != null && !_dayOnly(goal.date).isBefore(today)
+          ? _dayOnly(goal.date)
+          : today,
       firstDate: today,
       lastDate: today.add(const Duration(days: 365 * 3)),
     );
@@ -106,11 +137,10 @@ class ExamCountdownCard extends ConsumerWidget {
           ),
         ),
         actions: [
-          if (goal != null)
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(s.t('Remove', 'നീക്കുക')),
-            ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(s.t('Cancel', 'റദ്ദാക്കുക')),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
             child: Text(s.t('Save', 'സേവ്')),
@@ -118,11 +148,18 @@ class ExamCountdownCard extends ConsumerWidget {
         ],
       ),
     );
-    if (saved == null) return;
+    if (saved != true) return;
     await ref
-        .read(examGoalProvider.notifier)
-        .set(saved ? ExamGoal(name.trim(), date) : null);
+        .read(examGoalsProvider.notifier)
+        .save(ExamGoal(name.trim(), date), old: goal);
   }
+
+  Future<void> _manage(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => const _ExamListSheet(),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,8 +194,101 @@ class ExamCountdownCard extends ConsumerWidget {
           : MaterialLocalizations.of(context).formatMediumDate(goal.date),
       onTap: () => planned != null
           ? context.push('/study-plan')
-          : _edit(context, ref, goal),
+          : _manage(context),
     );
   }
 }
 
+
+/// All marked exams, soonest first, with add, edit and remove.
+class _ExamListSheet extends ConsumerWidget {
+  const _ExamListSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(appStringsProvider);
+    final goals = ref.watch(examGoalsProvider);
+    final now = DateTime.now();
+    final loc = MaterialLocalizations.of(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                s.t('Your exams', 'നിങ്ങളുടെ പരീക്ഷകൾ'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            Flexible(
+              child: goals.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(s.t('No exams yet. Add one to see the days left.',
+                          'പരീക്ഷകളൊന്നുമില്ല. ബാക്കി ദിവസം കാണാൻ ഒന്ന് ചേർക്കൂ.')),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final g in goals)
+                          ListTile(
+                            title: Text(g.name.isEmpty
+                                ? s.t('Exam', 'പരീക്ഷ')
+                                : g.name),
+                            subtitle: Text(loc.formatMediumDate(g.date)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(g.daysLeft(now) < 0
+                                    ? s.t('Past', 'കഴിഞ്ഞു')
+                                    : s.t('${g.daysLeft(now)} days',
+                                        '${g.daysLeft(now)} ദിവസം')),
+                                IconButton(
+                                  tooltip: s.t('Remove', 'നീക്കുക'),
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => ref
+                                      .read(examGoalsProvider.notifier)
+                                      .remove(g),
+                                ),
+                              ],
+                            ),
+                            onTap: () =>
+                                ExamCountdownCard.editExam(context, ref, g),
+                          ),
+                      ],
+                    ),
+            ),
+            if (goals.isNotEmpty)
+              TextButton.icon(
+                key: const Key('exam-make-plan'),
+                icon: const Icon(Icons.event_note_outlined),
+                label: Text(s.t('Make a study plan for my exams',
+                    'എൻ്റെ പരീക്ഷകൾക്ക് പഠന പ്ലാൻ ഉണ്ടാക്കൂ')),
+                onPressed: () {
+                  Navigator.pop(context);
+                  context.push('/study-plan/new');
+                },
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: Text(s.t('Add exam', 'പരീക്ഷ ചേർക്കുക')),
+                  onPressed: () =>
+                      ExamCountdownCard.editExam(context, ref, null),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

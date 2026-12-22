@@ -366,8 +366,29 @@ export class AuthService {
     if (user.isSuspended || !user.isActive || user.deletedAt) {
       throw new UnauthorizedException('Account is not active');
     }
+    if (!user.emailVerified) await this.claimUnverifiedAccount(user.id);
 
     return this.issueTokens(user.id, client);
+  }
+
+  /**
+   * The code proves who owns the address. Registration did not, so a password
+   * or session set up before this may belong to someone else: drop both.
+   */
+  private async claimUnverifiedAccount(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash: null,
+        emailVerified: true,
+        failedLoginCount: 0,
+        lockedUntil: null,
+      },
+    });
+    await this.prisma.userSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   /** Same reply whether or not the account exists. */

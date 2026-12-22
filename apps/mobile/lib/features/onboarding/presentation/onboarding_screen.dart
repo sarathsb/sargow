@@ -7,7 +7,10 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../../core/ui/motion.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../family/application/roles_provider.dart';
+import '../../family/data/family_api.dart';
+import '../../family/presentation/birth_year_sheet.dart' show parseBirthYear;
 import '../../family/presentation/role_widgets.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -19,6 +22,9 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _name = TextEditingController();
+  final _birthYear = TextEditingController();
+  String? _inviteCode;
+  bool _inviting = false;
   AppRole _role = AppRole.student;
   String _exam = 'PSC';
   String _level = 'Beginner';
@@ -27,7 +33,46 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _loading = false;
   String? _error;
 
+  int? get _year => parseBirthYear(_birthYear.text.trim());
+
+  /// Under 18 and a student: a parent must be invited before continuing (DPDP).
+  bool get _needsParent {
+    final y = _year;
+    return _role == AppRole.student &&
+        y != null &&
+        DateTime.now().year - y < 18;
+  }
+
+  Future<void> _invite() async {
+    final s = ref.read(appStringsProvider);
+    setState(() => _inviting = true);
+    try {
+      // The birth year is saved first so the link can apply the minor rules.
+      await ref.read(familyApiProvider).setBirthYear(_year!);
+      final invite = await ref.read(familyApiProvider).createInvite();
+      if (!mounted) return;
+      setState(() => _inviteCode = invite.code);
+      await SharePlus.instance.share(ShareParams(text: s.t(
+        'Join me on Sargow as my parent. Open the app, go to Family and enter this code: ${invite.code}',
+        'സർഗോയിൽ എൻ്റെ രക്ഷിതാവായി ചേരൂ. ആപ്പിൽ Family തുറന്ന് ഈ കോഡ് നൽകൂ: ${invite.code}',
+      )));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = s.t('Could not create the parent invite. Try again.',
+            'രക്ഷിതാവിനുള്ള ക്ഷണം ഉണ്ടാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.'));
+      }
+    } finally {
+      if (mounted) setState(() => _inviting = false);
+    }
+  }
+
   Future<void> _finish() async {
+    if (_role == AppRole.student && _needsParent && _inviteCode == null) {
+      setState(() => _error = ref.read(appStringsProvider).t(
+          'Invite a parent or guardian to continue.',
+          'തുടരാൻ ഒരു രക്ഷിതാവിനെ ക്ഷണിക്കൂ.'));
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -73,6 +118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _birthYear.dispose();
     super.dispose();
   }
 
@@ -161,6 +207,47 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ),
+          if (_role == AppRole.student) ...[
+            const SizedBox(height: 14),
+            VmCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.t('Parent or guardian', 'രക്ഷിതാവ്'),
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('onboarding-birth-year'),
+                    controller: _birthYear,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: s.t('Your birth year', 'ജനന വർഷം'),
+                      counterText: '',
+                    ),
+                  ),
+                  if (_needsParent) ...[
+                    const SizedBox(height: 8),
+                    Text(s.t(
+                      'You are under 18, so a parent or guardian must be invited. Share the code with them.',
+                      '18 വയസ്സിന് താഴെയായതിനാൽ ഒരു രക്ഷിതാവിനെ ക്ഷണിക്കണം. കോഡ് അവർക്ക് അയയ്ക്കൂ.',
+                    )),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      key: const Key('onboarding-invite-parent'),
+                      icon: Icon(_inviteCode == null ? Icons.person_add_alt : Icons.check),
+                      onPressed: _inviting ? null : _invite,
+                      label: Text(_inviteCode == null
+                          ? s.t('Invite parent', 'രക്ഷിതാവിനെ ക്ഷണിക്കുക')
+                          : s.t('Invited: $_inviteCode (share again)',
+                              'ക്ഷണിച്ചു: $_inviteCode (വീണ്ടും അയയ്ക്കുക)')),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           VmReveal(
             index: 2,

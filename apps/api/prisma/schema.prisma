@@ -1028,6 +1028,8 @@ model Quiz {
   closesAt       DateTime?     @map("closes_at")
   /// The last question-picking rules used in the builder (topic/difficulty mix).
   buildRules     Json?         @map("build_rules")
+  /// Position chosen in the admin panel (lower first). Unique across quizzes, so a filtered list keeps its relative order.
+  sortOrder      Int           @default(0) @map("sort_order")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
   deletedAt      DateTime?     @map("deleted_at")
@@ -1046,6 +1048,7 @@ model Quiz {
   @@index([status, isDaily, dailyDate])
   @@index([examId])
   @@index([organizationId, status])
+  @@index([sortOrder])
   @@map("quizzes")
 }
 

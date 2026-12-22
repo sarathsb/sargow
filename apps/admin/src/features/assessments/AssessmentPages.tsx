@@ -57,7 +57,7 @@ function columns(kind: AssessmentKind): ColumnDef<Row, unknown>[] {
       meta: { label: 'Questions' },
       cell: ({ row: { original: r } }) => (
         <span className="text-sm tabular">
-          {r._count?.questions ?? 0} q · {r.totalMarks} marks{r.durationSec ? ` · ${Math.round(r.durationSec / 60)} min` : ''}
+          <Link to={`${LABEL[kind].path}/${r.id}?tab=questions`} className="font-semibold text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{r._count?.questions ?? 0} questions</Link> · {r.totalMarks} marks{r.durationSec ? ` · ${Math.round(r.durationSec / 60)} min` : ''}
           <span className="mt-0.5 flex gap-1">
             {kind === 'quizzes' && r.quizType ? <Badge variant="secondary">{QUIZ_TYPES.find((t) => t.value === r.quizType)?.label ?? r.quizType}</Badge> : null}
             {r.isPremium ? <Badge>Premium</Badge> : <Badge variant="outline">Free</Badge>}
@@ -96,6 +96,7 @@ export function AssessmentListPage({ kind }: { kind: AssessmentKind }) {
       editPath={(r) => `${l.path}/${r.id}`}
       extraColumns={columns(kind)}
       showLanguage={false}
+      reorderable={kind === 'quizzes'}
       readPermission="question.read"
       createPermission="quiz.create"
       extraFilters={kind === 'quizzes' ? (list) => <FilterSelect label="Type" value={list.params.filters.type} options={QUIZ_TYPES} onChange={(v) => list.setFilter('type', v)} /> : undefined}

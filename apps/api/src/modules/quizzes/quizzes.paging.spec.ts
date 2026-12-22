@@ -16,7 +16,8 @@ describe('QuizzesService.listPublished paging', () => {
     await service.listPublished({});
     expect(args().skip).toBe(0);
     expect(args().take).toBe(50);
-    expect(args().orderBy).toEqual([{ publishedAt: 'desc' }, { id: 'asc' }]);
+    // The panel's order first; newest and id only break ties.
+    expect(args().orderBy).toEqual([{ sortOrder: 'asc' }, { publishedAt: 'desc' }, { id: 'asc' }]);
   });
 
   it('skips by page and honours limit', async () => {

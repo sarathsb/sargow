@@ -153,7 +153,7 @@ export class QuizzesService {
         ...(filter.topicId ? { topicId: filter.topicId } : {}),
       },
       // id tiebreaker keeps pages stable when several quizzes share a publishedAt.
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      orderBy: [{ sortOrder: 'asc' }, { publishedAt: 'desc' }, { id: 'asc' }],
       skip,
       take,
       select: {

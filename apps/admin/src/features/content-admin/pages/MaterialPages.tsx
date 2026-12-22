@@ -19,7 +19,7 @@ import { acceptFor, MATERIAL_KINDS, type MaterialKind, parseConceptMapJson } fro
 import { FILE_KINDS, materialSchema as schema, type MaterialValues as Values } from '../materialSchema';
 import { uploadPlatformMedia } from '../../content/materials/api';
 import { cleanLocalized, type ContentItem, type Localized, useContentItem, useSaveContent } from '../api';
-import { ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
+import { AutoTranslateButton, ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
 import { ContentListPage, FilterSelect } from '../ContentListPage';
 import { ContentSectionTabs } from '../ContentSectionTabs';
 import { TaxonomyPicker } from '../TaxonomyPicker';
@@ -178,7 +178,8 @@ export function MaterialEditorPage() {
     const changedFile = v.mediaId && v.mediaId !== item.data?.latest?.media?.id;
     const changedBody = JSON.stringify(body) !== JSON.stringify(cleanLocalized(full(item.data?.latest?.body)));
     const payload = {
-      slug: v.slug,
+      // The address is fixed once created; the update API does not take it.
+      ...(id ? {} : { slug: v.slug }),
       kind: v.kind,
       locale: v.locale,
       title: cleanLocalized(v.title),
@@ -217,7 +218,7 @@ export function MaterialEditorPage() {
         {item.data ? (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <VersionHistory kind="materials" id={item.data.id} />
-            <WorkflowActions kind="materials" item={item.data} disabled={form.formState.isDirty} />
+            <WorkflowActions kind="materials" item={item.data} disabled={form.formState.isDirty} onDeleted={() => navigate("/content/materials")} />
           </div>
         ) : null}
       </div>
@@ -228,6 +229,19 @@ export function MaterialEditorPage() {
             <LocalizedTabs filled={{ en: Boolean(w.title.en), ml: Boolean(w.title.ml), hi: Boolean(w.title.hi) }}>
               {(l) => (
                 <div className="grid gap-4">
+                  {l !== 'en' ? (
+                    <div>
+                      <AutoTranslateButton
+                        to={l}
+                        hasExisting={Boolean(w.title[l] || w.description[l] || w.body[l])}
+                        fields={[
+                          { english: w.title.en, fill: (t) => form.setValue(`title.${l}`, t, { shouldDirty: true, shouldValidate: true }) },
+                          { english: w.description.en, fill: (t) => form.setValue(`description.${l}`, t, { shouldDirty: true }) },
+                          ...(w.kind === 'NOTE' ? [{ english: w.body.en, fill: (t: string) => form.setValue(`body.${l}`, t, { shouldDirty: true, shouldValidate: true }) }] : []),
+                        ]}
+                      />
+                    </div>
+                  ) : null}
                   <div className="grid gap-1.5">
                     <Label htmlFor={`mtitle-${l}`}>Title</Label>
                     <Input id={`mtitle-${l}`} {...form.register(`title.${l}`)} />

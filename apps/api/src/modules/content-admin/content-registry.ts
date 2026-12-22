@@ -140,7 +140,14 @@ export const CONTENT: Record<ContentKind, Def> = {
       'opensAt',
       'closesAt',
     ],
-    sortable: ['updatedAt', 'createdAt', 'publishedAt', 'scheduledAt', 'slug'],
+    sortable: [
+      'sortOrder',
+      'updatedAt',
+      'createdAt',
+      'publishedAt',
+      'scheduledAt',
+      'slug',
+    ],
   },
   mocks: {
     table: 'mock_tests',

@@ -68,6 +68,12 @@ export class GrowthService {
             : dto.endsAt
               ? new Date(dto.endsAt)
               : null,
+        startsAt:
+          dto.startsAt === undefined
+            ? undefined
+            : dto.startsAt
+              ? new Date(dto.startsAt)
+              : null,
       },
     });
     await this.audit.log({

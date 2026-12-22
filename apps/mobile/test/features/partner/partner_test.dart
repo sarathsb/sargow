@@ -158,10 +158,28 @@ void main() {
     await tester.pump();
     expect(find.text('Pick a partner first.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('partner-kind-PENCHO')));
+    await tester.pump();
+    // Picking a partner suggests a name, so the box is never blank by accident.
+    expect(find.text('Sparky'), findsWidgets);
+    await tester.enterText(find.byKey(const Key('partner-name')), '');
     await tester.tap(find.byKey(const Key('partner-save')));
     await tester.pump();
     expect(find.text('Give your partner a name.'), findsOneWidget);
     expect(api.saved, isEmpty);
+  });
+
+  testWidgets('a tap on a suggested name fills the box and saves it', (tester) async {
+    final api = FakePartnerApi();
+    await tester.pumpWidget(app(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('partner-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('partner-kind-PENCHO')));
+    await tester.tap(find.byKey(const Key('partner-name-Buddy')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('partner-save')));
+    await tester.pumpAndSettle();
+    expect(api.saved.single.$2, 'Buddy');
   });
 
   testWidgets('a study promise: pick when and how long, save, see it on the card, take it back', (tester) async {

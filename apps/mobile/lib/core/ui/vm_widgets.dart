@@ -13,6 +13,29 @@ String vmLocalized(dynamic value, {bool ml = false}) {
   return value?.toString() ?? '';
 }
 
+/// Plain text from note HTML: block ends become line breaks, list items get a
+/// bullet, other tags are dropped and common entities are decoded.
+String htmlToText(String html) {
+  if (!html.contains('<') && !html.contains('&')) return html;
+  var t = html
+      .replaceAll(RegExp(r'<(script|style)[^>]*>.*?</\1>', dotAll: true, caseSensitive: false), '')
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</(p|div|h[1-6]|ul|ol|tr)>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '• ')
+      .replaceAll(RegExp(r'</li>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), '');
+  const entities = {
+    '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"',
+    '&#39;': "'", '&apos;': "'",
+  };
+  entities.forEach((k, v) => t = t.replaceAll(k, v));
+  return t.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+}
+
+/// A localized note body as plain text.
+String vmNoteText(dynamic value, {bool ml = false}) =>
+    htmlToText(vmLocalized(value, ml: ml));
+
 class VmCard extends StatelessWidget {
   /// Default border: the mode's hairline. Pass null for no border.
   static const autoBorder = Color(0x00000001);

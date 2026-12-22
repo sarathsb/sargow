@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDownIcon, ArrowUpIcon, Loader2Icon, LockIcon, PlusIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, Loader2Icon, LockIcon, PlusIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -245,6 +245,12 @@ export function Builder({ kind, a, onRules }: { kind: AssessmentKind; a: Assessm
         <span className="text-sm text-muted-foreground tabular">
           {totalQ} questions · {totalMarks} marks{a.negativeMark ? ` · −${a.negativeMark} per wrong answer` : ''}
         </span>
+        <a href="/content/questions" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+          <ExternalLinkIcon className="size-3" /> Question bank
+        </a>
+        <a href="/content/questions/new" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline" title="Write a new question with its answer, then come back and use Add questions">
+          <PlusIcon className="size-3" /> New question
+        </a>
         {!locked ? (
           <span className="ml-auto flex gap-2">
             <Button variant="outline" size="sm" onClick={() => setSections([...sections, newSection(sections.length + 1)])} disabled={sections.length >= 10}>
@@ -301,6 +307,15 @@ export function Builder({ kind, a, onRules }: { kind: AssessmentKind; a: Assessm
                 <li key={it.question.id} className="flex items-start gap-2 px-3 py-2">
                   <span className="mt-0.5 w-6 text-right text-xs font-bold text-muted-foreground tabular">{qi + 1}</span>
                   <QuestionLine q={it.question} />
+                  <a
+                    href={`/content/questions/${it.question.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    title="Opens the question with its options and correct answer, in a new tab"
+                  >
+                    <ExternalLinkIcon className="size-3" /> View / edit answer
+                  </a>
                   <Input
                     className="h-8 w-16"
                     type="number"

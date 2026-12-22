@@ -8,6 +8,7 @@ import { ParentsPage } from './features/parents/pages/ParentsPage';
 import { TimetablePage } from './features/timetable/pages/TimetablePage';
 import { LeaderboardsPage } from './features/assessments/LeaderboardsPage';
 import { AuditLogPage } from './features/audit/pages/AuditLogPage';
+import { DataTransferPage } from './features/data-transfer/DataTransferPage';
 import { WaitlistPage } from './features/waitlist/pages/WaitlistPage';
 import { ExamDatesPage } from './features/exam-dates/pages/ExamDatesPage';
 import { RevisionCardsPage } from './features/revision-cards/pages/RevisionCardsPage';
@@ -108,6 +109,7 @@ export default function App() {
         <Route path="content/feed/new" element={<FeedEditorPage />} />
         <Route path="content/feed/:id" element={<FeedEditorPage />} />
         <Route path="content/media" element={<MediaLibraryPage />} />
+        <Route path="content/data" element={<DataTransferPage />} />
         <Route path="content/questions" element={<QuestionListPage />} />
         <Route path="content/questions/import" element={<QuestionImportPage />} />
         <Route path="content/questions/:id" element={<QuestionPreviewPage />} />

@@ -77,3 +77,21 @@ export class TaxonomyOrderDto {
   @IsUUID('all', { each: true })
   ids!: string[];
 }
+
+/** The quizzes on screen, in the order they should now appear. */
+export class QuizOrderDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(500)
+  @IsUUID('all', { each: true })
+  ids!: string[];
+}
+
+export class TranslateDto {
+  @IsString()
+  @MaxLength(60000)
+  text!: string;
+
+  @IsIn(['ml', 'hi'])
+  to!: 'ml' | 'hi';
+}

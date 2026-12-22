@@ -1,4 +1,5 @@
-import { ClockIcon, HistoryIcon, Loader2Icon } from 'lucide-react';
+import { ClockIcon, HistoryIcon, LanguagesIcon, Loader2Icon } from 'lucide-react';
+import { toast } from 'sonner';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/common/states';
@@ -12,8 +13,10 @@ import {
   type ContentItem,
   type ContentKind,
   type ContentStatus,
+  useDeletePermanently,
   useRestoreVersion,
   useTransition,
+  translateText,
   useVersions,
   type WorkflowAction,
 } from './api';
@@ -27,17 +30,16 @@ const STATUS: Record<ContentStatus, { label: string; variant: 'secondary' | 'war
 };
 
 export function ContentStatusBadge({ status, scheduledAt }: { status: ContentStatus; scheduledAt?: string | null }) {
+  // A scheduled item is waiting for its time; once published the schedule is cleared.
+  if (scheduledAt && status !== 'PUBLISHED' && status !== 'ARCHIVED') {
+    return (
+      <Badge variant="warning" title={`Goes live ${formatDateTime(scheduledAt)}`}>
+        <ClockIcon className="size-3" /> Scheduled · {formatDateTime(scheduledAt)}
+      </Badge>
+    );
+  }
   const s = STATUS[status];
-  return (
-    <span className="inline-flex items-center gap-1">
-      <Badge variant={s.variant}>{s.label}</Badge>
-      {scheduledAt ? (
-        <Badge variant="outline" title={`Publishes ${formatDateTime(scheduledAt)}`}>
-          <ClockIcon className="size-3" /> {formatDateTime(scheduledAt)}
-        </Badge>
-      ) : null}
-    </span>
-  );
+  return <Badge variant={s.variant}>{s.label}</Badge>;
 }
 
 export const ACTION_LABEL: Record<WorkflowAction, string> = {
@@ -69,13 +71,19 @@ export function WorkflowActions({
   item,
   size = 'sm',
   disabled,
+  onDeleted,
 }: {
   kind: ContentKind;
-  item: Pick<ContentItem, 'id' | 'actions' | 'title'>;
+  item: Pick<ContentItem, 'id' | 'actions' | 'title'> & { status?: ContentStatus };
   size?: 'sm' | 'default';
   disabled?: boolean;
+  /** Called after an archived item is deleted forever (an editor goes back to its list). */
+  onDeleted?: () => void;
 }) {
   const t = useTransition(kind);
+  const del = useDeletePermanently(kind);
+  const [typed, setTyped] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const [dialog, setDialog] = useState<WorkflowAction | null>(null);
   const [note, setNote] = useState('');
   const [when, setWhen] = useState(() => toLocalInput(new Date(Date.now() + 3600_000)));
@@ -98,7 +106,32 @@ export function WorkflowActions({
             {ACTION_LABEL[a]}
           </Button>
         ))}
+        {item.status === 'ARCHIVED' && item.actions.length ? (
+          <Button size={size} variant="destructive" disabled={disabled || del.isPending} onClick={() => { setTyped(''); setDeleting(true); }}>
+            Delete forever
+          </Button>
+        ) : null}
       </div>
+
+      <Dialog open={deleting} onOpenChange={(o) => !o && setDeleting(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete “{name}” forever?</DialogTitle>
+            <DialogDescription>This cannot be undone. Type DELETE to confirm.</DialogDescription>
+          </DialogHeader>
+          <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={typed !== 'DELETE' || del.isPending}
+              onClick={() => del.mutate(item.id, { onSuccess: () => { setDeleting(false); onDeleted?.(); } })}
+            >
+              {del.isPending ? <Loader2Icon className="animate-spin" /> : null} Delete forever
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={dialog === 'reject' || dialog === 'schedule'} onOpenChange={(o) => !o && setDialog(null)}>
         <DialogContent>
@@ -217,6 +250,57 @@ export function VersionHistory({ kind, id, describe }: { kind: ContentKind; id: 
           if (pick) restore.mutate(pick, { onSuccess: () => setOpen(false) });
           setPick(null);
         }}
+      />
+    </>
+  );
+}
+
+/**
+ * Fills the Malayalam or Hindi fields from the English ones with a free machine
+ * translation. Staff review and edit the result before saving.
+ */
+export function AutoTranslateButton({
+  to,
+  fields,
+  hasExisting,
+}: {
+  to: 'ml' | 'hi';
+  /** English text and where the translation goes. Empty English is skipped. */
+  fields: Array<{ english: string; fill: (translated: string) => void }>;
+  hasExisting: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const name = to === 'ml' ? 'Malayalam' : 'Hindi';
+  const run = async () => {
+    setBusy(true);
+    try {
+      let done = 0;
+      for (const f of fields) {
+        if (!f.english.replace(/<[^>]+>/g, '').trim()) continue;
+        f.fill(await translateText(f.english, to));
+        done++;
+      }
+      if (done) toast.success(`Translated to ${name}. Please read it over before saving.`);
+      else toast.error('Write the English first');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not translate');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => (hasExisting ? setConfirm(true) : void run())}>
+        {busy ? <Loader2Icon className="animate-spin" /> : <LanguagesIcon />} Auto-translate from English
+      </Button>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title={`Replace the ${name} text?`}
+        description="The machine translation will overwrite what is written here."
+        actionLabel="Translate"
+        onConfirm={() => void run()}
       />
     </>
   );

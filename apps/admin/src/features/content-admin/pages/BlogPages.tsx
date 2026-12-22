@@ -13,8 +13,8 @@ import { ErrorState } from '@/components/common/states';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/menus';
 import { Card, Skeleton } from '@/components/ui/misc';
-import { cleanLocalized, type ContentItem, type Localized, useContentItem, useSaveContent } from '../api';
-import { ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
+import { cleanLocalized, type ContentItem, type Localized, useBlogLikes, useContentItem, useSaveContent } from '../api';
+import { AutoTranslateButton, ContentStatusBadge, VersionHistory, WorkflowActions } from '../components';
 import { ContentListPage, LANG_OPTIONS } from '../ContentListPage';
 
 type Blog = ContentItem & {
@@ -26,6 +26,7 @@ type Blog = ContentItem & {
   seoTitle: string | null;
   seoDescription: string | null;
   canonicalUrl: string | null;
+  _count?: { likes: number; comments: number };
 };
 
 export function BlogListPage() {
@@ -36,6 +37,10 @@ export function BlogListPage() {
       description="Write once in English, add Malayalam and Hindi, then send for review."
       newPath="/content/blogs/new"
       editPath={(r) => `/content/blogs/${r.id}`}
+      extraColumns={[
+        { id: 'likes', header: 'Likes', accessorFn: (r) => r._count?.likes ?? 0, meta: { label: 'Likes' }, cell: ({ row }) => <span className="tabular">{row.original._count?.likes ?? 0}</span> },
+        { id: 'comments', header: 'Comments', accessorFn: (r) => r._count?.comments ?? 0, meta: { label: 'Comments' }, cell: ({ row }) => <span className="tabular">{row.original._count?.comments ?? 0}</span> },
+      ]}
     />
   );
 }
@@ -98,7 +103,8 @@ export function BlogEditorPage() {
   const onSubmit = async (v: Values) => {
     const excerpt = cleanLocalized(v.excerpt);
     const body = {
-      slug: v.slug,
+      // The address is fixed once created; the update API does not take it.
+      ...(id ? {} : { slug: v.slug }),
       locale: v.locale,
       title: cleanLocalized(v.title),
       body: cleanLocalized(v.body),
@@ -130,7 +136,7 @@ export function BlogEditorPage() {
         {blog.data ? (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <VersionHistory kind="blogs" id={blog.data.id} />
-            <WorkflowActions kind="blogs" item={blog.data} disabled={form.formState.isDirty} />
+            <WorkflowActions kind="blogs" item={blog.data} disabled={form.formState.isDirty} onDeleted={() => navigate("/content/blogs")} />
           </div>
         ) : null}
       </div>
@@ -144,6 +150,19 @@ export function BlogEditorPage() {
             <LocalizedTabs filled={{ en: Boolean(w.title.en && w.body.en), ml: Boolean(w.title.ml && w.body.ml), hi: Boolean(w.title.hi && w.body.hi) }}>
               {(l) => (
                 <div className="grid gap-4">
+                  {l !== 'en' ? (
+                    <div>
+                      <AutoTranslateButton
+                        to={l}
+                        hasExisting={Boolean(w.title[l] || w.excerpt[l] || w.body[l])}
+                        fields={[
+                          { english: w.title.en, fill: (t) => form.setValue(`title.${l}`, t, { shouldDirty: true, shouldValidate: true }) },
+                          { english: w.excerpt.en, fill: (t) => form.setValue(`excerpt.${l}`, t, { shouldDirty: true }) },
+                          { english: w.body.en, fill: (t) => form.setValue(`body.${l}`, t, { shouldDirty: true, shouldValidate: true }) },
+                        ]}
+                      />
+                    </div>
+                  ) : null}
                   <div className="grid gap-1.5">
                     <Label htmlFor={`title-${l}`}>Title</Label>
                     <Input id={`title-${l}`} aria-invalid={Boolean(errors.title?.[l])} {...form.register(`title.${l}`)} />
@@ -170,6 +189,7 @@ export function BlogEditorPage() {
           </Card>
 
           <div className="grid content-start gap-4">
+            {id ? <LikesCard id={id} /> : null}
             <Card className="grid gap-3 p-5">
               <p className="font-semibold">Settings</p>
               <div className="grid gap-1.5">
@@ -237,5 +257,30 @@ export function BlogEditorPage() {
         </div>
       </FormShell>
     </PermissionGate>
+  );
+}
+
+function LikesCard({ id }: { id: string }) {
+  const likes = useBlogLikes(id);
+  return (
+    <Card className="grid gap-2 p-5">
+      <p className="font-semibold">Likes {likes.data ? `(${likes.data.total})` : ''}</p>
+      {likes.isPending ? (
+        <Skeleton className="h-16" />
+      ) : likes.isError ? (
+        <p className="text-sm text-destructive">Could not load likes.</p>
+      ) : !likes.data.items.length ? (
+        <p className="text-sm text-muted-foreground">No likes yet.</p>
+      ) : (
+        <ul className="max-h-56 divide-y overflow-auto text-sm">
+          {likes.data.items.map((l) => (
+            <li key={l.userId} className="flex justify-between gap-2 py-1.5">
+              <span className="truncate">{l.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{new Date(l.likedAt).toLocaleDateString()}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

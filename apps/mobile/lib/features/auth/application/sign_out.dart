@@ -32,6 +32,7 @@ final forgetLearnerDataProvider = Provider<void Function()>((ref) {
     unawaited(clearExamGoal());
     unawaited(ref.read(prepTrackProvider.notifier).clear());
     unawaited(ref.read(targetsProvider.notifier).clear());
+    ref.invalidate(examGoalsProvider);
     ref.invalidate(examGoalProvider);
     unawaited(
       ref.read(diaryPinStoreProvider).clear().catchError((Object _) {}),

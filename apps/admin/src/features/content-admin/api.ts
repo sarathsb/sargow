@@ -48,6 +48,8 @@ export function useContentList<T extends ContentItem>(kind: ContentKind, params:
     queryKey: [...contentKeys.all(kind), 'list', q],
     queryFn: () => api<Paged<T>>(`/admin/content/${kind}${toQuery(q)}`, {}, opts),
     placeholderData: keepPreviousData,
+    // Scheduled items go live on their own; keep the status in step.
+    refetchInterval: 30_000,
   });
 }
 
@@ -56,6 +58,7 @@ export function useContentItem<T extends ContentItem>(kind: ContentKind, id: str
     queryKey: contentKeys.item(kind, id ?? 'new'),
     queryFn: () => api<T>(`/admin/content/${kind}/${id}`, {}, opts),
     enabled: Boolean(id),
+    refetchInterval: 30_000,
   });
 }
 
@@ -141,4 +144,46 @@ export function useImportPib() {
     },
     onError: (e) => toast.error(e.message),
   });
+}
+
+export type BlogLikes = { total: number; items: Array<{ userId: string; name: string; likedAt: string }> };
+
+export function useBlogLikes(id: string | undefined) {
+  return useQuery({
+    queryKey: [...contentKeys.item('blogs', id ?? 'new'), 'likes'],
+    queryFn: () => api<BlogLikes>(`/admin/content/blogs/${id}/likes`, {}, opts),
+    enabled: Boolean(id),
+  });
+}
+
+/** Saves the order of the quizzes on screen; the list refreshes with the saved order. */
+export function useReorderQuizzes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => api<{ ok: true }>('/admin/content/quizzes/order', { method: 'PUT', body: JSON.stringify({ ids }) }, opts),
+    onSuccess: () => {
+      toast.success('Order saved');
+      void qc.invalidateQueries({ queryKey: contentKeys.all('quizzes') });
+    },
+  });
+}
+
+/** Deletes an archived item for good (the API refuses anything not archived or still in use). */
+export function useDeletePermanently(kind: ContentKind) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<{ deleted: true }>(`/admin/content/${kind}/${id}/permanent`, { method: 'DELETE' }, opts),
+    onSuccess: () => {
+      toast.success('Deleted permanently');
+      void qc.invalidateQueries({ queryKey: contentKeys.all(kind) });
+      void qc.invalidateQueries({ queryKey: ['admin', 'assessments'] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not delete'),
+  });
+}
+
+/** English to Malayalam or Hindi, for staff to review (free MyMemory service behind the API). */
+export async function translateText(text: string, to: 'ml' | 'hi') {
+  const r = await api<{ text: string }>('/admin/translate', { method: 'POST', body: JSON.stringify({ text, to }) }, opts);
+  return r.text;
 }

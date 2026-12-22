@@ -187,6 +187,16 @@ export function PlansPage() {
   );
 }
 
+/** "2026-12-25T18:30" in the browser's time zone, for a datetime-local input. */
+const toLocalInput = (iso: string | null | undefined) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const fromLocalInput = (s: string) => (s ? new Date(s).toISOString() : null);
+
 type CouponForm = { id?: string; code: string; description: string; discountType: 'PERCENT' | 'FLAT'; value: string; maxUses: string; startsAt: string; endsAt: string; isActive: boolean };
 
 function CouponDialog({ c, onClose }: { c: CouponForm; onClose: () => void }) {
@@ -195,13 +205,21 @@ function CouponDialog({ c, onClose }: { c: CouponForm; onClose: () => void }) {
   const v = Number(f.value);
   const valueError = f.discountType === 'PERCENT' ? (v >= 1 && v <= 100 ? '' : '1 to 100') : v >= 1 && v <= 999 ? '' : '₹1 to ₹999';
   const codeError = /^[A-Z0-9]{3,20}$/.test(f.code) ? '' : '3–20 capital letters or digits';
-  const day = (s: string) => (s ? new Date(`${s}T00:00:00`).toISOString() : null);
+  const day = fromLocalInput;
+  const rangeError = f.startsAt && f.endsAt && new Date(f.endsAt) <= new Date(f.startsAt) ? 'Valid until must be after valid from' : '';
+  /** Quick end dates counted from the start (or now). */
+  const endIn = (days: number) => {
+    const from = f.startsAt ? new Date(f.startsAt) : new Date();
+    const end = new Date(from.getTime() + days * 86_400_000);
+    end.setHours(23, 59, 0, 0);
+    setF({ ...f, endsAt: toLocalInput(end.toISOString()) });
+  };
   const submit = () =>
     save.mutate(
       {
         id: f.id,
         body: f.id
-          ? { description: f.description || null, isActive: f.isActive, maxUses: f.maxUses ? Number(f.maxUses) : null, endsAt: day(f.endsAt) }
+          ? { description: f.description || null, isActive: f.isActive, maxUses: f.maxUses ? Number(f.maxUses) : null, startsAt: day(f.startsAt), endsAt: day(f.endsAt) }
           : {
               code: f.code,
               description: f.description || undefined,
@@ -244,13 +262,23 @@ function CouponDialog({ c, onClose }: { c: CouponForm; onClose: () => void }) {
             <Input id="cp-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
           </div>
           <div className="grid gap-1.5"><Label htmlFor="cp-max">Total uses (empty = unlimited)</Label><Input id="cp-max" inputMode="numeric" value={f.maxUses} onChange={(e) => setF({ ...f, maxUses: e.target.value.replace(/\D/g, '') })} /></div>
-          <div className="grid gap-1.5"><Label htmlFor="cp-end">Valid until</Label><Input id="cp-end" type="date" value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} /></div>
-          {!f.id ? <div className="grid gap-1.5"><Label htmlFor="cp-start">Valid from</Label><Input id="cp-start" type="date" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></div> : null}
-          <label className="flex items-center gap-2 self-end text-sm font-semibold"><Checkbox checked={f.isActive} onCheckedChange={(x) => setF({ ...f, isActive: Boolean(x) })} disabled={!f.id} /> Active</label>
+          <div className="grid gap-1.5"><Label htmlFor="cp-start">Valid from (empty = starts now)</Label><Input id="cp-start" type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="cp-end">Valid until (empty = never ends)</Label>
+            <Input id="cp-end" type="datetime-local" value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} />
+            <div className="flex flex-wrap gap-1.5">
+              {[['7 days', 7], ['30 days', 30], ['90 days', 90]].map(([label, n]) => (
+                <Button key={label} type="button" size="sm" variant="outline" onClick={() => endIn(n as number)}>{label}</Button>
+              ))}
+              <Button type="button" size="sm" variant="ghost" onClick={() => setF({ ...f, endsAt: '' })}>No expiry</Button>
+            </div>
+          </div>
+          {rangeError ? <p className="text-xs text-destructive sm:col-span-2">{rangeError}</p> : null}
+          <label className="flex items-center gap-2 self-end text-sm font-semibold"><Checkbox checked={f.isActive} onCheckedChange={(x) => setF({ ...f, isActive: Boolean(x) })} disabled={!f.id} /> Active (customers can use it)</label>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={save.isPending || (!f.id && Boolean(codeError || valueError))} onClick={submit}>Save coupon</Button>
+          <Button disabled={save.isPending || Boolean(rangeError) || (!f.id && Boolean(codeError || valueError))} onClick={submit}>Save coupon</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -265,6 +293,7 @@ const couponValue = (c: Coupon) => {
 
 export function CouponsPage() {
   const coupons = useCoupons();
+  const toggle = useSaveCoupon();
   const canManage = usePermission('coupon.manage');
   const [edit, setEdit] = useState<CouponForm | null>(null);
   const blank: CouponForm = { code: '', description: '', discountType: 'PERCENT', value: '10', maxUses: '', startsAt: '', endsAt: '', isActive: true };
@@ -296,13 +325,28 @@ export function CouponsPage() {
                     <TableCell><span className="font-mono font-semibold">{c.code}</span>{c.description ? <span className="block text-xs text-muted-foreground">{c.description}</span> : null}</TableCell>
                     <TableCell>{couponValue(c)}</TableCell>
                     <TableCell className="text-right tabular">{c.usedCount}{c.maxUses !== null ? ` / ${c.maxUses}` : ''}</TableCell>
-                    <TableCell className="text-xs">{c.startsAt ? formatDateTime(c.startsAt).split(',')[0] : 'Now'} → {c.endsAt ? formatDateTime(c.endsAt).split(',')[0] : 'No end'}</TableCell>
+                    <TableCell className="text-xs">{c.startsAt ? formatDateTime(c.startsAt) : 'Now'} → {c.endsAt ? formatDateTime(c.endsAt) : 'No end'}</TableCell>
                     <TableCell>
+                      <div className="flex items-center gap-2">
+                      {canManage ? (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={c.isActive}
+                          aria-label={`${c.code} active`}
+                          disabled={toggle.isPending}
+                          onClick={() => toggle.mutate({ id: c.id, body: { isActive: !c.isActive } })}
+                          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${c.isActive ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                        >
+                          <span className={`inline-block size-4 rounded-full bg-background shadow transition-transform ${c.isActive ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                        </button>
+                      ) : null}
                       <Badge variant={!c.isActive ? 'secondary' : expired || usedUp ? 'warning' : 'success'}>{!c.isActive ? 'Off' : expired ? 'Expired' : usedUp ? 'Used up' : 'Active'}</Badge>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       {canManage ? (
-                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.code}`} onClick={() => setEdit({ id: c.id, code: c.code, description: c.description ?? '', discountType: c.discountType.toUpperCase().startsWith('PERCENT') ? 'PERCENT' : 'FLAT', value: String(Number(c.discountValue)), maxUses: c.maxUses ? String(c.maxUses) : '', startsAt: c.startsAt?.slice(0, 10) ?? '', endsAt: c.endsAt?.slice(0, 10) ?? '', isActive: c.isActive })}>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.code}`} onClick={() => setEdit({ id: c.id, code: c.code, description: c.description ?? '', discountType: c.discountType.toUpperCase().startsWith('PERCENT') ? 'PERCENT' : 'FLAT', value: String(Number(c.discountValue)), maxUses: c.maxUses ? String(c.maxUses) : '', startsAt: toLocalInput(c.startsAt), endsAt: toLocalInput(c.endsAt), isActive: c.isActive })}>
                           <PencilIcon />
                         </Button>
                       ) : null}

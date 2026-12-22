@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../../core/diagnostics/crash_reporter.dart';
 import '../../account_deletion/presentation/delete_account_screen.dart';
@@ -815,6 +816,10 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   String q = '';
   List<String> _results = const [];
+  // Live results keep what is needed to open them; demo results are text only.
+  List<Map<String, String>> _hits = const [];
+  Timer? _debounce;
+  int _seq = 0;
   final _field = TextEditingController();
   List<String> _recent = const [];
 
@@ -828,9 +833,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _field.dispose();
     super.dispose();
   }
+
+  /// The app screen for a search hit.
+  String? _routeFor(Map<String, String> h) => switch (h['type']) {
+        'quiz' => '/quiz/${h['id']}',
+        'mock' => '/mock-test/${h['id']}',
+        'material' => '/materials/${h['id']}',
+        'blog' => '/blogs',
+        'exam' => '/learn/track/${h['slug']}',
+        _ => null,
+      };
 
   Future<void> _remember(String term) async {
     final next = await RecentSearches.add(_recent, term);
@@ -859,7 +875,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
     if (query.trim().isEmpty) {
+      _seq++;
       setState(() {
+        _hits = const [];
         _results = const [];
         _loading = false;
         _error = null;
@@ -870,35 +888,37 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       _loading = true;
       _error = null;
     });
+    final seq = ++_seq;
     try {
       final res = await ref.read(apiClientProvider).get(
         '/search',
-        query: {'q': query.trim(), 'limit': '12'},
+        query: {'q': query.trim(), 'limit': '20'},
       );
-      if (!mounted) return;
+      // A slower, older answer must not replace a newer one.
+      if (!mounted || seq != _seq) return;
       final data = res['data'];
       final items = data is Map && data['items'] is List
           ? data['items'] as List
           : const [];
-      final titles = items
-          .whereType<Map>()
-          .map((m) {
-            final title = m['title'];
-            if (title is Map && title['en'] != null) {
-              return title['en'].toString();
-            }
-            final label = m['label'] ?? m['title'] ?? m['type'];
-            return label?.toString() ?? '';
-          })
-          .where((s) => s.isNotEmpty)
-          .toList();
+      final hits = <Map<String, String>>[
+        for (final m in items.whereType<Map>())
+          if ('${m['title'] ?? ''}'.isNotEmpty)
+            {
+              'title': '${m['title']}',
+              'type': '${m['type'] ?? ''}',
+              'id': '${m['id'] ?? ''}',
+              'slug': '${m['slug'] ?? ''}',
+            },
+      ];
       setState(() {
-        _results = titles;
+        _hits = hits;
+        _results = [for (final h in hits) h['title']!];
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || seq != _seq) return;
       setState(() {
+        _hits = const [];
         _results = const [];
         _loading = false;
         _error = 'Search is unavailable right now.';
@@ -927,7 +947,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             onChanged: (v) {
               setState(() => q = v);
-              _search(v);
+              _debounce?.cancel();
+              _debounce = Timer(
+                const Duration(milliseconds: 300),
+                () => _search(v),
+              );
             },
           ),
           const SizedBox(height: 16),
@@ -981,18 +1005,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   : 'Search quizzes, mocks, materials, blogs, and exams.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-          ..._results.map(
-            (s) => ListTile(
-              leading: Icon(CupertinoIcons.arrow_up_left, color: VmColors.muted),
+          ...List.generate(_results.length, (i) {
+            final s = _results[i];
+            final hit = i < _hits.length ? _hits[i] : null;
+            final route = hit == null ? null : _routeFor(hit);
+            return ListTile(
+              leading: Icon(
+                route == null
+                    ? CupertinoIcons.arrow_up_left
+                    : CupertinoIcons.arrow_right_circle,
+                color: VmColors.muted,
+              ),
               title: Text(s),
+              subtitle: hit == null ? null : Text(hit['type']!),
               tileColor: VmColors.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(color: VmColors.line),
               ),
-              onTap: () => _use(s),
-            ),
-          ),
+              onTap: () {
+                _remember(q.trim().isEmpty ? s : q.trim());
+                if (route != null) {
+                  context.push(route);
+                } else {
+                  _use(s);
+                }
+              },
+            );
+          }),
         ],
       ),
     );

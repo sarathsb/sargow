@@ -45,6 +45,15 @@ export function formatDateTime(value: string | Date | null | undefined) {
   return Number.isNaN(d.getTime()) ? '—' : dateTime.format(d);
 }
 
+const dateOnly = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** A calendar date with no time (a date of birth), shown the same in every time zone. */
+export function formatDate(value: string | Date | null | undefined) {
+  if (!value) return '—';
+  const d = typeof value === 'string' ? new Date(value) : value;
+  return Number.isNaN(d.getTime()) ? '—' : dateOnly.format(d);
+}
+
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 export function timeAgo(value: string | Date) {

@@ -25,9 +25,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   String? _error;
   bool _loading = false;
+  final _tick = ValueNotifier<int>(0);
+  bool _sheetOpen = false;
+
+  void _set(VoidCallback fn) {
+    setState(fn);
+    _tick.value++;
+  }
+
+  Future<void> _openSheet() async {
+    _sheetOpen = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: VmColors.card,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            22, 0, 22, MediaQuery.of(ctx).viewInsets.bottom + 22),
+        child: SingleChildScrollView(
+          child: ListenableBuilder(
+            listenable: _tick,
+            builder: (_, _) => _form(ctx),
+          ),
+        ),
+      ),
+    );
+    _sheetOpen = false;
+  }
 
   Future<void> _login() async {
-    setState(() {
+    _set(() {
       _loading = true;
       _error = null;
     });
@@ -37,14 +65,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         'password': _password.text,
       });
     } catch (e) {
-      setState(() {
+      _set(() {
         _error =
             AppConfig.allowDemoMode
                 ? 'Login failed. Check API credentials, or continue in Demo mode.'
                 : 'Login failed. Check your email and password.';
       });
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) _set(() => _loading = false);
     }
   }
 
@@ -80,18 +108,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final onboarded = pref?['onboardingCompleted'] == true ||
         await session.isOnboardingDoneLocally();
     needsOnboarding.state = !onboarded;
-    if (mounted) context.go(onboarded ? '/home' : '/onboarding');
+    if (!mounted) return;
+    if (_sheetOpen) Navigator.of(context, rootNavigator: true).pop();
+    context.go(onboarded ? '/home' : '/onboarding');
   }
 
   Future<void> _demo() async {
-    setState(() {
+    _set(() {
       _loading = true;
       _error = null;
     });
     await ref.read(sessionProvider.notifier).enterDemoMode();
     await ref.read(sessionProvider.notifier).markOnboardingDoneLocally();
     if (mounted) {
-      setState(() => _loading = false);
+      _set(() => _loading = false);
       context.go('/home');
     }
   }
@@ -100,7 +130,95 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _tick.dispose();
     super.dispose();
+  }
+
+  Widget _form(BuildContext context) {
+    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sign in to Sargow',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          AppConfig.allowDemoMode
+                              ? 'Sign in for live data, or open an explicit demo workspace.'
+                              : 'Sign in to continue learning.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        TextButton(
+                          onPressed: _loading
+                              ? null
+                              : () {
+                                  Navigator.of(context).pop();
+                                  context.go('/register');
+                                },
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
+                          child: Text(ref.watch(appStringsProvider).t(
+                              'New here? Create an account',
+                              'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കുക')),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(labelText: 'Email'),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _password,
+                          obscureText: true,
+                          decoration:
+                              const InputDecoration(labelText: 'Password'),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _loading
+                                ? null
+                                : () {
+                                    Navigator.of(context).pop();
+                                    context.go('/forgot-password');
+                                  },
+                            child: Text(ref.watch(appStringsProvider).t(
+                                  'Forgot password?',
+                                  'പാസ്‌വേഡ് മറന്നോ?',
+                                )),
+                          ),
+                        ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _loading ? null : _login,
+                            child: Text(_loading ? 'Signing in…' : 'Sign in'),
+                          ),
+                        ),
+                        GoogleButton(
+                          enabled: !_loading,
+                          onToken: (token) => _signIn('/auth/google', {'idToken': token}),
+                        ),
+                        if (AppConfig.allowDemoMode) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: _loading ? null : _demo,
+                              child: const Text('Enter demo mode'),
+                            ),
+                          ),
+                        ],
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            style: TextStyle(color: VmColors.danger),
+                          ),
+                        ],
+                      ],
+                    );
   }
 
   @override
@@ -161,118 +279,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: _loading ? null : () => context.go('/register'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 32),
-                      alignment: Alignment.centerLeft,
-                      textStyle: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white,
-                        decorationThickness: 2,
-                      ),
-                    ),
-                    child: Text(
-                      ref.watch(appStringsProvider).t(
-                            'New here? Create an account',
-                            'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കുക',
-                          ),
-                    ),
-                  ),
                   const Spacer(),
                   VmReveal(
                     index: 4,
                     dy: 28,
-                    child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      // Follows light/dark: the text and inputs inside are themed.
-                      color: VmColors.card,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: VmShadows.lifted,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Sign in to Sargow',
-                          style: Theme.of(context).textTheme.headlineSmall,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: VmColors.navy,
+                          minimumSize: const Size.fromHeight(52),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          AppConfig.allowDemoMode
-                              ? 'Sign in for live data, or open an explicit demo workspace.'
-                              : 'Sign in to continue learning.',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 18),
-                        TextField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(labelText: 'Email'),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _password,
-                          obscureText: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Password'),
-                        ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _loading
-                                ? null
-                                : () => context.go('/forgot-password'),
-                            child: Text(ref.watch(appStringsProvider).t(
-                                  'Forgot password?',
-                                  'പാസ്‌വേഡ് മറന്നോ?',
-                                )),
-                          ),
-                        ),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: _loading ? null : _login,
-                            child: Text(_loading ? 'Signing in…' : 'Sign in'),
-                          ),
-                        ),
-                        GoogleButton(
-                          enabled: !_loading,
-                          onToken: (token) => _signIn('/auth/google', {'idToken': token}),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TextButton(
-                            onPressed: _loading ? null : () => context.go('/try'),
-                            child: const Text('Try 10 questions free'),
-                          ),
-                        ),
-                        if (AppConfig.allowDemoMode) ...[
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: _loading ? null : _demo,
-                              child: const Text('Enter demo mode'),
-                            ),
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            _error!,
-                            style: TextStyle(color: VmColors.danger),
-                          ),
-                        ],
-                      ],
-                    ),
+                        onPressed: _openSheet,
+                        child: Text(ref.watch(appStringsProvider).t('Continue', 'തുടരുക')),
+                      ),
                     ),
                   ),
                 ],

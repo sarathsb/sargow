@@ -9,6 +9,11 @@ import 'promise_text.dart';
 
 const kNicknameMax = 12;
 
+/// One-tap names: letters only and short, so they pass the same check.
+const kPartnerNameSuggestions = [
+  'Sparky', 'Buddy', 'Champ', 'Star', 'Genie', 'Nova', 'Coco', 'Lucky',
+];
+
 /// Pick a study partner and name it. Names are 1 to 12 letters (English or
 /// Malayalam); the server checks them again and may refuse rude words.
 class PartnerScreen extends ConsumerStatefulWidget {
@@ -153,20 +158,46 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
                   ChoiceChip(
                     key: Key('partner-kind-${k.code}'),
                     selected: _kind == k,
-                    onSelected: _busy ? null : (_) => setState(() => _kind = k),
+                    onSelected: _busy
+                        ? null
+                        : (_) => setState(() {
+                              _kind = k;
+                              // Nothing to type for the common case.
+                              if (_name.text.trim().isEmpty) {
+                                _name.text = kPartnerNameSuggestions.first;
+                              }
+                            }),
                     label: Text('${k.emoji}  ${s.ml ? k.nameMl : k.nameEn}'),
                   ),
               ],
             ),
             const SizedBox(height: 18),
+            Text(s.t('Pick a name', 'ഒരു പേര് തിരഞ്ഞെടുക്കൂ'),
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final n in kPartnerNameSuggestions)
+                  ChoiceChip(
+                    key: Key('partner-name-$n'),
+                    label: Text(n),
+                    selected: _name.text.trim() == n,
+                    onSelected: _busy ? null : (_) => setState(() => _name.text = n),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
             TextField(
               key: const Key('partner-name'),
+              onChanged: (_) => setState(() {}),
               controller: _name,
               enabled: !_busy,
               maxLength: kNicknameMax,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
-                labelText: s.t('Name your partner', 'പാർട്ണർക്ക് പേരിടൂ'),
+                labelText: s.t('Or type your own name', 'അല്ലെങ്കിൽ സ്വന്തം പേര് നൽകൂ'),
                 helperText: s.t(
                   'Only you and your squad can see it.',
                   'നിങ്ങൾക്കും നിങ്ങളുടെ സ്ക്വാഡിനും മാത്രമേ ഇത് കാണാനാകൂ.',

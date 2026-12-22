@@ -16,6 +16,8 @@ async function bootstrap() {
     bufferLogs: true,
     rawBody: true,
   });
+  // CSV imports arrive as JSON rows; the default 100 KB is too small for notes.
+  app.useBodyParser('json', { limit: '5mb' });
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
   const config = app.get(ConfigService);

@@ -136,7 +136,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
   - `subscription.pending` and `subscription.halted`: the subscription becomes `PAST_DUE`.
   - `subscription.cancelled` and `subscription.completed`.
   - `refund.processed` and `refund.failed`: settle the `payment_refunds` row.
-  - `payment.failed`: marks the payment `FAILED`.
+  - `payment.failed`: marks the payment `FAILED`. Razorpay allows a retry on the same order, so a later captured or verified payment still moves it to `SUCCESS` and grants access.
 - **Refunds** (`payment.refund`): full or partial refunds of plan payments through Razorpay.
   - A refund stays `PENDING` until the webhook confirms it; the dev stub settles at once.
   - The refund can also end the learner's access, which cancels any auto-pay.
@@ -161,3 +161,12 @@ Campaigns (list + editor with live audience count, send now or schedule, deliver
 - One nav item, **Classes & materials**, with tabs Classes, Exams, Study materials and Groups. A new study material's slug is filled from its English title.
 - The sidebar is navy in the light theme (`.app-sidebar` in `styles/globals.css`).
 - Banner images can be uploaded in the banner dialog. In production this needs `PUBLIC_API_URL` on the API for a permanent image link (see study-materials.md); the local storage driver does not serve uploaded images.
+
+## Tester fixes (2026-12-22)
+
+- **Import & export** (`/content/data`, `modules/data-transfer`): CSV export of all rows and columns, plus template download and import for notes, blogs, news, coupons, subjects and chapters. Import adds drafts, reports failing lines, and takes at most 2000 rows. Taxonomy is matched by `exam_slug` / `subject_slug` / `chapter_slug`. Users export stays at `/admin/users/export`.
+- **Auto-translate**: `POST /admin/translate` (English to Malayalam or Hindi) uses the free MyMemory API; set `MYMEMORY_EMAIL` for a larger daily allowance. Staff review the text before saving.
+- **Delete forever**: `DELETE /admin/content/:kind/:id/permanent`, only for archived items that nothing else uses.
+- **Quiz order**: `quizzes.sort_order`, set by drag-and-drop in the quiz list (`PUT /admin/content/quizzes/order`) and used by the app's quiz list.
+- **Blog likes**: counts in the blog list, names in the blog editor (`GET /admin/content/blogs/:id/likes`).
+- Editing a note or blog no longer sends `slug` (the update API does not accept it), which caused "Invalid request".

@@ -186,7 +186,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                   : description,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
-            if (latest != null && vmLocalized(latest['body']).isNotEmpty) ...[
+            if (latest != null && vmNoteText(latest['body']).isNotEmpty) ...[
               const SizedBox(height: 20),
               VmSectionHeader(
                 title: ref.watch(appStringsProvider).t('Notes', 'നോട്ടുകൾ'),
@@ -196,7 +196,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                 NoteReader(
                   noteId: widget.materialId,
                   title: title,
-                  body: vmLocalized(
+                  body: vmNoteText(
                     latest['body'],
                     ml: ref.watch(appStringsProvider).ml,
                   ),
@@ -204,7 +204,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                 ),
                 const SizedBox(height: 10),
                 ReadAloudButton(
-                  text: vmLocalized(
+                  text: vmNoteText(
                     latest['body'],
                     ml: ref.watch(appStringsProvider).ml,
                   ),
@@ -214,7 +214,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                   note: SavedNote(
                     id: widget.materialId,
                     title: title,
-                    body: vmLocalized(
+                    body: vmNoteText(
                       latest['body'],
                       ml: ref.watch(appStringsProvider).ml,
                     ),

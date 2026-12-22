@@ -83,6 +83,7 @@ export function DataTable<T>({
   empty,
   csvFilename,
   savedViews = false,
+  onReorder,
 }: {
   /** Stable id used to remember column visibility. */
   tableKey: string;
@@ -104,8 +105,12 @@ export function DataTable<T>({
   csvFilename?: string;
   /** Show the saved-views menu (filters, sort and columns per staff member). */
   savedViews?: boolean;
+  /** Rows can be dragged; called with the ids of the rows on screen in their new order. */
+  onReorder?: (ids: string[]) => void;
 }) {
   const { params } = list;
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
   const visKey = `sargow_cols:${tableKey}`;
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => {
     try {
@@ -336,7 +341,26 @@ export function DataTable<T>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() ? 'selected' : undefined}
-                    className={cn(onRowClick && 'cursor-pointer')}
+                    className={cn(onRowClick && 'cursor-pointer', onReorder && dragId === row.id && 'opacity-50', onReorder && overId === row.id && dragId !== row.id && 'border-t-2 border-t-primary')}
+                    draggable={Boolean(onReorder)}
+                    onDragStart={onReorder ? (e) => { setDragId(row.id); e.dataTransfer.effectAllowed = 'move'; } : undefined}
+                    onDragOver={onReorder ? (e) => { e.preventDefault(); if (overId !== row.id) setOverId(row.id); } : undefined}
+                    onDragEnd={onReorder ? () => { setDragId(null); setOverId(null); } : undefined}
+                    onDrop={
+                      onReorder
+                        ? (e) => {
+                            e.preventDefault();
+                            const ids = table.getRowModel().rows.map((r) => r.id);
+                            if (dragId && dragId !== row.id) {
+                              const next = ids.filter((i) => i !== dragId);
+                              next.splice(next.indexOf(row.id), 0, dragId);
+                              onReorder(next);
+                            }
+                            setDragId(null);
+                            setOverId(null);
+                          }
+                        : undefined
+                    }
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     onKeyDown={
                       onRowClick

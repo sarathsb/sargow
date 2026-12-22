@@ -84,7 +84,8 @@ export function useSaveItems(kind: AssessmentKind, id: string) {
       ),
     onSuccess: (data) => {
       qc.setQueryData(assessmentKey(kind, id), data);
-      toast.success('Questions saved');
+      const n = data.sections.reduce((t, x) => t + x.questions.length, 0) + data.unsectioned.length;
+      toast.success(`${n} question${n === 1 ? '' : 's'} saved to this ${kind === 'mocks' ? 'mock test' : 'quiz'}`);
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not save questions'),
   });

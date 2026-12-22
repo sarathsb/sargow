@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Paged } from '@/lib/api';
 import { initials, useMe, usePermission } from '@/lib/session';
-import { formatDateTime, timeAgo } from '@/lib/utils';
+import { formatDate, formatDateTime, timeAgo } from '@/lib/utils';
 import {
   type UserAction,
   type UserNote,
@@ -281,10 +281,42 @@ export function UserDetailPage() {
               </Field>
               <Field label="Roles">{u.roles.map((r) => r.name).join(', ') || '—'}</Field>
               <Field label="Onboarding">{u.onboardingCompleted ? 'Completed' : 'Not finished'}</Field>
+              <Field label="Joined">{formatDateTime(u.createdAt)}</Field>
+              <Field label="Phone verified">{u.phone ? (u.phoneVerified ? 'Yes' : 'No') : '—'}</Field>
+              <Field label="Date of birth">
+                {u.studentRecords.find((r) => r.dateOfBirth)?.dateOfBirth
+                  ? formatDate(u.studentRecords.find((r) => r.dateOfBirth)!.dateOfBirth!)
+                  : u.birthYear
+                    ? `Born ${u.birthYear} (year only; full date not given)`
+                    : '—'}
+              </Field>
+              <Field label="Age">{u.birthYear ? `${new Date().getFullYear() - u.birthYear} years` : '—'}</Field>
+              <Field label="Daily study target">{u.dailyStudyTargetMin ? `${u.dailyStudyTargetMin} min` : '—'}</Field>
+              <Field label="Prefers Malayalam">{u.preferMalayalam ? 'Yes' : 'No'}</Field>
+              <Field label="District">{u.district ?? '—'}</Field>
+              <Field label="Leaderboard nickname">{u.leaderboardNickname ?? '—'}</Field>
               <Field label="User ID">
                 <span className="font-mono text-xs">{u.id}</span>
               </Field>
             </dl>
+            {u.studentRecords.length ? (
+              <div className="mt-6 border-t pt-4">
+                <p className="mb-3 text-sm font-semibold">Institute student records</p>
+                <div className="grid gap-4">
+                  {u.studentRecords.map((r, i) => (
+                    <dl key={i} className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+                      <Field label="Institute">{r.institute}</Field>
+                      <Field label="Student code">{r.studentCode ?? '—'}</Field>
+                      <Field label="Admission no.">{r.admissionNumber ?? '—'}</Field>
+                      <Field label="Status">{r.status}</Field>
+                      <Field label="Date of birth">{r.dateOfBirth ? formatDate(r.dateOfBirth) : '—'}</Field>
+                      <Field label="Phone">{r.phone ?? '—'}</Field>
+                      <Field label="Address">{r.address ?? '—'}</Field>
+                    </dl>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </Card>
         </TabsContent>
 

@@ -11,6 +11,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ContentAdminModule } from './modules/content-admin/content-admin.module';
+import { DataTransferModule } from './modules/data-transfer/data-transfer.module';
 import { EngageModule } from './modules/engage/engage.module';
 import { AssessmentsModule } from './modules/assessments/assessments.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -95,6 +96,7 @@ import { PrismaModule } from './prisma/prisma.module';
     QueueModule,
     AuditModule,
     ContentAdminModule,
+    DataTransferModule,
     EngageModule,
     AssessmentsModule,
     AuthModule,

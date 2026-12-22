@@ -26,11 +26,17 @@ export function slugOrLocalizedJsonFilter(
   const slugFilter: SlugOrJsonOrClause = {
     slug: { contains: q, mode: 'insensitive' },
   };
-  const jsonPaths = [
-    { path: ['en'], string_contains: q },
-    { path: ['ml'], string_contains: q },
-    { path: ['hi'], string_contains: q },
+  // Prisma's JSON string_contains is case-sensitive, so try the usual casings.
+  const titleCase = q.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  const sentence = q.charAt(0).toUpperCase() + q.slice(1);
+  const variants = [
+    ...new Set([q, q.toLowerCase(), q.toUpperCase(), titleCase, sentence]),
   ];
+  const jsonPaths = variants.flatMap((v) => [
+    { path: ['en'], string_contains: v },
+    { path: ['ml'], string_contains: v },
+    { path: ['hi'], string_contains: v },
+  ]);
   return [
     slugFilter,
     ...jsonPaths.map((stem) => ({

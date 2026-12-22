@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon, PlusIcon } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DataTable } from '@/components/common/data-table/DataTable';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/menus';
 import { usePermission } from '@/lib/session';
 import { formatDateTime, localized, timeAgo } from '@/lib/utils';
-import { type ContentItem, type ContentKind, type Localized, useContentList } from './api';
+import { type ContentItem, type ContentKind, type Localized, useContentList, useReorderQuizzes } from './api';
 import { ContentStatusBadge, WorkflowActions } from './components';
 
 const ALL = '__all';
@@ -86,6 +86,7 @@ export function ContentListPage<T extends ContentItem>({
   showLanguage = true,
   readPermission = 'content.read',
   createPermission = 'content.create',
+  reorderable = false,
 }: {
   kind: ContentKind;
   title: string;
@@ -101,11 +102,23 @@ export function ContentListPage<T extends ContentItem>({
   extraActions?: ReactNode;
   readPermission?: string;
   createPermission?: string;
+  /** Rows can be dragged into the order learners see (quizzes). */
+  reorderable?: boolean;
 }) {
   const navigate = useNavigate();
   const list = useListParams({ limit: 25 });
   const q = useContentList<T>(kind, list.params);
   const canCreate = usePermission(createPermission);
+  const reorder = useReorderQuizzes();
+  const ordered = reorderable && canCreate && !list.params.sort;
+  const move = (id: string, by: -1 | 1) => {
+    const ids = (q.data?.items ?? []).map((r) => r.id);
+    const i = ids.indexOf(id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    reorder.mutate(ids);
+  };
 
   const columns = useMemo<ColumnDef<T, unknown>[]>(
     () => [
@@ -124,6 +137,23 @@ export function ContentListPage<T extends ContentItem>({
           </span>
         ),
       },
+      ...(ordered
+        ? [
+            {
+              id: 'order',
+              header: 'Order',
+              enableHiding: false,
+              meta: { label: 'Order' },
+              cell: ({ row }: { row: { original: T } }) => (
+                <span className="inline-flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                  <GripVerticalIcon className="size-4 cursor-grab text-muted-foreground" aria-hidden />
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" onClick={() => move(row.original.id, -1)}><ArrowUpIcon /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Move down" onClick={() => move(row.original.id, 1)}><ArrowDownIcon /></Button>
+                </span>
+              ),
+            } as ColumnDef<T, unknown>,
+          ]
+        : []),
       ...extraColumns,
       {
         id: 'status',
@@ -161,7 +191,7 @@ export function ContentListPage<T extends ContentItem>({
           row.original.status === 'PUBLISHED' && row.original.publishedAt ? formatDateTime(row.original.publishedAt) : <span className="text-muted-foreground">—</span>,
       },
     ],
-    [kind, editPath, extraColumns],
+    [kind, editPath, extraColumns, ordered, q.data],
   );
 
   return (
@@ -185,6 +215,11 @@ export function ContentListPage<T extends ContentItem>({
           ) : null
         }
       />
+      {reorderable && canCreate ? (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {ordered ? 'Drag a row, or use the arrows, to set the order learners see in the app.' : 'Clear the column sorting to change the order learners see in the app.'}
+        </p>
+      ) : null}
       <DataTable
         tableKey={`content-${kind}`}
         columns={columns}
@@ -196,6 +231,7 @@ export function ContentListPage<T extends ContentItem>({
         getRowId={(r) => r.id}
         searchPlaceholder="Search title or slug"
         onRowClick={(r) => navigate(editPath(r))}
+        onReorder={ordered ? (ids) => reorder.mutate(ids) : undefined}
         savedViews
         empty={{ title: 'Nothing here yet', description: 'Create the first one to get started.' }}
         filters={

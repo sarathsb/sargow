@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,9 +61,18 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         await api.reset(email, _code.text.trim(), _password.text);
       }
       if (mounted) setState(() => _step = asking ? _Step.code : _Step.done);
-    } catch (_) {
+    } catch (e) {
+      final status = e is DioException ? e.response?.statusCode : null;
       if (mounted) {
-        setState(() => _error = asking
+        setState(() => _error = asking && status == 503
+            ? s.t(
+                'Email service is not available right now. Please try again later or contact support.',
+                'ഇമെയിൽ സേവനം ഇപ്പോൾ ലഭ്യമല്ല. പിന്നീട് ശ്രമിക്കൂ.',
+              )
+            : status == 429
+                ? s.t('Too many tries. Wait a few minutes.',
+                    'ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് മിനിറ്റ് കാത്തിരിക്കൂ.')
+                : asking
             ? s.t(
                 'Could not send the code. Try again.',
                 'കോഡ് അയയ്ക്കാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.',

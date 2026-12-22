@@ -132,11 +132,19 @@ export class AssessmentsService {
       );
     }
     const data = this.settings(kind, dto);
+    // A new quiz goes to the end of the admin-chosen order.
+    const last =
+      kind === 'quizzes'
+        ? await this.prisma.quiz.aggregate({ _max: { sortOrder: true } })
+        : null;
     try {
       const row =
         kind === 'quizzes'
           ? await this.prisma.quiz.create({
-              data: data as Prisma.QuizUncheckedCreateInput,
+              data: {
+                ...(data as Prisma.QuizUncheckedCreateInput),
+                sortOrder: (last?._max.sortOrder ?? 0) + 1,
+              },
             })
           : await this.prisma.mockTest.create({
               data: data as Prisma.MockTestUncheckedCreateInput,

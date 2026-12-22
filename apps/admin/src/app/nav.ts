@@ -1,5 +1,6 @@
 import {
   BadgeDollarSignIcon,
+  FileSpreadsheetIcon,
   FileTextIcon,
   ImageIcon,
   LinkIcon,
@@ -81,6 +82,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/content/questions', label: 'Question bank', icon: FileQuestionIcon, permission: 'question.read', keywords: ['mcq'] },
       { to: '/content/feed', label: 'News, CA & GK', icon: NewspaperIcon, permission: 'content.read' },
       { to: '/content/blogs', label: 'Blogs & articles', icon: PenLineIcon, permission: 'content.read' },
+      { to: '/content/data', label: 'Import & export', icon: FileSpreadsheetIcon, permission: 'content.read', keywords: ['csv', 'download', 'template', 'bulk', 'upload', 'excel'] },
       { to: '/content/comments', label: 'Comments', icon: MessageSquareIcon, permission: 'content.read' },
       { to: '/content/media', label: 'Media library', icon: ImagesIcon, permission: 'content.read', keywords: ['files', 'uploads', 'pdf'] },
     ],

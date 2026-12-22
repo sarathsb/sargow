@@ -65,6 +65,10 @@ export class UpdateCouponDto {
   @IsOptional()
   @IsDateString()
   endsAt?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  startsAt?: string | null;
 }
 
 export class ValidateCouponDto {
