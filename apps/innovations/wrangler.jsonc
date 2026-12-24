@@ -1,0 +1,8 @@
+// Static hosting of the Sargow Innovations site on Cloudflare Workers (static assets only).
+// Build first (`npm run build:innovations` from the repo root), then run `npx wrangler deploy` from apps/innovations.
+{
+  "name": "sargow-innovations",
+  "account_id": "f12bca6338e50aedfdca06e5be0cfac6",
+  "compatibility_date": "2026-11-10",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

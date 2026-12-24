@@ -1,0 +1,9 @@
+{
+  "name": "Sargow Innovations",
+  "short_name": "Sargow",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f5f7fa",
+  "theme_color": "#071b35",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
