@@ -52,6 +52,7 @@ See `docs/family-and-daily-loop.md` for the rules. In short:
 - **Admin** `/notifications` — create/publish announcements, dispatch reminders, inbox preview (presentation mode is explicit toggle only)
 - **Flutter** `/notifications` — live inbox + mark read; home badge uses unread-count; device token registered on home/inbox load (install token until FCM SDK is wired)
 - **Flutter** `/institute/inbox` — org announcements + org-scoped inbox
+- **Learner web** `/notifications` — all/unread inbox filters, live updates through the notification socket, supported in-app links and mark read. `/notification-preferences` edits phone push categories and quiet hours for the same account. Vite's local API proxy forwards WebSocket upgrades.
 
 ## Migration
 

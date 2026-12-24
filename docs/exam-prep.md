@@ -1,6 +1,7 @@
 # Exam prep (PSC and SSLC)
 
 App: Home or Me → **Exam prep** (`/exam-prep`). The learner picks a competitive exam, a high school class or a Plus Two / VHSE class.
+Learner web: **Exam prep** opens papers, past-question practice, most-asked chapters, the daily challenge, formula sheets, marks and targets, and the 30-day plan. Course and chapter links can open the matching exam, question filter, or revision deck. Followed exam dates and card review schedules use the same account on web and mobile. Web subject targets are saved in the browser for the signed-in account.
 Design: `docs/superpowers/specs/2026-12-04-psc-sslc-design.md`.
 
 ## What content staff must add

@@ -3,6 +3,10 @@
 **Lockout.** Every 5th wrong password locks sign-in: 15 minutes, doubling, capped at 24 h (429). A correct sign-in, a password
 reset or `POST /admin/users/:id/unlock` (`user.suspend`) clears it. Per-IP throttles stay as before. A locked account says so.
 
+**Unverified accounts.** Password registration does not prove the email address. The first sign-in by mailed code to such an
+account removes its password, ends its sessions and marks the address verified; the owner sets a new password with "Forgot
+password". This stops someone registering another person's email and keeping access.
+
 **New-device alert.** Sessions store a user-agent fingerprint; a sign-in from an unseen one emails the user (never the first one).
 Phones running the app share a user agent, so they are not told apart; a per-install device id would fix that.
 

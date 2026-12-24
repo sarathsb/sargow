@@ -219,3 +219,7 @@ includes it (class, hours, subject ratings and exam dates, days off; plan tasks 
 - `POST /me/coach/week-plan`: one 30-minute `PlannerItem` a day for 7 days (`planId` null, `relatedType` TOPIC, `notes` "Study coach"). A repeat replaces only its own unfinished items.
 - Coach tasks tick themselves (`plan-sync.ts`) when the chapter is studied; a task made today needs a quiz taken after it was made.
 - The plan generator gives weak chapters (as above, or 3+ unresolved mistakes) double study slots when they fit, and revises them first.
+
+## Learner web panel
+
+From Study planner, open **Exam study plan** to create a schedule or change a saved plan. The web view shows the next seven days, chapter completion, exam dates and the exam-day checklist. It uses the same server-side replan, pause, resume and calendar export as the app. The focus timer logs time while its tab is visible. Linked parents can view a child's plan progress, exam dates and today's tasks in Parent overview.
