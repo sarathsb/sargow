@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../application/roles_provider.dart';
 import '../data/family_api.dart';
 
+import '../../../core/ui/loading.dart';
 const kMinBirthYear = 1950;
 
 /// The year typed in the sheet, or null when it is not a year from
@@ -191,7 +192,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
                     : _locked
                     ? () => Navigator.of(context).pop()
                     : _save,
-                child: Text(_locked ? s.ok : s.birthYearSave),
+                child: VmBusy(busy: _saving, child: Text(_locked ? s.ok : s.birthYearSave)),
               ),
             ),
             if (widget.cancellable && !_locked)
@@ -202,7 +203,7 @@ class _BirthYearSheetState extends ConsumerState<BirthYearSheet> {
                   onPressed: _saving
                       ? null
                       : () => Navigator.of(context).pop(false),
-                  child: Text(s.cancel),
+                  child: VmBusy(busy: _saving, child: Text(s.cancel)),
                 ),
               ),
           ],

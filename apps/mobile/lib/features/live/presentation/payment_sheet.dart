@@ -7,6 +7,7 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/live_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Pays for a held seat. Returns true once the server confirms the payment.
 ///
 /// The seat is held for 10 minutes. On a development server (stub payments)
@@ -144,14 +145,14 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _busy || expired ? null : _testPay,
-                child: Text(
+                child: VmBusy(busy: _busy, child: Text(
                   _busy
                       ? s.t('Confirming…', 'സ്ഥിരീകരിക്കുന്നു…')
                       : s.t(
                           'Complete test payment',
                           'ടെസ്റ്റ് പേയ്മെന്റ് പൂർത്തിയാക്കുക',
                         ),
-                ),
+                )),
               ),
             ] else
               Text(

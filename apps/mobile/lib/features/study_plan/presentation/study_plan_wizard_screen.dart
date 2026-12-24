@@ -386,11 +386,11 @@ class _WizardState extends ConsumerState<StudyPlanWizardScreen> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _saving || _track == null ? null : _save,
-                  child: _saving
+                  child: VmBusy(busy: _saving, child: _saving
                       ? const VmDots()
                       : Text(_editing
                           ? s.t('Update my plan', 'പ്ലാൻ പുതുക്കുക')
-                          : s.t('Make my plan', 'എന്റെ പ്ലാൻ ഉണ്ടാക്കുക')),
+                          : s.t('Make my plan', 'എന്റെ പ്ലാൻ ഉണ്ടാക്കുക'))),
                 ),
                 const SizedBox(height: 8),
                 Text(

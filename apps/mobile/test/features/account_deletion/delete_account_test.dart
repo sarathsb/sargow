@@ -63,12 +63,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'secret-pass');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete my account'));
-    await tester.pumpAndSettle();
+    // The button's busy dots keep animating behind the dialog, so settle by time.
+    await tester.pump(const Duration(milliseconds: 600));
     expect(api.requests, [('secret-pass', null)]);
     expect(find.textContaining('3 Jan 2027'), findsOneWidget);
     expect(_signedOut, 0);
     await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(_signedOut, 1);
   });
 
@@ -80,7 +81,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '123456');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete my account'));
-    await tester.pumpAndSettle();
+    // The button's busy dots keep animating behind the dialog, so settle by time.
+    await tester.pump(const Duration(milliseconds: 600));
     expect(api.requests, [(null, '123456')]);
   });
 

@@ -13,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../data/study_plan_api.dart';
 import 'plan_pdf.dart';
 
+import '../../../core/ui/loading.dart';
 /// The text that goes with a shared card. No name, school or subject: the same for adults and children.
 String shareMessage(AppStrings s, StudyPlan plan) => s.t(
   '${plan.percent}% of my study plan is done. ${plan.daysLeft} days to my next exam. Planning on Sargow, where minds grow bright.',
@@ -154,7 +155,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _shareCard,
                 icon: const Icon(CupertinoIcons.share),
-                label: Text(s.t('Share card', 'കാർഡ് ഷെയർ')),
+                label: VmBusy(busy: _busy, child: Text(s.t('Share card', 'കാർഡ് ഷെയർ'))),
               ),
             ),
             const SizedBox(width: 8),
@@ -162,7 +163,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
               child: OutlinedButton.icon(
                 onPressed: _busy ? null : _exportCalendar,
                 icon: const Icon(CupertinoIcons.calendar),
-                label: Text(s.t('Add to calendar', 'കലണ്ടറിൽ ചേർക്കുക')),
+                label: VmBusy(busy: _busy, child: Text(s.t('Add to calendar', 'കലണ്ടറിൽ ചേർക്കുക'))),
               ),
             ),
           ],
@@ -171,7 +172,7 @@ class _PlanShareSectionState extends ConsumerState<PlanShareSection> {
         OutlinedButton.icon(
           onPressed: _busy ? null : _exportPdf,
           icon: const Icon(CupertinoIcons.doc_richtext),
-          label: Text(s.t('Save as PDF', 'PDF ആയി സേവ് ചെയ്യുക')),
+          label: VmBusy(busy: _busy, child: Text(s.t('Save as PDF', 'PDF ആയി സേവ് ചെയ്യുക'))),
         ),
       ],
     );

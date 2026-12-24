@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../data/password_reset_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Email, then the emailed code with a new password.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -147,9 +148,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             const SizedBox(height: 18),
             FilledButton(
               onPressed: _busy ? null : _submit,
-              child: Text(_step == _Step.email
+              child: VmBusy(busy: _busy, child: Text(_step == _Step.email
                   ? s.t('Send code', 'കോഡ് അയയ്ക്കുക')
-                  : s.t('Set password', 'പാസ്‌വേഡ് സജ്ജമാക്കുക')),
+                  : s.t('Set password', 'പാസ്‌വേഡ് സജ്ജമാക്കുക'))),
             ),
             TextButton(
               onPressed: () => context.go('/login'),

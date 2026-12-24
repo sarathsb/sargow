@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
 import '../../family/application/roles_provider.dart';
 
+import '../../../core/ui/loading.dart';
 /// Creates an account with email and password (POST /auth/register), so a
 /// parent who follows a family invite can get in without a centre creating
 /// the account for them. The account is signed in straight away and sent
@@ -150,11 +151,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             FilledButton(
               key: const Key('register-submit'),
               onPressed: _busy ? null : _submit,
-              child: Text(
+              child: VmBusy(busy: _busy, child: Text(
                 _busy
                     ? s.t('Creating…', 'ഉണ്ടാക്കുന്നു…')
                     : s.t('Create account', 'അക്കൗണ്ട് ഉണ്ടാക്കുക'),
-              ),
+              )),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -163,7 +164,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const SizedBox(height: 12),
             TextButton(
               onPressed: _busy ? null : () => context.go('/login'),
-              child: Text(s.t('I already have an account', 'എനിക്ക് അക്കൗണ്ട് ഉണ്ട്')),
+              child: VmBusy(busy: _busy, child: Text(s.t('I already have an account', 'എനിക്ക് അക്കൗണ്ട് ഉണ്ട്'))),
             ),
           ],
         ),

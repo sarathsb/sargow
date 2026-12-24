@@ -10,6 +10,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/referrals_api.dart';
 
+import '../../../core/ui/loading.dart';
 String referralErrorText(AppStrings s, Object e) {
   if (e is DioException) {
     final data = e.response?.data;
@@ -247,7 +248,7 @@ class _ReferralsScreenState extends ConsumerState<ReferralsScreen> {
                           FilledButton(
                             key: const ValueKey('redeem'),
                             onPressed: _busy ? null : _redeem,
-                            child: Text(s.t('Apply', 'ഉപയോഗിക്കൂ')),
+                            child: VmBusy(busy: _busy, child: Text(s.t('Apply', 'ഉപയോഗിക്കൂ'))),
                           ),
                         ],
                       ),

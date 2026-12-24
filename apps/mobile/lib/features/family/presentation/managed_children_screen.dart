@@ -19,6 +19,7 @@ import '../data/managed_api.dart';
 import 'birth_year_sheet.dart';
 import 'consent_block.dart';
 
+import '../../../core/ui/loading.dart';
 /// Children aged 2 to 10 can have a profile run by a parent (FR-AUTH-06).
 const kMinChildAge = 2;
 const kMaxChildAge = 10;
@@ -174,12 +175,12 @@ class _PinDialogState extends ConsumerState<PinDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: Text(s.t('Cancel', 'റദ്ദാക്കുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Cancel', 'റദ്ദാക്കുക'))),
         ),
         FilledButton(
           key: const ValueKey('pin-submit'),
           onPressed: _busy ? null : _submit,
-          child: Text(s.t('Continue', 'തുടരുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Continue', 'തുടരുക'))),
         ),
       ],
     );
@@ -349,7 +350,7 @@ class _SetPinDialogState extends ConsumerState<_SetPinDialog> {
                   onPressed: _busy
                       ? null
                       : () => setState(() => _forgot = !_forgot),
-                  child: Text(
+                  child: VmBusy(busy: _busy, child: Text(
                     _forgot
                         ? s.t(
                             'Use my current PIN',
@@ -359,7 +360,7 @@ class _SetPinDialogState extends ConsumerState<_SetPinDialog> {
                             'Forgot the PIN? Use my password',
                             'PIN മറന്നോ? പാസ്‌വേഡ് ഉപയോഗിക്കാം',
                           ),
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -387,12 +388,12 @@ class _SetPinDialogState extends ConsumerState<_SetPinDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: Text(s.t('Cancel', 'റദ്ദാക്കുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Cancel', 'റദ്ദാക്കുക'))),
         ),
         FilledButton(
           key: const ValueKey('pin-save'),
           onPressed: _busy ? null : _save,
-          child: Text(s.t('Save PIN', 'PIN സൂക്ഷിക്കുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Save PIN', 'PIN സൂക്ഷിക്കുക'))),
         ),
       ],
     );
@@ -634,7 +635,7 @@ class _ManagedChildrenScreenState extends ConsumerState<ManagedChildrenScreen> {
                       FilledButton(
                         key: ValueKey('open-${c.id}'),
                         onPressed: _busy ? null : () => _open(c),
-                        child: Text(s.t('Open', 'തുറക്കുക')),
+                        child: VmBusy(busy: _busy, child: Text(s.t('Open', 'തുറക്കുക'))),
                       ),
                       IconButton(
                         key: ValueKey('remove-${c.id}'),
@@ -651,7 +652,7 @@ class _ManagedChildrenScreenState extends ConsumerState<ManagedChildrenScreen> {
               key: const ValueKey('add-child'),
               onPressed: _busy ? null : _add,
               icon: const Icon(CupertinoIcons.add),
-              label: Text(s.t('Add a child', 'കുട്ടിയെ ചേർക്കുക')),
+              label: VmBusy(busy: _busy, child: Text(s.t('Add a child', 'കുട്ടിയെ ചേർക്കുക'))),
             ),
           ],
         ),

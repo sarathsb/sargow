@@ -304,7 +304,7 @@ class _BatchDetailState extends ConsumerState<_BatchDetail> {
       onPressed: _busy || _quiet || nudged || pending.isEmpty
           ? null
           : () => _nudge(taskId, targets),
-      child: Text(label),
+      child: VmBusy(busy: _busy, child: Text(label)),
     );
   }
 

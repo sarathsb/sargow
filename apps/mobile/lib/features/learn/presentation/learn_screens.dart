@@ -18,8 +18,8 @@ class LearnScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    final groups = ref.watch(levelsProvider);
-    final levels = levelsFromApi(groups.valueOrNull ?? const []);
+    final groups = ref.watch(levelEntriesProvider);
+    final levels = groups.valueOrNull ?? const <LevelEntry>[];
     return Scaffold(
       appBar: AppBar(title: Text(s.t('Learn', 'പഠനം'))),
       body: AsyncStateView(
@@ -27,7 +27,7 @@ class LearnScreen extends ConsumerWidget {
         error: groups.hasError && !groups.hasValue
             ? s.t('Could not load classes.', 'ക്ലാസുകൾ ലോഡ് ചെയ്യാനായില്ല.')
             : null,
-        onRetry: () => ref.invalidate(levelsProvider),
+        onRetry: () => ref.invalidate(levelEntriesProvider),
         isEmpty: levels.isEmpty,
         emptyTitle: s.t('Classes are coming soon', 'ക്ലാസുകൾ ഉടൻ വരുന്നു'),
         emptyMessage: s.t(
@@ -39,7 +39,8 @@ class LearnScreen extends ConsumerWidget {
           itemCount: levels.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
-            final level = levels[i];
+            final entry = levels[i];
+            final level = entry.level;
             return VmReveal(index: i, child: VmCard(
               radius: 14,
               padding: const EdgeInsets.all(14),
@@ -76,6 +77,24 @@ class LearnScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (!entry.hasContent)
+                    Container(
+                      key: Key('soon-${level.code}'),
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: VmColors.muted.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        s.t('Coming soon', 'ഉടൻ വരുന്നു'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: VmColors.muted,
+                        ),
+                      ),
+                    ),
                   Icon(CupertinoIcons.chevron_forward, color: VmColors.muted),
                 ],
               ),
@@ -135,9 +154,10 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
-    final level = levelsFromApi(
-          ref.watch(levelsProvider).valueOrNull ?? const [],
-        ).where((l) => l.code == widget.code).firstOrNull ??
+    final level = (ref.watch(levelEntriesProvider).valueOrNull ?? const <LevelEntry>[])
+            .map((e) => e.level)
+            .where((l) => l.code == widget.code)
+            .firstOrNull ??
         educationLevelByCode(widget.code);
     final rows = [
       for (final e in _exams)

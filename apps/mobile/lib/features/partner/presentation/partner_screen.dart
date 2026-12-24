@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../data/partner_api.dart';
 import 'promise_text.dart';
 
+import '../../../core/ui/loading.dart';
 const kNicknameMax = 12;
 
 /// One-tap names: letters only and short, so they pass the same check.
@@ -208,7 +209,7 @@ class _PartnerScreenState extends ConsumerState<PartnerScreen> {
             FilledButton(
               key: const Key('partner-save'),
               onPressed: _busy ? null : _save,
-              child: Text(_busy ? s.t('Saving…', 'സേവ് ചെയ്യുന്നു…') : s.t('Save', 'സേവ് ചെയ്യുക')),
+              child: VmBusy(busy: _busy, child: Text(_busy ? s.t('Saving…', 'സേവ് ചെയ്യുന്നു…') : s.t('Save', 'സേവ് ചെയ്യുക'))),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

@@ -177,6 +177,29 @@ final groupsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
   (ref) => ref.watch(learnRepositoryProvider).groups(),
 );
 
+/// A group for Home and Learn, and whether it has anything published yet.
+class LevelEntry {
+  const LevelEntry(this.level, {required this.hasContent});
+  final EducationLevel level;
+  final bool hasContent;
+}
+
+/// Every active group in the admin panel's order. Groups with nothing published
+/// are kept (the app shows them as "Coming soon"). If the full list cannot be
+/// loaded, only the groups that have content are shown.
+final levelEntriesProvider = FutureProvider.autoDispose<List<LevelEntry>>((ref) async {
+  final repo = ref.watch(learnRepositoryProvider);
+  final live = levelsFromApi(await repo.levels());
+  final liveCodes = {for (final l in live) l.code};
+  try {
+    final all = levelsFromApi(await repo.groups());
+    if (all.isEmpty) throw StateError('no groups');
+    return [for (final l in all) LevelEntry(l, hasContent: liveCodes.contains(l.code))];
+  } catch (_) {
+    return [for (final l in live) LevelEntry(l, hasContent: true)];
+  }
+});
+
 enum LastKind { chapter, material, quiz }
 
 /// The last thing a learner opened: a chapter, a study material or a quiz

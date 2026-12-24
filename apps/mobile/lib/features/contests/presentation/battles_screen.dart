@@ -10,6 +10,7 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../data/contests_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Turns an API failure into a sentence the learner can act on.
 String battleErrorText(AppStrings s, Object e) {
   if (e is DioException) {
@@ -194,7 +195,7 @@ class _BattlesScreenState extends ConsumerState<BattlesScreen> {
               FilledButton(
                 key: const ValueKey('start-battle'),
                 onPressed: _busy ? null : _start,
-                child: Text(s.t('Start a battle', 'ബാറ്റിൽ തുടങ്ങൂ')),
+                child: VmBusy(busy: _busy, child: Text(s.t('Start a battle', 'ബാറ്റിൽ തുടങ്ങൂ'))),
               ),
               const SizedBox(height: 12),
               Row(
@@ -215,7 +216,7 @@ class _BattlesScreenState extends ConsumerState<BattlesScreen> {
                   OutlinedButton(
                     key: const ValueKey('join-battle'),
                     onPressed: _busy ? null : _join,
-                    child: Text(s.t('Join', 'ചേരൂ')),
+                    child: VmBusy(busy: _busy, child: Text(s.t('Join', 'ചേരൂ'))),
                   ),
                 ],
               ),

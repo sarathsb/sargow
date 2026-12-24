@@ -7,6 +7,7 @@ import '../../../core/i18n/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/google_auth.dart';
 
+import '../../../core/ui/loading.dart';
 class GoogleButton extends ConsumerStatefulWidget {
   const GoogleButton({super.key, required this.onToken, this.enabled = true});
 
@@ -63,7 +64,7 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
         OutlinedButton.icon(
           onPressed: _busy || !widget.enabled ? null : () => _signIn(google),
           icon: const Icon(CupertinoIcons.person_crop_circle),
-          label: Text(s.t('Continue with Google', 'ഗൂഗിൾ ഉപയോഗിച്ച് തുടരൂ')),
+          label: VmBusy(busy: _busy, child: Text(s.t('Continue with Google', 'ഗൂഗിൾ ഉപയോഗിച്ച് തുടരൂ'))),
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),

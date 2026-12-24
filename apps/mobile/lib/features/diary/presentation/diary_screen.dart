@@ -165,7 +165,7 @@ class _PinFormState extends ConsumerState<_PinForm> {
         FilledButton(
           key: const Key('diary-pin-go'),
           onPressed: _busy ? null : _submit,
-          child: Text(widget.setting ? s.t('Set PIN', 'PIN സജ്ജമാക്കുക') : s.t('Open', 'തുറക്കുക')),
+          child: VmBusy(busy: _busy, child: Text(widget.setting ? s.t('Set PIN', 'PIN സജ്ജമാക്കുക') : s.t('Open', 'തുറക്കുക'))),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
@@ -294,7 +294,7 @@ class _PagesState extends ConsumerState<_Pages> {
         FilledButton(
           key: const Key('diary-save'),
           onPressed: _busy ? null : _save,
-          child: Text(s.t('Save', 'സേവ് ചെയ്യുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Save', 'സേവ് ചെയ്യുക'))),
         ),
         if (_message != null) ...[
           const SizedBox(height: 12),

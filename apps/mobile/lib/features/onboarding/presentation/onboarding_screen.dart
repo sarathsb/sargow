@@ -13,6 +13,7 @@ import '../../family/data/family_api.dart';
 import '../../family/presentation/birth_year_sheet.dart' show parseBirthYear;
 import '../../family/presentation/role_widgets.dart';
 
+import '../../../core/ui/loading.dart';
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -340,7 +341,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             index: 4,
             child: FilledButton(
               onPressed: _loading ? null : _finish,
-              child: Text(_loading ? 'Saving…' : 'Start learning'),
+              child: VmBusy(busy: _loading, child: Text(_loading ? 'Saving…' : 'Start learning')),
             ),
           ),
           const SizedBox(height: 12),

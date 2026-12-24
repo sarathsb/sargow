@@ -11,6 +11,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../../study_material/presentation/viewers/material_opener.dart';
 import '../data/exam_prep_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Everything for one exam: current affairs, papers, most asked, dates,
 /// the 30 day plan, sheets and the target tracker.
 class ExamPrepScreen extends ConsumerWidget {
@@ -215,7 +216,7 @@ class _FinalPlanButtonState extends ConsumerState<_FinalPlanButton> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: FilledButton(
         onPressed: _busy ? null : _make,
-        child: Text(s.t('Make my last 30 days plan', 'അവസാന 30 ദിന പദ്ധതി')),
+        child: VmBusy(busy: _busy, child: Text(s.t('Make my last 30 days plan', 'അവസാന 30 ദിന പദ്ധതി'))),
       ),
     );
   }

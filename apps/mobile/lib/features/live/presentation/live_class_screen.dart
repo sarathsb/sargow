@@ -12,6 +12,7 @@ import '../data/live_api.dart';
 import 'live_widgets.dart';
 import 'payment_sheet.dart';
 
+import '../../../core/ui/loading.dart';
 /// A group class or webinar: details, enrol, pay and join.
 class LiveClassScreen extends ConsumerStatefulWidget {
   const LiveClassScreen({super.key, required this.id});
@@ -197,14 +198,14 @@ builder: () => _actionBar(s, c),
       button = FilledButton.icon(
         onPressed: _busy || join['open'] != true ? null : _join,
         icon: const Icon(CupertinoIcons.videocam),
-        label: Text(
+        label: VmBusy(busy: _busy, child: Text(
           join['open'] == true
               ? s.t('Join class', 'ക്ലാസിൽ ചേരുക')
               : s.t(
                   'Join opens ${timeLabel(parseTime(join['opensAt']))}',
                   '${timeLabel(parseTime(join['opensAt']))} മുതൽ ചേരാം',
                 ),
-        ),
+        )),
       );
     } else if (status == 'HOLD') {
       button = FilledButton(
@@ -227,7 +228,7 @@ builder: () => _actionBar(s, c),
                 }
                 _load();
               },
-        child: Text(s.t('Complete payment', 'പണമടയ്ക്കുക')),
+        child: VmBusy(busy: _busy, child: Text(s.t('Complete payment', 'പണമടയ്ക്കുക'))),
       );
     } else if ((c['seatsLeft'] as int? ?? 0) == 0) {
       button = FilledButton(
@@ -238,11 +239,11 @@ builder: () => _actionBar(s, c),
       final price = c['priceInPaise'] as num? ?? 0;
       button = FilledButton(
         onPressed: _busy ? null : _enroll,
-        child: Text(
+        child: VmBusy(busy: _busy, child: Text(
           price == 0
               ? s.t('Enrol for free', 'സൗജന്യമായി ചേരുക')
               : s.t('Enrol · ${rupees(price)}', 'ചേരുക · ${rupees(price)}'),
-        ),
+        )),
       );
     }
     return SafeArea(

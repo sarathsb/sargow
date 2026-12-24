@@ -14,6 +14,7 @@ import '../../../core/ui/motion.dart';
 import '../../live/data/live_api.dart' show apiMessage, rupees, parseTime, dayLabel;
 import '../data/billing_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Plans, the learner's current subscription, and checkout: pay once for a
 /// fixed period, or set up auto-pay (Razorpay mandate) that renews.
 class PremiumScreen extends ConsumerStatefulWidget {
@@ -355,13 +356,13 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: _busy || plan['purchasable'] == false ? null : () => _buy(plan, autopay: false),
-                          child: Text(s.t('Pay once', 'ഒരിക്കൽ പണമടയ്ക്കുക')),
+                          child: VmBusy(busy: _busy, child: Text(s.t('Pay once', 'ഒരിക്കൽ പണമടയ്ക്കുക'))),
                         ),
                         if (canAutopay) ...[
                           const SizedBox(height: 8),
                           OutlinedButton(
                             onPressed: _busy || plan['purchasable'] == false ? null : () => _buy(plan, autopay: true),
-                            child: Text(s.t('Auto-pay every ${_period(plan, s)}', 'ഓരോ ${_period(plan, s)} ഓട്ടോ-പേ')),
+                            child: VmBusy(busy: _busy, child: Text(s.t('Auto-pay every ${_period(plan, s)}', 'ഓരോ ${_period(plan, s)} ഓട്ടോ-പേ'))),
                           ),
                         ],
                       ],

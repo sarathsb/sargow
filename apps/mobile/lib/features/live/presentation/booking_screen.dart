@@ -11,6 +11,7 @@ import '../data/live_api.dart';
 import 'live_widgets.dart';
 import 'payment_sheet.dart';
 
+import '../../../core/ui/loading.dart';
 /// One of the student's bookings: join, pay, cancel or rate.
 class BookingScreen extends ConsumerStatefulWidget {
   const BookingScreen({super.key, required this.id});
@@ -207,14 +208,14 @@ builder: () => _body(s, b),
           FilledButton.icon(
             onPressed: _busy || join['open'] != true ? null : () => _join(s),
             icon: const Icon(CupertinoIcons.videocam),
-            label: Text(
+            label: VmBusy(busy: _busy, child: Text(
               join['open'] == true
                   ? s.t('Join class', 'ക്ലാസിൽ ചേരുക')
                   : s.t(
                       'Join opens ${timeLabel(parseTime(join['opensAt']))}',
                       '${timeLabel(parseTime(join['opensAt']))} മുതൽ ചേരാം',
                     ),
-            ),
+            )),
           ),
           const SizedBox(height: 6),
           Text(
@@ -228,13 +229,13 @@ builder: () => _body(s, b),
         if (status == 'HOLD')
           FilledButton(
             onPressed: _busy ? null : _pay,
-            child: Text(s.t('Complete payment', 'പണമടയ്ക്കുക')),
+            child: VmBusy(busy: _busy, child: Text(s.t('Complete payment', 'പണമടയ്ക്കുക'))),
           ),
         if (cancel['allowed'] == true) ...[
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: _busy ? null : () => _cancel(s),
-            child: Text(s.t('Cancel class', 'ക്ലാസ് റദ്ദാക്കുക')),
+            child: VmBusy(busy: _busy, child: Text(s.t('Cancel class', 'ക്ലാസ് റദ്ദാക്കുക'))),
           ),
         ] else if (cancel['reason'] != null && status == 'CONFIRMED') ...[
           const SizedBox(height: 8),
@@ -299,7 +300,7 @@ builder: () => _body(s, b),
           ),
           FilledButton(
             onPressed: _busy || _rating == 0 ? null : () => _review(s),
-            child: Text(s.t('Submit review', 'അഭിപ്രായം അയയ്ക്കുക')),
+            child: VmBusy(busy: _busy, child: Text(s.t('Submit review', 'അഭിപ്രായം അയയ്ക്കുക'))),
           ),
         ],
       ],

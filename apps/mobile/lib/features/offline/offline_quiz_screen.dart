@@ -412,7 +412,7 @@ class _OfflineQuizScreenState extends ConsumerState<OfflineQuizScreen>
                   )
                 : FilledButton(
                     onPressed: _busy ? null : () => _go(_index + 1),
-                    child: Text(s.t('Next', 'അടുത്തത്')),
+                    child: VmBusy(busy: _busy, child: Text(s.t('Next', 'അടുത്തത്'))),
                   ),
           ),
         ],

@@ -287,7 +287,7 @@ class _WrittenScreenState extends ConsumerState<WrittenScreen> {
       OutlinedButton.icon(
         onPressed: _busy ? null : () => setState(() => _writing = true),
         icon: const Icon(CupertinoIcons.pencil),
-        label: Text(s.t('Write again', 'വീണ്ടും എഴുതൂ')),
+        label: VmBusy(busy: _busy, child: Text(s.t('Write again', 'വീണ്ടും എഴുതൂ'))),
       ),
       const SizedBox(height: 8),
       Text(

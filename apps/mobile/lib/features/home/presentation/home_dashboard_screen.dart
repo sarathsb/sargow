@@ -487,10 +487,10 @@ class _LevelGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appStringsProvider);
-    // Only levels with something published, then the Live tile.
-    final groups = ref.watch(levelsProvider).valueOrNull ?? const [];
+    // Every group (ones with nothing published look faded), then the Live tile.
+    final groups = ref.watch(levelEntriesProvider).valueOrNull ?? const <LevelEntry>[];
     final tiles = <Widget>[
-      for (final level in levelsFromApi(groups)) _levelTile(context, level),
+      for (final e in groups) _levelTile(context, e.level, soon: !e.hasContent),
       _liveTile(context, s),
     ];
     final rows = (tiles.length / 5).ceil();
@@ -524,15 +524,19 @@ class _LevelGrid extends ConsumerWidget {
     ),
   );
 
-  Widget _levelTile(BuildContext context, EducationLevel level) => VmPressable(
+  Widget _levelTile(BuildContext context, EducationLevel level, {bool soon = false}) => VmPressable(
     onTap: () => context.go('/learn/level/${level.code}'),
     haptic: VmHaptic.selection,
-    child: _LevelTile(
+    child: Opacity(
+      key: soon ? Key('soon-${level.code}') : null,
+      opacity: soon ? 0.5 : 1,
+      child: _LevelTile(
       color: level.color,
       foreground: level.foreground,
       icon: level.icon,
       label: level.icon == null ? level.badge : null,
       caption: level.caption,
+    ),
     ),
   );
 }

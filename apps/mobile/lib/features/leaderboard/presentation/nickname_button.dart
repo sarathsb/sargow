@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_strings.dart';
 import '../data/nickname_api.dart';
 
+import '../../../core/ui/loading.dart';
 class NicknameButton extends ConsumerWidget {
   const NicknameButton({super.key, this.color, this.onSaved});
 
@@ -106,7 +107,7 @@ class _NicknameDialogState extends ConsumerState<_NicknameDialog> {
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
-          child: Text(s.t('Save', 'സേവ് ചെയ്യുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Save', 'സേവ് ചെയ്യുക'))),
         ),
       ],
     );

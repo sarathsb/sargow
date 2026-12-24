@@ -13,6 +13,7 @@ import '../../learn/data/learn_repository.dart';
 import '../data/live_api.dart';
 import 'live_widgets.dart';
 
+import '../../../core/ui/loading.dart';
 const _weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const _languages = [
   'Malayalam',
@@ -532,13 +533,13 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: _busy ? null : _save,
-            child: Text(
+            child: VmBusy(busy: _busy, child: Text(
               _busy
                   ? s.t('Saving…', 'സേവ് ചെയ്യുന്നു…')
                   : widget.profile == null
                   ? s.t('Send for review', 'പരിശോധനയ്ക്ക് അയയ്ക്കുക')
                   : s.t('Save', 'സേവ് ചെയ്യുക'),
-            ),
+            )),
           ),
           if (widget.onCancel != null)
             TextButton(
@@ -914,11 +915,11 @@ class _ScheduleClassSheetState extends ConsumerState<_ScheduleClassSheet> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : _save,
-                child: Text(
+                child: VmBusy(busy: _busy, child: Text(
                   _busy
                       ? s.t('Scheduling…', 'ഷെഡ്യൂൾ ചെയ്യുന്നു…')
                       : s.t('Schedule', 'ഷെഡ്യൂൾ ചെയ്യുക'),
-                ),
+                )),
               ),
             ],
           ),
@@ -1124,7 +1125,7 @@ class _HoursTabState extends ConsumerState<_HoursTab> {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy ? null : _save,
-          child: Text(s.t('Save hours', 'സമയം സേവ് ചെയ്യുക')),
+          child: VmBusy(busy: _busy, child: Text(s.t('Save hours', 'സമയം സേവ് ചെയ്യുക'))),
         ),
         const SizedBox(height: 20),
         Row(
@@ -1389,7 +1390,7 @@ class _OfferingSheetState extends ConsumerState<_OfferingSheet> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : _save,
-                child: Text(s.t('Add', 'ചേർക്കുക')),
+                child: VmBusy(busy: _busy, child: Text(s.t('Add', 'ചേർക്കുക'))),
               ),
             ],
           ),

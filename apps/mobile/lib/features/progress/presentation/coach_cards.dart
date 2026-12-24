@@ -9,6 +9,7 @@ import '../../learn/presentation/fix_chapter_sheet.dart';
 import '../../today/application/today_provider.dart';
 import '../data/coach_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Home: the coach's focus chapters, or [fallback] when it has none to give.
 class CoachFocusSection extends ConsumerWidget {
   const CoachFocusSection({super.key, required this.fallback});
@@ -275,9 +276,9 @@ class _WeekPlanButtonState extends ConsumerState<_WeekPlanButton> {
       children: [
         OutlinedButton(
           onPressed: _busy ? null : _make,
-          child: Text(
+          child: VmBusy(busy: _busy, child: Text(
             s.t('Make my 7-day plan', 'എന്റെ 7 ദിവസ പദ്ധതി'),
-          ),
+          )),
         ),
         if (_message != null)
           Padding(

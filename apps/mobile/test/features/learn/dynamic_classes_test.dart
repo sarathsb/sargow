@@ -8,12 +8,14 @@ import 'package:sargow/features/learn/presentation/learn_screens.dart';
 
 /// Classes come from the API, which the admin panel fills: nothing is built in.
 class FakeLevels extends LearnRepository {
-  FakeLevels({this.counts = const {}, this.exams = const {}, this.fail = false})
+  FakeLevels({this.counts = const {}, this.exams = const {}, this.fail = false, this.allGroups = false})
     : super(() => throw StateError('no network'), false);
 
   final Map<String, int> counts;
   final Map<String, List<Map<String, dynamic>>> exams;
   final bool fail;
+  /// Serve every group from /exams/groups, like the live API.
+  final bool allGroups;
   final levelCalls = <String>[];
 
   @override
@@ -24,6 +26,12 @@ class FakeLevels extends LearnRepository {
       for (final l in educationLevels)
         if (counts[l.code] != null) {'level': l.code, 'count': counts[l.code]},
     ];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> groups() async {
+    if (!allGroups) throw StateError('groups unavailable');
+    return [for (final l in educationLevels) {'code': l.code}];
   }
 
   @override
@@ -52,6 +60,17 @@ void main() {
     expect(find.text('Competitive exams'), findsOneWidget);
     expect(find.text('Kindergarten'), findsNothing);
     expect(find.text('Undergraduate'), findsNothing);
+  });
+
+  testWidgets('every group is listed; the ones with nothing published say Coming soon', (tester) async {
+    await tester.pumpWidget(
+      app(FakeLevels(counts: const {'HS': 3}, allGroups: true), const LearnScreen()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kindergarten'), findsOneWidget);
+    expect(find.text('High School'), findsOneWidget);
+    expect(find.byKey(const Key('soon-KG')), findsOneWidget);
+    expect(find.byKey(const Key('soon-HS')), findsNothing);
   });
 
   testWidgets('nothing published: a calm "coming soon", not a list of empty levels', (tester) async {

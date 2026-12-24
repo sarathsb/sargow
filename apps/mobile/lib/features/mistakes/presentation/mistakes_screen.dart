@@ -12,6 +12,7 @@ import '../../../core/ui/vm_widgets.dart';
 import '../../quizzes/presentation/widgets/typed_answer_field.dart';
 import '../data/mistakes_api.dart';
 
+import '../../../core/ui/loading.dart';
 /// Practise wrong answers one card at a time. [dailyOnly] limits the run to
 /// today's five; otherwise every open card, due ones first.
 class MistakesScreen extends ConsumerStatefulWidget {
@@ -205,7 +206,7 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
               onPressed: _busy || _typed.trim().isEmpty
                   ? null
                   : () => _answer(_typed.trim()),
-              child: Text(s.t('Check', 'പരിശോധിക്കുക')),
+              child: VmBusy(busy: _busy, child: Text(s.t('Check', 'പരിശോധിക്കുക'))),
             ),
           ],
           if (result != null && !result.correct && result.correctAnswer != null) ...[

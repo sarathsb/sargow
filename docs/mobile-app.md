@@ -15,7 +15,7 @@ Pushed over the tabs: `/chapter/:trackSlug/:topicId`, `/feed`, `/ai`, `/leaderbo
 
 **Nothing is built into the app.** The groups, classes, exams, subjects and chapters learners see are all managed in the admin panel under **Content > Classes & materials**, and the app asks the API:
 
-- `GET /exams/levels`: the education levels that have at least one published class or exam, with counts. Home and Learn show only these levels; with none, Learn says "Classes are coming soon".
+- `GET /exams/levels`: the education levels that have at least one published class or exam, with counts. Home and Learn list every active group (`GET /exams/groups`) and mark the ones that are not in this list as "Coming soon" (faded on Home, a tag on Learn); a group with nothing published opens a "Coming soon" page. If the group list cannot be loaded, only groups with content are shown. The quick-quiz picker still lists only groups with content.
 - `GET /exams?level=<LEVEL>`: the published classes or exams under a level, in the order set in the panel (the arrows). Every level works the same way (KG, LP, UP, HS, HSS, VHSE, UG, PG, COMPETITIVE, SKILL).
 - `GET /exams/<slug>`: one class with its subjects and chapters.
 - Chapter content: `GET /study-materials?topicId=`, `GET /quizzes?topicId=` and `GET /questions/pyq?topicId=`.

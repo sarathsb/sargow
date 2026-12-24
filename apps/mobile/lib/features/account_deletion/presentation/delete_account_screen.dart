@@ -8,6 +8,7 @@ import '../../auth/application/sign_out.dart';
 import '../data/account_deletion_api.dart';
 import 'pending_deletion_dialog.dart';
 
+import '../../../core/ui/loading.dart';
 /// The Settings row that opens [DeleteAccountScreen].
 class DeleteAccountTile extends ConsumerWidget {
   const DeleteAccountTile({super.key});
@@ -145,10 +146,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: _busy ? null : _emailCode,
-                child: Text(s.t(
+                child: VmBusy(busy: _busy, child: Text(s.t(
                   'No password? Email me a code',
                   'പാസ്‌വേഡ് ഇല്ലേ? കോഡ് ഇമെയിൽ ചെയ്യൂ',
-                )),
+                ))),
               ),
             ),
           if (_error != null) ...[
@@ -162,7 +163,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               foregroundColor: scheme.onError,
             ),
             onPressed: _busy || _proof.text.isEmpty ? null : _delete,
-            child: Text(s.t('Delete my account', 'എന്റെ അക്കൗണ്ട് നീക്കുക')),
+            child: VmBusy(busy: _busy, child: Text(s.t('Delete my account', 'എന്റെ അക്കൗണ്ട് നീക്കുക'))),
           ),
         ],
       ),

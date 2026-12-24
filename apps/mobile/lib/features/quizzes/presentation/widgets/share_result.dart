@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/ui/toast.dart';
 
+import '../../../../core/ui/loading.dart';
 /// Wraps [child] and adds a button that shares it as a picture. The picture is
 /// only what [child] draws: pass nothing that names the learner (many are
 /// children).
@@ -65,9 +66,9 @@ class _ShareResultState extends ConsumerState<ShareResult> {
         TextButton.icon(
           onPressed: _busy ? null : _share,
           icon: const Icon(CupertinoIcons.share),
-          label: Text(
+          label: VmBusy(busy: _busy, child: Text(
             ref.watch(appStringsProvider).t('Share result', 'ഫലം പങ്കുവെക്കൂ'),
-          ),
+          )),
         ),
       ],
     );
