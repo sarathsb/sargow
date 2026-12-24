@@ -120,7 +120,8 @@ replaces any published demo password an earlier seed left. Set them before the s
    $env:VITE_API_BASE_URL="https://<service>.onrender.com/api/v1"; npm run build:admin
    cd apps/admin; npx wrangler deploy
    ```
-   Live at `https://sargow-admin.sarathsb2003.workers.dev`; put that into Render's `CORS_ORIGINS`. Run wrangler from `apps/admin`, not the repo root (at the root it tries to rewrite the Vite config).
+   Live at `https://admin.sargow.in` (Sargow Cloudflare account, sargowofficial; check with `npx wrangler whoami`); put
+   that into Render's `CORS_ORIGINS`. Run wrangler from `apps/admin`, not the repo root (at the root it tries to rewrite the Vite config).
 4. **Android test APK** (debug-signed, sideload only):
    ```powershell
    cd apps/mobile; flutter build apk --release --dart-define=API_BASE_URL=https://<service>.onrender.com/api/v1

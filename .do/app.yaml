@@ -33,7 +33,7 @@ envs:
     type: SECRET
     value: REPLACE_ME
   - key: CORS_ORIGINS
-    value: https://admin.sargow.in,https://sargow.in,https://www.sargow.in
+    value: https://admin.sargow.in,https://sargow.in,https://www.sargow.in,https://vidhya.sargow.in
   - key: RAZORPAY_KEY_ID
     type: SECRET
     value: REPLACE_ME
