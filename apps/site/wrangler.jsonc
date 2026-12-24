@@ -1,0 +1,12 @@
+// The official site. It uses the same Worker and domains as the early-access site (apps/website), so
+// deploying it REPLACES that site at sargow.in. Do it on 1 January 2027; see docs/official-site.md.
+{
+  "name": "sargow-website",
+  "account_id": "f12bca6338e50aedfdca06e5be0cfac6",
+  "compatibility_date": "2026-11-10",
+  "routes": [
+    { "pattern": "sargow.in", "custom_domain": true },
+    { "pattern": "www.sargow.in", "custom_domain": true }
+  ],
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}

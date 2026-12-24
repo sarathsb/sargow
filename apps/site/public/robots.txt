@@ -1,0 +1,5 @@
+# Search engines and AI assistants are welcome, including the ones that quote pages in answers.
+User-agent: *
+Allow: /
+
+Sitemap: https://sargow.in/sitemap.xml

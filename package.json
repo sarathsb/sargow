@@ -9,6 +9,7 @@
     "apps/learner",
     "apps/website",
     "apps/innovations",
+    "apps/site",
     "packages/*"
   ],
   "scripts": {
@@ -16,6 +17,9 @@
     "dev:admin": "npm run dev -w @sargow/admin",
     "dev:learner": "npm run dev -w @sargow/learner",
     "dev:website": "npm run dev -w @sargow/website",
+    "dev:site": "npm run dev -w @sargow/site",
+    "build:site": "npm run build -w @sargow/site",
+    "test:site": "npm test -w @sargow/site",
     "dev:innovations": "npm run dev -w @sargow/innovations",
     "build:innovations": "npm run build -w @sargow/innovations",
     "build:api": "npm run build -w @sargow/api",

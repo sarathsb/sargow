@@ -1,0 +1,4 @@
+@font-face { font-family: 'Anek Malayalam Variable'; font-style: normal; font-display: swap; font-weight: 100 800; src: url('@fontsource-variable/anek-malayalam/files/anek-malayalam-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200E-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Anek Malayalam Variable'; font-style: normal; font-display: swap; font-weight: 100 800; src: url('@fontsource-variable/anek-malayalam/files/anek-malayalam-malayalam-wght-normal.woff2') format('woff2'); unicode-range: U+0D00-0D7F, U+0964-0965, U+200C-200D, U+20B9, U+25CC; }
+/* Sized to match Anek, so the swap does not move the page. */
+@font-face { font-family: 'Anek Fallback'; src: local('Roboto'), local('Arial'); size-adjust: 91%; ascent-override: 104%; descent-override: 44%; line-gap-override: 0%; }
