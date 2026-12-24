@@ -49,12 +49,13 @@ function TeacherBatches({ base, path, orgId, batchId }: { base: string; path: st
 
 function BatchDetail({ base, orgId, batch }: { base: string; orgId: string; batch: Batch }) {
   const { api } = useData();
+  const homework = `/teach-today/${segment(orgId)}/batch/${segment(batch.id)}/homework`;
   const roster = useResource<{ students: Student[] }>(`${base}/batches/${segment(batch.id)}`);
   const nudge = useMutation({
     mutationFn: (id: string) => api.request<{ sent: number; skipped: number }>(`${base}/nudges`, { method: 'POST', body: { taskId: id } }),
   });
   return <>
-    <SectionHeading title={batch.name} />
+    <SectionHeading title={batch.name} action={<Link className="button secondary" to={homework}>Manage homework</Link>} />
     <div className="two-column"><div className="stack">
       {!batch.tasks.length && <Empty title="No tasks for this batch today" />}
       {batch.tasks.map((task) => <section className="card block" key={task.id}>
@@ -71,7 +72,9 @@ function BatchDetail({ base, orgId, batch }: { base: string; orgId: string; batc
         </details>}
         {nudge.variables === task.id && nudge.error && <ErrorState error={nudge.error} />}
         {nudge.variables === task.id && nudge.data && <p className="success-text" role="status">{nudge.data.sent} sent · {nudge.data.skipped} skipped</p>}
-        <div><button type="button" className="button secondary" disabled={nudge.isPending} onClick={() => {
+        <div className="button-row">{task.kind === 'HOMEWORK' && task.id.startsWith('HOMEWORK:') &&
+          <Link className="button" to={`${homework}/${segment(task.id.slice('HOMEWORK:'.length))}`}>Mark homework</Link>}
+          <button type="button" className="button secondary" disabled={nudge.isPending} onClick={() => {
           if (window.confirm(`Send a Sargow reminder to eligible students for “${task.title}”?`)) nudge.mutate(task.id);
         }}><BellRing size={16} />Send reminder</button></div>
       </section>)}

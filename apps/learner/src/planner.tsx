@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarDays, Check, Circle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { segment } from './api';
 import { dateTime, dayKey, IST, useData, useResource } from './data';
 import type { PlannerItem } from './types';
@@ -19,6 +20,7 @@ export function Planner() {
   const sync = () => Promise.all([
     queries.invalidateQueries({ queryKey: ['/planner'] }),
     queries.invalidateQueries({ queryKey: ['/me/today'] }),
+    ...['/me/study-plan', '/me/study-plan/week', '/me/study-plan/chapters'].map((key) => queries.invalidateQueries({ queryKey: [key] })),
   ]);
   const save = useMutation({
     mutationFn: (fields: Fields) => editing && editing !== 'new'
@@ -46,7 +48,8 @@ export function Planner() {
 
   return <>
     <PageHeading title="Study planner" subtitle="Schedule your study sessions and keep track of what you’ve finished."
-      action={<button type="button" className="button" onClick={() => edit('new')} disabled={save.isPending}><Plus size={17} />Add task</button>} />
+      action={<div className="button-row"><Link to="/study-plan" className="button secondary"><CalendarDays size={17} />Exam study plan</Link>
+        <button type="button" className="button" onClick={() => edit('new')} disabled={save.isPending}><Plus size={17} />Add task</button></div>} />
     {editing && <TaskForm key={editing === 'new' ? 'new' : editing.id} item={editing === 'new' ? null : editing}
       saving={save.isPending} error={save.error} onSave={save.mutate} onCancel={() => { setEditing(null); save.reset(); }} />}
     <FilterGroup items={filters} value={filter} onChange={setFilter} label="Task status" />

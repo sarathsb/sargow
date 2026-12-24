@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { segment, withQuery } from './api';
-import { dateTime, dayKey, rupees, secureUrl, useCopy, useData, useResource } from './data';
-import { educationLevels } from './learn';
-import type { LiveClass, Offering, Page } from './types';
+import { dateLabel, dateTime, dayKey, rupees, secureUrl, useCopy, useData, useResource } from './data';
+import { useGroups } from './groups';
+import type { LiveClass, Offering, Page, Tutor, TutorReview } from './types';
 import { Empty, ErrorState, FilterGroup, PageHeading, Pagination, PendingState, titleCase } from './ui';
 
 interface Hours { weekday: number; start: string; end: string }
@@ -19,7 +19,7 @@ interface StudioProfile {
 const profilePath = '/teacher/me';
 const summaryPath = '/teacher/me/summary';
 const sessionsPath = '/teacher/me/sessions';
-const tabs = [['schedule', 'Schedule'], ['hours', 'Hours'], ['prices', 'Prices'], ['profile', 'Profile']] as const;
+const tabs = [['schedule', 'Schedule'], ['hours', 'Hours'], ['prices', 'Prices'], ['profile', 'Profile'], ['reviews', 'Reviews']] as const;
 type Tab = typeof tabs[number][0];
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -54,14 +54,54 @@ export function TeacherStudio() {
           <span className="tag">{summary.data.upcomingSessions} upcoming bookings</span><span className="tag">{summary.data.completedSessions} sessions completed</span><span className="tag">Earnings {rupees(summary.data.earningsInPaise)}</span>
         </section>}
         <FilterGroup items={tabs} value={tab} label="Teacher Studio sections" onChange={(value: Tab) => setParams({ tab: value })} />
-        {tab === 'profile' ? <StudioProfileForm profile={profile.data} /> : tab === 'hours' ? <StudioHours profile={profile.data} /> : tab === 'prices' ? <Prices profile={profile.data} /> : <StudioSchedule />}
+        {tab === 'profile' && <StudioProfileForm profile={profile.data} />}
+        {tab === 'hours' && <StudioHours profile={profile.data} />}
+        {tab === 'prices' && <Prices profile={profile.data} />}
+        {tab === 'schedule' && <StudioSchedule />}
+        {tab === 'reviews' && <StudioReviews teacherId={profile.data.id} />}
       </>)}
     </>}
   </>;
 }
 
+function StudioReviews({ teacherId }: { teacherId: string }) {
+  const path = `/teachers/${segment(teacherId)}`;
+  const profile = useResource<Tutor>(path);
+  return <>
+    <PendingState result={profile} />
+    {profile.data && (profile.data.reviews?.length ? <section className="stack" aria-label="Recent tutor reviews">
+      {profile.data.reviews.map((item) => <StudioReview key={item.id} item={item} profilePath={path} />)}
+    </section> : <Empty title="No published reviews yet" />)}
+  </>;
+}
+
+function StudioReview({ item, profilePath }: { item: TutorReview; profilePath: string }) {
+  const { api } = useData();
+  const queries = useQueryClient();
+  const [reply, setReply] = useState(item.teacherReply ?? '');
+  const save = useMutation({
+    mutationFn: () => api.request(`/teacher/me/reviews/${segment(item.id)}/reply`, { method: 'POST', body: { reply: reply.trim() } }),
+    onSuccess: () => queries.invalidateQueries({ queryKey: [profilePath] }),
+  });
+  return <form className="card form-card" onSubmit={(event) => {
+    event.preventDefault();
+    if (reply.trim().length >= 2 && !save.isPending) save.mutate();
+  }}>
+    <div><strong>{item.studentName || 'Learner'} · {item.rating}/5 stars</strong><p className="muted">{dateLabel(item.createdAt)}</p></div>
+    {item.comment && <p className="preline">{item.comment}</p>}
+    <label className="field"><span>Public reply</span><textarea value={reply} onChange={(event) => { setReply(event.target.value); save.reset(); }}
+      required minLength={2} maxLength={600} rows={3} disabled={save.isPending} /></label>
+    {save.error && <ErrorState error={save.error} />}
+    {save.isSuccess && <p className="success-text" role="status">Reply saved.</p>}
+    <div><button className="button" type="submit" disabled={save.isPending || reply.trim().length < 2 || reply.trim() === item.teacherReply}>
+      {save.isPending ? 'Saving…' : item.teacherReply ? 'Update reply' : 'Post reply'}
+    </button></div>
+  </form>;
+}
+
 function StudioProfileForm({ profile }: { profile: StudioProfile | null }) {
   const save = useStudioAction();
+  const catalog = useGroups();
   const [qualifications, setQualifications] = useState(profile?.qualifications ?? []);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,7 +124,7 @@ function StudioProfileForm({ profile }: { profile: StudioProfile | null }) {
       <label className="field"><span>Languages (comma separated)</span><input name="languages" defaultValue={profile?.languages.join(', ')} /></label>
     </div>
     <fieldset className="studio-fields"><legend>Education levels</legend><div className="button-row">
-      {educationLevels.map(([code, name]) => <label className="check-field" key={code}><input type="checkbox" name="level" value={code} defaultChecked={profile?.levels.includes(code)} />{name}</label>)}
+      {[...new Set([...catalog.groups.map((group) => group.code), ...(profile?.levels ?? [])])].map((code) => <label className="check-field" key={code}><input type="checkbox" name="level" value={code} defaultChecked={profile?.levels.includes(code)} />{catalog.label(code)}</label>)}
     </div></fieldset>
     <fieldset className="studio-fields"><legend>Qualifications</legend>
       {qualifications.map((item, index) => <div key={index} className="studio-rule">

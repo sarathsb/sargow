@@ -1,0 +1,11 @@
+.plan-summary { display: grid; gap: 12px; }
+.plan-summary :is(h2, h3, p) { margin: 0; }
+.plan-summary h3 { display: flex; align-items: center; gap: 7px; }
+.plan-fields { display: grid; gap: 10px; min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 14px; }
+.plan-fields legend { padding-inline: 5px; font-weight: 750; }
+.plan-input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; gap: 10px; }
+.plan-subject { display: grid; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.plan-subject:last-child { padding-bottom: 0; border-bottom: 0; }
+.plan-list-heading { margin: 0; padding: 12px 15px; }
+.plan-clock { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.plan-exam-dates { margin: 0; }

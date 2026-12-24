@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ApiError, segment } from './api';
 import { useData, useResource } from './data';
 import type { Bookmark as BookmarkRecord, Localized, Page } from './types';
@@ -61,6 +61,12 @@ export function Empty({ icon: Icon, title, detail, action }: {
     {detail && <p>{detail}</p>}
     {action}
   </div>;
+}
+
+export function SignInPrompt({ icon, title, detail }: { icon?: LucideIcon; title: string; detail?: string }) {
+  const { pathname, search } = useLocation();
+  return <Empty icon={icon} title={title} detail={detail}
+    action={<Link className="button" to="/sign-in" state={{ next: `${pathname}${search}` }}>Sign in</Link>} />;
 }
 
 export function PendingState({ result, label }: {

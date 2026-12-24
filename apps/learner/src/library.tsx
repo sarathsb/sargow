@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, BookOpen, Bookmark, Check, FileText, GraduationCap, Heart, ListChecks, Newspaper, Search, Trash2, Zap } from 'lucide-react';
+import { Bell, BookOpen, Bookmark, Check, FileText, GraduationCap, Heart, ListChecks, Newspaper, RefreshCw, Search, Settings2, Trash2, Zap } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { segment, withQuery } from './api';
-import { dateTime, secureUrl, useCopy, useData, useProfile, useResource } from './data';
+import { dateTime, learningPath, secureUrl, useCopy, useData, useProfile, useResource } from './data';
+import { notificationInbox } from './notification-preferences';
 import { RichText } from './rich-text';
 import type { Article, Bookmark as BookmarkRecord, Notification, Page, SearchItem } from './types';
 import { BookmarkButton, Empty, ErrorState, FilterGroup, IconTile, PageHeading, Pagination, PendingState, titleCase } from './ui';
@@ -174,9 +175,11 @@ function Discussion({ articleId }: { articleId: string }) {
 }
 
 export function Notifications() {
-  const endpoint = '/users/me/notifications';
-  const list = useResource<Notification[]>(endpoint);
-  const { api } = useData();
+  const endpoint = notificationInbox;
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const { api, preview } = useData();
+  const list = useResource<Notification[]>(withQuery(endpoint, { filter: !preview && filter === 'unread' ? filter : undefined }));
+  const unread = useResource<{ unreadCount: number }>(`${endpoint}/unread-count`);
   const queries = useQueryClient();
   const markRead = useMutation({
     mutationFn: (id: string | null) => id
@@ -184,19 +187,44 @@ export function Notifications() {
       : api.request(`${endpoint}/read-all`, { method: 'POST' }),
     onSuccess: () => Promise.all([endpoint, `${endpoint}/unread-count`].map((key) => queries.invalidateQueries({ queryKey: [key] }))),
   });
+  const rows = list.data?.filter((row) => filter === 'all' || !row.readAt);
   return <>
     <PageHeading title="Notifications" subtitle="See study reminders and updates from Sargow."
-      action={<button className="button secondary" type="button" disabled={!list.data?.some((row) => !row.readAt) || markRead.isPending}
-        onClick={() => markRead.mutate(null)}><Check size={17} />Mark all as read</button>} />
+      action={<div className="button-row">
+        <Link className="button secondary" to="/notification-preferences"><Settings2 size={17} />Preferences</Link>
+        <button className="button secondary" type="button" disabled={list.isFetching} onClick={() => {
+          void list.refetch();
+          void unread.refetch();
+        }}><RefreshCw size={17} />Refresh</button>
+        <button className="button secondary" type="button" disabled={!(unread.data?.unreadCount || list.data?.some((row) => !row.readAt)) || markRead.isPending}
+          onClick={() => markRead.mutate(null)}><Check size={17} />Mark all as read</button>
+      </div>} />
+    <FilterGroup items={[['all', 'All'], ['unread', 'Unread']]} value={filter} onChange={setFilter} label="Notification status" />
     <PendingState result={list} />
     {markRead.error && <ErrorState error={markRead.error} />}
-    {list.data && (list.data.length ? <div className="card list">{list.data.map((row) => (
-      <article className="list-row" key={row.id}>
+    {rows && (rows.length ? <div className="card list">{rows.map((row) => {
+      const campaign = row.data?.type === 'MARKETING_CAMPAIGN' ? row.data.campaignId : undefined;
+      const link = campaign && secureUrl(row.data?.linkUrl);
+      const route = notificationPath(row.data?.route);
+      const open = () => { if (!row.readAt && !markRead.isPending) markRead.mutate(row.id); };
+      return <article className="list-row" key={row.id}>
         <IconTile icon={Bell} tone={row.readAt ? 'blue' : 'purple'} />
-        <div><strong>{row.title}</strong><p className="muted preline">{row.body}</p><small>{dateTime(row.createdAt)}</small></div>
+        <div><strong>{row.title}</strong><p className="muted preline">{row.body}</p><small>{dateTime(row.createdAt)}</small>
+          {link ? <a className="text-link" href={link} target="_blank" rel="noreferrer" onClick={() => {
+            open();
+            void api.request(`/campaigns/${segment(campaign)}/events`, { method: 'POST', body: { type: 'clicked' } }).catch(() => undefined);
+          }}>Open update</a> : route && <Link className="text-link" to={route} onClick={open}>Open update</Link>}
+        </div>
         {!row.readAt && <button className="button secondary compact push" type="button" disabled={markRead.isPending}
           onClick={() => markRead.mutate(row.id)}>Mark as read</button>}
-      </article>
-    ))}</div> : <Empty icon={Bell} title="You’re all caught up" />)}
+      </article>;
+    })}</div> : <Empty icon={Bell} title={filter === 'unread' ? 'No unread notifications' : 'You’re all caught up'} />)}
   </>;
+}
+
+function notificationPath(route?: string) {
+  if (route === '/home') return '/';
+  if (route === '/institute' || route?.startsWith('/institute/')) return '/institute';
+  if (route && ['/family', '/parent', '/teach-today', '/exam-dates', '/study-plan', '/revision'].includes(route)) return route;
+  return learningPath(route);
 }

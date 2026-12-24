@@ -14,6 +14,7 @@ export interface Preferences {
   birthYear?: number | null;
   streakReminders?: boolean;
   preferredExamIds?: string[];
+  avatar?: string | null;
 }
 
 export interface Profile {
@@ -23,6 +24,7 @@ export interface Profile {
   phone?: string | null;
   locale?: string;
   preference: Preferences | null;
+  access?: { roles: string[]; permissions: string[] };
 }
 
 export interface StudyLog {
@@ -39,6 +41,7 @@ export interface Task {
   id: string;
   kind: 'TEST' | 'HOMEWORK' | 'PLANNER' | 'SUGGESTED';
   title: string;
+  titleMl?: string;
   status: 'TODO' | 'IN_PROGRESS' | 'DONE' | 'OVERDUE';
   dueAt: string | null;
   route: string;
@@ -134,6 +137,8 @@ export interface Quiz {
   negativeMarking?: Decimal | boolean;
   opensAt?: string | null;
   closesAt?: string | null;
+  paperType?: string | null;
+  paperYear?: number | null;
   exam?: Named | null;
   _count?: { questions: number };
 }
@@ -150,6 +155,8 @@ export interface Question {
   type: string;
   marks: Decimal;
   options: Option[];
+  year?: number | null;
+  source?: string | null;
 }
 
 export interface PastQuestion {
@@ -166,6 +173,15 @@ export interface Answer {
   selectedKeys: string[];
   markedForReview?: boolean;
 }
+
+export interface AnswerFeedback {
+  correct: boolean;
+  correctKeys: string[];
+  correctAnswer?: string;
+  explanation?: Localized;
+}
+
+export type SavedAnswer = Answer & Partial<AnswerFeedback>;
 
 export interface Attempt {
   id: string;
@@ -186,7 +202,11 @@ export interface ReviewItem extends Answer {
   explanation?: Localized;
   options: Option[];
   correctKeys: string[];
+  correctAnswer?: string;
   isCorrect: boolean | null;
+  type?: string;
+  year?: number | null;
+  source?: string | null;
 }
 
 export interface QuizResult {
@@ -194,12 +214,15 @@ export interface QuizResult {
   review: ReviewItem[];
   quiz?: { title: Localized };
   mockTest?: { title: Localized };
+  standing?: { rank: number; total: number; percentile: number } | null;
+  subjects?: { subjectId: string | null; name: Localized; correct: number; wrong: number; skipped: number; score: number; maxScore: number }[];
 }
 
 export interface AttemptStart {
   attempt: Attempt;
   questions: Question[];
-  savedAnswers: Answer[];
+  savedAnswers: SavedAnswer[];
+  instantFeedback?: boolean;
   endsAt: string | null;
   serverNow: string;
 }
@@ -277,12 +300,26 @@ export interface Tutor {
   bio?: string | null;
   subjects: string[];
   languages: string[];
+  levels?: string[];
+  qualifications?: { title: string; institution?: string; year?: number }[];
   experienceYears: number;
+  sessionsTaught?: number;
   fromPriceInPaise?: number | null;
+  hasFreeTrial?: boolean;
   ratingAvg: Decimal | null;
   ratingCount: number;
   offerings?: Offering[];
+  reviews?: TutorReview[];
   upcomingClasses?: LiveClass[];
+}
+
+export interface TutorReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  teacherReply: string | null;
+  studentName: string | null;
+  createdAt: string;
 }
 
 export interface Booking {
@@ -304,10 +341,12 @@ export interface Plan {
   name: Localized;
   description?: Localized;
   priceInPaise: number;
+  durationDays?: number;
   interval: string;
+  purchasable?: boolean;
   allowAutopay?: boolean;
   razorpayPlanId?: string | null;
-  features?: Record<string, boolean> | string[];
+  features?: Record<string, boolean> | Localized[];
 }
 
 export interface Subscription {
@@ -323,6 +362,7 @@ export interface Notification {
   body: string;
   createdAt: string;
   readAt: string | null;
+  data?: { type?: string; campaignId?: string; linkUrl?: string; route?: string } | null;
 }
 
 export interface Article {

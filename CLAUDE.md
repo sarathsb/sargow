@@ -30,6 +30,7 @@ apps/admin    React 19 + Vite + react-router 7 + Tailwind v4/shadcn + TanStack Q
   src/features/<domain>/{api.ts,pages/}   preferred structure; src/app = shell, src/components/{ui,common} = kit + DataTable
 apps/mobile   Flutter: Riverpod, go_router (lib/core/config/app_router.dart), Dio (lib/core/network/api_client.dart); screens, class slugs, live vs demo: docs/mobile-app.md
   lib/features/<feature>/{data,application,presentation}
+apps/learner  Learner web app (React 19 + Vite, hash routes, no Tailwind): same API, account and features as the mobile app; keep the two in step. Coverage: apps/learner/README.md
 apps/website  Public coming-soon site for sargow.in: static Vite + TS, no admin/tenant code, waitlist via VITE_WAITLIST_ENDPOINT; see docs/website.md
 packages/shared  TS constants (currently unused)
 infra/        docker-compose.yml (postgres, redis, mailpit, api, worker), Dockerfile.api
@@ -44,6 +45,7 @@ npm run db:setup             # prisma generate + migrate deploy + seed
 npm run dev:api              # http://localhost:3000/api/v1  · Swagger http://localhost:3000/docs
 npm run dev:admin            # http://localhost:5173
 npm run dev:website          # http://localhost:5174 (build:website, test:website: 56 tests)
+npm run dev:learner          # http://localhost:5175 (build:learner; tests: npm test -w @sargow/learner)
 npm run test:api             # jest unit specs (*.spec.ts in src/), currently 177 suites / 1259 tests; the queue Redis e2e suite needs Docker running
 npm run test:admin           # vitest (apps/admin/src/**/*.test.ts), currently 32 tests; e2e: `npm run e2e -w @sargow/admin` (Playwright, needs API on :3100 + seeded DB)
 npm run verify               # test:api + build:api + build:admin + test:admin (run before claiming done)

@@ -5,11 +5,12 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { ApiError, segment } from './api';
 import { dateLabel, dateTime, useData, useResource } from './data';
 import type { StudyLog, Today } from './types';
+import { ChildStudyPlan } from './study-plan';
 import { Empty, ErrorState, IconTile, PageHeading, PendingState, SectionHeading, titleCase } from './ui';
 
 type Child = { studentUserId: string; displayName: string | null; className: string | null };
 export type Roles = {
-  student: boolean; limited: boolean; needsBirthYear: boolean; parentOf: Child[];
+  student: boolean; managed?: boolean; limited: boolean; needsBirthYear: boolean; parentOf: Child[];
   pendingConfirmations: { linkId: string; studentDisplayName: string | null }[];
   teacherIn: { orgId: string; orgName: string; batches: { id: string; name: string }[] }[];
 };
@@ -46,6 +47,7 @@ export function Parent() {
             to={`/parent/child/${segment(child.studentUserId)}`}>{child.displayName || 'Learner'}</Link>)}
         </nav>}
         <ChildActivity child={active} key={active.studentUserId} />
+        <ChildStudyPlan childId={active.studentUserId} />
       </>}
     </>}
   </>;
@@ -156,7 +158,8 @@ export function ParentPrivacy() {
 }
 
 // The mobile app records this version with the same draft consent text.
-const consentVersion = '2026-11-draft';
+export const consentVersion = '2026-11-draft';
+export const familyConsentText = '[Placeholder text] As parent or guardian I allow my child to use Sargow, and I understand that I can see my child’s learning progress and can remove this link at any time.';
 export function FamilyConsent({ linkId, code: inviteCode }: { linkId?: string; code?: string }) {
   const { api } = useData();
   const queries = useQueryClient();
@@ -186,7 +189,7 @@ export function FamilyConsent({ linkId, code: inviteCode }: { linkId?: string; c
     {!linkId && !matched && <label className="field"><span>Invite code</span><input value={code} required maxLength={32} onChange={(event) => { setCode(event.target.value); lookup.reset(); }} autoComplete="off" /></label>}
     {matched && <p><strong>{matched.name || 'Learner'}</strong>{matched.className && ` · ${matched.className}`}</p>}
     {(linkId || matched) && <>
-      <p className="muted">[Placeholder text] As parent or guardian I allow my child to use Sargow, and I understand that I can see my child’s learning progress and can remove this link at any time.</p>
+      <p className="muted">{familyConsentText}</p>
       <label className="check-field"><input type="checkbox" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
         I am this child’s parent or guardian and I agree to these terms.</label>
     </>}

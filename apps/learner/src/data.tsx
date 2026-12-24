@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { segment } from './api';
 import type { LearnerApi } from './api';
 import type { LastChapter, Locale, Localized, Profile } from './types';
 
@@ -26,6 +27,12 @@ export function useResource<T>(path: string, enabled = true) {
 
 export function useProfile() {
   return useResource<Profile>('/users/me');
+}
+
+export function refreshPracticeProgress(queries: QueryClient) {
+  for (const endpoint of ['/progress', '/progress/badges', '/home', '/me/today', '/me/partner', '/me/mistakes', '/me/coach', '/me/garden', '/leaderboard', '/leagues/me', '/battles', '/me/certificates', '/referrals/me']) {
+    void queries.invalidateQueries({ queryKey: [endpoint] });
+  }
 }
 
 export function useCopy() {
@@ -86,4 +93,11 @@ export function secureUrl(raw?: string | null) {
   } catch {
     return null;
   }
+}
+
+export function learningPath(route?: string | null) {
+  const quiz = /^\/quiz\/([\w-]+)$/.exec(route ?? '');
+  if (quiz) return `/practice/quiz/${segment(quiz[1])}`;
+  const chapter = /^\/chapter\/([\w.-]+)\/([\w-]+)$/.exec(route ?? '');
+  return chapter ? `/chapter/${segment(chapter[1])}/${segment(chapter[2])}` : null;
 }

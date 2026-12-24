@@ -1,0 +1,22 @@
+.game-art { display: grid; place-items: center; width: 100%; min-height: 84px; border-radius: 12px; background: var(--surface-wash); font-size: 2.6rem; }
+.game-finish { display: grid; justify-items: center; text-align: center; }
+.game-finish .button-row { justify-content: center; }
+.path-map { display: grid; justify-content: center; border-radius: 12px; overflow: hidden; }
+.path-map > span { aspect-ratio: 1; display: grid; place-items: center; font-size: 1.5rem; border: 1px solid #ffffff59; }
+.path-map .land { background: #a8d884; }
+.path-map .water { background: #62b5dd; }
+.path-partner { display: grid; justify-items: center; line-height: 1; color: #071b35; }
+.race-river { display: grid; gap: 12px; }
+.race-lane { height: 48px; border-radius: 10px; background: #cfeaf7; padding-right: 48px; }
+.race-lane > span { position: relative; display: inline-block; font-size: 1.9rem; transform: scaleX(-1); transition: left 500ms var(--ease-out); }
+.pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 9px; max-width: 640px; }
+.pair-card { min-height: 92px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--blue); color: #fff; font-weight: 750; overflow-wrap: anywhere; }
+.pair-card.open { background: var(--white); color: var(--ink); }
+.pair-card.matched { background: #e9f8ee; color: var(--green); opacity: 1; }
+.spell-word { font-size: 1.7rem; font-weight: 800; letter-spacing: .08em; }
+.balloons { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding-block: 10px; }
+.balloons button { width: 96px; height: 116px; border: 0; border-radius: 50%; color: #fff; background: #1255a5; font-size: 1.15rem; font-weight: 750; transition: scale 180ms; }
+.balloons button:nth-child(3n + 2) { background: #6a2fb3; }
+.balloons button:nth-child(3n) { background: #b3372a; }
+.balloons button:disabled { scale: 0; }
+@media (prefers-reduced-motion: reduce) { .race-lane > span, .balloons button { transition: none; } }

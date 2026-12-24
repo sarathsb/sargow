@@ -1,13 +1,17 @@
 import {
-  BookOpen, CalendarDays, Check, Circle, Clock3, Flame, GraduationCap, Play, Target, Trophy, Video, Zap,
+  BookOpen, CalendarDays, Check, Circle, Clock3, Flame, GraduationCap, Medal, Play, Target, Trophy, Video, Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { segment } from './api';
-import { dateLabel, readChapter, useCopy, useData, useProfile, useResource } from './data';
+import { dateLabel, learningPath, readChapter, useCopy, useData, useProfile, useResource } from './data';
 import { demoChapter } from './demo';
 import { FamilyWelcome, useRoles } from './family-views';
 import { DiaryShortcut } from './habits';
+import { HomeBanners } from './learner-support';
+import { liveClassesLaunched } from './live-gate';
+import { ExamCountdown, FactOfTheDay } from './home-cards';
+import { StudyPlanShortcut } from './study-plan';
 import type { Dashboard, Progress, Today } from './types';
 import { Empty, ErrorState, IconTile, PageHeading, PendingState, SectionHeading, titleCase } from './ui';
 import books from './assets/study-books.jpg';
@@ -26,6 +30,7 @@ export function Home() {
     onSuccess: () => Promise.all([
       queries.invalidateQueries({ queryKey: ['/planner'] }),
       queries.invalidateQueries({ queryKey: ['/me/today'] }),
+      ...['/me/study-plan', '/me/study-plan/week', '/me/study-plan/chapters'].map((key) => queries.invalidateQueries({ queryKey: [key] })),
     ]),
   });
 
@@ -53,9 +58,12 @@ export function Home() {
       path: currentQuiz ? `/practice/quiz/${segment(currentQuiz.id)}` : '/practice',
       label: currentQuiz ? 'Open daily quiz' : 'Browse practice',
     },
-    {
+    preview || liveClassesLaunched ? {
       icon: Video, tone: 'teal', title: 'Live classes',
       detail: 'Join a group class or find a tutor for one-to-one help.', path: '/classes', label: 'View classes',
+    } : {
+      icon: Medal, tone: 'teal', title: 'Weekly league',
+      detail: 'See where this week’s XP places you, or challenge a friend to a battle.', path: '/league', label: 'Open league',
     },
   ];
 
@@ -67,6 +75,7 @@ export function Home() {
     {!preview && profile.data && !profile.data.preference?.onboardingCompleted && <p className="notice">Set your course, language and daily study goal. <Link to="/settings">Finish setting up</Link></p>}
     {roles.data?.limited && <p className="notice">{roles.data.needsBirthYear ? <>Add your birth year to check eligibility for age-restricted features. <Link to="/settings">Open settings</Link></>
       : <>Some features need parental consent. <Link to="/family">Open family settings</Link></>}</p>}
+    <HomeBanners />
     <div className="dashboard-feature">
       <section className="study-hero" aria-labelledby="continue-heading">
         <img src={books} alt="" className="hero-art" width="1672" height="941" fetchPriority="high" />
@@ -94,8 +103,8 @@ export function Home() {
             {task.kind === 'TEST' || task.kind === 'HOMEWORK'
               ? <Link to={task.orgId ? `/institute/${segment(task.orgId)}/${task.kind === 'TEST' ? 'exams' : 'assignments'}/${segment(task.id)}` : '/institute'}>
                 {task.title}<small>{task.status === 'OVERDUE' ? 'Overdue' : task.kind === 'TEST' ? 'Institute exam' : 'Institute assignment'}</small></Link>
-              : <Link to={task.kind === 'PLANNER' ? '/planner' : studyTaskPath(task.route)}>
-                {task.title}<small>{task.status === 'DONE' ? 'Completed' : task.dueAt ? dateLabel(task.dueAt, { timeStyle: 'short' }) : titleCase(task.kind)}</small>
+              : <Link to={learningPath(task.route) ?? (task.kind === 'PLANNER' ? '/planner' : '/learn')}>
+                {copy({ en: task.title, ml: task.titleMl })}<small>{task.status === 'DONE' ? 'Completed' : task.dueAt ? dateLabel(task.dueAt, { timeStyle: 'short' }) : titleCase(task.kind)}</small>
               </Link>}
           </li>
         ))}</ul> : <Empty title="Nothing scheduled" detail="Add a study task to plan your day." />)}
@@ -112,7 +121,7 @@ export function Home() {
 
     <div className="dashboard-grid">
       <section className="steps-section">
-        <SectionHeading title="Study tools" />
+        <SectionHeading title="Study tools" action={<Link to="/tools" className="text-link">All study tools</Link>} />
         <div className="steps-grid">
           {actions.map(({ icon, tone, title, detail, path, label }) => (
             <Link className={`action-card tone-${tone}`} to={path} key={title}>
@@ -125,6 +134,9 @@ export function Home() {
         </div>
       </section>
       <div className="dashboard-side">
+        <FactOfTheDay />
+        <StudyPlanShortcut />
+        <ExamCountdown />
         {Boolean(dashboard.data?.weakTopics.length) && <section>
           <SectionHeading title="Topics to revisit" action={<Link className="text-link" to="/progress">My progress</Link>} />
           <div className="card list">
@@ -140,13 +152,6 @@ export function Home() {
     </div>
     {progress.error && <ErrorState error={progress.error} retry={() => { void progress.refetch(); }} />}
   </>;
-}
-
-function studyTaskPath(route: string) {
-  const match = /^\/(quiz|chapter)\/([^/?#]+)(?:\/([^/?#]+))?$/.exec(route);
-  if (match?.[1] === 'quiz' && !match[3]) return `/practice/quiz/${segment(match[2])}`;
-  if (match?.[1] === 'chapter' && match[3]) return `/chapter/${segment(match[2])}/${segment(match[3])}`;
-  return '/learn';
 }
 
 function Stat({ icon, tone, label, value, note }: {

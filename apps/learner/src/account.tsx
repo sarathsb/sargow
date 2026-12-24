@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { CreditCard, Download, GraduationCap, Link2, Plus, Settings2, Sparkles, UsersRound } from 'lucide-react';
+import { Baby, Bell, CreditCard, Download, Gift, GraduationCap, Headphones, Laptop, Link2, Plus, Settings2, Sparkles, Trash2, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CareSettings } from './care';
 import { CheckoutButton, type CheckoutOrder } from './checkout';
 import { FamilyConsent, useRoles } from './family-views';
+import { Avatar, avatars } from './avatar';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { segment } from './api';
 import { dateLabel, dateTime, rupees, secureUrl, useCopy, useData, useProfile, useResource } from './data';
@@ -11,8 +12,10 @@ import type { Localized, Plan, Preferences, Profile, Subscription, Track, Page }
 import { Empty, ErrorState, IconTile, PageHeading, PendingState, SectionHeading, titleCase } from './ui';
 
 export function Settings() {
+  const { preview } = useData();
   const profile = useProfile();
   const prefs = useResource<Preferences>('/users/me/preferences', Boolean(profile.data));
+  const managed = useRoles().data?.managed;
   return <>
     <PageHeading title="Settings" subtitle="Manage your Sargow account and study preferences." />
     <PendingState result={profile} />
@@ -23,9 +26,19 @@ export function Settings() {
     </div>
     <CareSettings />
     <div className="card list">
-      <Link className="list-row" to="/family"><IconTile icon={UsersRound} tone="teal" /><div><strong>Family</strong><small>Manage parent and guardian links.</small></div></Link>
+      {!managed && <>
+        <Link className="list-row" to="/family"><IconTile icon={UsersRound} tone="teal" /><div><strong>Family</strong><small>Manage parent and guardian links.</small></div></Link>
+        <Link className="list-row" to="/family/children"><IconTile icon={Baby} tone="purple" /><div><strong>Child profiles</strong><small>Add a young child and open their profile with your PIN.</small></div></Link>
+        <Link className="list-row" to="/invite"><IconTile icon={Gift} tone="warm" /><div><strong>Invite friends</strong><small>Share your code and earn free Premium days.</small></div></Link>
+      </>}
       <Link className="list-row" to="/premium"><IconTile icon={Sparkles} tone="purple" /><div><strong>Premium</strong><small>View plans and subscription status.</small></div></Link>
       <Link className="list-row" to="/payments"><IconTile icon={CreditCard} /><div><strong>Payment history</strong><small>See payments and download receipts.</small></div></Link>
+      <Link className="list-row" to="/notification-preferences"><IconTile icon={Bell} /><div><strong>Notification preferences</strong><small>Choose your reminders and quiet hours.</small></div></Link>
+      <Link className="list-row" to="/support"><IconTile icon={Headphones} /><div><strong>Support</strong><small>Send a support request to Sargow.</small></div></Link>
+      {!preview && !managed && <>
+        <Link className="list-row" to="/devices"><IconTile icon={Laptop} /><div><strong>Signed-in devices</strong><small>Review and sign out of active sessions.</small></div></Link>
+        <Link className="list-row" to="/delete-account"><IconTile icon={Trash2} /><div><strong>Delete account</strong><small>Request permanent account removal.</small></div></Link>
+      </>}
     </div>
   </>;
 }
@@ -70,12 +83,14 @@ function PreferenceForm({ preferences }: { preferences: Preferences }) {
     const year = fields.get('birthYear');
     const exam = fields.get('preferredExam');
     const existing = preferences.preferredExamIds ?? [];
+    const avatar = fields.get('avatar');
     save.mutate({
       dailyStudyTargetMin: Number(fields.get('target')),
       preferMalayalam: fields.get('language') === 'ml',
       streakReminders: fields.has('streakReminders'),
       onboardingCompleted: true,
-      ...(year ? { birthYear: Number(year) } : {}),
+      ...(typeof avatar === 'string' && (avatar || null) !== (preferences.avatar ?? null) ? { avatar: avatar || null } : {}),
+      ...(year && preferences.birthYear == null ? { birthYear: Number(year) } : {}),
       ...(!preview && exams.data && typeof exam === 'string' && exam !== (existing[0] ?? '') ? {
         preferredExamIds: exam ? [exam, ...existing.filter((id) => id !== exam && id !== existing[0])] : [],
       } : {}),
@@ -105,6 +120,17 @@ function PreferenceForm({ preferences }: { preferences: Preferences }) {
       {preferences.birthYear == null && <small className="muted">You can enter this once. Some features depend on your age.</small>}
     </label>}
     <label className="check-field"><input type="checkbox" name="streakReminders" defaultChecked={preferences.streakReminders} />Study streak reminders</label>
+    <fieldset className="field avatar-field">
+      <legend>Profile avatar</legend>
+      <div className="avatar-options">
+        <label title="Use initials"><input type="radio" name="avatar" value="" defaultChecked={!avatars.some(([id]) => id === preferences.avatar)}
+          aria-label="Use initials" /><Avatar fallback="Aa" /></label>
+        {avatars.map(([id]) => <label key={id} title={titleCase(id)}>
+          <input type="radio" name="avatar" value={id} defaultChecked={preferences.avatar === id} aria-label={titleCase(id)} />
+          <Avatar id={id} />
+        </label>)}
+      </div>
+    </fieldset>
     {save.error && <ErrorState error={save.error} />}
     {save.isSuccess && <p className="success-text" role="status">Preferences saved.</p>}
     <div><button className="button" type="submit" disabled={save.isPending}>Save preferences</button></div>
@@ -129,7 +155,8 @@ export function Family() {
     onSuccess: () => Promise.all(['/family/invites', '/family/links', '/me/roles'].map((key) => queries.invalidateQueries({ queryKey: [key] }))),
   });
   return <>
-    <PageHeading title="Family" subtitle="Invite a parent or guardian to see your learning progress." back={{ to: '/settings', label: 'Settings' }} />
+    <PageHeading title="Family" subtitle="Invite a parent or guardian to see your learning progress." back={{ to: '/settings', label: 'Settings' }}
+      action={<Link className="button secondary" to="/family/children"><Baby size={17} />Child profiles</Link>} />
     {preview ? <Empty icon={UsersRound} title="Family links are available with an account" action={<Link to="/sign-in" className="button">Sign in</Link>} /> : <>
       <p className="notice">Share the invite with your parent or guardian. They can enter its code below or open the link in the Sargow app.</p>
       {roles.data?.needsBirthYear && <p className="notice">Parents and guardians must add their birth year before confirming consent. <Link to="/settings">Open settings</Link></p>}
@@ -184,6 +211,14 @@ function InviteCard({ item, busy, remove }: { item: Invite; busy: boolean; remov
   </div>;
 }
 
+const planFeatureLabels: Record<string, Localized> = {
+  premiumQuizzes: { en: 'Premium quizzes', ml: 'പ്രീമിയം ക്വിസുകൾ' },
+  premiumMaterials: { en: 'Premium notes and PDFs', ml: 'പ്രീമിയം നോട്ടുകളും PDF-കളും' },
+  advancedMocks: { en: 'Full mock tests', ml: 'മുഴുവൻ മോക്ക് ടെസ്റ്റുകൾ' },
+  analytics: { en: 'Detailed progress reports', ml: 'വിശദമായ പുരോഗതി റിപ്പോർട്ടുകൾ' },
+  adFree: { en: 'No ads', ml: 'പരസ്യങ്ങളില്ല' },
+};
+
 export function Premium() {
   const { api, preview } = useData();
   const copy = useCopy();
@@ -208,13 +243,19 @@ export function Premium() {
     </div>}
     <PendingState result={plans} />
     {plans.data && (plans.data.length ? <>
-      <div className="tile-grid">{plans.data.map((plan) => (
-        <article className="card tile-link" key={plan.id}><IconTile icon={Sparkles} tone="purple" />
-          <h2>{copy(plan.name)}</h2><strong>{rupees(plan.priceInPaise)} / {plan.interval}</strong>
+      <div className="tile-grid">{plans.data.map((plan) => {
+        const features = (Array.isArray(plan.features) ? plan.features : Object.entries(plan.features ?? {})
+          .filter(([key, enabled]) => enabled === true && Object.hasOwn(planFeatureLabels, key)).map(([key]) => planFeatureLabels[key]))
+          .map((feature) => copy(feature)).filter(Boolean);
+        return <article className="card tile-link" key={plan.id}><IconTile icon={Sparkles} tone="purple" />
+          <h2>{copy(plan.name)}</h2><strong>{plan.priceInPaise ? `${rupees(plan.priceInPaise)} / ${plan.interval}` : 'Free'}</strong>
           {plan.description && <p>{copy(plan.description)}</p>}
-          {!preview && <PlanCheckout plan={plan} hasAutoPay={current.data?.autoRenew === true} />}
-        </article>
-      ))}</div>
+          {plan.priceInPaise > 0 && plan.durationDays && <small className="muted">{plan.durationDays} days of access per payment</small>}
+          {features.length > 0 && <ul className="clean-list">{features.map((feature, index) => <li key={index}>{feature}</li>)}</ul>}
+          {!preview && plan.priceInPaise > 0 && (plan.purchasable === false ? <p className="muted">Purchases are currently unavailable.</p>
+            : <PlanCheckout plan={plan} hasAutoPay={current.data?.autoRenew === true} />)}
+        </article>;
+      })}</div>
     </> : <Empty icon={Sparkles} title={preview ? 'Sign in to see Premium plans' : 'No plans available'} action={preview && <Link to="/sign-in" className="button">Sign in</Link>} />)}
   </>;
 }
@@ -224,6 +265,9 @@ function PlanCheckout({ plan, hasAutoPay }: { plan: Plan; hasAutoPay: boolean })
   const queries = useQueryClient();
   const copy = useCopy();
   const [couponCode, setCoupon] = useState('');
+  const coupon = useMutation({
+    mutationFn: (code: string) => api.request<{ code: string }>('/coupons/validate', { method: 'POST', body: { code } }),
+  });
   const sync = () => Promise.all(['/subscription', '/payments/mine', '/users/me', '/home'].map((key) => queries.invalidateQueries({ queryKey: [key] })));
   const autoPay = useMutation({
     mutationFn: () => api.request<{ shortUrl: string | null; stub: boolean }>('/subscription/create', {
@@ -234,7 +278,11 @@ function PlanCheckout({ plan, hasAutoPay }: { plan: Plan; hasAutoPay: boolean })
   const mandate = secureUrl(autoPay.data?.shortUrl);
   const isProvider = mandate && /(^|\.)(rzp\.io|razorpay\.com)$/.test(new URL(mandate).hostname);
   return <div className="stack">
-    <label className="field"><span>Coupon (optional)</span><input value={couponCode} maxLength={80} onChange={(event) => setCoupon(event.target.value)} /></label>
+    <label className="field"><span>Coupon for one-time payment (optional)</span><input value={couponCode} maxLength={80} onChange={(event) => { setCoupon(event.target.value); coupon.reset(); }} /></label>
+    {couponCode.trim() && <div><button type="button" className="button secondary compact" disabled={coupon.isPending}
+      onClick={() => coupon.mutate(couponCode.trim())}>{coupon.isPending ? 'Checking…' : 'Check coupon'}</button></div>}
+    {coupon.variables === couponCode.trim() && (coupon.error ? <ErrorState error={coupon.error} /> : coupon.data &&
+      <p className="muted" role="status">Coupon {coupon.data.code} is active. Checkout checks eligibility and shows the final total.</p>)}
     <CheckoutButton description={copy(plan.name, 'Sargow Premium')} order={(client) => client.request<CheckoutOrder>('/subscription/create', {
       method: 'POST', body: { planCode: plan.code, mode: 'ONE_TIME', ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {}) },
     })} onPaid={sync}>Pay once</CheckoutButton>

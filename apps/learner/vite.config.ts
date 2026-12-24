@@ -6,6 +6,7 @@ export default defineConfig(({ mode }) => {
     '/api/v1': {
       target: env.SARGOW_API_TARGET || 'http://localhost:3000',
       changeOrigin: true,
+      ws: true,
     },
   };
   return {

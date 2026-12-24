@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, CalendarDays, ClipboardList, GraduationCap, Megaphone, ReceiptText } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, Download, FileText, GraduationCap, Megaphone, ReceiptText } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { segment, withQuery } from './api';
 import { CheckoutButton, type CheckoutOrder } from './checkout';
 import { dateLabel, dateTime, rupees, secureUrl, useCopy, useData, useResource } from './data';
 import { AttemptPlayer, AttemptReview } from './practice';
+import { RichText } from './rich-text';
 import type { AttemptStart, Localized, Notification, QuizResult } from './types';
 import { Empty, ErrorState, IconTile, PageHeading, PendingState, SectionHeading, titleCase } from './ui';
 
@@ -18,6 +19,7 @@ export function useInstitutes() {
 const views = [
   { id: 'exams', title: 'Scheduled exams', icon: GraduationCap },
   { id: 'assignments', title: 'Assignments', icon: ClipboardList },
+  { id: 'materials', title: 'Class materials', icon: FileText },
   { id: 'timetable', title: 'Timetable', icon: CalendarDays },
   { id: 'attendance', title: 'Attendance', icon: ClipboardList },
   { id: 'inbox', title: 'Institute inbox', icon: Megaphone },
@@ -61,12 +63,14 @@ export function Institute() {
       : <InstituteExam key={itemId} base={base} path={path} itemId={itemId} />;
   }
   if (view === 'assignments' && itemId) return <AssignmentPage key={itemId} base={base} path={path} itemId={itemId} />;
+  if (view === 'materials' && itemId) return <InstituteMaterial key={itemId} base={base} path={path} id={itemId} />;
   return <>
     <PageHeading title={section?.title ?? org.name} subtitle={section ? org.name : undefined} back={{ to: section ? path : '/institute', label: section ? org.name : 'My institutes' }} />
     {!section ? <div className="tile-grid">{views.map((item) => <Link className="card tile-link" to={`${path}/${item.id}`} key={item.id}>
       <IconTile icon={item.icon} /><h2>{item.title}</h2></Link>)}</div>
       : view === 'exams' ? <InstituteExams base={base} path={path} />
       : view === 'assignments' ? <Assignments base={base} path={path} />
+      : view === 'materials' ? <InstituteMaterials base={base} path={path} />
       : view === 'timetable' ? <Timetable base={base} />
       : view === 'inbox' ? <InstituteInbox base={base} />
       : <StudentRecords base={base} fees={view === 'fees'} />}
@@ -122,19 +126,31 @@ function InstituteReview({ base, path, itemId, attemptId }: { base: string; path
   return <AttemptReview query={query} back={{ to: `${path}/exams`, label: 'Scheduled exams' }} />;
 }
 
-type Assignment = { id: string; title: string; instructions: string | null; dueAt: string; status: string; allowLateSubmissions: boolean; maxMarks: number; mediaAsset?: { url?: string; originalName?: string } | null };
-type Submission = { status: string; textAnswer: string | null; marksAwarded: number | string | null; remarks: string | null };
+export type HomeworkQuestion = {
+  id: string; type: string; stem?: Localized; maxLength?: number; modelAnswer?: Localized; explanation?: Localized; points?: Localized[];
+};
+type InstituteMedia = { id: string; originalName?: string | null };
+export type Assignment = {
+  id: string; title: string; instructions: string | null; dueAt: string; status: string; allowLateSubmissions: boolean; maxMarks: number;
+  batch?: { id: string; name: string }; question?: HomeworkQuestion | null; mediaAsset?: InstituteMedia | null;
+};
+export type Submission = {
+  id: string; status: string; textAnswer: string | null; marksAwarded: number | string | null; remarks: string | null;
+  pointsHit?: number[]; submittedAt?: string | null; studentProfile?: { user?: { displayName: string | null; email: string | null } };
+};
 function Assignments({ base, path }: { base: string; path: string }) {
-  const result = useResource<Assignment[]>(`${base}/assignments`);
+  const result = useResource<(Assignment & { submissions?: Pick<Submission, 'status' | 'marksAwarded'>[] })[]>(`${base}/assignments`);
   return <><PendingState result={result} />
     {result.data && (result.data.length ? <div className="card list">{result.data.map((item) => <Link className="list-row" key={item.id} to={`${path}/assignments/${segment(item.id)}`}>
-      <IconTile icon={ClipboardList} /><div><strong>{item.title}</strong><small>Due {dateTime(item.dueAt)}</small></div><span className="tag push">{titleCase(item.status)}</span>
+      <IconTile icon={ClipboardList} /><div><strong>{item.title}</strong><small>Due {dateTime(item.dueAt)}{item.question && ' · Written question'}</small></div>
+      <span className="tag push">{titleCase(item.submissions?.[0]?.status || item.status)}</span>
     </Link>)}</div> : <Empty title="No assignments from this institute" />)}
   </>;
 }
 
 function AssignmentPage({ base, path, itemId }: { base: string; path: string; itemId: string }) {
   const { api } = useData();
+  const copy = useCopy();
   const queries = useQueryClient();
   const access = `${base}/assignments/${segment(itemId)}`;
   const minePath = `${access}/submissions/mine`;
@@ -144,14 +160,14 @@ function AssignmentPage({ base, path, itemId }: { base: string; path: string; it
     mutationFn: (textAnswer: string) => api.request<Submission>(`${access}/submissions`, { method: 'POST', body: { textAnswer } }),
     onSuccess: async (payload) => {
       queries.setQueryData([minePath, minePath], payload);
-      await queries.invalidateQueries({ queryKey: ['/me/today'] });
+      await Promise.all(['/me/today', `${base}/assignments`].map((key) => queries.invalidateQueries({ queryKey: [key] })));
     },
   });
   const item = info.data;
   const current = mine.data;
+  const question = item?.question;
   const editable = item?.status === 'PUBLISHED' && (item.allowLateSubmissions !== false || Date.now() <= Date.parse(item.dueAt))
     && current?.status !== 'GRADED' && current?.status !== 'RETURNED';
-  const attachment = secureUrl(item?.mediaAsset?.url);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const answer = String(new FormData(event.currentTarget).get('answer') ?? '').trim();
@@ -160,20 +176,83 @@ function AssignmentPage({ base, path, itemId }: { base: string; path: string; it
   return <><PageHeading title={item?.title ?? 'Assignment'} subtitle={item ? `Due ${dateTime(item.dueAt)} · ${item.maxMarks} marks` : undefined} back={{ label: 'Assignments', to: `${path}/assignments` }} />
     <PendingState result={info} />{item && <>
       <section className="card block"><h2>Instructions</h2><p className="preline">{item.instructions || 'No additional instructions.'}</p>
-        {attachment && <a className="text-link" href={attachment} target="_blank" rel="noreferrer">{item.mediaAsset?.originalName || 'Open attachment'}</a>}
+        {item.mediaAsset && <InstituteAttachment asset={item.mediaAsset} base={base} />}
       </section>
+      {question?.stem && <section className="card block"><h2>{titleCase(question.type)}</h2><RichText value={copy(question.stem)} /></section>}
       <PendingState result={mine} />
       {mine.isSuccess && <form className="card form-card" onSubmit={submit}>
         <h2>Your submission</h2>
         {current && <p>{titleCase(current.status)}{current.marksAwarded != null && ` · ${current.marksAwarded}/${item.maxMarks} marks`}</p>}
         {current?.remarks && <p className="preline">{current.remarks}</p>}
-        <label className="field"><span>Written answer</span><textarea key={current?.textAnswer ?? 'new'} defaultValue={current?.textAnswer ?? ''} name="answer" required rows={6} maxLength={20000} readOnly={!editable} /></label>
+        <label className="field"><span>Written answer</span><textarea key={current?.textAnswer ?? 'new'} defaultValue={current?.textAnswer ?? ''} name="answer" required rows={6}
+          maxLength={question?.maxLength ?? 20000} readOnly={!editable} /></label>
         {save.error && <ErrorState error={save.error} />}
         {save.isSuccess && <p className="success-text" role="status">Assignment submitted.</p>}
         {editable && <div><button className="button" disabled={save.isPending}>{current?.textAnswer ? 'Update submission' : 'Submit assignment'}</button></div>}
       </form>}
+      {question?.modelAnswer && current && ['GRADED', 'RETURNED'].includes(current.status) && <section className="card block">
+        <h2>Model answer</h2><RichText value={copy(question.modelAnswer)} />
+        {question.points?.length ? <><h3>Marking points</h3><ul>{question.points.map((point, index) =>
+          <li key={index}>{copy(point)}{current.pointsHit?.includes(index) && <strong> · Awarded</strong>}</li>)}</ul></> : null}
+        {question.explanation && <RichText value={copy(question.explanation)} />}
+      </section>}
     </>}
   </>;
+}
+
+type ClassMaterial = {
+  id: string; title: string; subject: string | null; topic: string | null; contentType: string;
+  description: string | null; bodyText: string | null; externalUrl: string | null; mediaAsset: InstituteMedia | null;
+};
+
+function InstituteMaterials({ base, path }: { base: string; path: string }) {
+  const result = useResource<ClassMaterial[]>(`${base}/learning-materials`);
+  return <><PendingState result={result} />
+    {result.data && (result.data.length ? <div className="card list">{result.data.map((item) =>
+      <Link className="list-row" key={item.id} to={`${path}/materials/${segment(item.id)}`}>
+        <IconTile icon={FileText} /><div><strong>{item.title}</strong><small>{[item.subject, item.topic].filter(Boolean).join(' · ')}</small></div>
+        <span className="tag push">{item.contentType === 'PDF' ? 'PDF' : titleCase(item.contentType)}</span>
+      </Link>)}</div> : <Empty icon={FileText} title="No class materials have been shared with you" />)}
+  </>;
+}
+
+function InstituteMaterial({ base, path, id }: { base: string; path: string; id: string }) {
+  const result = useResource<ClassMaterial>(`${base}/learning-materials/${segment(id)}`);
+  const item = result.data;
+  const link = secureUrl(item?.externalUrl);
+  return <>
+    <PageHeading title={item?.title ?? 'Class material'} subtitle={item ? [item.subject, item.topic].filter(Boolean).join(' · ') : undefined}
+      back={{ label: 'Class materials', to: `${path}/materials` }} />
+    <PendingState result={result} />
+    {item && <article className="card block">
+      {item.description && <p className="preline">{item.description}</p>}
+      {item.bodyText && <RichText value={item.bodyText} />}
+      {link && <a className="button secondary" href={link} target="_blank" rel="noreferrer">Open class resource</a>}
+      {item.mediaAsset && <InstituteAttachment asset={item.mediaAsset} base={base} />}
+      {!item.bodyText && !link && !item.mediaAsset && <p className="muted">There is no resource attached to this material.</p>}
+    </article>}
+  </>;
+}
+
+function InstituteAttachment({ asset, base }: { asset: InstituteMedia; base: string }) {
+  const { api } = useData();
+  const download = useMutation({
+    mutationFn: async () => {
+      const blob = await api.file(`${base}/media/${segment(asset.id)}`);
+      const address = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = address;
+      link.download = asset.originalName || 'class-material';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(address), 1000);
+    },
+  });
+  return <div>
+    <button className="button secondary" type="button" disabled={download.isPending} onClick={() => download.mutate()}>
+      <Download size={17} />{asset.originalName ? `Download ${asset.originalName}` : 'Download attachment'}
+    </button>
+    {download.error && <ErrorState error={download.error} />}
+  </div>;
 }
 
 type Slot = { id: string; dayOfWeek: number; startTime: string; endTime: string; title: string; subject: string | null; batch?: { name: string } };

@@ -1,40 +1,83 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, CircleHelp, Clock3, Flag, ListChecks, LockKeyhole, Trophy, X, Zap } from 'lucide-react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Download, Flag, ListChecks, LockKeyhole, RotateCcw, Trophy, X, Zap } from 'lucide-react';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, segment, withQuery } from './api';
-import { dateTime, useCopy, useData, useResource } from './data';
+import { apiConfigured, ApiError, segment, withQuery } from './api';
+import { dateTime, refreshPracticeProgress, useCopy, useData, useResource } from './data';
+import { SaveOfflineQuiz } from './downloads';
+import { AnswerField, AnswerKey, cleanKeys, isTypedAnswer, QuestionReport } from './question-answer';
 import { RichText } from './rich-text';
-import type { Answer, AttemptStart, Page, Quiz, QuizResult } from './types';
+import type { Answer, AnswerFeedback, AttemptStart, Page, Quiz, QuizResult } from './types';
 import { BookmarkButton, Empty, ErrorState, FilterGroup, IconTile, PageHeading, Pagination, PendingState, SectionHeading } from './ui';
 
 const practiceTabs = [['quiz', 'Quizzes'], ['mock', 'Mock tests']] as const;
 type PracticeKind = typeof practiceTabs[number][0];
+const pageSize = 18;
 
 export function Practice() {
+  const { preview } = useData();
   const [params, setParams] = useSearchParams();
   const kind = params.get('type') === 'mock' ? 'mock' : 'quiz';
-  const [page, setPage] = useState(1);
+  const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
+  const examSlug = params.get('examSlug') || undefined;
+  const paperType = params.get('paperType') === 'PREVIOUS' ? 'PREVIOUS' : params.get('paperType') === 'MODEL' ? 'MODEL' : undefined;
   const daily = useResource<Quiz | null>('/quizzes/daily', kind === 'quiz');
-  const quizzes = useResource<Quiz[]>('/quizzes', kind === 'quiz');
-  const mocks = useResource<Page<Quiz>>(withQuery('/mock-tests', { page, limit: 18 }), kind === 'mock');
+  const affairs = useResource<Quiz | null>('/quizzes/current-affairs', kind === 'quiz' && !preview);
+  const quizzes = useResource<Quiz[]>(withQuery('/quizzes', { page, limit: pageSize }), kind === 'quiz');
+  const mocks = useResource<Page<Quiz>>(withQuery('/mock-tests', { page, limit: pageSize, examSlug, paperType }), kind === 'mock');
+
+  function setPage(next: number) {
+    const updated = new URLSearchParams(params);
+    if (next > 1) updated.set('page', String(next));
+    else updated.delete('page');
+    setParams(updated);
+  }
 
   return <>
     <PageHeading title="Practice" subtitle="Test your understanding and review the answers after you finish."
-      action={<Link className="button secondary" to="/leaderboard"><Trophy size={17} />Leaderboard</Link>} />
-    <FilterGroup items={practiceTabs} value={kind} label="Practice types" onChange={(next: PracticeKind) => {
-      setPage(1);
-      setParams(next === 'mock' ? { type: next } : {});
-    }} />
+      action={<div className="button-row">
+        <Link className="button secondary" to="/mistakes"><RotateCcw size={17} />Mistake book</Link>
+        <Link className="button secondary" to="/downloads"><Download size={17} />Downloads</Link>
+        <Link className="button secondary" to="/leaderboard"><Trophy size={17} />Leaderboard</Link>
+        {preview && apiConfigured && <Link className="button secondary" to="/try"><Zap size={17} />Try a daily quiz</Link>}
+      </div>} />
+    <FilterGroup items={practiceTabs} value={kind} label="Practice types" onChange={(next: PracticeKind) => setParams(next === 'mock' ? { type: next } : {})} />
     {kind === 'quiz' ? <>
       <PendingState result={daily} />
       {daily.data && <div className="daily-feature card"><IconTile icon={Zap} tone="purple" />
         <QuizHeading quiz={daily.data} /><Link className="button" to={practicePath('quiz', daily.data.id)}>Open daily quiz</Link>
       </div>}
+      {!preview && <PendingState result={affairs} />}
+      {affairs.data && <div className="daily-feature card"><IconTile icon={ListChecks} tone="teal" />
+        <QuizHeading quiz={affairs.data} /><Link className="button secondary" to={practicePath('quiz', affairs.data.id)}>Open current affairs quiz</Link>
+      </div>}
       <SectionHeading title="Published quizzes" />
       <PendingState result={quizzes} />
-      {quizzes.data && <QuizCards items={quizzes.data} kind={kind} />}
+      {quizzes.data && <>
+        <QuizCards items={quizzes.data} kind={kind} />
+        {(page > 1 || quizzes.data.length === pageSize) && <nav className="pagination" aria-label="Quiz pages">
+          <button className="button secondary compact" type="button" disabled={page <= 1} aria-label="Previous page"
+            onClick={() => setPage(page - 1)}><ChevronLeft size={19} /></button>
+          <span>Page {page}</span>
+          <button className="button secondary compact" type="button" disabled={quizzes.data.length < pageSize} aria-label="Next page"
+            onClick={() => setPage(page + 1)}><ChevronRight size={19} /></button>
+        </nav>}
+      </>}
     </> : <>
+      <div className="button-row">
+        <label className="field filter-field"><span>Paper type</span>
+          <select value={paperType ?? ''} onChange={(event) => setParams({
+            type: 'mock',
+            ...(examSlug ? { examSlug } : {}),
+            ...(event.target.value ? { paperType: event.target.value } : {}),
+          })}>
+            <option value="">All mock tests</option>
+            <option value="PREVIOUS">Previous papers</option>
+            <option value="MODEL">Model papers</option>
+          </select>
+        </label>
+        {examSlug && <Link className="button secondary compact" to={withQuery('/practice', { type: 'mock', paperType })}>Show all courses</Link>}
+      </div>
       <PendingState result={mocks} />
       {mocks.data && <><QuizCards items={mocks.data.items} kind={kind} /><Pagination meta={mocks.data.meta} onPage={setPage} /></>}
     </>}
@@ -53,7 +96,12 @@ function QuizHeading({ quiz }: { quiz: Quiz }) {
   const copy = useCopy();
   return <div>
     <h2>{copy(quiz.title)}</h2>
-    <p>{[quiz._count && `${quiz._count.questions} questions`, quiz.durationSec && `${Math.ceil(quiz.durationSec / 60)} min`, copy(quiz.exam?.name)].filter(Boolean).join(' · ')}</p>
+    <p>{[
+      quiz._count && `${quiz._count.questions} questions`,
+      quiz.durationSec && `${Math.ceil(quiz.durationSec / 60)} min`,
+      quiz.paperYear,
+      copy(quiz.exam?.name),
+    ].filter(Boolean).join(' · ')}</p>
   </div>;
 }
 
@@ -86,11 +134,12 @@ function QuizSession({ kind, id }: { kind: PracticeKind; id: string }) {
   const [playing, setPlaying] = useState<AttemptStart | null>(null);
   const [completedAttempt, setCompletedAttempt] = useState<string | null>(null);
   const quiz = info.data;
+  const battle = quiz?.quizType === 'BATTLE';
 
   function finish(result: QuizResult) {
     const resource = reviewPath(base, result.attempt.id);
     queries.setQueryData([resource, resource], result);
-    ['/progress', '/home', '/me/today', '/me/partner', '/leaderboard'].forEach((key) => { void queries.invalidateQueries({ queryKey: [key] }); });
+    refreshPracticeProgress(queries);
     setCompletedAttempt(result.attempt.id);
   }
 
@@ -102,12 +151,12 @@ function QuizSession({ kind, id }: { kind: PracticeKind; id: string }) {
     },
   });
   const title = copy(quiz?.title, kind === 'quiz' ? 'Quiz' : 'Mock test');
-  if (completedAttempt) return <Navigate to={reviewPath(path, completedAttempt)} replace />;
+  if (completedAttempt) return <Navigate to={reviewPath(path, completedAttempt)} replace state={{ battle }} />;
   if (playing) return <AttemptPlayer start={playing} base={base} title={title} done={finish} />;
   return <>
     <PageHeading title={title} subtitle={copy(quiz?.description)}
-      back={{ to: kind === 'mock' ? '/practice?type=mock' : '/practice', label: 'Practice' }}
-      action={quiz && <BookmarkButton type={kind === 'quiz' ? 'QUIZ' : 'MOCK_TEST'} id={quiz.id} title={quiz.title} />} />
+      back={battle ? { to: '/battles', label: 'Quiz battles' } : { to: kind === 'mock' ? '/practice?type=mock' : '/practice', label: 'Practice' }}
+      action={quiz && !battle && <BookmarkButton type={kind === 'quiz' ? 'QUIZ' : 'MOCK_TEST'} id={quiz.id} title={quiz.title} />} />
     <PendingState result={info} />
     {info.isSuccess && !quiz && <Empty title="Practice set unavailable" />}
     {quiz && <section className="card block quiz-intro">
@@ -117,6 +166,7 @@ function QuizSession({ kind, id }: { kind: PracticeKind; id: string }) {
         {quiz._count && <span className="tag">{quiz._count.questions} questions</span>}
         <span className="tag">{quiz.durationSec ? `${Math.ceil(quiz.durationSec / 60)} min` : 'Untimed'}</span>
         <span className="tag">{quiz.totalMarks} marks</span>
+        {quiz.maxAttempts != null && <span className="tag">{quiz.maxAttempts} {quiz.maxAttempts === 1 ? 'attempt' : 'attempts'} allowed</span>}
         {quiz.isPremium && <span className="tag">Premium</span>}
       </div>
       {quiz.opensAt && <p>Opens {dateTime(quiz.opensAt)}</p>}
@@ -124,8 +174,9 @@ function QuizSession({ kind, id }: { kind: PracticeKind; id: string }) {
       <p className="muted">Your answers are saved while you work. You can review the correct answers after submitting.</p>
       {start.error && <ErrorState error={start.error} />}
       {start.error instanceof ApiError && start.error.message.includes('Premium subscription') && <Link className="text-link" to="/premium">View Premium plans</Link>}
-      <div><button type="button" className="button" disabled={start.isPending || quiz._count?.questions === 0}
+      <div className="button-row"><button type="button" className="button" disabled={start.isPending || quiz._count?.questions === 0}
         onClick={() => start.mutate()}>{start.isPending ? 'Opening attempt…' : 'Start or resume'}</button></div>
+      {kind === 'quiz' && !battle && <SaveOfflineQuiz quiz={quiz} />}
     </section>}
   </>;
 }
@@ -143,24 +194,59 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
   const [seconds, setSeconds] = useState(() => timeLeft(deadline));
   const [index, setIndex] = useState(0);
   const [confirm, setConfirm] = useState(false);
-  const [answers, setAnswers] = useState(() => new Map(start.savedAnswers.map((answer) => [answer.questionId, answer])));
+  const [answers, setAnswers] = useState(() => new Map<string, Answer>(start.savedAnswers.map(({ questionId, selectedKeys, markedForReview }) => [
+    questionId, { questionId, selectedKeys, markedForReview },
+  ])));
+  const [feedback, setFeedback] = useState(() => {
+    const known = new Map<string, AnswerFeedback>();
+    for (const row of start.savedAnswers) {
+      if (typeof row.correct !== 'boolean' || !row.correctKeys) continue;
+      known.set(row.questionId, { correct: row.correct, correctKeys: row.correctKeys, correctAnswer: row.correctAnswer, explanation: row.explanation });
+    }
+    return known;
+  });
   const [pendingSaves, setPendingSaves] = useState(0);
   const [saveError, setSaveError] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const drafts = useRef(new Map<string, Answer>());
+  const typingTimer = useRef<number | undefined>(undefined);
   const failedSaves = useRef(new Set<string>());
   const saveQueue = useRef(Promise.resolve());
   const submitting = useRef(false);
+  const checking = useRef(false);
   const timerSubmitted = useRef(false);
   const submit = useMutation({
     mutationFn: async (rows: Answer[]) => {
+      flushTyping();
       await saveQueue.current;
       return api.request<QuizResult>(`${base}/submit`, {
-        method: 'POST', body: { attemptId: start.attempt.id, answers: rows },
+        method: 'POST', body: { attemptId: start.attempt.id, answers: rows.map((row) => ({ ...row, selectedKeys: cleanKeys(row.selectedKeys) })) },
       });
     },
     onSuccess: done,
     onSettled: () => { submitting.current = false; },
   });
   const { mutate: submitQuiz } = submit;
+  const check = useMutation({
+    mutationFn: async (answer: Answer) => {
+      flushTyping();
+      await saveQueue.current;
+      return api.request<AnswerFeedback & { selectedKeys: string[] }>(`${base}/check`, {
+        method: 'POST', body: {
+          attemptId: start.attempt.id,
+          questionId: answer.questionId,
+          selectedKeys: cleanKeys(answer.selectedKeys),
+        },
+      });
+    },
+    onSuccess: (verdict, answer) => {
+      setFeedback((previous) => new Map(previous).set(answer.questionId, verdict));
+      setAnswers((previous) => new Map(previous).set(answer.questionId, { ...answer, selectedKeys: verdict.selectedKeys }));
+      failedSaves.current.delete(answer.questionId);
+      setSaveError(failedSaves.current.size > 0);
+    },
+    onSettled: () => { checking.current = false; },
+  });
 
   useEffect(() => {
     if (deadline === null) return;
@@ -169,24 +255,26 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
   }, [deadline]);
 
   useEffect(() => {
-    if (seconds !== 0 || timerSubmitted.current || submitting.current) return;
+    if (seconds !== 0 || timerSubmitted.current || submitting.current || check.isPending) return;
     timerSubmitted.current = true;
     submitting.current = true;
     submitQuiz([...answers.values()]);
-  }, [seconds, answers, submitQuiz]);
+  }, [seconds, answers, check.isPending, submitQuiz]);
 
   useEffect(() => {
-    if (!pendingSaves && !saveError && !submit.isPending) return;
+    if (!typing && !pendingSaves && !saveError && !submit.isPending && !check.isPending) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [pendingSaves, saveError, submit.isPending]);
+  }, [typing, pendingSaves, saveError, submit.isPending, check.isPending]);
 
   function save(answer: Answer) {
     setPendingSaves((count) => count + 1);
     saveQueue.current = saveQueue.current.then(async () => {
       try {
-        await api.request(`${progressBase}/progress`, { method: 'POST', body: { attemptId: start.attempt.id, answers: [answer] } });
+        await api.request(`${progressBase}/progress`, { method: 'POST', body: {
+          attemptId: start.attempt.id, answers: [{ ...answer, selectedKeys: cleanKeys(answer.selectedKeys) }],
+        } });
         failedSaves.current.delete(answer.questionId);
       } catch {
         failedSaves.current.add(answer.questionId);
@@ -197,17 +285,35 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
     });
   }
 
-  function change(answer: Answer) {
+  function flushTyping() {
+    window.clearTimeout(typingTimer.current);
+    if (drafts.current.size === 0) return;
+    for (const answer of drafts.current.values()) save(answer);
+    drafts.current.clear();
+    setTyping(false);
+  }
+
+  function change(answer: Answer, debounce = false) {
     setAnswers((previous) => new Map(previous).set(answer.questionId, answer));
-    save(answer);
+    if (debounce) {
+      drafts.current.set(answer.questionId, answer);
+      setTyping(true);
+      window.clearTimeout(typingTimer.current);
+      typingTimer.current = window.setTimeout(flushTyping, 650);
+    } else {
+      drafts.current.delete(answer.questionId);
+      flushTyping();
+      setTyping(false);
+      save(answer);
+    }
   }
 
   const question = start.questions[index];
   const current = question && (answers.get(question.id) ?? { questionId: question.id, selectedKeys: [] });
-  const answered = start.questions.filter((item) => answers.get(item.id)?.selectedKeys.length).length;
-  const busy = submit.isPending || seconds === 0;
+  const verdict = question && feedback.get(question.id);
+  const answered = start.questions.filter((item) => answers.get(item.id)?.selectedKeys.some((key) => key.trim())).length;
+  const busy = submit.isPending || check.isPending || seconds === 0;
   const time = seconds === null ? 'Untimed' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  const multi = question?.type === 'MULTIPLE_CORRECT';
   const submitLabel = submit.isPending ? 'Submitting…' : submit.isError ? 'Retry submission' : 'Submit answers';
 
   return <>
@@ -218,29 +324,28 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
         {question && current ? <>
           <h2 id="question-number">Question {index + 1} of {start.questions.length}</h2>
           <RichText value={copy(question.stem)} />
-          <fieldset className="question-options" disabled={busy}>
-            <legend>{multi ? 'Choose all correct options' : 'Choose one option'}</legend>
-            {question.options.map((option) => {
-              const selected = current.selectedKeys.includes(option.key);
-              return <label className={`question-option ${selected ? 'chosen' : ''}`} key={option.id}>
-                <input type={multi ? 'checkbox' : 'radio'} name={question.id} checked={selected} onChange={() => {
-                  const selectedKeys = multi
-                    ? selected ? current.selectedKeys.filter((key) => key !== option.key) : [...current.selectedKeys, option.key]
-                    : [option.key];
-                  change({ ...current, selectedKeys });
-                }} />
-                <span className="option-key" aria-hidden>{option.key}</span><span>{copy(option.text)}</span>
-              </label>;
-            })}
-          </fieldset>
+          {verdict ? <div className="stack">
+            <span className={`tag ${verdict.correct ? 'success' : 'warn'}`} role="status">{verdict.correct ? 'Correct' : 'Incorrect'}</span>
+            <AnswerKey typed={isTypedAnswer(question.type)} options={question.options} selectedKeys={current.selectedKeys} {...verdict} />
+          </div> : <AnswerField id={question.id} type={question.type} options={question.options} keys={current.selectedKeys}
+            disabled={busy} onChange={(selectedKeys) => change({ ...current, selectedKeys }, isTypedAnswer(question.type))} />}
+          {check.error && check.variables?.questionId === question.id && <ErrorState error={check.error} />}
           <div className="button-row">
-            <button type="button" className="button secondary" disabled={busy || !current.selectedKeys.length}
+            {start.instantFeedback && !verdict && <button type="button" className="button secondary" disabled={busy || !cleanKeys(current.selectedKeys).length}
+              onClick={() => {
+                if (checking.current || submitting.current) return;
+                checking.current = true;
+                check.mutate(current);
+              }}>{check.isPending ? 'Checking…' : 'Check answer'}</button>}
+            {!verdict && <button type="button" className="button secondary" disabled={busy || !current.selectedKeys.some(Boolean)}
               onClick={() => change({ ...current, selectedKeys: [] })}>Clear answer</button>
-            <button type="button" className="button secondary" disabled={busy} aria-pressed={Boolean(current.markedForReview)}
+            }
+            <button type="button" className="button secondary" disabled={busy || Boolean(verdict)} aria-pressed={Boolean(current.markedForReview)}
               onClick={() => change({ ...current, markedForReview: !current.markedForReview })}><Flag size={16} />
               {current.markedForReview ? 'Flagged for review' : 'Flag for review'}
             </button>
           </div>
+          <QuestionReport key={question.id} questionId={question.id} />
           <div className="button-row question-nav">
             <button className="button secondary" type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
             <button className="button secondary" type="button" disabled={index === start.questions.length - 1} onClick={() => setIndex(index + 1)}>Next question</button>
@@ -252,13 +357,14 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
         <div className="question-index">
           {start.questions.map((item, position) => {
             const row = answers.get(item.id);
-            return <button className={`index-button ${row?.selectedKeys.length ? 'answered' : ''}`}
+            const isAnswered = row?.selectedKeys.some((key) => key.trim());
+            return <button className={`index-button ${isAnswered ? 'answered' : ''}`}
               key={item.id} type="button" aria-current={position === index ? 'step' : undefined}
-              aria-label={`Question ${position + 1}, ${row?.selectedKeys.length ? 'answered' : 'unanswered'}${row?.markedForReview ? ', flagged' : ''}`}
+              aria-label={`Question ${position + 1}, ${isAnswered ? 'answered' : 'unanswered'}${row?.markedForReview ? ', flagged' : ''}`}
               onClick={() => setIndex(position)}>{position + 1}{row?.markedForReview && <Flag size={10} aria-hidden />}</button>;
           })}
         </div>
-        <p className="muted" role="status">{pendingSaves ? 'Saving answers…' : saveError ? 'Some answers still need to be saved.' : 'Answers saved'}</p>
+        <p className="muted" role="status">{typing || pendingSaves ? 'Saving answers…' : saveError ? 'Some answers still need to be saved.' : 'Answers saved'}</p>
         {saveError && !busy && <button className="button secondary" type="button" disabled={pendingSaves > 0} onClick={() => {
           for (const id of failedSaves.current) {
             const row = answers.get(id);
@@ -269,9 +375,9 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
         {confirm && !submit.isPending && !submit.isError && seconds !== 0 && <p className="notice">
           {start.questions.length - answered} unanswered. Submit this attempt?
         </p>}
-        <button className="button" type="button" disabled={submit.isPending} onClick={() => {
+        <button className="button" type="button" disabled={submit.isPending || check.isPending} onClick={() => {
           if (!confirm && !submit.isError && seconds !== 0) { setConfirm(true); return; }
-          if (submitting.current) return;
+          if (submitting.current || checking.current) return;
           submitting.current = true;
           submitQuiz([...answers.values()]);
         }}>{submitLabel}</button>
@@ -282,12 +388,13 @@ export function AttemptPlayer({ start, base, progressBase = base, title, done }:
 }
 
 export function ReviewPage() {
+  const { state } = useLocation() as { state: { battle?: boolean } | null };
   const { kind, id = '', attemptId = '' } = useParams();
   const valid = kind === 'quiz' || kind === 'mock';
   const base = `/${kind === 'quiz' ? 'quizzes' : 'mock-tests'}/${segment(id)}`;
   const query = useResource<QuizResult>(reviewPath(base, attemptId), valid);
   if (!valid) return <Empty title="Attempt unavailable" />;
-  return <AttemptReview query={query} back={{ to: '/practice', label: 'Practice' }} />;
+  return <AttemptReview query={query} back={state?.battle ? { to: '/battles', label: 'Quiz battles' } : { to: kind === 'mock' ? '/practice?type=mock' : '/practice', label: 'Practice' }} />;
 }
 
 export function AttemptReview({ query, back }: {
@@ -310,6 +417,19 @@ export function AttemptReview({ query, back }: {
           <span className="tag">{result.attempt.skippedCount ?? 0} skipped</span>
         </div>
       </section>
+      {result.standing && <section className="card block">
+        <h2>Mock test standing</h2>
+        <p>Rank {result.standing.rank} of {result.standing.total} · Percentile {result.standing.percentile}</p>
+      </section>}
+      {Boolean(result.subjects?.length) && <section className="card block">
+        <h2>Subject breakdown</h2>
+        <div className="list">{result.subjects?.map((subject) => <div className="list-row" key={subject.subjectId ?? 'other'}>
+          <div><strong>{copy(subject.name, 'Other questions')}</strong>
+            <small>{subject.correct} correct · {subject.wrong} incorrect · {subject.skipped} skipped</small>
+          </div>
+          <span className="tag push">{subject.score} / {subject.maxScore} marks</span>
+        </div>)}</div>
+      </section>}
       <SectionHeading title="Answer review" action={<Link className="text-link" to="/progress">My progress</Link>} />
       <div className="stack">{result.review.map((item, index) => (
         <article className="card block review-card" key={item.questionId}>
@@ -319,12 +439,9 @@ export function AttemptReview({ query, back }: {
             </span>
           </div>
           <RichText value={copy(item.stem)} />
-          <ul className="review-options">{item.options.map((option) => (
-            <li key={option.id}><strong>{option.key}</strong> {copy(option.text)}
-              {item.correctKeys.includes(option.key) && <span className="tag success">Correct answer</span>}
-              {item.selectedKeys.includes(option.key) && <span className="tag">Your answer</span>}</li>
-          ))}</ul>
-          {item.explanation && <RichText value={copy(item.explanation)} />}
+          <AnswerKey typed={isTypedAnswer(item.type) || item.correctAnswer !== undefined} {...item} />
+          {(item.year || item.source) && <p className="muted">{[item.year, item.source].filter(Boolean).join(' · ')}</p>}
+          <QuestionReport questionId={item.questionId} />
         </article>
       ))}</div>
     </>}

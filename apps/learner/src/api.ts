@@ -2,17 +2,24 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
   body?: object;
   signal?: AbortSignal;
+  /** The body carries a password, PIN or code: a 401 may mean it was wrong, so the request is sent only once. */
+  preserveSessionOnUnauthorized?: boolean;
+  redirect?: 'follow';
 }
 
 export interface LearnerApi {
   request<T>(path: string, options?: RequestOptions): Promise<T>;
   file(path: string, signal?: AbortSignal): Promise<Blob>;
+  watchNotifications?(onUpdate: () => void): () => void;
 }
 
 export interface Tokens {
   accessToken: string;
   refreshToken: string;
+  deletionPendingAt?: string;
 }
+
+export const maintenanceEvent = 'sargow:maintenance';
 
 type Envelope<T> = {
   success: boolean;
@@ -37,7 +44,11 @@ export function readTokens(): Tokens | null {
     const raw = sessionStorage.getItem(tokenKey);
     const parsed = raw ? JSON.parse(raw) as Partial<Tokens> | null : null;
     if (typeof parsed?.accessToken === 'string' && typeof parsed.refreshToken === 'string') {
-      return { accessToken: parsed.accessToken, refreshToken: parsed.refreshToken };
+      return {
+        accessToken: parsed.accessToken,
+        refreshToken: parsed.refreshToken,
+        ...(typeof parsed.deletionPendingAt === 'string' ? { deletionPendingAt: parsed.deletionPendingAt } : {}),
+      };
     }
   } catch {
     // Private browser modes can block session storage.
@@ -72,7 +83,7 @@ async function send(path: string, options: RequestOptions, accessToken?: string)
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
       credentials: 'omit',
-      redirect: 'error',
+      redirect: options.redirect ?? 'error',
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
@@ -85,13 +96,20 @@ async function unpack<T>(response: Response): Promise<T> {
   if (!response.ok || body?.success !== true) {
     const details = body?.error?.details;
     const message = Array.isArray(details) ? details.join(' · ') : body?.error?.message;
+    if (response.status === 503 && body?.error?.code === 'MAINTENANCE') {
+      window.dispatchEvent(new CustomEvent(maintenanceEvent, { detail: message ?? '' }));
+    }
     throw new ApiError(message || 'The server could not complete this request.', response.status, body?.error?.code);
   }
   return body.data;
 }
 
-export async function authenticate(mode: 'login' | 'register', body: object): Promise<Tokens> {
-  return unpack(await send(`/auth/${mode}`, { method: 'POST', body }));
+export async function publicRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return unpack(await send(path, options));
+}
+
+export function authenticate(mode: 'login' | 'register' | 'google' | 'otp/verify', body: object): Promise<Tokens> {
+  return publicRequest(`/auth/${mode}`, { method: 'POST', body });
 }
 
 /** The API rotates refresh tokens. Requests for the same session share one refresh. */
@@ -99,10 +117,14 @@ export function createLiveApi(initialTokens: Tokens, onExpired: () => void) {
   let tokens: Tokens | null = initialTokens;
   let refreshing: Promise<Tokens> | undefined;
 
-  function expire() {
-    if (!tokens) return;
+  function clearSession() {
     tokens = null;
     storeTokens(null);
+  }
+
+  function expire() {
+    if (!tokens) return;
+    clearSession();
     onExpired();
   }
 
@@ -114,8 +136,8 @@ export function createLiveApi(initialTokens: Tokens, onExpired: () => void) {
         }));
         if (tokens !== previous) throw new ApiError('Your session has ended.', 401);
         tokens = fresh;
-        storeTokens(fresh);
-        return fresh;
+        storeTokens(tokens);
+        return tokens;
       } catch (error) {
         if (tokens === previous && error instanceof ApiError && [400, 401, 403].includes(error.status)) expire();
         throw error;
@@ -126,7 +148,13 @@ export function createLiveApi(initialTokens: Tokens, onExpired: () => void) {
     return refreshing;
   }
 
-  async function authorized(path: string, options: RequestOptions = {}) {
+  async function authorized(path: string, options: RequestOptions = {}): Promise<Response> {
+    if (options.preserveSessionOnUnauthorized) {
+      // Renews an expired access token first, so a wrong PIN is never sent (and counted) twice.
+      await authorized('/me/roles', { signal: options.signal });
+      if (!tokens) throw new ApiError('Your session has ended.', 401);
+      return send(path, options, tokens.accessToken);
+    }
     const previous = tokens;
     if (!previous) throw new ApiError('Please sign in to continue.', 401);
     let response = await send(path, options, previous.accessToken);
@@ -146,16 +174,73 @@ export function createLiveApi(initialTokens: Tokens, onExpired: () => void) {
       return unpack<T>(await authorized(path, options));
     },
     async file(path: string, signal?: AbortSignal) {
-      const response = await authorized(path, { signal });
+      // Institute media may redirect an authorized download to signed object storage.
+      const redirect = /^\/organizations\/[0-9a-f-]+\/media\/[0-9a-f-]+$/i.test(path) ? 'follow' : undefined;
+      const response = await authorized(path, { signal, redirect });
       if (!response.ok) await unpack(response);
       return response.blob();
     },
+    watchNotifications(onUpdate: () => void) {
+      const url = new URL(`${apiBase}/realtime`, window.location.href);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      let socket: WebSocket | undefined;
+      let retry: number | undefined;
+      let failures = 0;
+      let stopped = false;
+      const controller = new AbortController();
+
+      function schedule(needsRefresh = false) {
+        if (stopped || !tokens) return;
+        const delay = Math.min(300_000, 5_000 * 2 ** Math.min(failures++, 6));
+        retry = window.setTimeout(async () => {
+          if (needsRefresh) {
+            try { await authorized('/users/me/notifications/unread-count', { signal: controller.signal }); }
+            catch { schedule(true); return; }
+          }
+          connect();
+        }, delay);
+      }
+
+      function connect() {
+        if (stopped || !tokens) return;
+        try { socket = new WebSocket(url); }
+        catch { schedule(); return; }
+        const current = socket;
+        current.addEventListener('open', () => {
+          if (stopped || !tokens) current.close();
+          else current.send(JSON.stringify({ token: tokens.accessToken }));
+        });
+        current.addEventListener('message', (event) => {
+          if (stopped || typeof event.data !== 'string') return;
+          let message: { type?: string } | null;
+          try { message = JSON.parse(event.data); } catch { return; }
+          if (message?.type === 'ready') failures = 0;
+          if (message?.type === 'ready' || message?.type === 'notification') onUpdate();
+        });
+        current.addEventListener('close', (event) => schedule(event.code === 4001));
+      }
+
+      connect();
+      return () => {
+        stopped = true;
+        controller.abort();
+        window.clearTimeout(retry);
+        if (socket?.readyState === WebSocket.OPEN) socket.close();
+      };
+    },
+    async keepAccount() {
+      await unpack(await authorized('/users/me/deletion', { method: 'DELETE' }));
+      if (tokens) {
+        tokens = { ...tokens, deletionPendingAt: undefined };
+        storeTokens(tokens);
+      }
+    },
+    clearSession,
     async signOut() {
       try {
         await authorized('/auth/logout', { method: 'POST', signal: AbortSignal.timeout(3000) });
       } finally {
-        tokens = null;
-        storeTokens(null);
+        clearSession();
       }
     },
   };

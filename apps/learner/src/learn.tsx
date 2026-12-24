@@ -1,47 +1,54 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronDown, FileText, GraduationCap, Image, LockKeyhole, Shapes, Video, Zap } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronDown, FileText, GraduationCap, Image, ListChecks, LockKeyhole, Shapes, Sparkles, Video, Zap } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { segment, withQuery } from './api';
+import { ContentReviews } from './content-reviews';
+import { useGroups } from './groups';
 import { rememberChapter, useCopy, useData, useProfile, useResource } from './data';
 import { RichText } from './rich-text';
 import type { Material, Page, PastQuestion, Quiz, Track, TrackDetail } from './types';
 import { BookmarkButton, Empty, FilterGroup, IconTile, PageHeading, Pagination, PendingState, titleCase } from './ui';
-
-export const educationLevels = [
-  ['KG', 'Kindergarten'], ['LP', 'Lower primary'], ['UP', 'Upper primary'], ['HS', 'High school'],
-  ['HSS', 'Higher secondary'], ['VHSE', 'Vocational higher secondary'], ['UG', 'Undergraduate'],
-  ['PG', 'Postgraduate'], ['COMPETITIVE', 'Competitive exams'], ['SKILL', 'Skills'],
-] as const;
+import { ChapterWritten } from './written';
 
 export function Learn() {
   const [params, setParams] = useSearchParams();
-  const level = educationLevels.find(([code]) => params.get('level') === code)?.[0];
+  const level = params.get('level')?.slice(0, 40) || undefined;
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
   const copy = useCopy();
-  const list = useResource<Page<Track>>(withQuery('/exams', { level, page, limit: 18 }));
+  const catalog = useGroups();
+  const group = catalog.groups.find((row) => row.code === level);
+  const list = useResource<Page<Track>>(withQuery('/exams', { level, page, limit: 18 }), group?.hasContent !== false);
 
   return <>
     <PageHeading title="Learn" subtitle="Choose your class, exam or course to browse subjects and chapters."
-      action={<Link className="button secondary" to="/learn/library"><FileText size={17} />Study material library</Link>} />
-    <label className="field filter-field"><span>Education level</span>
-      <select value={level ?? ''} onChange={(event) => setParams(event.target.value ? { level: event.target.value } : {})}>
-        <option value="">All levels</option>
-        {educationLevels.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-      </select>
-    </label>
-    <PendingState result={list} label="Loading the course catalog…" />
-    {list.data && (list.data.items.length ? <>
-      <div className="tile-grid">{list.data.items.map((track) => (
-        <Link className="card tile-link" to={`/learn/track/${segment(track.slug)}`} key={track.id}>
-          <IconTile icon={GraduationCap} tone={track.level === 'COMPETITIVE' ? 'purple' : 'blue'} />
-          <h2>{copy(track.name, track.slug)}</h2>
-          {track.description && <p className="line-clamp">{copy(track.description)}</p>}
-          <span className="tag">{copy(track.category?.name) || educationLevels.find(([code]) => code === track.level)?.[1] || 'Course'}</span>
-        </Link>
-      ))}</div>
-      <Pagination meta={list.data.meta} onPage={(next) => setParams(level ? { level, page: String(next) } : { page: String(next) })} />
-    </> : <Empty icon={GraduationCap} title="No published courses here yet" detail="Choose another level to see what’s available." />)}
+      action={<div className="button-row">
+        <Link className="button secondary" to="/exam-prep"><GraduationCap size={17} />Exam preparation</Link>
+        <Link className="button secondary" to="/learn/library"><FileText size={17} />Study material library</Link>
+      </div>} />
+    <PendingState result={catalog} label="Loading classes and exams…" />
+    {catalog.groups.length > 0 && <nav className="group-grid" aria-label="Classes and exams">
+      <Link className="group-tile" to="/learn" aria-current={level ? undefined : 'true'}><strong>All</strong><small>Every class and exam</small></Link>
+      {catalog.groups.map((row) => <Link className={`group-tile ${row.hasContent ? '' : 'soon'}`} key={row.code}
+        to={withQuery('/learn', { level: row.code })} aria-current={level === row.code ? 'true' : undefined}>
+        <strong>{catalog.label(row.code)}</strong><small>{row.hasContent ? row.caption : 'Coming soon'}</small>
+      </Link>)}
+    </nav>}
+    {group?.hasContent === false ? <Empty icon={GraduationCap} title="Coming soon"
+      detail={`${catalog.label(group.code)} is being prepared. Choose another class or exam for now.`} /> : <>
+      <PendingState result={list} label="Loading the course catalog…" />
+      {list.data && (list.data.items.length ? <>
+        <div className="tile-grid">{list.data.items.map((track) => (
+          <Link className="card tile-link" to={`/learn/track/${segment(track.slug)}`} key={track.id}>
+            <IconTile icon={GraduationCap} tone={track.level === 'COMPETITIVE' ? 'purple' : 'blue'} />
+            <h2>{copy(track.name, track.slug)}</h2>
+            {track.description && <p className="line-clamp">{copy(track.description)}</p>}
+            <span className="tag">{copy(track.category?.name) || catalog.label(track.level) || 'Course'}</span>
+          </Link>
+        ))}</div>
+        <Pagination meta={list.data.meta} onPage={(next) => setParams(level ? { level, page: String(next) } : { page: String(next) })} />
+      </> : <Empty icon={GraduationCap} title="No published courses here yet" detail="Choose another class or exam to see what’s available." />)}
+    </>}
   </>;
 }
 
@@ -51,7 +58,12 @@ export function TrackPage() {
   const result = useResource<TrackDetail | null>(`/exams/${segment(slug)}`);
   const track = result.data;
   return <>
-    <PageHeading title={track ? copy(track.name, slug) : 'Course'} subtitle={copy(track?.description)} back={{ to: '/learn', label: 'Learn' }} />
+    <PageHeading title={track ? copy(track.name, slug) : 'Course'} subtitle={copy(track?.description)} back={{ to: '/learn', label: 'Learn' }}
+      action={track && <div className="button-row">
+        <Link className="button secondary" to={withQuery('/exam-prep', { trackSlug: slug })}><GraduationCap size={17} />Exam preparation</Link>
+        <Link className="button secondary" to={withQuery('/exam-notices', { trackSlug: slug })}><CalendarDays size={17} />Exam notices</Link>
+        <Link className="button secondary" to={withQuery('/practice', { type: 'mock', examSlug: slug })}><ListChecks size={17} />Course mock tests</Link>
+      </div>} />
     <PendingState result={result} />
     {track && (track.subjects.length ? track.subjects.map((subject, index) => (
       <details className="card details-card" key={subject.id} open={index === 0}>
@@ -64,10 +76,11 @@ export function TrackPage() {
       </details>
     )) : <Empty icon={BookOpen} title="Chapters are on the way" detail="Published chapters will appear here." />)}
     {result.isSuccess && !track && <Empty title="Course unavailable" />}
+    {track && <ContentReviews key={track.id} entityId={track.id} entityType="EXAM" />}
   </>;
 }
 
-const chapterTabs = [['notes', 'Notes'], ['videos', 'Videos'], ['resources', 'Resources'], ['past', 'Previous questions'], ['quiz', 'Quizzes']] as const;
+const chapterTabs = [['notes', 'Notes'], ['videos', 'Videos'], ['resources', 'Resources'], ['past', 'Previous questions'], ['quiz', 'Quizzes'], ['written', 'Written practice']] as const;
 type ChapterTab = typeof chapterTabs[number][0];
 
 export function Chapter() {
@@ -83,7 +96,7 @@ export function Chapter() {
   const topic = subject?.topics.find((item) => item.id === topicId);
   const valid = Boolean(topic);
   useChapterTime(valid && Boolean(profile.data), topicId);
-  const materials = useResource<Page<Material>>(withQuery('/study-materials', { topicId, page, limit: 100 }), valid && tab !== 'past' && tab !== 'quiz');
+  const materials = useResource<Page<Material>>(withQuery('/study-materials', { topicId, page, limit: 100 }), valid && ['notes', 'videos', 'resources'].includes(tab));
   const past = useResource<PastQuestion[]>(withQuery('/questions/pyq', { topicId }), valid && tab === 'past');
   const quizzes = useResource<Quiz[]>(withQuery('/quizzes', { topicId }), valid && tab === 'quiz');
 
@@ -102,12 +115,17 @@ export function Chapter() {
   return <>
     <PageHeading title={topic ? copy(topic.name) : 'Chapter'} subtitle={copy(topic?.description) || copy(subject?.name)}
       back={{ to: `/learn/track/${segment(slug)}`, label: copy(trackData?.name, 'Course') }}
-      action={topic && <BookmarkButton id={topic.id} type="TOPIC" title={topic.name} meta={{ examSlug: slug }} />} />
+      action={topic && <div className="button-row">
+        <Link className="button secondary" to={withQuery('/mithru', { topicId, trackSlug: slug })}><Sparkles size={17} />Ask Mithru</Link>
+        <Link className="button secondary" to={withQuery('/revision', { topicId, trackSlug: slug })}><FileText size={17} />Quick revision</Link>
+        <BookmarkButton id={topic.id} type="TOPIC" title={topic.name} meta={{ examSlug: slug }} />
+      </div>} />
     <PendingState result={track} />
     {track.isSuccess && !topic && <Empty icon={BookOpen} title="Chapter unavailable" />}
     {topic && <>
       <FilterGroup items={chapterTabs} value={tab} onChange={(next: ChapterTab) => { setPage(1); setParams({ tab: next }); }} label="Chapter content" />
       {tab === 'past' ? <>
+        <div className="button-row"><Link className="button secondary" to={withQuery('/exam-prep', { trackSlug: slug, tab: 'past', topicId })}>Practise past questions</Link></div>
         <PendingState result={past} />
         {past.data && (past.data.length ? past.data.map((item) => (
           <details className="card details-card" key={item.id}>
@@ -126,7 +144,7 @@ export function Chapter() {
             {quiz.isPremium && <span className="tag push">Premium</span>}
           </Link>
         ))}</div> : <Empty icon={Zap} title="No quizzes published for this chapter" />)}
-      </> : <>
+      </> : tab === 'written' ? <ChapterWritten topicId={topicId} trackSlug={slug} /> : <>
         <PendingState result={materials} />
         {materials.data && <>
           {materialResults.length ? <div className="card list">{materialResults.map((material) => (

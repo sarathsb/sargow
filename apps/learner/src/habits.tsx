@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { NotebookPen, Shield } from 'lucide-react';
+import { Armchair, Droplets, NotebookPen, Shield, Sprout } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { useCopy, useData, useResource } from './data';
+import { segment } from './api';
+import { dateLabel, useCopy, useData, useResource } from './data';
+import type { Localized } from './types';
 import { Empty, ErrorState, IconTile, PageHeading, PendingState } from './ui';
 
 export const partners = {
@@ -51,10 +53,71 @@ export function Partner() {
   const { preview } = useData();
   const result = useStudyPartner();
   return <>
-    <PageHeading title="Study partner" subtitle="Choose a companion, grow your streak and make a Study Promise." />
+    <PageHeading title="Study partner" subtitle="Choose a companion, grow your streak and make a Study Promise."
+      action={<div className="button-row"><Link to="/garden" className="button secondary"><Sprout size={17} />Memory Garden</Link>
+        <Link to="/room" className="button secondary"><Armchair size={17} />Study room</Link></div>} />
     {preview ? <Empty title="Sign in to choose your study partner" action={<Link className="button" to="/sign-in">Sign in</Link>} /> : <>
       <PendingState result={result} />
       {result.data && <PartnerSettings data={result.data} />}
+    </>}
+  </>;
+}
+
+type PlantState = 'HEALTHY' | 'THIRSTY' | 'WILTING';
+interface GardenView {
+  needWater: number;
+  plants: { topicId: string; examSlug: string; name: Localized; state: PlantState; dueIn: number; lastPracticedAt: string }[];
+}
+
+export function MemoryGarden() {
+  const { preview } = useData();
+  const result = useResource<GardenView>('/me/garden', !preview);
+  const copy = useCopy();
+  const garden = result.data;
+  return <>
+    <PageHeading title="Memory Garden" subtitle="Practise a chapter again to water its plant." back={{ label: 'Study partner', to: '/partner' }} />
+    {preview ? <Empty icon={Sprout} title="Sign in to see your garden" action={<Link className="button" to="/sign-in">Sign in</Link>} /> : <>
+      <PendingState result={result} />
+      {garden && (garden.plants.length ? <>
+        <p className="notice" role="status">{garden.needWater ? `${garden.needWater} ${garden.needWater === 1 ? 'plant needs' : 'plants need'} water.` : 'Your plants are fresh today.'}</p>
+        <div className="card list">{garden.plants.map((plant) => <Link className="list-row" key={plant.topicId} to={`/chapter/${segment(plant.examSlug)}/${segment(plant.topicId)}`}>
+          <IconTile icon={plant.state === 'HEALTHY' ? Sprout : Droplets} tone={plant.state === 'HEALTHY' ? 'teal' : plant.state === 'THIRSTY' ? 'blue' : 'warm'} />
+          <div><strong>{copy(plant.name, 'Chapter')}</strong><small>Last practised {dateLabel(plant.lastPracticedAt)}</small></div>
+          <span className="tag push">{plant.state === 'HEALTHY' ? `Fresh for ${plant.dueIn} ${plant.dueIn === 1 ? 'day' : 'days'}` : plant.state === 'THIRSTY' ? 'Needs water today' : 'Wilting'}</span>
+        </Link>)}</div>
+      </> : <Empty icon={Sprout} title="Your garden is ready to grow" detail="Practise a chapter to plant your first seed."
+        action={<Link className="button secondary" to="/learn">Browse chapters</Link>} />)}
+    </>}
+  </>;
+}
+
+const roomItems = [
+  { days: 0, emoji: '🪑', en: 'Study desk', ml: 'പഠനമേശ' },
+  { days: 3, emoji: '💡', en: 'Study lamp', ml: 'പഠന വിളക്ക്' },
+  { days: 7, emoji: '🪴', en: 'Plant pot', ml: 'ചെടിച്ചട്ടി' },
+  { days: 14, emoji: '📚', en: 'Bookshelf', ml: 'പുസ്തകഷെൽഫ്' },
+  { days: 21, emoji: '🖼️', en: 'Wall poster', ml: 'ചുമർ പോസ്റ്റർ' },
+  { days: 30, emoji: '🏆', en: 'Trophy', ml: 'ട്രോഫി' },
+  { days: 60, emoji: '✨', en: 'Fairy lights', ml: 'ദീപാലങ്കാരം' },
+];
+
+export function StudyRoom() {
+  const { preview } = useData();
+  const result = useStudyPartner();
+  const copy = useCopy();
+  const streak = result.data?.longestStreak;
+  return <>
+    <PageHeading title="My Study Room" subtitle="Build your room by reaching study streak milestones." back={{ label: 'Study partner', to: '/partner' }} />
+    {preview ? <Empty icon={Armchair} title="Sign in to see your study room" action={<Link className="button" to="/sign-in">Sign in</Link>} /> : <>
+      <PendingState result={result} />
+      {streak != null && <>
+        <p className="notice">Your longest streak is {streak} {streak === 1 ? 'day' : 'days'}.</p>
+        <div className="tile-grid">{roomItems.map((item) => <article key={item.days} className="card block">
+          <span className="room-item" aria-hidden>{streak >= item.days ? item.emoji : '🔒'}</span>
+          <h2>{copy(item)}</h2>
+          <p className="muted">{streak >= item.days ? 'Unlocked' : `Unlocks at a ${item.days}-day streak`}</p>
+        </article>)}</div>
+      </>}
     </>}
   </>;
 }

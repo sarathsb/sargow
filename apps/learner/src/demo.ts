@@ -47,7 +47,7 @@ const chapterQuiz: Quiz = {
   ...daily, id: 'light-quiz', title: words('Light & Electricity Checkpoint'), isDaily: false,
 };
 const mocks: Quiz[] = [{
-  ...daily, id: 'sslc-mock', title: words('SSLC Physics Mini Mock'), isDaily: false, durationSec: 480,
+  ...daily, id: 'sslc-mock', title: words('SSLC Physics Mini Mock'), isDaily: false, durationSec: 480, paperType: 'MODEL',
 }];
 const notes: Material[] = [
   { id: 'reflection-note', title: words('Reflection of Light'), description: words('Plane mirrors, the normal and the law of reflection.'), kind: 'NOTE', materialType: 'NOTE', isPremium: false, exam: school, topic: light },
@@ -114,7 +114,7 @@ const demoClass: LiveClass = {
 const tutor: Tutor = {
   id: 'meera', name: 'Meera Thomas', headline: 'Kerala SSLC physics tutor',
   bio: 'Meera helps learners connect physics concepts with examples from everyday life.',
-  subjects: ['Physics', 'Science'], languages: ['English', 'Malayalam'], experienceYears: 8,
+  subjects: ['Physics', 'Science'], languages: ['English', 'Malayalam'], levels: ['HS'], experienceYears: 8,
   ratingAvg: '4.8', ratingCount: 24, fromPriceInPaise: 0,
   offerings: [{ id: 'intro', title: 'Introductory physics session', subject: 'Physics', durationMinutes: 30, priceInPaise: 0, isTrial: true }],
   upcomingClasses: [demoClass],
@@ -206,6 +206,10 @@ export function createDemoApi(): LearnerApi {
       return progress;
     }
     if (root === 'exams') {
+      if (id === 'groups' || id === 'levels') return { items: [
+        { code: 'HS', level: 'HS', name: words('High School', 'ഹൈസ്കൂൾ'), caption: 'Class 8–10' },
+        { code: 'COMPETITIVE', level: 'COMPETITIVE', name: words('Competitive exams', 'മത്സര പരീക്ഷകൾ'), caption: 'PSC · SSC' },
+      ] };
       if (id) return tracks.find((track) => track.slug === id) ?? null;
       const level = url.searchParams.get('level');
       return page(tracks.filter((track) => !level || track.level === level));
@@ -216,13 +220,20 @@ export function createDemoApi(): LearnerApi {
       const topicId = url.searchParams.get('topicId');
       return page(notes.filter((note) => !topicId || topicId === note.topic?.id));
     }
+    if (path === '/gk/today') return { text: words('Sound travels faster in water than in air.', 'വായുവിനേക്കാൾ വേഗത്തിൽ ശബ്ദം വെള്ളത്തിലൂടെ സഞ്ചരിക്കുന്നു.'), category: 'Science' };
     if (path === '/questions/pyq') return [];
     if (root === 'quizzes' || root === 'mock-tests') {
       if (id === 'daily') return daily;
-      if (!id) return root === 'mock-tests' ? page(mocks) : [chapterQuiz].filter(() => {
+      if (!id) {
+        if (root === 'mock-tests') {
+          const examSlug = url.searchParams.get('examSlug');
+          const paperType = url.searchParams.get('paperType');
+          return page(mocks.filter((item) => (!examSlug || item.exam?.slug === examSlug)
+            && (!paperType || item.paperType === paperType || (paperType === 'ANY' && Boolean(item.paperType)))));
+        }
         const topicId = url.searchParams.get('topicId');
-        return !topicId || topicId === light.id;
-      });
+        return !topicId || topicId === light.id ? [chapterQuiz] : [];
+      }
       const quiz = [...mocks, daily, chapterQuiz].find((item) => item.id === id);
       if (!quiz) throw new ApiError('Practice set not found.', 404);
       if (!action) return quiz;
@@ -303,7 +314,12 @@ export function createDemoApi(): LearnerApi {
       return notifications;
     }
     if (root === 'live-classes') {
-      if (!id) return page(availableClasses);
+      if (!id) {
+        const search = (url.searchParams.get('search') ?? '').toLowerCase();
+        const kind = url.searchParams.get('kind');
+        return page(availableClasses.filter((row) => (!kind || row.kind === kind) &&
+          `${copy(row.title)} ${row.subject ?? ''}`.toLowerCase().includes(search)));
+      }
       if (action === 'enroll') {
         const booking = { id: 'demo-group-booking', sessionId: demoClass.id, status: 'CONFIRMED', priceInPaise: 0, session: demoClass };
         bookings = [...bookings.filter((row) => row.id !== booking.id), booking];
@@ -313,7 +329,15 @@ export function createDemoApi(): LearnerApi {
     }
     if (root === 'teachers') {
       if (action === 'slots') return { days: [{ date: dayKey(after(2880)), slots: [2880, 3000, 3120].map(after) }] };
-      return id ? tutor : page([tutor]);
+      if (id) return tutor;
+      const search = (url.searchParams.get('search') ?? '').toLowerCase();
+      const language = url.searchParams.get('language');
+      const level = url.searchParams.get('level');
+      const price = url.searchParams.get('maxPriceInPaise');
+      const matches = `${tutor.name} ${tutor.headline} ${tutor.bio} ${tutor.subjects.join(' ')}`.toLowerCase().includes(search) &&
+        (!language || tutor.languages.includes(language)) && (!level || tutor.levels?.includes(level)) &&
+        (price == null || tutor.offerings?.some((offering) => offering.priceInPaise <= Number(price)));
+      return page(matches ? [tutor] : []);
     }
     if (root === 'bookings') {
       if (method === 'GET' && id === 'mine') return page(bookings.filter((row) => url.searchParams.get('scope') === 'past' ? row.status === 'CANCELLED' : row.status === 'CONFIRMED'));

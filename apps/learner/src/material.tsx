@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { Download, LockKeyhole, MoveRight } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, segment } from './api';
+import { ContentReviews } from './content-reviews';
 import { secureUrl, useCopy, useData, useResource } from './data';
+import { SaveOfflinePdf } from './downloads';
+import { ReadAloud } from './read-aloud';
 import { RichText } from './rich-text';
 import type { ConceptMap, Material, MaterialAccess } from './types';
 import { BookmarkButton, Empty, ErrorState, Loading, PageHeading, PendingState } from './ui';
@@ -26,10 +29,14 @@ export function MaterialPage() {
       <PendingState result={material} />
       {item && <PendingState result={access} />}
     </>}
-    {access.data?.delivery === 'text' && <article className="card block"><RichText value={copy(access.data.body, 'This note is empty.')} /></article>}
+    {access.data?.delivery === 'text' && <article className="card block">
+      {copy(access.data.body) && <ReadAloud value={copy(access.data.body)} />}
+      <RichText value={copy(access.data.body, 'This note is empty.')} />
+    </article>}
     {access.data?.delivery === 'map' && <MapReader map={access.data.conceptMap} />}
     {access.data?.delivery === 'embed' && <Interactive url={access.data.url} title={copy(item?.title, 'Activity')} />}
     {access.data?.delivery === 'file' && <FileReader access={access.data} id={id} title={copy(item?.title, 'Study resource')} renew={() => { void access.refetch(); }} />}
+    {item && access.data && !locked && <ContentReviews key={item.id} entityId={item.id} entityType="MATERIAL" />}
   </>;
 }
 
@@ -93,6 +100,7 @@ function FileReader({ access, id, title, renew }: {
       </a>
       {!access.requiresAuth && <button className="button secondary" type="button" onClick={renew}>Refresh file link</button>}
     </div>
+    {access.mimeType === 'application/pdf' && <SaveOfflinePdf id={id} title={title} url={url} fileName={access.fileName ?? 'study-resource.pdf'} />}
     {mediaError && <p className="muted" role="status">The browser couldn’t display this file. Use the file link above.</p>}
     {access.mimeType === 'video/mp4' && <video className="video-player" controls playsInline src={url} aria-label={title} onError={() => setMediaError(true)} />}
     {access.mimeType.startsWith('image/') && <img className="resource-image" src={url} alt={title} onError={() => setMediaError(true)} />}

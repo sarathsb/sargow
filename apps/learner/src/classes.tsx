@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { CalendarDays, GraduationCap, Star, Video } from 'lucide-react';
+import { CalendarDays, GraduationCap, Search, Star, Video } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, segment, withQuery } from './api';
 import { CheckoutButton, type CheckoutOrder } from './checkout';
 import { dateLabel, dateTime, rupees, secureUrl, useCopy, useData, useResource } from './data';
+import { useGroups } from './groups';
 import type { Booking, LiveClass, Offering, Page, Tutor } from './types';
 import { Empty, ErrorState, FilterGroup, IconTile, PageHeading, Pagination, PendingState, SectionHeading, titleCase } from './ui';
 
@@ -16,8 +17,16 @@ export function Classes() {
   const tab = classTabs.find(([key]) => key === params.get('tab'))?.[0] ?? 'live';
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1);
   const scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
-  const classes = useResource<Page<LiveClass>>(withQuery('/live-classes', { page }), tab === 'live');
-  const tutors = useResource<Page<Tutor>>(withQuery('/teachers', { page }), tab === 'tutors');
+  const search = (params.get('search') ?? '').trim().slice(0, 100);
+  const kind = ['GROUP', 'WEBINAR'].find((value) => value === params.get('kind'));
+  const language = (params.get('language') ?? '').trim().slice(0, 30);
+  const catalog = useGroups();
+  const level = params.get('level')?.slice(0, 40) || undefined;
+  const maxPrice = params.get('maxPrice') ?? '';
+  const price = Number(maxPrice);
+  const maxPriceInPaise = maxPrice.trim() && price >= 0 && price <= 10000 ? Math.round(price * 100) : undefined;
+  const classes = useResource<Page<LiveClass>>(withQuery('/live-classes', { page, search, kind }), tab === 'live');
+  const tutors = useResource<Page<Tutor>>(withQuery('/teachers', { page, search, language, level, maxPriceInPaise }), tab === 'tutors');
   const bookings = useResource<Page<Booking>>(withQuery('/bookings/mine', { scope, page }), tab === 'bookings');
   const list = tab === 'live' ? classes : tab === 'tutors' ? tutors : bookings;
   const copy = useCopy();
@@ -26,6 +35,35 @@ export function Classes() {
     <PageHeading title="Classes" subtitle="Find a live class, browse tutors and manage your bookings."
       action={<Link className="button secondary" to="/teach">Teach on Sargow</Link>} />
     <FilterGroup items={classTabs} value={tab} label="Class sections" onChange={(next: ClassTab) => setParams({ tab: next })} />
+    {tab !== 'bookings' && <form className="card form-card" key={[tab, search, kind, language, level, maxPrice, catalog.groups.length].join('/')} onSubmit={(event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const next = new URLSearchParams({ tab });
+      for (const key of ['search', 'kind', 'language', 'level', 'maxPrice']) {
+        const value = String(fields.get(key) ?? '').trim();
+        if (value) next.set(key, value);
+      }
+      setParams(next);
+    }}>
+      <div className="care-grid">
+        <label className="field"><span>{tab === 'tutors' ? 'Tutor name or subject' : 'Class title or subject'}</span>
+          <input type="search" name="search" defaultValue={search} maxLength={100} />
+        </label>
+        {tab === 'live' ? <label className="field"><span>Class format</span>
+          <select name="kind" defaultValue={kind ?? ''}><option value="">All formats</option><option value="GROUP">Group class</option><option value="WEBINAR">Webinar</option></select>
+        </label> : <>
+          <label className="field"><span>Tutoring language</span><input name="language" maxLength={30} list="tutor-languages" defaultValue={language} /></label>
+          <datalist id="tutor-languages">{['Malayalam', 'English', 'Hindi', 'Tamil'].map((value) => <option key={value} value={value} />)}</datalist>
+          <label className="field"><span>Education level</span><select name="level" defaultValue={level ?? ''}>
+            <option value="">All levels</option>{catalog.groups.map(({ code }) => <option key={code} value={code}>{catalog.label(code)}</option>)}
+          </select></label>
+          <label className="field"><span>Maximum session price (₹)</span><input type="number" name="maxPrice" min={0} max={10000} step={0.01} defaultValue={maxPrice} /></label>
+        </>}
+      </div>
+      <div className="button-row"><button className="button secondary" type="submit"><Search size={17} />Search {tab === 'tutors' ? 'tutors' : 'classes'}</button>
+        {(search || kind || language || level || maxPrice) && <button type="button" className="button secondary" onClick={() => setParams({ tab })}>Clear filters</button>}
+      </div>
+    </form>}
     {tab === 'bookings' && <FilterGroup items={[[ 'upcoming', 'Upcoming' ], [ 'past', 'Past' ]]} value={scope} label="Booking history"
       onChange={(next) => setParams({ tab, scope: next })} />}
     <PendingState result={list} />
@@ -38,6 +76,7 @@ export function Classes() {
           <IconTile icon={GraduationCap} tone="purple" /><h2>{tutor.name}</h2><p>{tutor.headline || tutor.subjects.join(' · ')}</p>
           {tutor.ratingCount > 0 && <span className="tag"><Star size={14} />{Number(tutor.ratingAvg).toFixed(1)} ({tutor.ratingCount})</span>}
           {tutor.fromPriceInPaise != null && <p>{tutor.fromPriceInPaise ? `From ${rupees(tutor.fromPriceInPaise)}` : 'Free sessions available'}</p>}
+          {tutor.hasFreeTrial && <span className="tag">Free trial</span>}
         </Link>
       ))}</div>
     ) : <Empty icon={GraduationCap} title="No tutors available yet" />)}
@@ -49,7 +88,11 @@ export function Classes() {
         </Link>
       ))}</div>
     ) : <Empty icon={CalendarDays} title={scope === 'upcoming' ? 'No upcoming bookings' : 'No past bookings'} />)}
-    {list.data && <Pagination meta={list.data.meta} onPage={(next) => setParams({ tab, scope, page: String(next) })} />}
+    {list.data && <Pagination meta={list.data.meta} onPage={(next) => {
+      const updated = new URLSearchParams(params);
+      updated.set('page', String(next));
+      setParams(updated);
+    }} />}
   </>;
 }
 
@@ -57,7 +100,7 @@ function ClassCard({ item }: { item: LiveClass }) {
   const copy = useCopy();
   return <Link className="card tile-link" to={`/classes/live/${segment(item.id)}`}>
     <IconTile icon={Video} tone="teal" />
-    <h2>{copy(item.title)}</h2><p>{dateTime(item.startsAt)}</p>
+    <h2>{copy(item.title)}</h2><p>{item.kind === 'WEBINAR' ? 'Webinar · ' : ''}{dateTime(item.startsAt)}</p>
     {item.teacher?.user?.displayName && <p>{item.teacher.user.displayName}</p>}
     <span className="tag">{item.myBooking?.status === 'CONFIRMED' ? 'Booked' : item.priceInPaise ? rupees(item.priceInPaise) : 'Free'}</span>
   </Link>;
@@ -108,7 +151,8 @@ function BookingReview({ path, booking }: { path: string; booking: Booking }) {
   const queries = useQueryClient();
   const review = useMutation({
     mutationFn: (body: { rating: number; comment: string }) => api.request(`${path}/review`, { method: 'POST', body }),
-    onSuccess: () => queries.invalidateQueries({ queryKey: [path] }),
+    onSuccess: () => Promise.all([path, '/teachers', ...(booking.session.teacher?.id ? [`/teachers/${segment(booking.session.teacher.id)}`] : [])]
+      .map((key) => queries.invalidateQueries({ queryKey: [key] }))),
   });
   if (booking.review) return <section className="card block"><h2>Your class review</h2>
     <p>{booking.review.rating}/5 stars</p>
@@ -132,6 +176,7 @@ function BookingReview({ path, booking }: { path: string; booking: Booking }) {
 export function TutorPage() {
   const { id = '' } = useParams();
   const [offeringId, setOfferingId] = useState('');
+  const catalog = useGroups();
   const info = useResource<Tutor>(`/teachers/${segment(id)}`);
   const tutor = info.data;
   const offering = tutor?.offerings?.find((item) => item.id === offeringId);
@@ -145,8 +190,13 @@ export function TutorPage() {
         {tutor.bio && <p className="preline muted">{tutor.bio}</p>}
         <div className="button-row">
           {tutor.experienceYears > 0 && <span className="tag">{tutor.experienceYears} years of experience</span>}
+          {Boolean(tutor.sessionsTaught) && <span className="tag">{tutor.sessionsTaught} sessions taught</span>}
           {[...new Set([...tutor.subjects, ...tutor.languages])].map((item) => <span className="tag" key={item}>{item}</span>)}
+          {tutor.levels?.map((level) => <span className="tag" key={level}>{catalog.label(level)}</span>)}
         </div>
+        {Boolean(tutor.qualifications?.length) && <div><h3>Qualifications</h3><ul className="clean-list">
+          {tutor.qualifications?.map((item, index) => <li key={index}>{[item.title, item.institution, item.year].filter(Boolean).join(' · ')}</li>)}
+        </ul></div>}
       </section>
       <SectionHeading title="One-to-one sessions" />
       {tutor.offerings?.length ? <section className="card block">
@@ -160,6 +210,13 @@ export function TutorPage() {
       </section> : <Empty title="No one-to-one sessions available" />}
       {Boolean(tutor.upcomingClasses?.length) && <><SectionHeading title="Upcoming group classes" />
         <div className="tile-grid">{tutor.upcomingClasses?.map((item) => <ClassCard key={item.id} item={item} />)}</div></>}
+      {tutor.reviews && <><SectionHeading title="Tutor reviews" action={tutor.ratingCount > 0 && <span className="tag"><Star size={14} />{Number(tutor.ratingAvg).toFixed(1)} ({tutor.ratingCount})</span>} />
+        {tutor.reviews.length ? <div className="card list">{tutor.reviews.map((row) => <article className="list-row" key={row.id}>
+          <IconTile icon={Star} tone="warm" /><div><strong>{row.studentName || 'Learner'} · {row.rating}/5 stars</strong>
+            <small>{dateLabel(row.createdAt)}</small>{row.comment && <p className="preline">{row.comment}</p>}
+            {row.teacherReply && <p className="muted preline">Tutor reply · {row.teacherReply}</p>}</div>
+        </article>)}</div> : <Empty title="No tutor reviews yet" />}
+      </>}
     </>}
   </>;
 }
