@@ -179,6 +179,109 @@ describe('StudyMaterialsService kinds', () => {
   });
 });
 
+describe('StudyMaterialsService question papers', () => {
+  const paper = {
+    ...base,
+    kind: MaterialKind.QUESTION_PAPER,
+    mediaId: 'a1',
+    examId: 'e1',
+    paperType: 'PREVIOUS',
+    paperYear: 2025,
+  };
+
+  it('saves a paper with no subject or chapter', async () => {
+    const { service, tx } = setup({});
+    await service.create(paper, 'admin');
+    expect(tx.studyMaterial.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        kind: 'QUESTION_PAPER',
+        examId: 'e1',
+        paperType: 'PREVIOUS',
+        paperYear: 2025,
+        topicId: null,
+      }),
+    });
+  });
+
+  it.each([
+    { examId: undefined },
+    { paperYear: undefined },
+    { paperType: undefined },
+  ])('rejects a paper missing %j', async (missing) => {
+    const { service, tx } = setup({});
+    await expect(
+      service.create({ ...paper, ...missing }, 'admin'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.studyMaterial.create).not.toHaveBeenCalled();
+  });
+
+  it('never puts a paper in a chapter', async () => {
+    const { service, tx } = setup({});
+    await service.create({ ...paper, topicId: 't1' }, 'admin');
+    expect(tx.studyMaterial.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ topicId: null }),
+    });
+  });
+
+  it('refuses to clear the year of a saved paper', async () => {
+    const { service, tx } = setup({
+      existing: { id: 'sm1', ...paper, currentVersion: 1 },
+      latestVersion: { version: 1, media: { mimeType: 'application/pdf' } },
+    });
+    await expect(
+      service.update('sm1', { paperYear: null }, 'admin'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.studyMaterial.update).not.toHaveBeenCalled();
+  });
+
+  it('drops the paper details when the type changes', async () => {
+    const { service, tx } = setup({
+      existing: { id: 'sm1', ...paper, currentVersion: 1 },
+      latestVersion: { version: 1, media: { mimeType: 'application/pdf' } },
+    });
+    await service.update('sm1', { kind: MaterialKind.PDF }, 'admin');
+    expect(tx.studyMaterial.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paperType: null, paperYear: null }),
+      }),
+    );
+  });
+
+  it('lists papers of an exam by slug, newest year first', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const service = new StudyMaterialsService(
+      {
+        $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+        studyMaterial: { findMany, count: jest.fn().mockResolvedValue(0) },
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await service.list({
+      kind: MaterialKind.QUESTION_PAPER,
+      examSlug: 'sslc',
+      subjectId: 's1',
+    });
+    const args = (
+      findMany.mock.calls[0] as [
+        { where: object; orderBy: object[]; select: object },
+      ]
+    )[0];
+    expect(args.where).toMatchObject({
+      status: ContentStatus.PUBLISHED,
+      kind: 'QUESTION_PAPER',
+      exam: { slug: 'sslc' },
+      subjectId: 's1',
+    });
+    expect(args.orderBy[0]).toEqual({
+      paperYear: { sort: 'desc', nulls: 'last' },
+    });
+    expect(args.select).toMatchObject({ paperType: true, paperYear: true });
+  });
+});
+
 describe('StudyMaterialsService adminList', () => {
   it('returns what the edit form needs', async () => {
     const findMany = jest.fn().mockResolvedValue([]);

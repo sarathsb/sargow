@@ -29,6 +29,7 @@ String labelForKind(MaterialKind kind, AppStrings s) => switch (kind) {
   MaterialKind.interactive => s.t('Interactive', 'ഇന്ററാക്ടീവ്'),
   MaterialKind.conceptMap => s.t('Concept map', 'ആശയ ഭൂപടം'),
   MaterialKind.formulaSheet => s.t('Formula sheet', 'സൂത്രവാക്യ ഷീറ്റ്'),
+  MaterialKind.questionPaper => s.t('Question paper', 'ചോദ്യപേപ്പർ'),
 };
 
 IconData iconForKind(MaterialKind kind) => switch (kind) {
@@ -40,6 +41,7 @@ IconData iconForKind(MaterialKind kind) => switch (kind) {
   MaterialKind.interactive => CupertinoIcons.hand_draw,
   MaterialKind.conceptMap => CupertinoIcons.rectangle_3_offgrid,
   MaterialKind.formulaSheet => CupertinoIcons.function,
+  MaterialKind.questionPaper => CupertinoIcons.doc_text,
 };
 
 typedef ChapterMaterialGroups = ({

@@ -11,10 +11,14 @@ Platform-wide learning resources attached to the content tree (exam → subject 
 | `NOTE` | body text (`{ en, ml }`) on the latest version | text in the material screen |
 | `PDF` | a PDF file | PDF viewer, with download and share |
 | `TOPIC_REVIEW` | a PDF file | PDF viewer, with download and share |
+| `FORMULA_SHEET` | a PDF file | PDF viewer, with download and share |
+| `QUESTION_PAPER` | a PDF file, `examId`, `paperType` (`PREVIOUS` or `MODEL`) and `paperYear`; `subjectId` optional | PDF viewer, with download and share; listed under Exam papers |
 | `IMAGE` | a PNG, JPEG or WebP | zoomable image |
 | `VIDEO` | an MP4 file (`durationSec` optional) | video player |
 | `INTERACTIVE` | an `https` link on an allowed site | in-app web view locked to allowed sites |
 | `CONCEPT_MAP` | map JSON, or an image | drawn map, or zoomable image |
+
+A question paper covers many chapters, so its `topicId` is always cleared. Changing it to another kind clears `paperType` and `paperYear`.
 
 Rules live in `modules/study-materials/material-validation.ts`. Concept map JSON:
 `{ "nodes": [{ "id": "a", "label": { "en": "Force" } }], "edges": [{ "from": "a", "to": "b" }] }`, 1–80 nodes, up to 200 edges, unique ids, no self-loops.

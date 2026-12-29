@@ -8,12 +8,18 @@ import '../../../core/ui/async_state_view.dart';
 import '../../../core/ui/toast.dart';
 import '../../../core/ui/vm_widgets.dart';
 import '../../progress/data/coach_api.dart';
+import '../../study_material/presentation/viewers/material_opener.dart';
 import '../data/exam_prep_api.dart';
 
+/// Timed papers and PDF papers together, newest year first. A PDF has a `kind`.
 final _papersProvider = FutureProvider.autoDispose
-    .family<List<Map<String, dynamic>>, String>(
-      (ref, slug) => ref.watch(examPrepApiProvider).papers(slug),
-    );
+    .family<List<Map<String, dynamic>>, String>((ref, slug) async {
+      final api = ref.watch(examPrepApiProvider);
+      final (timed, pdfs) = await (api.papers(slug), api.pdfPapers(slug)).wait;
+      int year(Map<String, dynamic> p) =>
+          (p['paperYear'] as num?)?.toInt() ?? 0;
+      return [...timed, ...pdfs]..sort((a, b) => year(b).compareTo(year(a)));
+    });
 
 final _mostAskedProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>(
@@ -34,6 +40,7 @@ class _ListPage extends ConsumerWidget {
     required this.empty,
     required this.row,
     this.header,
+    this.filters,
   });
 
   final String title;
@@ -42,6 +49,7 @@ class _ListPage extends ConsumerWidget {
   final String empty;
   final Widget Function(Map<String, dynamic>) row;
   final String? header;
+  final Widget? filters;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,6 +70,7 @@ class _ListPage extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (header != null) Text(header!),
+            ?filters,
             for (final item in list) row(item),
           ],
         ),
@@ -70,37 +79,85 @@ class _ListPage extends ConsumerWidget {
   }
 }
 
-class ExamPapersScreen extends ConsumerWidget {
+class ExamPapersScreen extends ConsumerStatefulWidget {
   const ExamPapersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExamPapersScreen> createState() => _ExamPapersScreenState();
+}
+
+class _ExamPapersScreenState extends ConsumerState<ExamPapersScreen> {
+  String? _subjectId;
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(appStringsProvider);
     final slug = ref.watch(prepTrackProvider) ?? '';
+    final papers = ref.watch(_papersProvider(slug));
+    final subjects = {
+      for (final p in papers.valueOrNull ?? const <Map<String, dynamic>>[])
+        if (p['subject'] case final Map subject) subject['id']: subject['name'],
+    };
+    // A refresh can drop the chosen subject; show everything then.
+    final chosen = subjects.containsKey(_subjectId) ? _subjectId : null;
     return _ListPage(
       title: s.t('Exam papers', 'പരീക്ഷാ പേപ്പറുകൾ'),
-      items: ref.watch(_papersProvider(slug)),
+      items: papers.whenData(
+        (list) => [
+          for (final p in list)
+            if (chosen == null || (p['subject'] as Map?)?['id'] == chosen) p,
+        ],
+      ),
       onRetry: () => ref.invalidate(_papersProvider(slug)),
       empty: s.t('No papers yet', 'പേപ്പറുകൾ ഇല്ല'),
+      filters: subjects.isEmpty
+          ? null
+          : Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text(s.t('All', 'എല്ലാം')),
+                  selected: chosen == null,
+                  onSelected: (_) => setState(() => _subjectId = null),
+                ),
+                for (final e in subjects.entries)
+                  ChoiceChip(
+                    label: Text(vmLocalized(e.value, ml: s.ml)),
+                    selected: chosen == e.key,
+                    onSelected: (_) =>
+                        setState(() => _subjectId = e.key as String),
+                  ),
+              ],
+            ),
       row: (p) {
+        final isPdf = p['kind'] != null;
         final kind = p['paperType'] == 'PREVIOUS'
             ? s.t('Previous year', 'മുൻ വർഷം')
             : s.t('Model', 'മാതൃക');
         final minutes = (((p['durationSec'] as num?) ?? 0) / 60).round();
+        final title = vmLocalized(p['title'], ml: s.ml);
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(vmLocalized(p['title'], ml: s.ml)),
+          title: Text(title),
           subtitle: Text(
             [
               kind,
               if (p['paperYear'] != null) '${p['paperYear']}',
-              s.t('$minutes min', '$minutes മിനിറ്റ്'),
-              s.t('${p['totalMarks']} marks', '${p['totalMarks']} മാർക്ക്'),
+              if (isPdf) ...[
+                if (p['subject'] case final Map subject)
+                  vmLocalized(subject['name'], ml: s.ml),
+                'PDF',
+              ] else ...[
+                s.t('$minutes min', '$minutes മിനിറ്റ്'),
+                s.t('${p['totalMarks']} marks', '${p['totalMarks']} മാർക്ക്'),
+              ],
               if (p['isPremium'] == true) s.t('Premium', 'പ്രീമിയം'),
             ].join(' · '),
           ),
           trailing: const Icon(CupertinoIcons.chevron_forward, size: 16),
-          onTap: () => context.push('/mock-test/${p['id']}'),
+          onTap: () => isPdf
+              ? openMaterial(context, ref, id: p['id'] as String, title: title)
+              : context.push('/mock-test/${p['id']}'),
         );
       },
     );

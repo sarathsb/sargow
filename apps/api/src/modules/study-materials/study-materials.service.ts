@@ -23,6 +23,7 @@ import { kindFromLegacyType } from './material-kind';
 import {
   materialPayloadErrors,
   parseAllowedHosts,
+  questionPaperErrors,
 } from './material-validation';
 
 const CONTENT_FIELDS = [
@@ -57,17 +58,43 @@ export class StudyMaterialsService {
     if (errors.length) throw new BadRequestException(errors);
   }
 
-  async list(
-    query: PaginationQueryDto,
-    examId?: string,
-    topicId?: string,
-    kind?: MaterialKind,
+  /**
+   * Paper details to save for this kind: checked for a question paper, which
+   * never sits in a chapter, and cleared for everything else.
+   */
+  private paperData(
+    kind: MaterialKind,
+    p: {
+      examId?: string | null;
+      paperType?: string | null;
+      paperYear?: number | null;
+    },
   ) {
+    if (kind !== MaterialKind.QUESTION_PAPER) {
+      return { paperType: null, paperYear: null };
+    }
+    const errors = questionPaperErrors(p);
+    if (errors.length) throw new BadRequestException(errors);
+    return { paperType: p.paperType, paperYear: p.paperYear, topicId: null };
+  }
+
+  async list(
+    query: PaginationQueryDto & {
+      examId?: string;
+      examSlug?: string;
+      subjectId?: string;
+      topicId?: string;
+      kind?: MaterialKind;
+    },
+  ) {
+    const { examId, examSlug, subjectId, topicId, kind } = query;
     const { skip, take, page, limit } = paginate(query.page, query.limit);
     const where = {
       deletedAt: null,
       status: ContentStatus.PUBLISHED,
       ...(examId ? { examId } : {}),
+      ...(examSlug ? { exam: { slug: examSlug } } : {}),
+      ...(subjectId ? { subjectId } : {}),
       ...(topicId ? { topicId } : {}),
       ...(kind ? { kind } : {}),
     };
@@ -76,7 +103,15 @@ export class StudyMaterialsService {
         where,
         skip,
         take,
-        orderBy: { publishedAt: 'desc' },
+        // The id keeps pages stable when many papers share a year.
+        orderBy:
+          kind === MaterialKind.QUESTION_PAPER
+            ? [
+                { paperYear: { sort: 'desc', nulls: 'last' } },
+                { publishedAt: 'desc' },
+                { id: 'asc' },
+              ]
+            : { publishedAt: 'desc' },
         select: {
           id: true,
           slug: true,
@@ -89,6 +124,8 @@ export class StudyMaterialsService {
           isPremium: true,
           difficulty: true,
           currentVersion: true,
+          paperType: true,
+          paperYear: true,
           exam: { select: { id: true, slug: true, name: true } },
           subject: { select: { id: true, slug: true, name: true } },
           topic: { select: { id: true, slug: true, name: true } },
@@ -197,6 +234,7 @@ export class StudyMaterialsService {
       interactiveUrl: dto.interactiveUrl,
       conceptMap: dto.conceptMap,
     });
+    const paper = this.paperData(kind, dto);
     const material = await this.prisma.$transaction(async (tx) => {
       const created = await tx.studyMaterial.create({
         data: {
@@ -211,6 +249,7 @@ export class StudyMaterialsService {
           examId: dto.examId,
           subjectId: dto.subjectId,
           topicId: dto.topicId,
+          ...paper,
           locale: dto.locale ?? 'en',
           difficulty: dto.difficulty,
           isPremium: dto.isPremium ?? false,
@@ -269,6 +308,13 @@ export class StudyMaterialsService {
           dto.conceptMap !== undefined ? dto.conceptMap : existing.conceptMap,
       });
     }
+    const paper = this.paperData(kind, {
+      examId: dto.examId === undefined ? existing.examId : dto.examId,
+      paperType:
+        dto.paperType === undefined ? existing.paperType : dto.paperType,
+      paperYear:
+        dto.paperYear === undefined ? existing.paperYear : dto.paperYear,
+    });
     const newVersion =
       dto.mediaId !== undefined || dto.body !== undefined
         ? existing.currentVersion + 1
@@ -311,6 +357,7 @@ export class StudyMaterialsService {
           examId: dto.examId === undefined ? undefined : dto.examId,
           subjectId: dto.subjectId === undefined ? undefined : dto.subjectId,
           topicId: dto.topicId === undefined ? undefined : dto.topicId,
+          ...paper,
           locale: dto.locale,
           difficulty: dto.difficulty === undefined ? undefined : dto.difficulty,
           isPremium: dto.isPremium,

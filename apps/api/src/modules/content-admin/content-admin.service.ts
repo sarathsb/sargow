@@ -55,7 +55,10 @@ const LIST_SELECT: Record<ContentKind, Record<string, unknown>> = {
     publishedAt: true,
     scheduledAt: true,
     updatedAt: true,
+    paperType: true,
+    paperYear: true,
     exam: { select: { id: true, name: true } },
+    subject: { select: { id: true, name: true } },
     topic: { select: { id: true, name: true } },
   },
   blogs: {

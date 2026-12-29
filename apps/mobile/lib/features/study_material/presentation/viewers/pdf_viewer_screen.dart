@@ -93,7 +93,8 @@ class _PdfViewerScreenState extends ConsumerState<PdfViewerScreen> {
         access != null &&
         (access.kind == MaterialKind.pdf ||
             access.kind == MaterialKind.topicReview ||
-            access.kind == MaterialKind.formulaSheet);
+            access.kind == MaterialKind.formulaSheet ||
+            access.kind == MaterialKind.questionPaper);
   }
 
   bool get _canSave =>

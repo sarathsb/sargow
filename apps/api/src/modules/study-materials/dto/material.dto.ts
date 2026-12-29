@@ -6,6 +6,7 @@ import {
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -17,6 +18,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { PAPER_TYPES } from '../../assessments/dto';
 
 export class CreateStudyMaterialDto {
   @IsString()
@@ -87,6 +89,17 @@ export class CreateStudyMaterialDto {
   @IsOptional()
   @IsObject()
   conceptMap?: Record<string, unknown>;
+
+  /** Question papers only. */
+  @IsOptional()
+  @IsIn(PAPER_TYPES)
+  paperType?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1990)
+  @Max(2100)
+  paperYear?: number | null;
 }
 
 export class UpdateStudyMaterialDto {
@@ -150,6 +163,17 @@ export class UpdateStudyMaterialDto {
   @IsOptional()
   @IsObject()
   conceptMap?: Record<string, unknown>;
+
+  /** Question papers only. */
+  @IsOptional()
+  @IsIn(PAPER_TYPES)
+  paperType?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1990)
+  @Max(2100)
+  paperYear?: number | null;
 
   /** Replacing the file or note text creates a new version. */
   @IsOptional()

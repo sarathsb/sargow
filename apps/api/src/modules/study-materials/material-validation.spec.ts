@@ -158,3 +158,19 @@ describe('materialPayloadErrors', () => {
     ).not.toEqual([]);
   });
 });
+
+describe('PDF kinds', () => {
+  it.each([
+    MaterialKind.PDF,
+    MaterialKind.TOPIC_REVIEW,
+    MaterialKind.FORMULA_SHEET,
+    MaterialKind.QUESTION_PAPER,
+  ])('%s takes a PDF and nothing else', (kind) => {
+    expect(
+      materialPayloadErrors(kind, { mediaMime: 'application/pdf' }, hosts),
+    ).toEqual([]);
+    expect(
+      materialPayloadErrors(kind, { mediaMime: 'image/png' }, hosts),
+    ).toEqual(['Attach a PDF file']);
+  });
+});

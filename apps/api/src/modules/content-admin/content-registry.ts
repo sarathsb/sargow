@@ -53,6 +53,8 @@ export const CONTENT: Record<ContentKind, Def> = {
       'examId',
       'subjectId',
       'topicId',
+      'paperType',
+      'paperYear',
       'durationSec',
       'interactiveUrl',
       'conceptMap',

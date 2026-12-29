@@ -39,12 +39,21 @@ type Material = ContentItem & {
   interactiveUrl: string | null;
   conceptMap: unknown;
   currentVersion: number;
+  paperType: Values['paperType'] | null;
+  paperYear: number | null;
   exam?: { name: Localized } | null;
+  subject?: { name: Localized } | null;
   topic?: { name: Localized } | null;
   latest?: { version: number; body: Localized | null; media: Media | null } | null;
 };
 
 const KIND_LABEL = Object.fromEntries(MATERIAL_KINDS) as Record<MaterialKind, string>;
+
+/** What the list shows under Chapter: a paper has a subject and year instead. */
+const placeOf = (r: Material) =>
+  r.kind === 'QUESTION_PAPER'
+    ? [localized(r.subject?.name) || 'All subjects', r.paperType === 'MODEL' ? 'Model' : 'Previous year', r.paperYear].filter(Boolean).join(' · ')
+    : localized(r.topic?.name);
 
 const materialColumns: ColumnDef<Material, unknown>[] = [
   {
@@ -61,12 +70,12 @@ const materialColumns: ColumnDef<Material, unknown>[] = [
   },
   {
     id: 'chapter',
-    accessorFn: (r) => localized(r.topic?.name),
+    accessorFn: placeOf,
     header: 'Chapter',
     meta: { label: 'Chapter' },
     cell: ({ row }) => (
       <span className="block max-w-48 truncate text-sm">
-        {localized(row.original.topic?.name) || '—'}
+        {placeOf(row.original) || '—'}
         <span className="block truncate text-xs text-muted-foreground">{localized(row.original.exam?.name)}</span>
       </span>
     ),
@@ -80,7 +89,7 @@ export function MaterialListPage() {
       kind="materials"
       tabs={<ContentSectionTabs />}
       title="Study materials"
-      description="Notes, PDFs, videos and activities for each chapter."
+      description="Notes, PDFs, videos and activities for each chapter, and question papers for each exam."
       newPath="/content/materials/new"
       editPath={(r) => `/content/materials/${r.id}`}
       extraColumns={materialColumns}
@@ -120,7 +129,7 @@ export function MaterialEditorPage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      slug: '', kind: 'PDF', locale: 'en', title: full(null), description: full(null), body: full(null),
+      slug: '', kind: query.get('kind') === 'QUESTION_PAPER' ? 'QUESTION_PAPER' : 'PDF', paperType: 'PREVIOUS', paperYear: '', locale: 'en', title: full(null), description: full(null), body: full(null),
       tax: { examId: query.get('examId') ?? '', subjectId: query.get('subjectId') ?? '', topicId: query.get('topicId') ?? '' }, isPremium: false, durationMin: '', interactiveUrl: '', conceptMapText: '', mediaId: '',
     },
   });
@@ -152,6 +161,8 @@ export function MaterialEditorPage() {
       interactiveUrl: m.interactiveUrl ?? '',
       conceptMapText: m.conceptMap ? JSON.stringify(m.conceptMap, null, 2) : '',
       mediaId: m.latest?.media?.id ?? '',
+      paperType: m.paperType ?? 'PREVIOUS',
+      paperYear: m.paperYear ? String(m.paperYear) : '',
     });
   }, [item.data, form]);
 
@@ -177,6 +188,7 @@ export function MaterialEditorPage() {
     const body = cleanLocalized(v.body);
     const changedFile = v.mediaId && v.mediaId !== item.data?.latest?.media?.id;
     const changedBody = JSON.stringify(body) !== JSON.stringify(cleanLocalized(full(item.data?.latest?.body)));
+    const isPaper = v.kind === 'QUESTION_PAPER';
     const payload = {
       // The address is fixed once created; the update API does not take it.
       ...(id ? {} : { slug: v.slug }),
@@ -185,8 +197,9 @@ export function MaterialEditorPage() {
       title: cleanLocalized(v.title),
       ...(Object.keys(description).length ? { description } : id ? { description: null } : {}),
       examId: v.tax.examId,
-      subjectId: v.tax.subjectId,
-      topicId: v.tax.topicId,
+      subjectId: v.tax.subjectId || null,
+      topicId: isPaper ? null : v.tax.topicId,
+      ...(isPaper ? { paperType: v.paperType, paperYear: Number(v.paperYear) } : {}),
       isPremium: v.isPremium,
       ...(v.durationMin ? { durationSec: Number(v.durationMin) * 60 } : {}),
       ...(v.kind === 'INTERACTIVE' ? { interactiveUrl: v.interactiveUrl.trim() } : {}),
@@ -345,8 +358,35 @@ export function MaterialEditorPage() {
               <Controller
                 control={form.control}
                 name="tax"
-                render={({ field }) => <TaxonomyPicker value={field.value} onChange={field.onChange} error={errors.tax?.message} />}
+                render={({ field }) => <TaxonomyPicker value={field.value} onChange={field.onChange} error={errors.tax?.message} wholeExam={w.kind === 'QUESTION_PAPER'} />}
               />
+              {w.kind === 'QUESTION_PAPER' ? (
+                <>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="mpaperType">Paper</Label>
+                    <Controller
+                      control={form.control}
+                      name="paperType"
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger id="mpaperType">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="PREVIOUS">Previous year paper</SelectItem>
+                            <SelectItem value="MODEL">Model paper</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="mpaperYear">Year</Label>
+                    <Input id="mpaperYear" inputMode="numeric" placeholder="2025" {...form.register('paperYear')} />
+                    {errors.paperYear ? <p className="text-xs text-destructive">{errors.paperYear.message}</p> : null}
+                  </div>
+                </>
+              ) : null}
               {w.kind === 'VIDEO' ? (
                 <div className="grid gap-1.5">
                   <Label htmlFor="durationMin">Length (minutes)</Label>

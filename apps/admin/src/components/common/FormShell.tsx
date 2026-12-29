@@ -41,7 +41,8 @@ export function useAutosaveDraft<T extends FieldValues>(form: UseFormReturn<T>, 
   return {
     draft,
     restore: () => {
-      if (draft) form.reset(draft, { keepDefaultValues: true });
+      // A draft saved before a field existed keeps that field's current value.
+      if (draft) form.reset({ ...form.getValues(), ...draft }, { keepDefaultValues: true });
       setDraft(null);
     },
     discard: () => {

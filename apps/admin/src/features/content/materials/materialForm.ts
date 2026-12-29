@@ -9,6 +9,7 @@ export const MATERIAL_KINDS = [
   ['INTERACTIVE', 'Interactive activity'],
   ['CONCEPT_MAP', 'Concept map'],
   ['FORMULA_SHEET', 'Formula and definition sheet (PDF)'],
+  ['QUESTION_PAPER', 'Question paper (PDF)'],
 ] as const;
 
 export type MaterialKind = (typeof MATERIAL_KINDS)[number][0];
@@ -24,6 +25,7 @@ const ACCEPT: Record<MaterialKind, string[]> = {
   INTERACTIVE: [],
   CONCEPT_MAP: IMAGE_TYPES,
   FORMULA_SHEET: ['application/pdf'],
+  QUESTION_PAPER: ['application/pdf'],
 };
 
 /** Value for the file input's accept attribute ('' = this kind has no file). */

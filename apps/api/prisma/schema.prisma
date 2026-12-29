@@ -174,6 +174,7 @@ enum MaterialKind {
   INTERACTIVE
   CONCEPT_MAP
   FORMULA_SHEET
+  QUESTION_PAPER
 }
 
 enum MediaType {
@@ -1385,6 +1386,9 @@ model StudyMaterial {
   durationSec    Int?                @map("duration_sec")
   interactiveUrl String?             @map("interactive_url")
   conceptMap     Json?               @map("concept_map")
+  /// QUESTION_PAPER only: PREVIOUS (a real past paper) or MODEL, and its year.
+  paperType      String?             @map("paper_type")
+  paperYear      Int?                @map("paper_year")
   locale         String              @default("en")
   difficulty     QuestionDifficulty?
   isPremium      Boolean             @default(false) @map("is_premium")

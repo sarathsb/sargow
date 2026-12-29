@@ -5,6 +5,7 @@ describe('acceptFor', () => {
   it('gives the file types each kind takes', () => {
     expect(acceptFor('PDF')).toBe('application/pdf');
     expect(acceptFor('TOPIC_REVIEW')).toBe('application/pdf');
+    expect(acceptFor('QUESTION_PAPER')).toBe('application/pdf');
     expect(acceptFor('IMAGE')).toBe('image/png,image/jpeg,image/webp');
     expect(acceptFor('CONCEPT_MAP')).toBe('image/png,image/jpeg,image/webp');
     expect(acceptFor('VIDEO')).toBe('video/mp4');
@@ -12,7 +13,7 @@ describe('acceptFor', () => {
     expect(acceptFor('INTERACTIVE')).toBe('');
   });
   it('covers every kind', () => {
-    expect(MATERIAL_KINDS).toHaveLength(8);
+    expect(MATERIAL_KINDS).toHaveLength(9);
   });
 });
 

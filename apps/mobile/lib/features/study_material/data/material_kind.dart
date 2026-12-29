@@ -8,7 +8,8 @@ enum MaterialKind {
   video('VIDEO'),
   interactive('INTERACTIVE'),
   conceptMap('CONCEPT_MAP'),
-  formulaSheet('FORMULA_SHEET');
+  formulaSheet('FORMULA_SHEET'),
+  questionPaper('QUESTION_PAPER');
 
   const MaterialKind(this.apiName);
 

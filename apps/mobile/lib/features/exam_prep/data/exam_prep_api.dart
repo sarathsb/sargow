@@ -26,6 +26,26 @@ class ExamPrepApi {
     return _maps((res['data'] as Map)['items']);
   }
 
+  /// Papers to read as PDFs, all pages, newest year first.
+  Future<List<Map<String, dynamic>>> pdfPapers(String trackSlug) async {
+    final papers = <Map<String, dynamic>>[];
+    for (var page = 1, pages = 1; page <= pages; page++) {
+      final res = await _api().get(
+        '/study-materials',
+        query: {
+          'kind': 'QUESTION_PAPER',
+          'examSlug': trackSlug,
+          'limit': 100,
+          'page': page,
+        },
+      );
+      final data = res['data'] as Map;
+      papers.addAll(_maps(data['items']));
+      pages = ((data['meta'] as Map)['totalPages'] as num).toInt();
+    }
+    return papers;
+  }
+
   Future<List<Map<String, dynamic>>> mostAsked(String trackSlug) async => _maps(
     await _api().getList(
       '/questions/pyq/most-asked',

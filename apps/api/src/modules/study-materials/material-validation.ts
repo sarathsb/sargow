@@ -92,6 +92,19 @@ export function conceptMapErrors(map: unknown): string[] {
   return errors;
 }
 
+/** A question paper is filed by exam and year; the subject is optional. */
+export function questionPaperErrors(p: {
+  examId?: string | null;
+  paperType?: string | null;
+  paperYear?: number | null;
+}): string[] {
+  const errors: string[] = [];
+  if (!p.examId) errors.push('Choose the class or exam of the question paper');
+  if (!p.paperType) errors.push('Say if it is a previous year or model paper');
+  if (!p.paperYear) errors.push('Add the year of the question paper');
+  return errors;
+}
+
 export function materialPayloadErrors(
   kind: MaterialKind,
   p: {
@@ -110,6 +123,8 @@ export function materialPayloadErrors(
         : ['A note needs body text in English or Malayalam'];
     case MaterialKind.PDF:
     case MaterialKind.TOPIC_REVIEW:
+    case MaterialKind.FORMULA_SHEET:
+    case MaterialKind.QUESTION_PAPER:
       return mime === 'application/pdf' ? [] : ['Attach a PDF file'];
     case MaterialKind.IMAGE:
       return mime.startsWith('image/') ? [] : ['Attach an image file'];

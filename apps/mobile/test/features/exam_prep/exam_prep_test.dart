@@ -14,6 +14,44 @@ class _Api implements ExamPrepApi {
   final follows = <(String, bool)>[];
 
   @override
+  Future<List<Map<String, dynamic>>> papers(String trackSlug) async => [
+    {
+      'id': 'mock1',
+      'title': {'en': 'Timed paper'},
+      'paperType': 'MODEL',
+      'paperYear': 2024,
+      'durationSec': 3600,
+      'totalMarks': 100,
+    },
+  ];
+
+  @override
+  Future<List<Map<String, dynamic>>> pdfPapers(String trackSlug) async {
+    if (fail) throw Exception('offline');
+    return [
+      {
+        'id': 'pdf1',
+        'kind': 'QUESTION_PAPER',
+        'title': {'en': 'Maths March'},
+        'paperType': 'PREVIOUS',
+        'paperYear': 2025,
+        'subject': {
+          'id': 's1',
+          'name': {'en': 'Maths'},
+        },
+      },
+      {
+        'id': 'pdf2',
+        'kind': 'QUESTION_PAPER',
+        'title': {'en': 'Whole exam'},
+        'paperType': 'PREVIOUS',
+        'paperYear': 2023,
+        'subject': null,
+      },
+    ];
+  }
+
+  @override
   Future<List<Map<String, dynamic>>> mostAsked(String trackSlug) async {
     if (fail) throw Exception('offline');
     return [
@@ -64,6 +102,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rivers'), findsOneWidget);
     expect(find.text('Geography · 4 questions · 2025, 2023'), findsOneWidget);
+  });
+
+  testWidgets('PDF papers sit with timed ones and filter by subject', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const ExamPapersScreen(), _Api()));
+    await tester.pumpAndSettle();
+    expect(find.text('Previous year · 2025 · Maths · PDF'), findsOneWidget);
+    expect(find.text('Previous year · 2023 · PDF'), findsOneWidget);
+    expect(find.text('Model · 2024 · 60 min · 100 marks'), findsOneWidget);
+    double top(String title) => tester.getTopLeft(find.text(title)).dy;
+    expect(top('Maths March'), lessThan(top('Timed paper')));
+    expect(top('Timed paper'), lessThan(top('Whole exam')));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Maths'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maths March'), findsOneWidget);
+    expect(find.text('Whole exam'), findsNothing);
+    expect(find.text('Timed paper'), findsNothing);
+  });
+
+  testWidgets('papers that fail to load offer a retry', (tester) async {
+    await tester.pumpWidget(
+      _app(const ExamPapersScreen(), _Api()..fail = true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not load'), findsOneWidget);
+    expect(find.text('Timed paper'), findsNothing);
   });
 
   testWidgets('a failed load offers a retry, never sample data', (

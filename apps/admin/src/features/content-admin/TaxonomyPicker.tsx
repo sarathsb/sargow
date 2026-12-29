@@ -6,15 +6,22 @@ import { taxonomy } from '../content/api';
 
 export type TaxonomyValue = { examId: string; subjectId: string; topicId: string };
 
-/** Board/track → subject → chapter, the shared content tree. */
+const ALL_SUBJECTS = '__all';
+
+/**
+ * Board/track → subject → chapter, the shared content tree.
+ * `wholeExam` is for question papers: no chapter, and the subject is optional.
+ */
 export function TaxonomyPicker({
   value,
   onChange,
   error,
+  wholeExam = false,
 }: {
   value: TaxonomyValue;
   onChange: (v: TaxonomyValue) => void;
   error?: string;
+  wholeExam?: boolean;
 }) {
   const exams = useQuery({ queryKey: ['admin', 'taxonomy', 'exams'], queryFn: taxonomy.exams, staleTime: 5 * 60_000 });
   const subjects = useQuery({
@@ -26,7 +33,7 @@ export function TaxonomyPicker({
   const topics = useQuery({
     queryKey: ['admin', 'taxonomy', 'topics', value.subjectId],
     queryFn: () => taxonomy.topics(value.subjectId),
-    enabled: Boolean(value.subjectId),
+    enabled: Boolean(value.subjectId) && !wholeExam,
     staleTime: 5 * 60_000,
   });
 
@@ -58,8 +65,15 @@ export function TaxonomyPicker({
   return (
     <div className="grid gap-3">
       {pick('tx-exam', 'Class or exam', value.examId, exams.data, (examId) => onChange({ examId, subjectId: '', topicId: '' }), false)}
-      {pick('tx-subject', 'Subject', value.subjectId, subjects.data, (subjectId) => onChange({ ...value, subjectId, topicId: '' }), !value.examId)}
-      {pick('tx-topic', 'Chapter', value.topicId, topics.data, (topicId) => onChange({ ...value, topicId }), !value.subjectId)}
+      {pick(
+        'tx-subject',
+        'Subject',
+        value.subjectId || (wholeExam && value.examId ? ALL_SUBJECTS : ''),
+        wholeExam ? [{ id: ALL_SUBJECTS, name: 'All subjects' }, ...(subjects.data ?? [])] : subjects.data,
+        (id) => onChange({ ...value, subjectId: id === ALL_SUBJECTS ? '' : id, topicId: '' }),
+        !value.examId,
+      )}
+      {wholeExam ? null : pick('tx-topic', 'Chapter', value.topicId, topics.data, (topicId) => onChange({ ...value, topicId }), !value.subjectId)}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   );

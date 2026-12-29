@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { acceptFor, MATERIAL_KINDS, type MaterialKind, parseConceptMapJson } from '../content/materials/materialForm';
 
 /** Kinds that need an uploaded file (a concept map may use JSON instead). */
-export const FILE_KINDS: MaterialKind[] = ['PDF', 'TOPIC_REVIEW', 'IMAGE', 'VIDEO', 'CONCEPT_MAP', 'FORMULA_SHEET'];
+export const FILE_KINDS: MaterialKind[] = ['PDF', 'TOPIC_REVIEW', 'IMAGE', 'VIDEO', 'CONCEPT_MAP', 'FORMULA_SHEET', 'QUESTION_PAPER'];
 
 /** Client-side checks for the material editor. The API (material-validation.ts) is the authority. */
 const loc = z.object({ en: z.string(), ml: z.string(), hi: z.string() });
@@ -20,9 +20,15 @@ export const materialSchema = z
     interactiveUrl: z.string(),
     conceptMapText: z.string(),
     mediaId: z.string(),
+    paperType: z.enum(['PREVIOUS', 'MODEL']),
+    paperYear: z.string(),
   })
   .superRefine((v, ctx) => {
-    if (!v.tax.topicId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose a chapter' });
+    if (v.kind === 'QUESTION_PAPER') {
+      // A paper covers many chapters, so it is filed by exam and year; the subject is optional.
+      if (!v.tax.examId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose the class or exam' });
+      if (!/^(199\d|20\d{2})$/.test(v.paperYear.trim())) ctx.addIssue({ code: 'custom', path: ['paperYear'], message: 'Add the year, e.g. 2025' });
+    } else if (!v.tax.topicId) ctx.addIssue({ code: 'custom', path: ['tax'], message: 'Choose a chapter' });
     if (v.kind === 'NOTE' && !Object.values(v.body).some((b) => b.replace(/<[^>]+>/g, '').trim())) {
       ctx.addIssue({ code: 'custom', path: ['body', 'en'], message: 'Write the note' });
     }

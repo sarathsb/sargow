@@ -16,6 +16,8 @@ function values(over: Partial<MaterialValues>): MaterialValues {
     interactiveUrl: '',
     conceptMapText: '',
     mediaId: 'm1',
+    paperType: 'PREVIOUS',
+    paperYear: '',
     ...over,
   };
 }
@@ -31,6 +33,15 @@ describe('materialSchema', () => {
   it('needs a slug, an English title and a chapter', () => {
     const out = issues(values({ slug: 'Bad Slug', title: empty, tax: { examId: '', subjectId: '', topicId: '' } }));
     expect(out).toEqual(expect.arrayContaining(['Lowercase words joined by dashes', 'English title is required', 'Choose a chapter']));
+  });
+  it('files a question paper by exam and year, without a subject or chapter', () => {
+    const tax = { examId: 'e', subjectId: '', topicId: '' };
+    expect(issues(values({ kind: 'QUESTION_PAPER', tax, paperYear: '2025' }))).toEqual([]);
+    expect(issues(values({ kind: 'QUESTION_PAPER', tax: { ...tax, examId: '' }, paperYear: '25' }))).toEqual([
+      'Choose the class or exam',
+      'Add the year, e.g. 2025',
+    ]);
+    expect(issues(values({ kind: 'QUESTION_PAPER', tax, paperYear: '2025', mediaId: '' }))).toHaveLength(1);
   });
   it('needs an uploaded file for file kinds', () => {
     expect(issues(values({ kind: 'VIDEO', mediaId: '' }))).toHaveLength(1);
