@@ -8,7 +8,7 @@
 - `FeeDiscount` — FIXED / PERCENT
 - `Payment` — extended with `purpose` (`SUBSCRIPTION` | `INSTITUTE_FEE`), org/student/installment links
 - `FeeReceipt` — issued on successful fee payment
-- `FeeRefund` — schema reserved for later refund flows
+- `FeeRefund` — refunds of a fee payment. Online ones are saved as `PENDING` before Razorpay is called and become `SUCCESS` when it accepts; if its answer is lost, refund the same amount again to finish it (never sent twice). Cash refunds are recorded at once
 - `PaymentTransaction` — webhook/verify idempotency via `providerEventId`
 
 ## APIs

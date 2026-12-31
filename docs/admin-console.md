@@ -130,7 +130,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
   - Changing the price or period unlinks that Razorpay plan, so auto-pay shows "needs sync" until you sync again. Learners already on auto-pay keep their old price.
   - Re-running the seed no longer overwrites plans.
 - **Checkout.** `subscription/create` takes `mode`:
-  - `ONE_TIME` (the default): the existing Razorpay order flow; coupons work here.
+  - `ONE_TIME` (the default): the existing Razorpay order flow; coupons work here. Coupon limits are checked at checkout only: once the learner has paid, a coupon that ran out or was switched off is still counted (so `used_count` can pass `max_uses`) and logged, and access is always given.
   - `AUTOPAY`: creates a Razorpay subscription (UPI Autopay or card mandate). The subscription stays `PENDING` until the first `subscription.charged` webhook. That webhook creates the payment, extends access to Razorpay's `current_end` and assigns the receipt number. The same charge arriving twice is ignored (`idempotencyKey`).
 - **Webhooks** (same endpoint) also handle:
   - `subscription.pending` and `subscription.halted`: the subscription becomes `PAST_DUE`.
@@ -139,6 +139,7 @@ cd apps/admin && PHASE=p0 npx playwright test --project=screenshots
   - `payment.failed`: marks the payment `FAILED`. Razorpay allows a retry on the same order, so a later captured or verified payment still moves it to `SUCCESS` and grants access.
 - **Refunds** (`payment.refund`): full or partial refunds of plan payments through Razorpay.
   - A refund stays `PENDING` until the webhook confirms it; the dev stub settles at once.
+  - The row is saved before Razorpay is called and its id is the `X-Refund-Idempotency` key, so a repeated or simultaneous request never sends the money twice. If Razorpay's answer is lost, the row has no `provider_refund_id`: refund the **same amount** again to finish it (other amounts get a 409), or the `refund.processed` webhook finishes it through `notes.refundId`. A refusal marks it `FAILED` and frees the amount.
   - The refund can also end the learner's access, which cancels any auto-pay.
   - Live-class refunds stay under Live classes → bookings.
 - **Subscriptions** (`subscription.manage`): cancel at the end of the period or now, or add free days. Each change needs a reason and goes into the audit log.

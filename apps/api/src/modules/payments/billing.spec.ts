@@ -27,15 +27,33 @@ const reader = {
 
 function make(over: Record<string, unknown> = {}) {
   const tx = {
-    paymentRefund: { create: jest.fn().mockResolvedValue({ id: 'rf1' }) },
+    paymentRefund: {
+      create: jest.fn().mockImplementation(({ data }) => ({
+        id: 'rf1',
+        ...data,
+      })),
+      findMany: jest.fn().mockResolvedValue(paid.platformRefunds),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: jest
+        .fn()
+        .mockResolvedValue({ id: 'rf1', revokedAccess: true }),
+    },
     payment: {
       update: jest.fn(),
       create: jest.fn().mockResolvedValue({ id: 'p-new' }),
       updateMany: jest.fn(),
+      findUniqueOrThrow: jest.fn().mockResolvedValue({
+        ...paid,
+        platformRefunds: [
+          ...paid.platformRefunds,
+          { status: 'PENDING', amountInPaise: 14900 },
+        ],
+      }),
     },
     subscription: { update: jest.fn() },
     paymentTransaction: { create: jest.fn() },
     $queryRaw: jest.fn().mockResolvedValue([{ n: 42n }]),
+    $executeRaw: jest.fn(),
   };
   const prisma = {
     payment: {

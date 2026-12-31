@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -15,12 +16,19 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.module';
-import { assignReceiptNumberTx, BillingService } from './billing.service';
-import { RazorpayClient } from './razorpay.client';
+import {
+  assignReceiptNumberTx,
+  BillingService,
+  lockPaymentTx,
+  planRefund,
+} from './billing.service';
+import { RazorpayClient, RefundRefusedException } from './razorpay.client';
 import { confirmLiveBookingPaymentTx } from '../live-classes/live-support';
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly razorpay: RazorpayClient,
@@ -393,6 +401,10 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * Refunds an institute fee. The refund is saved before Razorpay is called,
+   * so a repeat resumes it instead of sending the money twice.
+   */
   async createRefund(params: {
     organizationId: string;
     paymentId: string;
@@ -407,96 +419,137 @@ export class PaymentsService {
         purpose: PaymentPurpose.INSTITUTE_FEE,
         status: PaymentStatus.SUCCESS,
       },
-      include: { refunds: true },
     });
     if (!payment) throw new NotFoundException('Payment not found');
 
-    const refunded = payment.refunds
-      .filter((r) => r.status !== FeeRefundStatus.FAILED)
-      .reduce((s, r) => s + r.amountInPaise, 0);
-    const remaining = payment.amountInPaise - refunded;
-    if (params.amountInPaise <= 0 || params.amountInPaise > remaining) {
-      throw new BadRequestException('Invalid refund amount');
-    }
+    const online = payment.method !== 'CASH' && payment.providerPaymentId;
 
-    let providerRefundId = `manual_${randomUUID().slice(0, 12)}`;
-    if (payment.providerPaymentId && payment.method !== 'CASH') {
-      const providerRefund = await this.razorpay.createRefund({
-        providerPaymentId: payment.providerPaymentId,
-        amountInPaise: params.amountInPaise,
-        notes: {
-          organizationId: params.organizationId,
-          paymentId: payment.id,
-          reason: params.reason ?? '',
-        },
-      });
-      providerRefundId = providerRefund.id;
-    }
-
-    return this.prisma.$transaction(async (tx) => {
+    const reserved = await this.prisma.$transaction(async (tx) => {
+      await lockPaymentTx(tx, payment.id);
+      const { resume } = planRefund(
+        payment.amountInPaise,
+        await tx.feeRefund.findMany({ where: { paymentId: payment.id } }),
+        params.amountInPaise,
+      );
+      if (resume) return resume;
       const refund = await tx.feeRefund.create({
         data: {
           organizationId: params.organizationId,
           paymentId: payment.id,
           amountInPaise: params.amountInPaise,
           reason: params.reason,
-          status: FeeRefundStatus.SUCCESS,
+          status: FeeRefundStatus.PENDING,
           createdByUserId: params.actorUserId,
-          processedAt: new Date(),
-          providerRefundId,
         },
       });
-
-      if (payment.feeInstallmentId) {
-        const installment = await tx.feeInstallment.findUniqueOrThrow({
-          where: { id: payment.feeInstallmentId },
-        });
-        const paid = Math.max(
-          0,
-          installment.paidAmountInPaise - params.amountInPaise,
-        );
-        const dueOverdue =
-          installment.dueDate < new Date() && paid < installment.amountInPaise;
-        await tx.feeInstallment.update({
-          where: { id: installment.id },
-          data: {
-            paidAmountInPaise: paid,
-            status:
-              paid <= 0
-                ? dueOverdue
-                  ? FeeInstallmentStatus.OVERDUE
-                  : FeeInstallmentStatus.PENDING
-                : paid < installment.amountInPaise
-                  ? dueOverdue
-                    ? FeeInstallmentStatus.OVERDUE
-                    : FeeInstallmentStatus.PARTIALLY_PAID
-                  : FeeInstallmentStatus.PAID,
-          },
-        });
-
-        const assignment = await tx.feeAssignment.findUniqueOrThrow({
-          where: { id: installment.feeAssignmentId },
-        });
-        const assignmentPaid = Math.max(
-          0,
-          assignment.paidAmountInPaise - params.amountInPaise,
-        );
-        await tx.feeAssignment.update({
-          where: { id: assignment.id },
-          data: {
-            paidAmountInPaise: assignmentPaid,
-            status:
-              assignmentPaid <= 0
-                ? FeeAssignmentStatus.PENDING
-                : assignmentPaid < assignment.netAmountInPaise
-                  ? FeeAssignmentStatus.PARTIALLY_PAID
-                  : FeeAssignmentStatus.PAID,
-          },
-        });
-      }
-
-      return refund;
+      return online
+        ? refund
+        : this.confirmFeeRefundTx(
+            tx,
+            refund.id,
+            payment,
+            `manual_${randomUUID().slice(0, 12)}`,
+          );
     });
+    if (!online) return reserved;
+
+    let provider: { id: string };
+    try {
+      provider = await this.razorpay.createRefund({
+        providerPaymentId: online,
+        amountInPaise: reserved.amountInPaise,
+        idempotencyKey: reserved.id,
+        // A retry must send the same body, so only use what was saved.
+        notes: {
+          organizationId: params.organizationId,
+          paymentId: payment.id,
+          refundId: reserved.id,
+          reason: (reserved.reason ?? '').slice(0, 200),
+        },
+      });
+    } catch (e) {
+      if (e instanceof RefundRefusedException)
+        await this.prisma.feeRefund.updateMany({
+          where: { id: reserved.id, providerRefundId: null },
+          data: { status: FeeRefundStatus.FAILED, processedAt: new Date() },
+        });
+      throw e;
+    }
+    return this.prisma.$transaction((tx) =>
+      this.confirmFeeRefundTx(tx, reserved.id, payment, provider.id),
+    );
+  }
+
+  /** Records the refund id and takes the amount off the fee balance, once. */
+  private async confirmFeeRefundTx(
+    tx: Prisma.TransactionClient,
+    refundId: string,
+    payment: { id: string; feeInstallmentId: string | null },
+    providerRefundId: string,
+  ) {
+    await lockPaymentTx(tx, payment.id);
+    const claimed = await tx.feeRefund.updateMany({
+      where: { id: refundId, providerRefundId: null },
+      data: {
+        providerRefundId,
+        status: FeeRefundStatus.SUCCESS,
+        processedAt: new Date(),
+      },
+    });
+    const refund = await tx.feeRefund.findUniqueOrThrow({
+      where: { id: refundId },
+    });
+    if (!claimed.count || !payment.feeInstallmentId) return refund;
+
+    await tx.$executeRaw`SELECT id FROM fee_installments WHERE id = ${payment.feeInstallmentId}::uuid FOR UPDATE`;
+    const installment = await tx.feeInstallment.findUniqueOrThrow({
+      where: { id: payment.feeInstallmentId },
+    });
+    const paid = Math.max(
+      0,
+      installment.paidAmountInPaise - refund.amountInPaise,
+    );
+    const dueOverdue =
+      installment.dueDate < new Date() && paid < installment.amountInPaise;
+    await tx.feeInstallment.update({
+      where: { id: installment.id },
+      data: {
+        paidAmountInPaise: paid,
+        status:
+          paid <= 0
+            ? dueOverdue
+              ? FeeInstallmentStatus.OVERDUE
+              : FeeInstallmentStatus.PENDING
+            : paid < installment.amountInPaise
+              ? dueOverdue
+                ? FeeInstallmentStatus.OVERDUE
+                : FeeInstallmentStatus.PARTIALLY_PAID
+              : FeeInstallmentStatus.PAID,
+      },
+    });
+
+    await tx.$executeRaw`SELECT id FROM fee_assignments WHERE id = ${installment.feeAssignmentId}::uuid FOR UPDATE`;
+    const assignment = await tx.feeAssignment.findUniqueOrThrow({
+      where: { id: installment.feeAssignmentId },
+    });
+    const assignmentPaid = Math.max(
+      0,
+      assignment.paidAmountInPaise - refund.amountInPaise,
+    );
+    await tx.feeAssignment.update({
+      where: { id: assignment.id },
+      data: {
+        paidAmountInPaise: assignmentPaid,
+        status:
+          assignmentPaid <= 0
+            ? FeeAssignmentStatus.PENDING
+            : assignmentPaid < assignment.netAmountInPaise
+              ? FeeAssignmentStatus.PARTIALLY_PAID
+              : FeeAssignmentStatus.PAID,
+      },
+    });
+
+    return refund;
   }
 
   /** Ops reconciliation snapshot for payments (Phase 3). */
@@ -727,6 +780,11 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * Coupon limits are enforced at checkout. Here the learner has already paid,
+   * so a coupon that ran out or was switched off since then is still counted
+   * (and logged), and never blocks the access they paid for.
+   */
   private async recordCouponRedemptionTx(
     tx: Prisma.TransactionClient,
     params: {
@@ -744,27 +802,27 @@ export class PaymentsService {
     const coupon = await tx.coupon.findUnique({
       where: { id: params.couponId },
     });
-    if (!coupon || !coupon.isActive) {
-      throw new BadRequestException('Coupon unavailable for redemption');
+    const usedByLearner = await tx.couponRedemption.count({
+      where: { couponId: params.couponId, userId: params.userId },
+    });
+    const counted = await tx.coupon.updateMany({
+      where: { id: params.couponId },
+      data: { usedCount: { increment: 1 } },
+    });
+    if (!coupon || counted.count === 0) {
+      this.logger.warn(
+        `Payment ${params.paymentId} used coupon ${params.couponId}, which no longer exists`,
+      );
+      return;
     }
-    if (coupon.maxUsesPerUser != null) {
-      const used = await tx.couponRedemption.count({
-        where: { couponId: params.couponId, userId: params.userId },
-      });
-      if (used >= coupon.maxUsesPerUser) {
-        throw new BadRequestException('Per-user coupon limit reached');
-      }
-    }
-
-    // Atomic capacity claim — fails closed if maxUses already reached.
-    const claimed = await tx.$executeRaw`
-      UPDATE coupons
-      SET used_count = used_count + 1
-      WHERE id = ${params.couponId}::uuid
-        AND (max_uses IS NULL OR used_count < max_uses)
-    `;
-    if (Number(claimed) === 0) {
-      throw new BadRequestException('Coupon usage limit reached');
+    if (
+      !coupon.isActive ||
+      (coupon.maxUses != null && coupon.usedCount >= coupon.maxUses) ||
+      (coupon.maxUsesPerUser != null && usedByLearner >= coupon.maxUsesPerUser)
+    ) {
+      this.logger.warn(
+        `Payment ${params.paymentId} used coupon ${coupon.code} past its limit or after it was switched off`,
+      );
     }
 
     await tx.couponRedemption.create({

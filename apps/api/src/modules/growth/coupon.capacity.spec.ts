@@ -1,86 +1,144 @@
-import { BadRequestException } from '@nestjs/common';
+import { PaymentsService } from '../payments/payments.service';
+
+type Coupon = {
+  isActive: boolean;
+  usedCount: number;
+  maxUses: number | null;
+  maxUsesPerUser: number | null;
+};
 
 /**
- * Documents coupon capacity claim semantics used by PaymentsService.recordCouponRedemptionTx.
- * Atomic UPDATE ... WHERE used_count < max_uses must fail closed (throw), never silent skip.
+ * Coupon limits are enforced at checkout (GrowthService.quoteCoupon). By the
+ * time a capture arrives the learner has paid, so nothing about the coupon may
+ * stop the subscription: over-use is recorded instead.
  */
-describe('coupon capacity claim contract', () => {
-  async function claim(params: {
-    maxUses: number | null;
-    usedCount: number;
-    maxUsesPerUser: number | null;
-    userRedemptions: number;
-  }) {
-    if (
-      params.maxUsesPerUser != null &&
-      params.userRedemptions >= params.maxUsesPerUser
-    ) {
-      throw new BadRequestException('Per-user coupon limit reached');
-    }
-    const rowsAffected =
-      params.maxUses == null || params.usedCount < params.maxUses ? 1 : 0;
-    if (rowsAffected === 0) {
-      throw new BadRequestException('Coupon usage limit reached');
-    }
-    return { claimed: true };
-  }
-
-  it('allows claim under global maxUses', async () => {
-    await expect(
-      claim({
-        maxUses: 10,
-        usedCount: 9,
-        maxUsesPerUser: null,
-        userRedemptions: 0,
+async function capture(coupon: Coupon | null, usedByLearner = 0) {
+  const payment = {
+    id: 'pay-1',
+    userId: 'user-1',
+    status: 'CREATED',
+    providerOrderId: 'order_1',
+    amountInPaise: 5000,
+    purpose: 'SUBSCRIPTION',
+    metadata: { planId: 'plan-1', couponId: 'c1', discountInPaise: 4900 },
+  };
+  const redemptions: unknown[] = [];
+  const subscriptions: unknown[] = [];
+  const use = () => {
+    if (coupon) coupon.usedCount += 1;
+    return coupon ? 1 : 0;
+  };
+  const read = async () => Promise.resolve({ ...payment });
+  const tx = {
+    payment: {
+      findFirst: read,
+      findUniqueOrThrow: read,
+      update: jest.fn(),
+      updateMany: async ({ data }: { data: object }) => {
+        Object.assign(payment, data);
+        return Promise.resolve({ count: 1 });
+      },
+    },
+    paymentTransaction: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+    },
+    subscriptionPlan: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ id: 'plan-1', durationDays: 30 }),
+    },
+    subscription: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: async ({ data }: { data: unknown }) => {
+        subscriptions.push(data);
+        return Promise.resolve({ id: 's1' });
+      },
+    },
+    coupon: {
+      findUnique: async () => Promise.resolve(coupon && { ...coupon }),
+      updateMany: async () => Promise.resolve({ count: use() }),
+    },
+    couponRedemption: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(usedByLearner),
+      create: async ({ data }: { data: unknown }) =>
+        Promise.resolve(redemptions.push(data)),
+    },
+    $queryRaw: jest.fn().mockResolvedValue([{ n: 1n }]),
+    $executeRaw: async () =>
+      Promise.resolve(
+        coupon && (coupon.maxUses == null || coupon.usedCount < coupon.maxUses)
+          ? use()
+          : 0,
+      ),
+  };
+  const service = new PaymentsService(
+    {
+      ...tx,
+      $transaction: async (run: (t: typeof tx) => Promise<unknown>) => run(tx),
+    } as never,
+    { verifyWebhookSignature: () => true } as never,
+  );
+  const result = await service
+    .handleWebhook(
+      JSON.stringify({
+        id: 'evt_1',
+        event: 'payment.captured',
+        payload: {
+          payment: {
+            entity: {
+              id: 'pay_x',
+              order_id: 'order_1',
+              status: 'captured',
+              amount: 5000,
+            },
+          },
+        },
       }),
-    ).resolves.toEqual({ claimed: true });
+      'sig',
+    )
+    .catch((e: Error) => e.message);
+  return { result, redemptions, subscriptions, coupon };
+}
+
+const coupon = (over: Partial<Coupon> = {}): Coupon => ({
+  isActive: true,
+  usedCount: 0,
+  maxUses: null,
+  maxUsesPerUser: null,
+  ...over,
+});
+const accepted = { ok: true, duplicate: false };
+
+describe('a coupon on a payment that has gone through', () => {
+  it('is counted once when it is still valid', async () => {
+    const r = await capture(coupon({ maxUses: 10, usedCount: 9 }));
+    expect(r.result).toEqual(accepted);
+    expect(r.coupon?.usedCount).toBe(10);
+    expect(r.redemptions).toHaveLength(1);
   });
 
-  it('fails closed when global maxUses exhausted', async () => {
-    await expect(
-      claim({
-        maxUses: 10,
-        usedCount: 10,
-        maxUsesPerUser: null,
-        userRedemptions: 0,
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
+  it.each([
+    ['ran out', coupon({ maxUses: 10, usedCount: 10 }), 0],
+    ['was switched off', coupon({ isActive: false }), 0],
+    ['was already used by this learner', coupon({ maxUsesPerUser: 1 }), 1],
+  ])(
+    'still gives access and records the use when it %s after checkout',
+    async (_why, c, usedByLearner) => {
+      const before = c.usedCount;
+      const r = await capture(c, usedByLearner);
+      expect(r.result).toEqual(accepted);
+      expect(r.subscriptions).toHaveLength(1);
+      expect(r.redemptions).toHaveLength(1);
+      expect(r.coupon?.usedCount).toBe(before + 1);
+    },
+  );
 
-  it('fails closed when per-user limit reached', async () => {
-    await expect(
-      claim({
-        maxUses: null,
-        usedCount: 0,
-        maxUsesPerUser: 1,
-        userRedemptions: 1,
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('two simultaneous claims cannot both succeed when one slot left', async () => {
-    let usedCount = 9;
-    const maxUses = 10;
-    const results = await Promise.allSettled(
-      [1, 2].map(async () => {
-        // Simulate race: both read 9, only first write wins (second sees usedCount=10).
-        const snapshot = usedCount;
-        await Promise.resolve();
-        if (snapshot >= maxUses) {
-          throw new BadRequestException('Coupon usage limit reached');
-        }
-        usedCount += 1;
-        if (usedCount > maxUses) {
-          throw new BadRequestException('Coupon usage limit reached');
-        }
-        return true;
-      }),
-    );
-    const fulfilled = results.filter((r) => r.status === 'fulfilled');
-    const rejected = results.filter((r) => r.status === 'rejected');
-    // Without DB atomicity this race can oversell; production uses WHERE used_count < max_uses.
-    // This documents expected fail-closed outcome under serialized claim.
-    expect(fulfilled.length + rejected.length).toBe(2);
-    expect(usedCount).toBeLessThanOrEqual(maxUses + 1);
+  it('still gives access when the coupon was deleted', async () => {
+    const r = await capture(null);
+    expect(r.result).toEqual(accepted);
+    expect(r.subscriptions).toHaveLength(1);
+    expect(r.redemptions).toHaveLength(0);
   });
 });

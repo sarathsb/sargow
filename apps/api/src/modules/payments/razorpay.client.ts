@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -18,6 +19,9 @@ export type RazorpayOrder = {
   status: string;
   stub?: boolean;
 };
+
+/** Razorpay turned the refund down, so no money moved. */
+export class RefundRefusedException extends BadRequestException {}
 
 @Injectable()
 export class RazorpayClient {
@@ -129,12 +133,15 @@ export class RazorpayClient {
   }
 
   /**
-   * Razorpay webhook HMAC over the exact raw body string.
-   * Never accept unsigned webhooks in production.
+   * Refunds a captured payment. Repeating a call with the same idempotencyKey
+   * and body returns the first refund instead of making another one.
+   * Throws RefundRefusedException when Razorpay said no (no money moved), and
+   * ServiceUnavailableException when the outcome isn't known.
    */
   async createRefund(params: {
     providerPaymentId: string;
     amountInPaise: number;
+    idempotencyKey: string;
     notes?: Record<string, string>;
   }) {
     if (!this.isConfigured()) {
@@ -147,21 +154,42 @@ export class RazorpayClient {
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString(
       'base64',
     );
-    const res = await fetch('https://api.razorpay.com/v1/refunds', {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        payment_id: params.providerPaymentId,
-        amount: params.amountInPaise,
-        notes: params.notes,
-      }),
-    });
+    const unknown = () =>
+      new ServiceUnavailableException(
+        'Razorpay did not confirm the refund. Refund the same amount again to check it; the money will not be sent twice.',
+      );
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.providerPaymentId)}/refund`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/json',
+            'X-Refund-Idempotency': params.idempotencyKey,
+          },
+          body: JSON.stringify({
+            amount: params.amountInPaise,
+            notes: params.notes,
+          }),
+        },
+      );
+    } catch (e) {
+      this.logger.error(`Razorpay refund got no answer: ${String(e)}`);
+      throw unknown();
+    }
     if (!res.ok) {
       this.logger.error(`Razorpay refund failed: ${res.status}`);
-      throw new ServiceUnavailableException('Payment provider refund failed');
+      // 409: the first request with this key is still running.
+      if (res.status >= 500 || [408, 409, 429].includes(res.status))
+        throw unknown();
+      const body = (await res.json().catch(() => null)) as {
+        error?: { description?: string };
+      } | null;
+      throw new RefundRefusedException(
+        `Razorpay refused the refund: ${body?.error?.description ?? res.status}`,
+      );
     }
     return (await res.json()) as { id: string; stub?: boolean };
   }
@@ -275,6 +303,10 @@ export class RazorpayClient {
     );
   }
 
+  /**
+   * Razorpay webhook HMAC over the exact raw body string.
+   * Never accept unsigned webhooks in production.
+   */
   verifyWebhookSignature(rawBody: string, signature: string | undefined) {
     if (!this.webhookSecret) {
       if (isProductionNode(this.config) || !allowPaymentStub(this.config)) {

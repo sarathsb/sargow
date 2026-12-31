@@ -23,7 +23,7 @@ import {
   type SavePlanDto,
   type SubscriptionListQueryDto,
 } from './billing.dto';
-import { RazorpayClient } from './razorpay.client';
+import { RazorpayClient, RefundRefusedException } from './razorpay.client';
 import { formatReceiptNumber, receiptPdf } from './receipt-pdf';
 
 export type Caller = {
@@ -38,6 +38,48 @@ const inr = (paise: number) =>
   `Rs. ${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 const can = (c: Caller, p: string) =>
   Boolean(c.roles?.includes('SUPER_ADMIN') || c.permissions?.includes(p));
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+type RefundRow = {
+  id: string;
+  amountInPaise: number;
+  status: string;
+  providerRefundId: string | null;
+};
+
+/**
+ * What a new refund may do, given the payment's refunds so far. Call it with
+ * the payment row locked. An unconfirmed refund (saved, but Razorpay's answer
+ * never arrived) must be finished first: the same amount resumes it under the
+ * same idempotency key, any other amount is refused.
+ */
+export function planRefund<T extends RefundRow>(
+  paidInPaise: number,
+  refunds: T[],
+  amountInPaise: number,
+): { resume: T | null } {
+  const open = refunds.find(
+    (r) => r.status === 'PENDING' && !r.providerRefundId,
+  );
+  if (open) {
+    if (open.amountInPaise === amountInPaise) return { resume: open };
+    throw new ConflictException(
+      `A refund of ${inr(open.amountInPaise)} is not confirmed yet. Refund that same amount again to finish it first.`,
+    );
+  }
+  const left =
+    paidInPaise -
+    refunds
+      .filter((r) => r.status !== 'FAILED')
+      .reduce((t, r) => t + r.amountInPaise, 0);
+  if (amountInPaise <= 0 || amountInPaise > left)
+    throw new BadRequestException(`At most ${inr(left)} can still be refunded`);
+  return { resume: null };
+}
+
+export const lockPaymentTx = (tx: Tx, id: string) =>
+  tx.$executeRaw`SELECT id FROM payments WHERE id = ${id}::uuid FOR UPDATE`;
 
 /** Gives a platform payment its receipt number, once, from receipt_number_seq. */
 export async function assignReceiptNumberTx(
@@ -373,12 +415,16 @@ export class BillingService {
     const refunded = p.platformRefunds
       .filter((r) => r.status !== 'FAILED')
       .reduce((t, r) => t + r.amountInPaise, 0);
+    // Stays refundable so staff can send it again and settle it.
+    const unconfirmed = p.platformRefunds
+      .filter((r) => r.status === 'PENDING' && !r.providerRefundId)
+      .reduce((t, r) => t + r.amountInPaise, 0);
     return {
       ...p,
       refundedInPaise: refunded,
       refundableInPaise:
         p.status === 'SUCCESS' || p.status === 'REFUNDED'
-          ? p.amountInPaise - refunded
+          ? p.amountInPaise - refunded + unconfirmed
           : 0,
     };
   }
@@ -387,6 +433,7 @@ export class BillingService {
   /**
    * Refunds a subscription payment through Razorpay (full or partial). The
    * refund is PENDING until Razorpay confirms it by webhook (stubbed in dev).
+   * It is saved before Razorpay is called, so it can't be sent twice.
    */
   async refund(id: string, dto: RefundDto, caller: Caller) {
     this.need(caller, 'payment.refund');
@@ -402,58 +449,59 @@ export class BillingService {
       throw new BadRequestException(
         'This payment has no gateway payment id to refund',
       );
-    if (dto.amountInPaise > p.refundableInPaise) {
-      throw new BadRequestException(
-        `At most ${inr(p.refundableInPaise)} can still be refunded`,
+    const reserved = await this.prisma.$transaction(async (tx) => {
+      await lockPaymentTx(tx, p.id);
+      const { resume } = planRefund(
+        p.amountInPaise,
+        await tx.paymentRefund.findMany({ where: { paymentId: p.id } }),
+        dto.amountInPaise,
       );
-    }
-    const provider = await this.razorpay.createRefund({
-      providerPaymentId: p.providerPaymentId,
-      amountInPaise: dto.amountInPaise,
-      notes: { paymentId: p.id, reason: dto.reason.slice(0, 200) },
-    });
-    const full = dto.amountInPaise === p.refundableInPaise;
-    const refund = await this.prisma.$transaction(async (tx) => {
-      const r = await tx.paymentRefund.create({
+      if (resume)
+        return tx.paymentRefund.update({
+          where: { id: resume.id },
+          data: {
+            revokedAccess: resume.revokedAccess || Boolean(dto.revokeAccess),
+          },
+        });
+      return tx.paymentRefund.create({
         data: {
           paymentId: p.id,
           amountInPaise: dto.amountInPaise,
           reason: dto.reason.trim(),
-          providerRefundId: provider.id,
-          // The dev stub has no webhook, so it settles at once.
-          status: provider.stub ? 'SUCCESS' : 'PENDING',
-          processedAt: provider.stub ? new Date() : null,
+          status: 'PENDING',
           revokedAccess: Boolean(dto.revokeAccess),
           createdByUserId: caller.id,
         },
       });
-      if (full)
-        await tx.payment.update({
-          where: { id: p.id },
-          data: { status: PaymentStatus.REFUNDED },
-        });
-      if (dto.revokeAccess && p.subscriptionId) {
-        await tx.subscription.update({
-          where: { id: p.subscriptionId },
-          data: {
-            status: 'CANCELLED',
-            cancelledAt: new Date(),
-            endsAt: new Date(),
-            autoRenew: false,
-          },
-        });
-      }
-      return r;
     });
-    if (dto.revokeAccess && p.subscription?.providerSubscriptionId) {
-      await this.razorpay
-        .cancelSubscription(p.subscription.providerSubscriptionId, false)
-        .catch((e) =>
-          this.logger.error(
-            `Could not cancel auto-pay after refund: ${(e as Error).message}`,
-          ),
-        );
+    let provider: { id: string; stub?: boolean };
+    try {
+      provider = await this.razorpay.createRefund({
+        providerPaymentId: p.providerPaymentId,
+        amountInPaise: reserved.amountInPaise,
+        idempotencyKey: reserved.id,
+        // A retry must send the same body, so only use what was saved.
+        notes: {
+          paymentId: p.id,
+          refundId: reserved.id,
+          reason: reserved.reason.slice(0, 200),
+        },
+      });
+    } catch (e) {
+      if (e instanceof RefundRefusedException)
+        await this.prisma.paymentRefund.updateMany({
+          where: { id: reserved.id, providerRefundId: null },
+          data: { status: 'FAILED', processedAt: new Date() },
+        });
+      throw e;
     }
+    const refund = await this.confirmRefund(
+      reserved.id,
+      p.id,
+      provider.id,
+      // The dev stub has no webhook, so it settles at once.
+      Boolean(provider.stub),
+    );
     await this.log(
       caller,
       'PAYMENT_REFUNDED',
@@ -467,6 +515,66 @@ export class BillingService {
         revokeAccess: Boolean(dto.revokeAccess),
       },
     );
+    return refund;
+  }
+
+  /** Records Razorpay's refund id and applies the refund's effects, once. */
+  private async confirmRefund(
+    refundId: string,
+    paymentId: string,
+    providerRefundId: string,
+    settled: boolean,
+  ) {
+    const { refund, autopayId } = await this.prisma.$transaction(async (tx) => {
+      await lockPaymentTx(tx, paymentId);
+      const claimed = await tx.paymentRefund.updateMany({
+        where: { id: refundId, providerRefundId: null },
+        data: {
+          providerRefundId,
+          status: settled ? 'SUCCESS' : 'PENDING',
+          processedAt: settled ? new Date() : null,
+        },
+      });
+      const refund = await tx.paymentRefund.findUniqueOrThrow({
+        where: { id: refundId },
+      });
+      if (!claimed.count) return { refund, autopayId: null };
+      const payment = await tx.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+        include: { subscription: true, platformRefunds: true },
+      });
+      const refunded = payment.platformRefunds
+        .filter((r) => r.status !== 'FAILED')
+        .reduce((t, r) => t + r.amountInPaise, 0);
+      if (refunded >= payment.amountInPaise)
+        await tx.payment.update({
+          where: { id: paymentId },
+          data: { status: PaymentStatus.REFUNDED },
+        });
+      if (!refund.revokedAccess || !payment.subscriptionId)
+        return { refund, autopayId: null };
+      await tx.subscription.update({
+        where: { id: payment.subscriptionId },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          endsAt: new Date(),
+          autoRenew: false,
+        },
+      });
+      return {
+        refund,
+        autopayId: payment.subscription?.providerSubscriptionId ?? null,
+      };
+    });
+    if (autopayId)
+      await this.razorpay
+        .cancelSubscription(autopayId, false)
+        .catch((e) =>
+          this.logger.error(
+            `Could not cancel auto-pay after refund: ${(e as Error).message}`,
+          ),
+        );
     return refund;
   }
 
@@ -757,7 +865,13 @@ export class BillingService {
           status?: string;
         };
       };
-      refund?: { entity?: { id?: string; status?: string } };
+      refund?: {
+        entity?: {
+          id?: string;
+          status?: string;
+          notes?: Record<string, string>;
+        };
+      };
     };
   }) {
     const type = event.event ?? '';
@@ -766,6 +880,14 @@ export class BillingService {
     if (type === 'refund.processed' || type === 'refund.failed') {
       const rid = event.payload?.refund?.entity?.id;
       if (!rid) return { ok: true, ignored: true };
+      // Our own call may not have saved the refund id (yet): find it by note.
+      const notes = event.payload?.refund?.entity?.notes;
+      if (type === 'refund.processed' && UUID.test(notes?.refundId ?? '')) {
+        const open = await this.prisma.paymentRefund.findFirst({
+          where: { id: notes!.refundId, providerRefundId: null },
+        });
+        if (open) await this.confirmRefund(open.id, open.paymentId, rid, false);
+      }
       const res = await this.prisma.paymentRefund.updateMany({
         where: { providerRefundId: rid, status: 'PENDING' },
         data: {
