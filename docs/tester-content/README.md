@@ -33,6 +33,12 @@ node docs/tester-content/load.js --api https://sargow-api.onrender.com/api/v1
 - Mock tests are built from the same questions as the chapter quizzes (LDC: 2 × 50 questions, 45 minutes, 0.33 negative mark; each Class 10 medium: 2 × 25 questions, 30 minutes).
 - Both mediums get the same bilingual content.
 
+To compare a server with the packs afterwards (question text, options, answer keys, explanations; changes nothing):
+
+```powershell
+node docs/tester-content/check.js --api https://api.sargow.in/api/v1
+```
+
 The sections below are the same work by hand.
 
 ## Before you start
@@ -135,3 +141,7 @@ For the newer packs, edit `data.js` and run `node docs/tester-content/build-pack
 ```powershell
 node docs/tester-content/psc-ldc/build-questions.js
 ```
+
+## Full chapters
+
+`full-chapters/lenses/build.js` makes the full SSLC Physics Lenses chapter as PDFs (English and Malayalam; needs Chrome). `node full-chapters/lenses/build.js` writes the draft for a teacher, with a checklist page; add `--final` for the student copy, only after a teacher approves it. The script stops if a worked answer does not match the lens equation. Nothing here is loaded into the app.

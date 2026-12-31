@@ -321,7 +321,7 @@ async function main() {
   console.log('\nDone.');
 }
 
-module.exports = { PACKS, TARGETS, readPack, plainText, slugify, mockSets };
+module.exports = { PACKS, TARGETS, readPack, plainText, slugify, mockSets, client, ask };
 
 if (require.main === module) {
   main().catch((e) => {

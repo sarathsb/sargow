@@ -91,13 +91,13 @@ Original revision notes, written by AI. Chapter titles follow the SCERT Kerala S
 ### English
 - Barter exchanged goods for goods; it needed a double coincidence of wants.
 - Functions of money: medium of exchange, measure of value, store of value, standard of deferred payment.
-- The Reserve Bank of India (1935) is the central bank; it issues currency notes and controls credit.
+- The Reserve Bank of India (1935) is the central bank; it issues currency notes (except the one-rupee note) and controls credit.
 - Inflation is a general, continuing rise in prices.
 - Monetary policy is made by the RBI; fiscal policy (taxes and spending) by the government.
 
 ### മലയാളം
 - ബാർട്ടർ: സാധനത്തിന് പകരം സാധനം; ഇരുവരുടെയും ആവശ്യങ്ങൾ ഒത്തുവരണം.
 - പണത്തിന്റെ ധർമ്മങ്ങൾ: വിനിമയ മാധ്യമം, മൂല്യമാപിനി, മൂല്യസംഭരണം, ഭാവി അടവുകളുടെ അടിസ്ഥാനം.
-- റിസർവ് ബാങ്ക് (1935) കേന്ദ്രബാങ്ക്; നോട്ട് അച്ചടിച്ചിറക്കുന്നു, വായ്പ നിയന്ത്രിക്കുന്നു.
+- റിസർവ് ബാങ്ക് (1935) കേന്ദ്രബാങ്ക്; ഒരു രൂപ ഒഴികെയുള്ള നോട്ടുകൾ പുറത്തിറക്കുന്നു, വായ്പ നിയന്ത്രിക്കുന്നു.
 - വിലകളുടെ പൊതുവായ തുടർച്ചയായ വർധനയാണ് പണപ്പെരുപ്പം.
 - പണനയം RBI; ധനനയം (നികുതി, ചെലവ്) സർക്കാർ.
