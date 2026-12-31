@@ -19,6 +19,11 @@ function draw(time: gsap.core.Timeline, path: Element, duration: number, at?: gs
 export function startMotion() {
   const below = (item: Element | null): item is Element => Boolean(item && item.getBoundingClientRect().top > innerHeight * 0.9);
 
+  // The phone lifts a little slower than the page, so the line behind it shows. Only where the scene is beside the words.
+  gsap.matchMedia().add('(min-width: 900px)', () => {
+    if (document.querySelector('.device')) gsap.to('.device', { y: 70, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top 60px', end: 'bottom top', scrub: 0.4 } });
+  });
+
   const levels = document.querySelector('.level-line');
   if (below(levels)) for (const item of levels.querySelectorAll('li')) writeCell(item);
   document.querySelectorAll('.strip').forEach((strip) => { if (below(strip)) writeStrip(strip); });
@@ -35,6 +40,13 @@ export function startMotion() {
     gsap.fromTo('.day-line', { scaleY: 0 }, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: steps, start: 'top 70%', end: 'bottom 62%', scrub: 0.4 } });
   }
 
+  // Small things that arrive in order because they happen in order: days on the plan, days in a streak.
+  for (const [holder, items] of [['.calendar-grid', 'i'], ['.beads ol', 'li']]) {
+    const group = document.querySelector(holder);
+    if (below(group)) gsap.from(group.querySelectorAll(items), { scale: 0, duration: 0.35, ease: 'power3.out', stagger: 0.045, scrollTrigger: { trigger: group, start: 'top 82%' } });
+  }
+  for (const item of document.querySelectorAll('.idea li, .garden li')) if (below(item)) writeCell(item);
+
   const week = document.querySelector('.week');
   if (below(week)) {
     const time = gsap.timeline({ defaults: { ease: 'power1.inOut' }, scrollTrigger: { trigger: week, start: 'top 82%' } });
@@ -48,6 +60,19 @@ export function startMotion() {
       opacity: 1, ease: 'none', stagger: 0.12, scrollTrigger: { trigger: '#name', start: 'top 82%', end: 'bottom 52%', scrub: 0.4 },
     }),
   });
+  // Marks where you are in the long explanation, and keeps that link in view on a phone.
+  const toc = document.querySelector<HTMLElement>('.toc .wrap');
+  toc?.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+    ScrollTrigger.create({
+      trigger: link.hash, start: 'top 45%', end: 'bottom 45%',
+      onToggle: ({ isActive }) => {
+        link.toggleAttribute('aria-current', isActive);
+        if (isActive) toc.scrollTo({ left: link.offsetLeft - 40, behavior: 'smooth' });
+      },
+    });
+  });
+  // Opening an answer moves everything under it.
+  document.addEventListener('toggle', () => ScrollTrigger.refresh(), true);
   void document.fonts.ready.then(() => ScrollTrigger.refresh());
 }
 

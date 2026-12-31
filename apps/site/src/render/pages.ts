@@ -1,8 +1,8 @@
 import { en } from '../content/en';
 import { ml } from '../content/ml';
-import type { Block, Content, Lang, PageId, Qa } from '../content/types';
-import { CHECKED, EMAIL, SITE, WEB_APP, pageIds, pathFor, type Settings } from './config';
-import { cell, letter, logoStrip, strip, weave, weekLine, type Motif } from './line';
+import type { Block, Concept, Content, Lang, PageId, Qa } from '../content/types';
+import { CHECKED, EMAIL, SIGN_UP, SITE, WEB_APP, pageIds, pathFor, type Settings } from './config';
+import { cell, letter, logoStrip, plants, strip, weave, weekLine, type Motif } from './line';
 import { schema } from './schema';
 
 export const contents: Record<Lang, Content> = { en, ml };
@@ -11,9 +11,9 @@ interface View { page: PageId; lang: Lang; t: Content; settings: Settings }
 
 const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const mark = `<svg width="36" height="36" viewBox="4 1 56 60" aria-hidden="true" fill="currentColor"><path d="M32 2.5 34.3 9.7 41.5 12 34.3 14.3 32 21.5 29.7 14.3 22.5 12 29.7 9.7Z"/><circle cx="23" cy="27" r="4.2"/><path d="M9 22c5 7 11 10 16.5 11.5 1.8 5 2.2 9.6 3.2 15C22 44.5 16 38.5 13.5 32 12 28.5 10.5 25.5 9 22Z"/><circle cx="41" cy="27" r="4.2"/><path d="M55 22c-5 7-11 10-16.5 11.5-1.8 5-2.2 9.6-3.2 15C42 44.5 48 38.5 50.5 32 52 28.5 53.5 25.5 55 22Z"/><path d="M7 51.500c9.500-3.600 18-2.600 25 3.500 7-6.100 15.500-7.100 25-3.500" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>`;
-const art: Record<Exclude<PageId, 'home'>, Motif> = { sslc: 'curve', psc: 'bubbles', parents: 'house', teachers: 'tick', about: 'star' };
+const art: Record<Exclude<PageId, 'home'>, Motif> = { how: 'clock', sslc: 'curve', psc: 'bubbles', parents: 'house', teachers: 'tick', about: 'star' };
 
-const navPages = ['sslc', 'psc', 'parents', 'teachers', 'about'] as const;
+const navPages = ['how', 'sslc', 'psc', 'parents', 'teachers', 'about'] as const;
 
 function links({ page, lang, t }: View) {
   const classes = `<a href="${pathFor('home', lang)}#classes">${esc(t.common.classes)}</a>`;
@@ -21,19 +21,20 @@ function links({ page, lang, t }: View) {
 }
 
 function header(view: View) {
-  const { page, lang, t } = view;
+  const { page, lang, t, settings } = view;
   const other = lang === 'en' ? 'ml' : 'en';
   return `<a class="skip" href="#main">${esc(t.common.skip)}</a>
 <header class="header"><div class="wrap header-row">
 <a class="logo" href="${pathFor('home', lang)}">${mark}<span lang="en">Sargow</span></a>
 <nav class="nav" aria-label="${esc(t.common.pages)}">${links(view)}</nav>
 <a class="lang${lang === 'en' ? ' native' : ''}" href="${pathFor(page, other)}" hreflang="${other}" lang="${other}" data-lang="${other}" aria-label="${esc(t.common.langLabel)}">${t.common.langName}</a>
+<a class="begin" href="${settings.playUrl ? esc(settings.playUrl) : SIGN_UP}" data-cta="header">${esc(t.common.begin)}</a>
 <details class="menu"><summary aria-label="${esc(t.common.menu)}"><span></span></summary><nav aria-label="${esc(t.common.menu)}">${links(view)}</nav></details>
 </div></header>`;
 }
 
 /** The main action is the Play Store once a listing exists, and the web version until then. */
-function actions({ t, settings }: View, extra = '', web = WEB_APP) {
+function actions({ t, settings }: View, extra = '', web = SIGN_UP) {
   const main = settings.playUrl
     ? `<a class="button lit" href="${esc(settings.playUrl)}" data-cta="play">${esc(t.common.play)}</a><a class="button plain" href="${web}" data-cta="web">${esc(t.common.web)}</a>`
     : `<a class="button lit" href="${web}" data-cta="web">${esc(t.common.start)}</a>${extra}`;
@@ -51,8 +52,9 @@ ${navPages.map((id) => `<li><a href="${pathFor(id, lang)}">${esc(t.pages[id].nav
 </ul></nav></div></footer>`;
 }
 
-function faq(items: Qa[], t: Content) {
+function faq(items: Qa[], t: Content, facts: Block[] = []) {
   return `<section class="faq"><div class="wrap faq-layout"><h2 class="title">${esc(t.common.faq)}</h2><div>
+${facts.map((item) => `<details><summary><h3 style="font:inherit;letter-spacing:inherit">${esc(item.heading)}</h3></summary><div>${blockBody(item, t)}</div></details>`).join('\n')}
 ${items.map(({ q, a }) => `<details><summary><h3 style="font:inherit;letter-spacing:inherit">${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('\n')}
 </div></div></section>`;
 }
@@ -62,8 +64,8 @@ function finale(view: View) {
   return `<section class="finale" id="start"><div class="wrap finale-copy"><h2>${esc(t.home.endTitle)}</h2><p>${esc(t.home.endText)}</p>${actions(view)}</div>${logoStrip}</section>`;
 }
 
-function phone(image: string, alt: string, lazy = true) {
-  return `<img src="/screens/${image}.webp" width="540" height="1140" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
+function phone(image: string, alt: string, first = false) {
+  return `<img src="/screens/${image}.webp" width="540" height="1140" alt="${esc(alt)}"${first ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
 
 function contactForm({ t }: View) {
@@ -82,11 +84,21 @@ function contactForm({ t }: View) {
 function home(view: View) {
   const { t, lang, settings } = view;
   const h = t.home;
-  return `<section class="hero"><div class="wrap hero-copy"><h1><span>${esc(h.h1)}</span> <small>${esc(h.h1Sub)}</small></h1></div>
-<div class="wrap hero-foot"><div><p>${esc(h.lede)}</p>${actions(view, `<a class="button plain" href="#app">${esc(h.seeApp)}</a>`)}</div>${letter}</div></section>
+  const [opening, ...screens] = h.screens;
+  return `<section class="hero"><div class="wrap hero-row"><div class="hero-copy"><h1><span>${esc(h.h1)}</span> <small>${esc(h.h1Sub)}</small></h1><p>${esc(h.lede)}</p>${actions(view, `<a class="button plain" href="${pathFor('how', lang)}">${esc(h.seeHow)}</a>`)}</div>
+<div class="scene">${letter}<div class="device">${phone(opening.image, `${opening.title}. ${opening.text}`, true)}</div></div></div></section>
+
+<section class="doors" aria-labelledby="doors"><h2 id="doors" class="wrap">${esc(h.doorsTitle)}</h2>
+<ul>${h.doors.map((door) => `<li><a href="${pathFor(door.page, lang)}" data-cta="door-${door.page}">${cell(door.art)}<h3>${esc(door.title)}</h3><p>${esc(door.text)}</p></a></li>`).join('')}</ul></section>
+
+<section class="idea"><div class="wrap idea-layout"><div class="idea-head"><h2 class="title">${esc(h.ideaTitle)}</h2><p class="lede">${esc(h.ideaLede)}</p><a class="button" href="${pathFor('how', lang)}" data-cta="how">${esc(h.ideaLink)}</a></div>
+<ol>${h.idea.map((step, index) => `<li><b aria-hidden="true">${index + 1}</b><div><h3>${esc(step.title)}</h3><p>${esc(step.text)}</p></div>${cell(step.art)}</li>`).join('')}</ol></div></section>
+
+<section class="why-us"><div class="wrap"><h2 class="title">${esc(h.whyTitle)}</h2><p class="lede">${esc(h.whyLede)}</p>
+<ul>${h.why.map((item) => `<li><h3>${esc(item.title)}</h3><p>${esc(item.text)}</p></li>`).join('')}</ul></div></section>
 
 <section class="app" id="app"><div class="wrap"><h2 class="title">${esc(h.appTitle)}</h2><p class="lede">${esc(h.appLede)}</p></div>
-<div class="phones">${weave}<ul>${h.screens.map((screen) => `<li>${phone(screen.image, screen.title)}<h3>${esc(screen.title)}</h3><p>${esc(screen.text)}</p></li>`).join('')}</ul></div></section>
+<div class="phones">${weave}<ul>${screens.map((screen) => `<li>${phone(screen.image, screen.title)}<h3>${esc(screen.title)}</h3><p>${esc(screen.text)}</p></li>`).join('')}</ul></div></section>
 
 <section class="levels" id="classes"><div class="wrap"><h2 class="title">${esc(h.levelsTitle)}</h2><p class="lede">${esc(h.levelsLede)}</p></div>
 <ol class="level-line">${h.levels.map((level) => { const live = settings.open.includes(level.code); return `<li class="${live ? 'open' : ''}">${cell(level.art)}<h3>${esc(level.name)}</h3><p>${esc(level.text)}</p><b>${esc(live ? h.open : h.soon)}</b></li>`; }).join('')}</ol></section>
@@ -96,16 +108,6 @@ function home(view: View) {
 ${h.questions.map((item) => `<fieldset class="question" data-answer="${item.answer}"><legend>${esc(item.q)}</legend><div class="options">${item.options.map((option, index) => `<button type="button" class="option" aria-pressed="false"><span class="bubble" aria-hidden="true">${'ABCD'[index]}</span>${esc(option)}</button>`).join('')}</div>
 <details class="why"><summary>${esc(h.answerLabel)}</summary><p>${esc(item.options[item.answer])}. <span>${esc(item.why)}</span></p></details></fieldset>`).join('\n')}
 <div class="sheet-end"><p role="status" data-default="${esc(h.sheetEnd)}">${esc(h.sheetEnd)}</p><a class="button" href="${WEB_APP}#/try" data-cta="quiz">${esc(h.sheetCta)}</a></div></div></div></section>
-
-<section class="contents"><div class="wrap"><h2 class="title">${esc(h.insideTitle)}</h2><p class="lede">${esc(h.insideLede)}</p>
-<div class="chapters">${h.chapters.map((chapter) => `<section class="chapter"><h3>${esc(chapter.title)}</h3><dl>${chapter.items.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>`).join('\n')}</div></div></section>
-
-<section class="wrap day" id="day"><h2 class="title">${esc(h.dayTitle)}</h2><p class="lede">${esc(h.dayLede)}</p>
-<div class="steps"><i class="day-line" aria-hidden="true"></i><ol>${h.steps.map((step) => `<li class="step"><time>${esc(step.time)}</time><div><h3>${esc(step.title)}</h3><p>${esc(step.text)}</p></div></li>`).join('\n')}</ol></div></section>
-
-<section class="wrap exams" aria-label="SSLC, Kerala PSC">
-<a class="exam" href="${pathFor('sslc', lang)}"><h2>${esc(t.pages.sslc.nav)}</h2><p>${esc(h.exams.sslc)} ${settings.open.includes('HS') ? '' : esc(h.exams.sslcSoon)} <span>${esc(h.exams.more)}</span></p></a>
-<a class="exam" href="${pathFor('psc', lang)}"><h2>${esc(t.pages.psc.nav)}</h2><p>${esc(h.exams.psc)} <span>${esc(h.exams.more)}</span></p></a></section>
 
 <section class="people wrap">
 <div class="person"><div><h2>${esc(h.parentTitle)}</h2>${h.parentText.map((text) => `<p>${esc(text)}</p>`).join('')}<p><a href="${pathFor('parents', lang)}">${esc(h.parentLink)}</a></p></div>
@@ -119,13 +121,61 @@ ${faq(h.faq, t)}
 ${contactForm(view)}`;
 }
 
-function block({ heading, text, list, table, source }: Block, t: Content) {
+/** A day and a list of everything: too long for the home page, right for the page that explains it all. */
+function dayStory({ t }: View) {
+  const h = t.home;
+  return `<section class="wrap day" id="day"><h2 class="title">${esc(h.dayTitle)}</h2><p class="lede">${esc(h.dayLede)}</p>
+<div class="steps"><i class="day-line" aria-hidden="true"></i><ol>${h.steps.map((step) => `<li class="step"><time>${esc(step.time)}</time><details><summary><h3>${esc(step.title)}</h3></summary><p>${esc(step.text)}</p></details></li>`).join('\n')}</ol></div></section>`;
+}
+
+function everything({ t }: View) {
+  const h = t.home;
+  return `<section class="contents" id="everything"><div class="wrap"><h2 class="title">${esc(h.insideTitle)}</h2><p class="lede">${esc(h.insideLede)}</p>
+<div class="chapters">${h.chapters.map((chapter) => `<details class="chapter"><summary><h3>${esc(chapter.title)}</h3></summary><dl>${chapter.items.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></details>`).join('\n')}</div></div></section>`;
+}
+
+function figureFor(id: Concept['id'], t: Content) {
+  const f = t.how.figures;
+  const example = `<figcaption>${esc(f.example)}</figcaption>`;
+  if (id === 'chapters') return `<figure class="tree"><ol>${f.chapter.path.map((name) => `<li>${esc(name)}</li>`).join('')}</ol><ul>${f.chapter.parts.map((name) => `<li>${esc(name)}</li>`).join('')}</ul>${example}</figure>`;
+  if (id === 'plan') {
+    // Three weeks: study, then revision, a rest day every Sunday, and the exam at the end.
+    const kind = (index: number) => (index === 19 ? 'exam' : index % 7 === 6 ? 'rest' : index > 10 ? 'revise' : 'study');
+    const cells = Array.from({ length: 20 }, (_, index) => { const name = kind(index); return `<i class="${name}"></i>`; }).join('');
+    return `<figure class="calendar"><div class="calendar-days" aria-hidden="true">${f.plan.days.map((day) => `<span>${esc(day)}</span>`).join('')}</div><div class="calendar-grid" aria-hidden="true">${cells}</div><ul>${(['study', 'revise', 'rest', 'exam'] as const).map((name) => `<li><i class="${name}" aria-hidden="true"></i>${esc(f.plan[name])}</li>`).join('')}</ul>${example}</figure>`;
+  }
+  if (id === 'answers') return `<figure class="screen">${phone('quiz', f.answer)}</figure>`;
+  if (id === 'mistakes') {
+    const m = f.mistakes;
+    return `<figure class="repeat" data-words="${esc(JSON.stringify({ ask: m.ask, after: m.after, back: m.back }))}"><ol>${m.stages.map((name) => `<li>${esc(name)}</li>`).join('')}</ol>
+<div class="repeat-play" hidden><p role="status"></p><div class="actions"><button type="button" class="button">${esc(m.right)}</button><button type="button" class="button plain">${esc(m.wrong)}</button><button type="button" class="button" hidden>${esc(m.again)}</button></div></div></figure>`;
+  }
+  if (id === 'remember') return `<figure class="garden"><ul>${f.garden.map(([name, text], index) => `<li>${plants[index]}<b>${esc(name)}</b><span>${esc(text)}</span></li>`).join('')}</ul></figure>`;
+  if (id === 'streak') return `<figure class="beads"><ol aria-hidden="true">${Array.from({ length: 7 }, (_, index) => `<li>${index + 1}</li>`).join('')}</ol><p><svg viewBox="0 0 48 56" width="48" height="56" aria-hidden="true"><path d="M24 2 45 10V27C45 41 36 50 24 54 12 50 3 41 3 27V10Z" fill="currentColor"/><path d="M14 27 21.500 35 35 19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(f.streak.shield)}</p></figure>`;
+  const p = f.people;
+  const see = (yes: boolean) => `<td class="${yes ? 'yes' : 'no'}"><span>${esc(yes ? p.yes : p.no)}</span></td>`;
+  return `<figure class="who"><table><thead><tr><td></td><th scope="col">${esc(p.you)}</th><th scope="col">${esc(p.parent)}</th><th scope="col">${esc(p.teacher)}</th></tr></thead><tbody>${p.rows.map(([name, ...sees]) => `<tr><th scope="row">${esc(name)}</th>${sees.map(see).join('')}</tr>`).join('')}</tbody></table></figure>`;
+}
+
+function explanation(view: View) {
+  const { t } = view;
+  return `<nav class="toc" aria-label="${esc(t.how.onPage)}"><div class="wrap">${t.how.concepts.map(({ id, nav }) => `<a href="#${id}">${esc(nav)}</a>`).join('')}<a href="#day">${esc(t.home.dayTitle)}</a><a href="#everything">${esc(t.home.insideTitle)}</a></div></nav>
+${t.how.concepts.map(({ id, title, text, more }) => `<section class="concept c-${id}" id="${id}"><div class="wrap"><div><h2>${esc(title)}</h2>${text.map((line) => `<p>${esc(line)}</p>`).join('')}<details class="more"><summary>${esc(t.how.more)}</summary>${more.map((line) => `<p>${esc(line)}</p>`).join('')}</details></div>${figureFor(id, t)}</div></section>`).join('\n')}
+${dayStory(view)}
+${everything(view)}`;
+}
+
+function block(item: Block, t: Content) {
+  return `<section class="block"><h2>${esc(item.heading)}</h2><div>${blockBody(item, t)}</div></section>`;
+}
+
+function blockBody({ text, list, table, source }: Block, t: Content) {
   const [first, ...rest] = text;
-  return `<section class="block"><h2>${esc(heading)}</h2><div><p>${esc(first)}</p>
+  return `<p>${esc(first)}</p>
 ${table ? `<table class="facts"><tbody>${table.map(([name, value]) => `<tr><th scope="row">${esc(name)}</th><td>${esc(value)}</td></tr>`).join('')}</tbody></table>` : ''}
 ${list ? `<ul class="ticks">${list.map(([name, value]) => `<li><b>${esc(name)}</b> ${esc(value)}</li>`).join('')}</ul>` : ''}
 ${rest.map((line) => `<p>${esc(line)}</p>`).join('')}
-${source ? `<p class="source">${esc(t.common.source)}: ${esc(source.label)}. ${source.links.map(([name, url]) => `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>`).join(', ')}</p>` : ''}</div></section>`;
+${source ? `<p class="source">${esc(t.common.source)}: ${esc(source.label)}. ${source.links.map(([name, url]) => `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>`).join(', ')}</p>` : ''}`;
 }
 
 function inner(view: View, id: Exclude<PageId, 'home'>) {
@@ -137,9 +187,9 @@ function inner(view: View, id: Exclude<PageId, 'home'>) {
   return `<section class="page-hero"><div class="wrap"><nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="${pathFor('home', lang)}">${esc(t.common.home)}</a></li><li aria-current="page">${esc(page.nav)}</li></ol></nav>
 <h1>${esc(page.h1)}</h1><p class="lede">${esc(page.lede)}</p>${page.status && !settings.open.includes('HS') ? `<p class="status">${esc(page.status)}</p>` : ''}${mail}</div>
 ${strip(art[id])}</section>
-<div class="wrap prose">${page.blocks.map((item) => block(item, t)).join('\n')}
+${id === 'how' ? explanation(view) + faq(page.faq, t, page.blocks) : `<div class="wrap prose">${page.blocks.map((item) => block(item, t)).join('\n')}
 ${id === 'sslc' || id === 'psc' ? `<p class="updated">${esc(t.common.updated)}: <time datetime="${CHECKED}">${checked}</time></p>` : ''}</div>
-${faq(page.faq, t)}`;
+${faq(page.faq, t)}`}`;
 }
 
 export function renderPage(page: PageId, lang: Lang, settings: Settings, assets: Assets) {
@@ -152,7 +202,7 @@ export function renderPage(page: PageId, lang: Lang, settings: Settings, assets:
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}"><link rel="alternate" hreflang="en" href="${SITE}${pathFor(page, 'en')}"><link rel="alternate" hreflang="ml" href="${SITE}${pathFor(page, 'ml')}"><link rel="alternate" hreflang="x-default" href="${SITE}${pathFor(page, 'en')}">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><meta name="theme-color" content="#16bde0">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><meta name="theme-color" content="#e6f5fb">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Sargow"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${lang === 'ml' ? 'ml_IN' : 'en_IN'}"><meta property="og:locale:alternate" content="${lang === 'ml' ? 'en_IN' : 'ml_IN'}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/brand/sargow-mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 ${assets.head}

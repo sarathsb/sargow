@@ -2,12 +2,14 @@ import type { Lang, PageId } from '../content/types';
 
 export const SITE = 'https://sargow.in';
 export const WEB_APP = 'https://vidhya.sargow.in/';
+/** Start buttons open this: the web app's front page shows a sample student to anyone signed out. */
+export const SIGN_UP = `${WEB_APP}#/register`;
 export const EMAIL = 'sargowofficial@gmail.com';
 /** Shown on the exam pages and used as the sitemap's lastmod. Change it only after re-checking the exam facts. */
 export const CHECKED = '2026-12-24';
 export const LAUNCH = '2027-01-01';
 export const paths: Record<PageId, string> = {
-  home: '/', sslc: '/sslc/', psc: '/psc/', parents: '/parents/', teachers: '/teachers/', about: '/about/',
+  home: '/', how: '/how-it-works/', sslc: '/sslc/', psc: '/psc/', parents: '/parents/', teachers: '/teachers/', about: '/about/',
 };
 export const pageIds = Object.keys(paths) as PageId[];
 export const pathFor = (page: PageId, lang: Lang) => (lang === 'ml' ? `/ml${paths[page]}` : paths[page]);

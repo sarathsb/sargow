@@ -53,6 +53,22 @@ it('sends people to the web until there is a Play listing', () => {
   expect(settingsFrom({ VITE_PLAY_STORE_URL: 'javascript:alert(1)' }).playUrl).toBeUndefined();
 });
 
+/** On 31 December 2026 every live chapter had notes and a quiz, nothing else. Drop a word here once that content is published. */
+it('does not promise chapter content that is not live', () => {
+  for (const page of ['home', 'how', 'sslc', 'psc'] as const) {
+    expect(text(render(page, 'en')), page).not.toMatch(/previous questions|revision cards|marking points|videos and|notes, videos|classes 8 to 10/i);
+    expect(text(render(page, 'ml')), page).not.toMatch(/മുൻവർഷ|റിവിഷൻ കാർഡ|വീഡിയോ|മാതൃകാ ഉത്തര|8 മുതൽ 10/);
+  }
+});
+
+it('opens sign-up from every start button, not the sample account', () => {
+  for (const lang of ['en', 'ml'] as const) for (const page of pageIds) {
+    const starts = [...render(page, lang).matchAll(/<a class="(?:begin|button lit|button)" href="([^"]+)" data-cta="(?:header|web)"/g)].map((match) => match[1]);
+    expect(starts.length, `${lang} ${page}`).toBeGreaterThan(0);
+    expect(new Set(starts), `${lang} ${page}`).toEqual(new Set(['https://vidhya.sargow.in/#/register']));
+  }
+});
+
 it('drops the "being added" notes once Class 10 is live', () => {
   const live = settingsFrom({ VITE_OPEN_LEVELS: 'HS,COMPETITIVE' });
   expect(text(render('sslc', 'en'))).toContain('are being added');
@@ -65,10 +81,22 @@ it('lists every page in the sitemap and the plain-text summary', () => {
   for (const page of pageIds) expect(llmsText()).toContain(SITE + pathFor(page, 'en'));
 });
 
+it('links every part of the explanation from its own contents list', () => {
+  for (const lang of langs) {
+    const html = render('how', lang);
+    for (const [, id] of html.matchAll(/<a href="#([a-z]+)"/g)) expect(html).toContain(`id="${id}"`);
+    expect(contents[lang].how.concepts.map((item) => item.id)).toEqual(contents.en.how.concepts.map((item) => item.id));
+    for (const { text, more } of contents[lang].how.concepts) { expect(text.join(' ').length).toBeLessThan(130); expect(more.length).toBeGreaterThan(0); }
+    // One message for each right answer, one stage more than that.
+    const { stages, after } = contents[lang].how.figures.mistakes;
+    expect(stages).toHaveLength(after.length + 1);
+  }
+});
+
 it('marks a class open only when its group is published', () => {
   const open = (custom = settings) => [...render('home', 'en', custom).matchAll(/<li class="open">[\s\S]*?<h3>(.*?)<\/h3>/g)].map((match) => match[1]);
   expect(open()).toEqual(['Kerala PSC']);
-  expect(open(settingsFrom({ VITE_OPEN_LEVELS: 'competitive, hs' }))).toEqual(['Classes 8 to 10', 'Kerala PSC']);
+  expect(open(settingsFrom({ VITE_OPEN_LEVELS: 'competitive, hs' }))).toEqual(['Class 10 (SSLC)', 'Kerala PSC']);
 });
 
 it('starts and ends every drawing on the shared baseline, so the line never breaks', () => {

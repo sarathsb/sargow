@@ -1,9 +1,10 @@
+import { howEn, howPageEn } from './how.en';
 import type { Content } from './types';
 
 export const en: Content = {
   common: {
     skip: 'Skip to content', menu: 'Menu', pages: 'Pages', classes: 'Classes', home: 'Home', langName: 'മലയാളം', langLabel: 'Read this page in Malayalam',
-    start: 'Start studying free', open: 'Open Sargow', play: 'Get it on Google Play', web: 'Study on the web',
+    start: 'Start studying free', begin: 'Start free', open: 'Open Sargow', play: 'Get it on Google Play', web: 'Study on the web',
     faq: 'Questions people ask', updated: 'Last checked', source: 'Sources',
     footerLine: 'Sargow is a learning app for Kerala, in Malayalam and English.',
     adsLine: 'This website has no ad trackers.', privacy: 'Privacy policy', deletion: 'Delete account', contact: 'Email us', follow: 'Follow Sargow',
@@ -15,8 +16,33 @@ export const en: Content = {
     },
     h1: 'Where minds grow bright',
     h1Sub: 'Kerala’s learning app for school and PSC',
-    lede: 'From the first letter to the career exam, in Malayalam and English.',
-    seeApp: 'See the app',
+    lede: 'Know what to study today, learn it one chapter at a time, and see why each answer is right. Your teacher and parents can follow along. Free to start.',
+    seeHow: 'See how it works',
+    doorsTitle: 'Which one are you?',
+    doors: [
+      { page: 'sslc', art: 'curve', title: 'I’m in Class 10', text: 'SSLC dates, marks and how to prepare' },
+      { page: 'psc', art: 'bubbles', title: 'I’m preparing for PSC', text: 'A little every day, starting with LDC' },
+      { page: 'parents', art: 'house', title: 'I’m a parent', text: 'See how the day went, from anywhere' },
+      { page: 'teachers', art: 'tick', title: 'I teach', text: 'Homework, tests and batches in one place' },
+    ],
+    ideaTitle: 'What Sargow does',
+    ideaLede: 'It takes one question off your mind: what should I do next? Five steps, every day.',
+    ideaLink: 'Read the full explanation',
+    idea: [
+      { art: 'calendar', title: 'It plans your day', text: 'Give it your exam dates and free hours. It picks today’s chapters and gives hard subjects more time.' },
+      { art: 'book', title: 'You learn one chapter', text: 'Notes and a quiz sit together under each chapter.' },
+      { art: 'tick', title: 'You answer, and see why', text: 'Every quiz question shows its explanation as soon as you check it.' },
+      { art: 'clock', title: 'Your mistakes come back', text: 'A question you got wrong returns the next day, then after 7 days, then after 30, until you know it.' },
+      { art: 'house', title: 'Your people can help', text: 'A parent sees how the day went. A teacher sees who is stuck. Both can step in early.' },
+    ],
+    whyTitle: 'Why Sargow?',
+    whyLede: 'We can’t promise you a rank. We can promise you these.',
+    why: [
+      { title: 'Your own teacher stays', text: 'Sargow gives your tuition teacher better tools. It doesn’t replace them.' },
+      { title: 'No sales calls', text: 'No one will ring you to sell a course, a loan or an EMI.' },
+      { title: 'Mistakes get a second chance', text: 'You go back to the questions you got wrong, not through the whole book again.' },
+      { title: 'Children are kept safe', text: 'Nicknames only, no open chat, and no study reminders after 10 at night.' },
+    ],
     appTitle: 'This is what you open',
     appLede: 'Real screens from the app, with sample study data.',
     screens: [
@@ -25,14 +51,14 @@ export const en: Content = {
       { image: 'plan', title: 'A plan that knows the date', text: 'It counts the days to your next exam and spreads the chapters.' },
       { image: 'malayalam', title: 'The app in Malayalam too', text: 'Switch language in settings whenever you like.' },
     ],
-    levelsTitle: 'One line, from the first letter to the first job',
+    levelsTitle: 'From the first letter to the first job',
     levelsLede: 'Sargow is built for every stage. New classes open as their chapters are ready.',
     open: 'Open now', soon: 'Coming soon',
     levels: [
       { code: 'KG', art: 'boat', name: 'Kindergarten', text: 'Letters, numbers and rhymes' },
       { code: 'LP', art: 'numbers', name: 'Classes 1 to 4', text: 'Reading and first sums' },
       { code: 'UP', art: 'leaf', name: 'Classes 5 to 7', text: 'Science and languages begin' },
-      { code: 'HS', art: 'curve', name: 'Classes 8 to 10', text: 'High school, up to SSLC' },
+      { code: 'HS', art: 'curve', name: 'Class 10 (SSLC)', text: 'Classes 8 and 9 come later' },
       { code: 'HSS', art: 'ring', name: 'Plus Two and VHSE', text: 'Every stream' },
       { code: 'UG', art: 'pulse', name: 'College', text: 'Degree and postgraduate' },
       { code: 'COMPETITIVE', art: 'bubbles', name: 'Kerala PSC', text: 'Starting with LDC' },
@@ -44,7 +70,7 @@ export const en: Content = {
       { time: '5:10 am', title: 'The first light is often a PSC aspirant', text: 'A short daily quiz is ready every morning, and every answer comes with its explanation. The ones you miss go into your mistake book, which asks them again later.' },
       { time: '7:00 am', title: 'Today’s work is already decided', text: 'Tell the study plan your exam dates, your hours and your days off. It spreads the chapters across the days you have, and moves them when you fall behind.' },
       { time: '4:30 pm', title: 'Your tuition teacher sets the homework', text: 'One quiz or one written question goes to the whole batch. By evening the teacher can see who has finished, who is stuck and who hasn’t opened it.' },
-      { time: '7:00 pm', title: 'Read, then try', text: 'Go through the notes, take the chapter quiz, write out a long answer and compare it with the model answer. Save quizzes to the phone for when the data runs out.' },
+      { time: '7:00 pm', title: 'Read, then try', text: 'Go through the notes, take the chapter quiz and see why each answer is right. Save quizzes to the phone for when the data runs out.' },
       { time: '8:30 pm', title: 'A parent looks in, from the kitchen or from Dubai', text: 'A linked parent sees study time, finished work and the chapters that need help. It is the same view wherever they are.' },
       { time: '10:00 pm', title: 'Then it goes quiet', text: 'Teachers’ reminders stop between 10 pm and 7 am, and you can set quiet hours of your own. Tomorrow can wait until tomorrow.' },
     ],
@@ -60,18 +86,15 @@ export const en: Content = {
     chapters: [
       { title: 'Learn', items: [
         ['Chapter notes', 'Read them, search them, or have them read aloud.'],
-        ['Videos and activities', 'Lessons, PDFs, pictures and concept maps, chapter by chapter.'],
         ['Reference shelf', 'Dictionary, periodic table, formulas and unit converter.'],
       ] },
       { title: 'Practise', items: [
-        ['Quizzes and previous questions', 'By chapter, with an explanation for each answer.'],
+        ['Chapter quizzes', 'Ten questions a chapter, with an explanation for each answer.'],
         ['Mock tests', 'Timed papers with your rank and percentile afterwards.'],
-        ['Written answers', 'Write it out, then check it against the marking points.'],
         ['Mistake book', 'Only the questions you got wrong, until you get them right.'],
       ] },
       { title: 'Plan', items: [
         ['Study plan', 'Built from your exam dates, and rebuilt when life gets in the way.'],
-        ['Revision cards', 'They come back just before you would forget them.'],
         ['Exam dates', 'Follow an exam or scholarship and get reminded before the last date.'],
       ] },
       { title: 'Keep going', items: [
@@ -80,7 +103,7 @@ export const en: Content = {
         ['Six small games', 'Word pairs, a vallam race and more, capped at 15 minutes a day.'],
       ] },
     ],
-    name: 'Sargow means friend of learning. A friend who stays from your first letters to your career exam, explains things in your own language, and keeps your teacher and your family close.',
+    name: 'Sargow means friend of learning. A friend who stays from your first letters to your career exam, remembers what you found hard, and keeps your teacher and your family close.',
     nameLink: 'About Sargow',
     parentTitle: 'Parents see the work, not just the marks',
     parentText: ['Link to your child once and you get a card each day: minutes studied, tasks finished, chapters to help with. A longer report comes on Sundays.', 'Children under 18 need your consent. You can download or erase their learning data whenever you want.'],
@@ -90,7 +113,6 @@ export const en: Content = {
     teacherText: ['Sargow doesn’t replace the tuition teacher down the road. It gives them a question bank, a batch list that shows who is stuck, and a place to mark written work.', 'Tuition centres can run enquiries, batches, attendance and fees from a computer, free.'],
     teacherLink: 'Sargow for teachers and centres',
     register: { title: 'Class 10, evening batch', rows: [['Aisha', 'Finished', 'done'], ['Devika', 'Finished', 'done'], ['Joel', 'Stuck on Q4', 'stuck'], ['Nikhil', 'Not started', '']], note: 'An example batch. The names are made up.' },
-    exams: { sslc: 'Class 10 on the Kerala syllabus. See what the exam looks like in March 2027, and how the app helps you get there.', psc: 'A little every day, starting with LDC. See how marking works and what a day of preparation looks like.', sslcSoon: 'Class 10 chapters are being added now.', more: 'Read more' },
     form: {
       title: 'Ask us to write back',
       lede: 'For tuition centres, teachers and anyone with a question before they start. Leave a number or an email and we will reply.',
@@ -110,13 +132,15 @@ export const en: Content = {
       { q: 'Which classes and exams does it cover?', a: 'Sargow starts with Kerala PSC, beginning with LDC, and Class 10 (SSLC). Other classes, from kindergarten to postgraduate, appear in the app as their chapters are published.' },
       { q: 'Can I study in Malayalam?', a: 'The Android app’s menus work in Malayalam and English, and you can switch at any time. Questions and lessons are mostly in English today. A Malayalam version appears wherever one has been published.' },
       { q: 'Which phones does it work on?', a: 'Any phone with Android 7.0 or newer. On an iPhone or a computer, use Sargow in the browser.' },
-      { q: 'Does it work without internet?', a: 'Partly. You can save quizzes, PDFs and notes on the phone, answer offline, and your marks arrive when you reconnect.' },
+      { q: 'Does it work without internet?', a: 'Partly. You can save quizzes and notes on the phone, answer offline, and your marks arrive when you reconnect.' },
       { q: 'Is it safe for children?', a: 'A child needs a parent’s consent. Children appear to others by nickname, and ads are never personalised for anyone under 18. There is no open chat with strangers.' },
     ],
     endTitle: 'Write your first line today',
     endText: 'Ten minutes is a good start.',
   },
+  how: howEn,
   pages: {
+    how: howPageEn,
     sslc: {
       nav: 'SSLC',
       meta: { title: 'Kerala SSLC 2027: exam dates, marks and preparation', description: 'SSLC March 2027 runs from 1 to 30 March. See the marks for each subject, what you need to pass, and how to prepare for it with Sargow, chapter by chapter.' },
@@ -132,7 +156,7 @@ export const en: Content = {
         { heading: 'Is there a minimum mark for the written paper?', text: ['Not for SSLC 2027. The plan to ask for 30% in each written paper is on hold for Class 10 this year, so written and CE marks are still added together. You need at least a D+, which is 30%, in every subject.', 'Classes 8 and 9 do have the 30% written minimum in their annual exam.'],
           source: { label: 'Education Minister’s statement, 20 September 2026', links: [['Onmanorama', 'https://www.onmanorama.com/news/kerala/2026/09/20/kerala-puts-sslc-minimum-marks-plan-on-hold-keeps-class-1-admission-age-at-5.html']] } },
         { heading: 'How do I prepare with Sargow?', text: ['Start with your exam dates. The study plan spreads your chapters over the days left and keeps your rest days free. For each chapter, work in this order.'],
-          list: [['Read', 'the chapter notes, or have them read aloud.'], ['Answer', 'the chapter quiz, and see why each answer is right.'], ['Practise', 'previous questions from the same chapter.'], ['Write', 'one long answer and compare it with the marking points.'], ['Repeat', 'only what you got wrong, from the mistake book.']] },
+          list: [['Read', 'the chapter notes, or have them read aloud.'], ['Answer', 'the chapter quiz, and see why each answer is right.'], ['Practise', 'with a timed mock test once you have finished a few chapters.'], ['Write', 'one long answer on paper and compare it with your textbook.'], ['Repeat', 'only what you got wrong, from the mistake book.']] },
       ],
       faq: [
         { q: 'Does Sargow follow the Kerala syllabus?', a: 'Yes. Class 10 is arranged by the subjects and chapters of the Kerala state syllabus.' },
@@ -153,7 +177,7 @@ export const en: Content = {
         { heading: 'How do I register for Kerala PSC?', text: ['Create a one-time registration profile on the official Thulasi portal, then use that profile to apply for each post. Registration happens only there. Sargow is not part of Kerala PSC and cannot apply for you.'],
           source: { label: 'Official portal', links: [['Thulasi', 'https://thulasi.psc.kerala.gov.in/thulasi/']] } },
         { heading: 'What does a day of preparation look like?', text: ['Forty minutes is enough to keep moving. This is the routine the app is built for.'],
-          list: [['Morning', 'Daily quiz: ten questions with explanations.'], ['Evening', 'One topic from your study plan, then its previous questions.'], ['Before bed', 'Revision cards that are due today.'], ['Sunday', 'One timed mock test. Look at the ones you guessed.']] },
+          list: [['Morning', 'Daily quiz: ten questions with explanations.'], ['Evening', 'One topic from your study plan, then its quiz.'], ['Before bed', 'Questions due today in your mistake book.'], ['Sunday', 'One timed mock test. Look at the ones you guessed.']] },
       ],
       faq: [
         { q: 'Which PSC exams are on Sargow now?', a: 'LDC is open first. Other posts appear in the app as their questions are published.' },

@@ -3,6 +3,7 @@ import '../styles/site.css';
 import { createAnalytics } from './analytics';
 import { firstTouchAttribution } from './attribution';
 import { replyForm } from './reply';
+import { mistakeBook } from './repeat';
 import { answerSheet } from './sheet';
 
 const attribution = firstTouchAttribution();
@@ -22,6 +23,7 @@ document.addEventListener('click', (event) => {
 });
 
 replyForm(import.meta.env.VITE_WAITLIST_ENDPOINT, attribution, track);
+mistakeBook(() => track('website_mistake_book_done', {}));
 answerSheet((correct) => track('website_sample_quiz_done', { correct }));
 
 /* Motion is a separate download that starts after the page is usable, and never for people who asked for less. */
