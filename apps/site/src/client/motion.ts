@@ -19,13 +19,16 @@ function draw(time: gsap.core.Timeline, path: Element, duration: number, at?: gs
 export function startMotion() {
   const below = (item: Element | null): item is Element => Boolean(item && item.getBoundingClientRect().top > innerHeight * 0.9);
 
-  // The phone lifts a little slower than the page, so the line behind it shows. Only where the scene is beside the words.
-  gsap.matchMedia().add('(min-width: 900px)', () => {
-    if (document.querySelector('.device')) gsap.to('.device', { y: 70, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top 60px', end: 'bottom top', scrub: 0.4 } });
-  });
+  // The opening has depth: the phone and the two cards leave at different speeds.
+  if (document.querySelector('.device')) {
+    const leave = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.hero', start: 'top 60px', end: 'bottom top', scrub: 0.5 } });
+    leave.to('.device', { y: 60 }, 0).to('.f-quiz', { y: -70 }, 0).to('.f-today', { y: -130 }, 0);
+  }
+  reveals(below);
 
-  const levels = document.querySelector('.level-line');
-  if (below(levels)) for (const item of levels.querySelectorAll('li')) writeCell(item);
+  const levels = document.querySelector<HTMLElement>('.levels');
+  if (below(levels)) walk(levels);
+  for (const item of document.querySelectorAll('.doors li')) if (below(item)) writeCell(item);
   document.querySelectorAll('.strip').forEach((strip) => { if (below(strip)) writeStrip(strip); });
 
   const phones = document.querySelector('.phones');
@@ -76,11 +79,66 @@ export function startMotion() {
   void document.fonts.ready.then(() => ScrollTrigger.refresh());
 }
 
+/** Lines draw themselves, headings rise into place line by line, and rows arrive in reading order. Each plays once. */
+function reveals(below: (item: Element | null) => item is Element) {
+  const malayalam = document.documentElement.lang === 'ml';
+  void document.fonts.ready.then(() => {
+    for (const title of document.querySelectorAll('main h2')) {
+      if (!below(title)) continue;
+      const scrollTrigger = { trigger: title, start: 'top 88%' };
+      // Malayalam has tall and deep letters that a mask would cut, so the whole heading rises instead.
+      if (malayalam) { gsap.from(title, { y: 30, opacity: 0, duration: 0.7, ease: 'power3.out', scrollTrigger }); continue; }
+      const split = SplitText.create(title, { type: 'lines', mask: 'lines', linesClass: 'line' });
+      gsap.from(split.lines, { yPercent: 105, duration: 0.85, ease: 'power4.out', stagger: 0.1, scrollTrigger, onComplete: () => split.revert() });
+    }
+    ScrollTrigger.refresh();
+  });
+  for (const group of document.querySelectorAll('.inside-list ul, .cost ul, .why-us ul, .register tbody, .slip, .ticks, .facts tbody, .d-tabs, .doors ul')) {
+    if (!below(group)) continue;
+    const rows = group.matches('.slip') ? group.querySelectorAll('.row') : group.children;
+    gsap.from(rows, { y: 22, opacity: 0, duration: 0.6, ease: 'power3.out', stagger: 0.07, clearProps: 'transform,opacity', scrollTrigger: { trigger: group, start: 'top 86%' } });
+  }
+  const panes = document.querySelector('.d-panes');
+  if (below(panes)) gsap.from(panes, { clipPath: 'inset(0 0 100% 0 round 16px)', duration: 1, ease: 'power3.inOut', clearProps: 'clipPath', scrollTrigger: { trigger: panes, start: 'top 82%' } });
+  for (const card of document.querySelectorAll('.example, .concept figure, .sheet')) {
+    if (below(card)) gsap.from(card, { y: 60, scale: 0.97, duration: 0.9, ease: 'power3.out', clearProps: 'transform', scrollTrigger: { trigger: card, start: 'top 88%' } });
+  }
+  // The phones drift at their own pace as the row goes by.
+  gsap.matchMedia().add('(min-width: 1000px)', () => {
+    if (!below(document.querySelector('.phones'))) return;
+    gsap.utils.toArray<HTMLElement>('.phones li').forEach((item, index) => gsap.to(item, { y: [-20, -80, -40][index], ease: 'none', scrollTrigger: { trigger: '.phones', start: 'top 60%', end: 'bottom top', scrub: 0.6 } }));
+  });
+}
+
+/**
+ * Kindergarten to career as one walk: scrolling down moves the line sideways, and each stage is drawn as it arrives.
+ * The browser does the holding (position: sticky), so there is nothing to jump. Small screens keep the plain grid.
+ */
+function walk(section: HTMLElement) {
+  const row = section.querySelector<HTMLElement>('.level-line')!;
+  const cells = [...row.querySelectorAll('li')];
+  gsap.matchMedia().add({ wide: '(min-width: 1000px) and (min-height: 620px)', small: '(max-width: 999px), (max-height: 619px)' }, (context) => {
+    if (!context.conditions?.wide) { cells.forEach((item) => writeCell(item)); return undefined; }
+    section.classList.add('walk');
+    const distance = () => Math.max(0, row.scrollWidth - document.documentElement.clientWidth);
+    const measure = () => { section.style.height = `${section.querySelector<HTMLElement>('.levels-view')!.offsetHeight + distance()}px`; };
+    measure();
+    ScrollTrigger.addEventListener('refreshInit', measure);
+    const move = gsap.to(row, { x: () => -distance(), ease: 'none', scrollTrigger: { trigger: section, start: 'top 60px', end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true, onUpdate: ({ progress }) => section.style.setProperty('--gone', progress.toFixed(3)) } });
+    const arrives = document.documentElement.clientWidth * 0.82;
+    cells.forEach((item) => {
+      const first = item.getBoundingClientRect().left < arrives;
+      writeCell(item, first ? {} : { containerAnimation: move, start: 'left 82%' });
+    });
+    return () => { ScrollTrigger.removeEventListener('refreshInit', measure); section.classList.remove('walk'); section.style.height = ''; };
+  });
+}
+
 /** Cells in a row are written left to right, so the line runs through them. */
-function writeCell(item: Element) {
-  const column = Math.round(item.getBoundingClientRect().left / Math.max(1, item.clientWidth));
-  const time = gsap.timeline({ delay: column * 0.42, defaults: { ease: 'power1.inOut' }, scrollTrigger: { trigger: item, start: 'top 84%' } });
-  draw(time, item.querySelector('.draw:not(.detail)')!, 0.95);
+function writeCell(item: Element, when: ScrollTrigger.Vars = {}) {
+  const column = when.containerAnimation ? 0 : Math.round(item.getBoundingClientRect().left / Math.max(1, item.clientWidth));
+  const time = gsap.timeline({ delay: column * 0.2, defaults: { ease: 'power1.inOut' }, scrollTrigger: { trigger: item, start: 'top 84%', ...when } });
+  draw(time, item.querySelector('.draw:not(.detail)')!, 0.75);
   const detail = item.querySelector('.detail');
   if (detail) draw(time, detail, 0.4, '-0.15');
   const ink = item.querySelector('.ink');

@@ -53,12 +53,19 @@ it('sends people to the web until there is a Play listing', () => {
   expect(settingsFrom({ VITE_PLAY_STORE_URL: 'javascript:alert(1)' }).playUrl).toBeUndefined();
 });
 
-/** On 31 December 2026 every live chapter had notes and a quiz, nothing else. Drop a word here once that content is published. */
-it('does not promise chapter content that is not live', () => {
-  for (const page of ['home', 'how', 'sslc', 'psc'] as const) {
-    expect(text(render(page, 'en')), page).not.toMatch(/previous questions|revision cards|marking points|videos and|notes, videos|classes 8 to 10/i);
-    expect(text(render(page, 'ml')), page).not.toMatch(/മുൻവർഷ|റിവിഷൻ കാർഡ|വീഡിയോ|മാതൃകാ ഉത്തര|8 മുതൽ 10/);
+/** The owner publishes these chapter by chapter, so the site shows them all and says chapters are still being filled. */
+it('shows everything a chapter can hold, and says chapters are still being filled', () => {
+  const parts = { en: ['Notes', 'Video', 'PDF', 'Quiz', 'Previous questions', 'Written answer', 'Revision card'], ml: ['നോട്ട്', 'വീഡിയോ', 'PDF', 'ക്വിസ്', 'മുൻവർഷ ചോദ്യങ്ങൾ', 'എഴുത്തുത്തരം', 'റിവിഷൻ കാർഡ്'] };
+  for (const lang of langs) {
+    const html = render('home', lang);
+    expect([...html.matchAll(/<label for="d-[a-z]+">(.*?)<\/label>/g)].map((match) => match[1])).toEqual(parts[lang]);
+    for (const [, id] of html.matchAll(/<label for="(d-[a-z]+)">/g)) expect(html).toContain(`id="${id}"`);
+    expect(text(html)).toContain(contents[lang].home.desk.note);
   }
+});
+
+it('tells each visitor what it costs them', () => {
+  for (const lang of langs) expect(render('home', lang).match(/class="price p-/g)).toHaveLength(3);
 });
 
 it('opens sign-up from every start button, not the sample account', () => {
@@ -96,7 +103,7 @@ it('links every part of the explanation from its own contents list', () => {
 it('marks a class open only when its group is published', () => {
   const open = (custom = settings) => [...render('home', 'en', custom).matchAll(/<li class="open">[\s\S]*?<h3>(.*?)<\/h3>/g)].map((match) => match[1]);
   expect(open()).toEqual(['Kerala PSC']);
-  expect(open(settingsFrom({ VITE_OPEN_LEVELS: 'competitive, hs' }))).toEqual(['Class 10 (SSLC)', 'Kerala PSC']);
+  expect(open(settingsFrom({ VITE_OPEN_LEVELS: 'competitive, hs' }))).toEqual(['Classes 8 to 10', 'Kerala PSC']);
 });
 
 it('starts and ends every drawing on the shared baseline, so the line never breaks', () => {

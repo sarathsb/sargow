@@ -38,7 +38,7 @@ const pages = (settings: Settings): Plugin => ({
     const preload = (name?: string) => (name ? `<link rel="preload" href="/${name}" as="font" type="font/woff2" crossorigin>` : '');
     for (const lang of langs) {
       const assets: Assets = {
-        head: `${preload(font('anek-malayalam-latin-wght'))}${lang === 'ml' ? preload(font('anek-malayalam-malayalam-wght')) : ''}<style>${css}</style>`,
+        head: `${preload(font('montserrat-latin-wght'))}${lang === 'ml' ? preload(font('noto-sans-malayalam-malayalam-wght')) : ''}<style>${css}</style>`,
         tail: `<script type="module" src="/${entry.fileName}"></script>`,
       };
       for (const page of pageIds) this.emitFile({ type: 'asset', fileName: `${pathFor(page, lang).slice(1)}index.html`, source: renderPage(page, lang, settings, assets) });

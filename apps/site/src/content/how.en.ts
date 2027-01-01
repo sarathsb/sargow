@@ -8,10 +8,10 @@ export const howPageEn: Page = {
   blocks: [
     { heading: 'What is free, and what is Premium?', text: ['You can study for free. Premium adds quizzes and materials marked Premium, and removes ads. You see the price in the app before you pay, and learners under 18 cannot buy it themselves.', 'Parents pay nothing to follow their child, and the centre tools are free for tuition centres.'] },
     { heading: 'Which language can I use?', text: ['The Android app’s menus work in Malayalam and English, and you can switch at any time. Most questions and lessons are in English for now. Where a Malayalam version has been published, you can read that one.'] },
-    { heading: 'What works without internet?', text: ['In the Android app you can save quizzes and notes on the phone and use them with no signal. Finish a saved quiz offline and your marks arrive when the phone is back online. The six games work offline too.'] },
+    { heading: 'What works without internet?', text: ['In the Android app you can save quizzes, PDFs and notes on the phone and use them with no signal. Finish a saved quiz offline and your marks arrive when the phone is back online. The six games work offline too.'] },
     { heading: 'How are children kept safe?', text: ['A child under 18 needs a parent’s consent. Until then, features such as leaderboards stay closed.'],
       list: [['Names', 'Other learners see a nickname and a drawn avatar, never a photo or full name.'], ['Ads', 'Never personalised for anyone under 18.'], ['Strangers', 'There is no open chat.'], ['Night', 'No study reminders between 10 pm and 7 am.'], ['Data', 'A parent can download or erase a child’s learning data.']] },
-    { heading: 'What does Sargow not do?', text: ['It does not replace a teacher, promise a rank, or fill in exam applications for you. Live classes are not open yet. And if you ask for help with a doubt, the app searches the notes and questions in it. It does not make up an answer.'] },
+    { heading: 'What does Sargow not do?', text: ['It does not replace a teacher, promise a rank, or fill in exam applications for you. Live classes are not open yet. And if you ask for help with a doubt, the app searches its notes and previous questions. It does not make up an answer.'] },
   ],
   faq: [
     { q: 'Do I need a teacher or a tuition centre to use it?', a: 'No. Everything a student needs works alone. If your teacher uses Sargow, you can join their batch and their homework appears beside your own plan.' },
@@ -35,7 +35,7 @@ export const howEn: How = {
   ],
   figures: {
     example: 'An example.',
-    chapter: { path: ['Class 10', 'Mathematics', 'Arithmetic sequences'], parts: ['Notes', 'Chapter quiz'] },
+    chapter: { path: ['Class 10', 'Mathematics', 'Arithmetic sequences'], parts: ['Notes', 'Videos', 'Chapter quiz', 'Previous questions', 'Revision cards'] },
     plan: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], study: 'Study', revise: 'Revise', rest: 'Rest', exam: 'Exam' },
     answer: 'A question in the app, answered correctly, with the reason below it',
     mistakes: {
