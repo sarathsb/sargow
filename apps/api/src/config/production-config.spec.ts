@@ -269,6 +269,55 @@ describe('production-config', () => {
     expect(() => assertSafeRuntimeConfig(config)).toThrow(/STORAGE_DRIVER=s3/);
   });
 
+  it.each(['PASTE_ENDPOINT', 'http://files.example.com', 'files.example.com'])(
+    'fails production when S3_ENDPOINT is %s',
+    (endpoint) => {
+      const config = new ConfigService({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'a'.repeat(32),
+        JWT_REFRESH_SECRET: 'b'.repeat(32),
+        DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+        RAZORPAY_KEY_ID: 'rzp_test_x',
+        RAZORPAY_KEY_SECRET: 'secret',
+        RAZORPAY_WEBHOOK_SECRET: 'whsec',
+        LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+        CORS_ORIGINS: 'https://admin.example.org',
+        REDIS_URL: 'redis://localhost:6379',
+        FCM_PROJECT_ID: 'p',
+        FCM_SERVICE_ACCOUNT_JSON: '{}',
+        STORAGE_DRIVER: 's3',
+        S3_ENDPOINT: endpoint,
+        S3_BUCKET: 'files',
+        S3_ACCESS_KEY_ID: 'id',
+        S3_SECRET_ACCESS_KEY: 'key',
+      });
+      expect(() => assertSafeRuntimeConfig(config)).toThrow(/S3_ENDPOINT/);
+    },
+  );
+
+  it('accepts an https S3_ENDPOINT', () => {
+    const config = new ConfigService({
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'a'.repeat(32),
+      JWT_REFRESH_SECRET: 'b'.repeat(32),
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      RAZORPAY_KEY_ID: 'rzp_test_x',
+      RAZORPAY_KEY_SECRET: 'secret',
+      RAZORPAY_WEBHOOK_SECRET: 'whsec',
+      LIVE_VIDEO_BASE_URL: 'https://meet.example.org',
+      CORS_ORIGINS: 'https://admin.example.org',
+      REDIS_URL: 'redis://localhost:6379',
+      FCM_PROJECT_ID: 'p',
+      FCM_SERVICE_ACCOUNT_JSON: '{}',
+      STORAGE_DRIVER: 's3',
+      S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      S3_BUCKET: 'files',
+      S3_ACCESS_KEY_ID: 'id',
+      S3_SECRET_ACCESS_KEY: 'key',
+    });
+    expect(() => assertSafeRuntimeConfig(config)).not.toThrow();
+  });
+
   describe('live classes switched off', () => {
     const env = {
       NODE_ENV: 'production',

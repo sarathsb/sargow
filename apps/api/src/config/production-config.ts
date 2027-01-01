@@ -161,6 +161,11 @@ export function assertSafeRuntimeConfig(config: ConfigService) {
           'Production STORAGE_DRIVER=s3 requires S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY',
         );
       }
+      if (!/^https:\/\/[^/\s]+\.[^/\s]+/.test(endpoint)) {
+        throw new Error(
+          'Production S3_ENDPOINT must be a full https:// address (Cloudflare R2: https://<account id>.r2.cloudflarestorage.com)',
+        );
+      }
     }
   } else {
     if (looksLikePlaceholder(access) || looksLikePlaceholder(refresh)) {

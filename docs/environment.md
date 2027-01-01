@@ -13,7 +13,8 @@
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `STORAGE_DRIVER` | `local` (default) or `s3` (S3/R2-compatible). Runtime key used by API. |
 | `STORAGE_PROVIDER` | Legacy alias in some docs; prefer `STORAGE_DRIVER` |
-| `S3_ENDPOINT` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Required when `STORAGE_DRIVER=s3` |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Required when `STORAGE_DRIVER=s3`. In production boot fails unless `S3_ENDPOINT` is a full `https://` address (Cloudflare R2: `https://<account id>.r2.cloudflarestorage.com`, without the bucket name) |
+| `GOOGLE_CLIENT_IDS` | Web client ID(s) from `google-services.json` (`client_type` 3), comma-separated. Without it `POST /auth/google` answers 503 |
 | `PAYMENT_PROVIDER` | Payment adapter key |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay Orders API (stub without keys in non-prod) |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC (required in production) |
